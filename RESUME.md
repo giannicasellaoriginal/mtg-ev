@@ -38,8 +38,10 @@ DECISIONS 62), then looks.
   - an engine for any sealed product (`pipeline/products/`), matching an independent reference
     (`pipeline/verify/golden.json`)
   - the daily job builds CHK and the pilots
-- **v0.6 suspended:** Ada's untested work in progress is on branch `v0.6-engine` (commit 55c2dfa). There's no
-  hand-over note.
+- **In progress (PM2, 2026-12-10):**
+  - Step 1 (bulk 0 + top-10 total): agent Bolt (Sonnet), branch `bulk-zero`. Review, merge, then tell Ada3 to merge
+    `main`.
+  - Step 2 (v0.6 engine): Ada3 (Opus), branch `v0.6-engine` from Ada2's WIP 55c2dfa. Note goes to `agent-ada.md`.
 
 ## 3. The user and the rules
 - The user is a programmer who doesn't want to learn web development, works on Windows, and is often away.
@@ -118,7 +120,7 @@ push to its own branch, never to `main`), and the report (≤ 25 lines, sent to 
 - She never removes numbers or explanations for looks (trust first).
 
 ## 6. Next steps, in order (update as you go)
-1. **Bulk threshold 0 + top-10 total (user requests, small: use a cheap agent).** Also add a total row to the
+1. **[running: Bolt] Bulk threshold 0 + top-10 total (user requests, small: use a cheap agent).** Also add a total row to the
    top-10 cards "Share" column (equal to the top-10 chase weight; the user is fine with the redundancy).
    Bulk threshold 0:
    - Add 0 to the bulk-threshold choices (0 / 1 / 2 / 5) and **make 0 the default**. At 0 the sellable value equals
@@ -133,7 +135,7 @@ push to its own branch, never to `main`), and the report (≤ 25 lines, sent to 
    - Done when pytest, the build and `npm run check` are green and you've reviewed the preview; then merge.
    - If it collides with Ada3's branch (step 2), do the pipeline part on top of `main` first, and have Ada3 merge
      `main`.
-2. **Ada3** (fresh session, from branch `v0.6-engine`): finish v0.6 step 1.
+2. **[running] Ada3** (fresh session, from branch `v0.6-engine`): finish v0.6 step 1.
    - First run `git diff 868b13e..55c2dfa` and `pytest -q` to see what's done; there's no note.
    - Tasks: the Set Booster bug (12.25 vs 12 cards); the mis-encoded card numbers (e.g. "310â€ "); the box
      simulation speed (median ≤ 0.3 s per product, all products ≤ 30 min on a GitHub runner); `build_products.py
@@ -155,24 +157,12 @@ push to its own branch, never to `main`), and the report (≤ 25 lines, sent to 
    - Proposal first: Pascal reviews it, you approve. Then build in rounds with Pascal.
 7. Later: ROADMAP Part A phases v0.8 (every sealed product) and v1.0 (trust extras), Part B items.
 
-## 7. One-time housekeeping (do at the start, then delete this section)
-- Write a short project **`CLAUDE.md`** (every session reads it automatically) with the stable facts:
-  - the venv `.venv/Scripts/python.exe` (plain `python` may not exist)
-  - Windows PATH workarounds: in Bash prefix PATH with `/c/Program Files/nodejs` and `/c/Program Files/GitHub CLI`;
-    in PowerShell refresh PATH from Machine + User
-  - build, test and check commands
-  - budgets (DECISIONS 62)
-  - commit attribution
-  - branch rules ("never push to main without PM review")
-  - "never print big JSON"
-- Add **one script that checks everything** (e.g. `scripts/check_all.sh` or `.ps1`): pytest, site build and
-  `npm run check`, printing a one-line summary.
-- Iris's sketch and open request are already saved in `agent-iris.md` (done by the old PM).
-- Create `agents.md` in the memory folder with: Ada (v0.5 engine), Ada2 (v0.6 WIP, stopped), Iris (v0.4 design,
-  then the summary-page sketch), Iris2 (v0.5 product pages), Pascal (v0.4 performance), Quinn (v0.5 reference).
-  Next names: Ada3, Iris3, Pascal2, Quinn2.
-- Old Iris, Pascal and Quinn sessions were archived by the old PM. **Archive the old PM session "MTG-EV CHK booster
-  site"** once you're running (all its work is on `main`; Ada2's WIP is on branch `v0.6-engine`).
-- If the full original briefs are ever needed, they're in the old PM transcript,
+## 7. Housekeeping notes
+- Done by PM2 (2026-12-10): `CLAUDE.md`, `scripts/check_all.sh` (all green in ~15 s), `agents.md` in memory.
+- **Open, needs the user:** the old PM session "MTG-EV CHK booster site" could not be archived (Remote Control still
+  attached). Archive it from the sidebar.
+- PM2 runs agents as Agent subagents (start_session is refused on turns the user didn't begin). Ada3 works in the
+  existing worktree `.claude/worktrees/agent-aaabf7e08591fee7b` (branch `v0.6-engine`).
+- Original briefs, if ever needed: old PM transcript
   `C:\Users\Lorenzo\.claude\projects\D--3-CLAUDE-mtgev-website\011d6369-4f9e-4fc6-8e21-c613a0fc2830.jsonl` (search
   "## Who you are"; never read it whole).
