@@ -149,3 +149,24 @@ where they replace an earlier item, that item says so.
     the TCGplayer figures were read in the browser. It is a one-card check. It is documented on the methodology page
     and recorded per market as `price_basis` in `chk.json`. Consequence: the two markets use different metrics, so a
     gap between them is not purely a market difference.
+
+## History backfill (2026-12-10)
+
+41. **History lines are keyed by price date**, the newest price date used, not by the day the build ran. If MTGJSON
+    publishes no new prices, the daily run replaces that date's line instead of adding a fake new day. Lines now also
+    carry `source` (`daily` or `backfill`), `built` (the build date) and per market `priced`/`total` (coverage). The
+    first v0.2 line (dated 2026-12-10, prices of 2026-12-09) is re-keyed to 2026-12-09 automatically by
+    `history.normalize`.
+42. **One-off backfill** (`pipeline/backfill.py`) from MTGJSON `AllPrices.json.gz` (about 150 MB, the last 90 days;
+    2026-09-10 to 2026-12-09 when run). For each date, it runs `build_data.compute_market`, the same function the daily
+    build uses (both EVs and the 100,000-pack simulation, same seed), with **only that day's price** per card and
+    finish. Prices are never carried forward from an earlier day: a card without a price that day counts as 0, and the
+    day's coverage is stored. Only dates that have prices in every market are used.
+    Check: recomputing 2026-12-09 from `AllPrices` gives exactly the daily build's figures (Cardmarket EUR 5.8084 /
+    3.4047, median 3.22; TCGplayer USD 12.3668 / 9.5223, median 7.40), so both files carry the same prices for that day.
+    Result of the run: 90 dates (one calendar day in the window has no prices), coverage never below 589/594 entries.
+43. Card list, sheets and pack odds for backfilled days come from the current `CHK.json`. CHK is a 2004 set, so these
+    don't change over the window; the price data is the only thing that varies.
+44. A backfilled line **never replaces a daily line**, and a daily line replaces a backfilled one. On the site the
+    backfilled stretch is shaded in the sparkline, and its ⓘ says how many days were reconstructed and the lowest
+    daily coverage. The sparkline's x axis is proportional to the date, so gaps in the data are visible.

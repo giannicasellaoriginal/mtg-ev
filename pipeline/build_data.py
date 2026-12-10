@@ -4,7 +4,7 @@
     .venv\\Scripts\\python pipeline\\build_data.py --offline  # reuse pipeline/cache
 
 Writes data/out/chk.json, which the Astro site reads at build time, and adds (or replaces)
-today's line in data/out/history/chk.jsonl.
+the line for these prices' date in data/out/history/chk.jsonl.
 """
 
 from __future__ import annotations
@@ -109,109 +109,124 @@ def full_card_list(
     return rows
 
 
-def build(offline: bool) -> dict:
-    set_path = sources.download(f"{sources.MTGJSON_BASE}/{SET_CODE}.json", CACHE / f"{SET_CODE}.json", offline)
-    price_path = sources.download(
-        f"{sources.MTGJSON_BASE}/AllPricesToday.json.gz", CACHE / "AllPricesToday.json.gz", offline
-    )
+def load_set_inputs(set_path: Path):
+    """Parse the set file once: card index, booster, flip fixes and every uuid whose price we need."""
     set_data = sources.load_set(set_path)
     cards = sources.card_index(set_data)
     booster, flip_fixes = sources.parse_booster(set_data, BOOSTER_TYPE)
-
     # Prices for every face of every card on a sheet (a flip card's price may sit on either face uuid).
     needed = set()
     for sh in booster.sheets.values():
         for u in sh.cards:
             needed.add(u)
             needed.update(cards[u].get("otherFaceIds", []))
+    return set_data, cards, booster, flip_fixes, needed
+
+
+def compute_market(booster: ev.Booster, cards: dict, prices: dict, mkey: str, on_date: str | None = None):
+    """Everything the site shows for one market. Shared by the daily build and the history backfill.
+
+    on_date=None uses each card's latest price (daily build); a date uses exactly that day's price, and a card
+    with no price on that day counts as missing (backfill). Returns (market dict, full SheetValues).
+    """
+    minfo = MARKETS[mkey]
+    currency = sources.provider_currency(prices, mkey)
+    if currency != minfo["expect_currency"]:
+        raise RuntimeError(f"{mkey}: expected currency {minfo['expect_currency']}, got {currency}")
+    dates: set[str] = set()
+
+    def price_of(uuid: str, foil: bool):
+        finish = "foil" if foil else "normal"
+        for u in [uuid, *cards[uuid].get("otherFaceIds", [])]:
+            p, d = sources.retail_price(prices.get(u), mkey, finish, on_date)
+            if p is not None:
+                dates.add(d)
+                return p
+        return None
+
+    bulk = minfo["bulk_threshold"]
+    full = {s: ev.sheet_values(sh, price_of) for s, sh in booster.sheets.items()}
+    exb = {s: ev.exclude_bulk(sv, bulk) for s, sv in full.items()}
+    ev_full = ev.pack_ev(booster, full)
+    ev_ex_bulk = ev.pack_ev(booster, exb)
+
+    sim_full, sim_exb = ev.simulate(booster, [full, exb], N_PACKS, SEED)
+    mc = ev.summarize(sim_full, REFERENCE_VALUES, HIST_BINS)
+    mc_exb = ev.summarize(sim_exb, REFERENCE_VALUES, HIST_BINS)
+    for label, analytic, st in (("full", ev_full, mc), ("ex_bulk", ev_ex_bulk, mc_exb)):
+        z = abs(st["mean"] - analytic) / st["stderr"]
+        if z > 4:
+            raise RuntimeError(f"{mkey} {label}: simulated mean {st['mean']:.4f} vs analytic {analytic:.4f} (z={z:.1f})")
+        st["z_vs_analytic"] = float(z)
+
+    counts = ev.expected_sheet_counts(booster)
+    slots = [
+        {
+            "sheet": s,
+            "foil": booster.sheets[s].foil,
+            "cards": len(full[s].ids),
+            "expected_count": counts[s],
+            "avg_value": full[s].mean(),
+            "contribution": counts[s] * full[s].mean(),
+            "avg_value_ex_bulk": exb[s].mean(),
+            "contribution_ex_bulk": counts[s] * exb[s].mean(),
+            "at_or_above_bulk": int((full[s].values >= bulk).sum()),
+            "missing_prices": len(full[s].missing),
+        }
+        for s in booster.sheets
+        if counts[s] > 0
+    ]
+    contrib = sorted(ev.card_contributions(booster, full), key=lambda r: -r["contribution"])
+    top = []
+    for r in contrib[:TOP_N]:
+        c = cards[r["id"]]
+        top.append(
+            {
+                "name": c["name"],
+                "number": c["number"],
+                "rarity": c["rarity"],
+                "sheet": r["sheet"],
+                "foil": r["foil"],
+                "price": r["value"],
+                "expected_copies": r["expected_copies"],
+                "contribution": r["contribution"],
+                "share": r["contribution"] / ev_full if ev_full else 0.0,
+            }
+        )
+    missing_list = missing_price_list(booster, full, cards)
+    total_slots = sum(len(sv.ids) for s, sv in full.items() if counts[s] > 0)
+    stats_keys = ("n", "mean", "std", "stderr", "median", "p10", "p90", "prob_zero", "prob_exceed", "z_vs_analytic")
+    market = {
+        "label": minfo["label"],
+        "currency": currency,
+        "prices_as_of": max(dates) if dates else None,
+        "prices_oldest": min(dates) if dates else None,
+        "bulk_threshold": bulk,
+        "price_basis": minfo["price_basis"],
+        "ev_full": ev_full,
+        "ev_ex_bulk": ev_ex_bulk,
+        "mc": mc,
+        "mc_ex_bulk": {k: mc_exb[k] for k in stats_keys},
+        "slots": slots,
+        "top_cards": top,
+        "price_coverage": {"priced": total_slots - len(missing_list), "total": total_slots},
+        "missing_prices": missing_list,
+    }
+    return market, full
+
+
+def build(offline: bool) -> dict:
+    set_path = sources.download(f"{sources.MTGJSON_BASE}/{SET_CODE}.json", CACHE / f"{SET_CODE}.json", offline)
+    price_path = sources.download(
+        f"{sources.MTGJSON_BASE}/AllPricesToday.json.gz", CACHE / "AllPricesToday.json.gz", offline
+    )
+    set_data, cards, booster, flip_fixes, needed = load_set_inputs(set_path)
     prices = sources.load_prices(price_path, needed)
 
     out_markets = {}
     market_values: dict[str, dict[str, ev.SheetValues]] = {}
-    for mkey, minfo in MARKETS.items():
-        currency = sources.provider_currency(prices, mkey)
-        if currency != minfo["expect_currency"]:
-            raise RuntimeError(f"{mkey}: expected currency {minfo['expect_currency']}, got {currency}")
-        dates: set[str] = set()
-
-        def price_of(uuid: str, foil: bool, _m=mkey, _dates=dates):
-            finish = "foil" if foil else "normal"
-            for u in [uuid, *cards[uuid].get("otherFaceIds", [])]:
-                p, d = sources.latest_retail(prices.get(u), _m, finish)
-                if p is not None:
-                    _dates.add(d)
-                    return p
-            return None
-
-        bulk = minfo["bulk_threshold"]
-        full = {s: ev.sheet_values(sh, price_of) for s, sh in booster.sheets.items()}
-        exb = {s: ev.exclude_bulk(sv, bulk) for s, sv in full.items()}
-        ev_full = ev.pack_ev(booster, full)
-        ev_ex_bulk = ev.pack_ev(booster, exb)
-
-        sim_full, sim_exb = ev.simulate(booster, [full, exb], N_PACKS, SEED)
-        mc = ev.summarize(sim_full, REFERENCE_VALUES, HIST_BINS)
-        mc_exb = ev.summarize(sim_exb, REFERENCE_VALUES, HIST_BINS)
-        for label, analytic, s in (("full", ev_full, mc), ("ex_bulk", ev_ex_bulk, mc_exb)):
-            z = abs(s["mean"] - analytic) / s["stderr"]
-            if z > 4:
-                raise RuntimeError(f"{mkey} {label}: simulated mean {s['mean']:.4f} vs analytic {analytic:.4f} (z={z:.1f})")
-            s["z_vs_analytic"] = float(z)
-
-        counts = ev.expected_sheet_counts(booster)
-        slots = [
-            {
-                "sheet": s,
-                "foil": booster.sheets[s].foil,
-                "cards": len(full[s].ids),
-                "expected_count": counts[s],
-                "avg_value": full[s].mean(),
-                "contribution": counts[s] * full[s].mean(),
-                "avg_value_ex_bulk": exb[s].mean(),
-                "contribution_ex_bulk": counts[s] * exb[s].mean(),
-                "at_or_above_bulk": int((full[s].values >= bulk).sum()),
-                "missing_prices": len(full[s].missing),
-            }
-            for s in booster.sheets
-            if counts[s] > 0
-        ]
-        market_values[mkey] = full
-        contrib = sorted(ev.card_contributions(booster, full), key=lambda r: -r["contribution"])
-        top = []
-        for r in contrib[:TOP_N]:
-            c = cards[r["id"]]
-            top.append(
-                {
-                    "name": c["name"],
-                    "number": c["number"],
-                    "rarity": c["rarity"],
-                    "sheet": r["sheet"],
-                    "foil": r["foil"],
-                    "price": r["value"],
-                    "expected_copies": r["expected_copies"],
-                    "contribution": r["contribution"],
-                    "share": r["contribution"] / ev_full if ev_full else 0.0,
-                }
-            )
-        missing_list = missing_price_list(booster, full, cards)
-        total_slots = sum(len(sv.ids) for s, sv in full.items() if counts[s] > 0)
-        stats_keys = ("n", "mean", "std", "stderr", "median", "p10", "p90", "prob_zero", "prob_exceed", "z_vs_analytic")
-        out_markets[mkey] = {
-            "label": minfo["label"],
-            "currency": currency,
-            "prices_as_of": max(dates) if dates else None,
-            "prices_oldest": min(dates) if dates else None,
-            "bulk_threshold": bulk,
-            "price_basis": minfo["price_basis"],
-            "ev_full": ev_full,
-            "ev_ex_bulk": ev_ex_bulk,
-            "mc": mc,
-            "mc_ex_bulk": {k: mc_exb[k] for k in stats_keys},
-            "slots": slots,
-            "top_cards": top,
-            "price_coverage": {"priced": total_slots - len(missing_list), "total": total_slots},
-            "missing_prices": missing_list,
-        }
+    for mkey in MARKETS:
+        out_markets[mkey], market_values[mkey] = compute_market(booster, cards, prices, mkey)
 
     sheet_sizes = {s: len(sh.cards) for s, sh in booster.sheets.items()}
     card_list = full_card_list(booster, market_values, cards)

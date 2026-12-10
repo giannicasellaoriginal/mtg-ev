@@ -9,7 +9,11 @@ and the simulated distribution of pack values. Static site, zero JavaScript. Liv
 `.github/workflows/daily.yml` runs every day at 12:30 UTC (and on demand from the Actions tab, "Run workflow"):
 tests, then `pipeline/build_data.py`, then it commits `data/out/` to `main` if anything changed. Cloudflare Pages
 deploys every push to `main`. Each run also adds a line to `data/out/history/chk.jsonl` (one per day; re-runs on
-the same day replace that day's line).
+the same date replace that date's line; lines are keyed by price date).
+
+The first ~90 days of history were reconstructed once with `pipeline/backfill.py` (from MTGJSON's `AllPrices`
+file, same calculation, each day's own prices). It doesn't need to run again; rerunning it never overwrites lines
+written by the daily job.
 
 ## Regenerate data (Windows, from repo root)
 
