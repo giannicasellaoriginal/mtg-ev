@@ -44,3 +44,32 @@ The user wants this kept as a future option. Today, percentiles, tail chances an
 - Benefit: exact percentiles and tail probabilities. For example, with 1e5 simulated packs, P(> €50) ≈ 0.275% has
   about ±6% relative error. The "simulated" caveat on the site would go away.
 - Keep the Monte Carlo as a published cross-check, like today's simulated-mean-vs-exact-EV check.
+
+## 4. How much of the EV rests on thin or stale prices
+
+The user wants readers to see how much of the EV comes from cards whose price may not reflect real trading (old
+foils and other thinly traded cards). Suggested for when the site's design is reworked.
+
+**What data exists.** MTGJSON gives one price per card, finish and day, with no sales volume or listing counts.
+Volume or listing counts would need another source, such as an approved TCGplayer API account or Cardmarket data
+under licence; scraping is not an option. So the metric has to rely on proxies we can compute and explain:
+- **Flat price streak.** Using MTGJSON `AllPrices` (about 90 days of daily prices), count the days since each
+  card's price last changed. A market price that stays identical for weeks suggests few or no recent sales. This is
+  a hypothesis: check it on CHK data first, and choose the cut-off (for example 14 or 30 days) from the observed
+  distribution, not by guessing.
+- **Jumpiness.** The largest day-to-day change in the window. A price that jumps 2× and back points to a thin
+  market.
+- **Markets disagree.** The cross-market ratio check from item 2.
+
+**How to show it simply** (several options, from easiest to read):
+1. **One sentence plus a split bar per market**, for example: "31% of this pack's EV comes from 9 cards whose
+   prices look thin." The bar splits EV into "well-supported / thin / stale", and an ⓘ explains each rule.
+2. **A sensitivity range**: EV recomputed with the flagged cards set to 0 (or capped), shown as "EV €5.81; €4.90
+   without the 9 doubtful prices". This answers "how much should I trust this number?" in the reader's own units.
+3. **A per-card ⚠ marker** in `/cards/` and the top-cards table, with the reason in its ⓘ (for example "price
+   unchanged for 41 days" or "Cardmarket and TCGplayer disagree 4×").
+4. **Cheap first step that needs no history**: the share of EV that comes from foils, which are usually the
+   thinnest markets. Label it as a rough indicator, not a liquidity measure.
+
+The flags must never silently change the headline EV. They are shown next to it, and the rules and cut-offs go in
+the methodology page and `DECISIONS.md`.
