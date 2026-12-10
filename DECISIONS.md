@@ -271,3 +271,24 @@ Every non-obvious choice, newest last. Item numbers are stable; other docs cite 
       Git for Windows refuses to index or check it out, so the `data` branch can't be checked out whole on Windows
       (`git archive`/sparse checkout work). CI (Linux) is unaffected. Fix before v0.7 local work on all products
       (e.g. a `_` suffix for reserved names).
+
+79. **v0.7 data layout (Pascal3 WIP, finished by Pascal4): one card table in 256 shards, Windows-safe names.**
+    - `cards/<xx>.json` (xx = first two characters of the card key `<uuid>:<finish>`) holds every card any product can
+      contain once (152k unique keys instead of 248k per-set rows). `sets/<set>.json` now holds only the sheets and
+      decks of that set's products, with card keys into the table. Sharding keeps every file small (largest shard
+      109 KB; `sets/sld.json` fell from 7.9 MB to 1.3 MB); Cloudflare Pages' limit is 25 MiB per file, nothing is near it.
+    - **Dropped fields:** `scryfall_id` (card links use set + collector number) and `cm_guide` (the price check lives in
+      `chk.json`). Confirmed by grep that nothing in `site/` or `pipeline/` reads them from product or set data; the
+      only readers are the CHK path (`build_data.py`, `cm_guide.py`, `/cards/`), which has its own file. PM approved.
+    - **Windows-safe names:** reserved device names (`con`, `prn`, `aux`, `nul`, `com1-9`, `lpt1-9`, plus the
+      superscript digits) get a trailing `_` (`sets/con_.json`) via `pipeline/safe_name.py`; the site applies the same
+      rule in `site/src/lib/safename.js` (a test compares both). This fixes the Windows checkout problem noted in 78.
+    - **Measured** (`--all --offline`, same cache, 4,112 evaluated): disk 127.9 -> 89.5 MiB (sets 86.1 -> 20.0 plus cards
+      23.9; products 38.4 -> 42.1, not investigated; history 1.5 -> 1.7); git pack (throwaway repo, `git gc`)
+      34.2 -> 24.2 MiB; largest file 7.9 MiB (`sets/sld.json`) -> 1.8 MiB (`index.json`). Sums of file sizes, not
+      blocks. Wall time 691 s on this 8-worker machine.
+    - `site/scripts/fetch-data.mjs` fetches the `data` branch (`git fetch --depth=1` + `git archive`) into
+      `data/full/`; any failure falls back to the pilots in `data/out/` and exits 0 (`--require` makes it fail).
+    - Product pages link "<set> sheets and decks" for now; card-price links are a v0.7 design decision.
+    - `/p/` pages checked against the previous build: identical except that link text; rank order, Scryfall links
+      (20 per page, 17 for MKM collector as before) and page budgets unchanged.
