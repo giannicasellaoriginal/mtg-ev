@@ -41,7 +41,7 @@ const top10Share = m.top_cards.slice(0, 10).reduce((t: number, r: any) => t + r.
     Prices as of {m.prices_as_of}
     <Info id={id('asof')} label="prices as of">
       Date of the newest {m.label} price in MTGJSON's daily price file (one price per card and finish per day, not a live
-      quote). {m.prices_oldest === m.prices_as_of
+      quote). The price used is the {m.price_basis}. {m.prices_oldest === m.prices_as_of
         ? 'Every price used here has this date.'
         : `The oldest price used is from ${m.prices_oldest}.`}
     </Info>
@@ -210,7 +210,7 @@ const top10Share = m.top_cards.slice(0, 10).reduce((t: number, r: any) => t + r.
             The card's rarity, which decides its sheet. A pack holds about 3 uncommons but only about 1 rare, so a given
             uncommon turns up roughly 3 times as often as a given rare, and can contribute more EV despite a lower price.
           </Info></th>
-          <th>Price <Info id={id('tprice')} label="price">Latest {m.label} retail price for this finish, from MTGJSON.</Info></th>
+          <th>Price <Info id={id('tprice')} label="price">Latest {m.price_basis} for this finish, via MTGJSON (see the methodology page for how this was checked).</Info></th>
           <th>Per pack <Info id={id('tper')} label="per pack">
             How often this card (in this finish) appears: on average one copy in N packs, where N = 1 ÷ expected copies
             per pack. Expected copies = expected cards from its sheet per pack ÷ cards on the sheet. Tap ⓘ in a cell for
