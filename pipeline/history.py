@@ -1,7 +1,10 @@
 """Daily price-history snapshots, one JSON object per line (JSON Lines), sorted by date.
 
-Writing is idempotent per date: running the build twice on the same day replaces that
-day's line instead of adding a second one.
+Each line is keyed by its PRICE date (the newest price date used), not by the day the build ran, so a day on which
+MTGJSON publishes no new prices replaces its line instead of adding a fake new day. Writing is idempotent per date.
+
+Lines carry "source": "daily" (written by the daily build) or "backfill" (reconstructed by backfill.py from
+MTGJSON's 90-day price file). A backfilled line never replaces a daily one.
 """
 
 from __future__ import annotations
@@ -9,40 +12,69 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-SNAPSHOT_FIELDS = ("ev_full", "ev_ex_bulk", "median", "p10", "p90", "prices_as_of")
 
-
-def snapshot(data: dict) -> dict:
-    """Compact summary of one build (the full output of build_data.build)."""
+def market_snapshot(m: dict) -> dict:
     return {
-        "date": data["generated_at"][:10],
+        "currency": m["currency"],
+        "ev_full": round(m["ev_full"], 4),
+        "ev_ex_bulk": round(m["ev_ex_bulk"], 4),
+        "median": round(m["mc"]["median"], 4),
+        "p10": round(m["mc"]["p10"], 4),
+        "p90": round(m["mc"]["p90"], 4),
+        "prices_as_of": m["prices_as_of"],
+        "priced": m["price_coverage"]["priced"],
+        "total": m["price_coverage"]["total"],
+    }
+
+
+def snapshot(data: dict, source: str = "daily", date: str | None = None) -> dict:
+    """Compact summary of one build (the output of build_data.build or the backfill's equivalent)."""
+    markets = {k: market_snapshot(m) for k, m in data["markets"].items()}
+    price_dates = [m["prices_as_of"] for m in markets.values() if m["prices_as_of"]]
+    return {
+        "date": date or (max(price_dates) if price_dates else data["generated_at"][:10]),
+        "source": source,
+        "built": data["generated_at"][:10],
         "mtgjson_version": data["sources"]["mtgjson_version"],
-        "markets": {
-            k: {
-                "currency": m["currency"],
-                "ev_full": round(m["ev_full"], 4),
-                "ev_ex_bulk": round(m["ev_ex_bulk"], 4),
-                "median": round(m["mc"]["median"], 4),
-                "p10": round(m["mc"]["p10"], 4),
-                "p90": round(m["mc"]["p90"], 4),
-                "prices_as_of": m["prices_as_of"],
-            }
-            for k, m in data["markets"].items()
-        },
+        "markets": markets,
+    }
+
+
+def normalize(row: dict) -> dict:
+    """Bring lines written before the price-date key (v0.2 first days) to the current format."""
+    if "source" in row:
+        return row
+    price_dates = [m.get("prices_as_of") for m in row.get("markets", {}).values() if m.get("prices_as_of")]
+    return {
+        "date": max(price_dates) if price_dates else row["date"],
+        "source": "daily",
+        "built": row["date"],
+        **{k: v for k, v in row.items() if k != "date"},
     }
 
 
 def read(path: Path) -> list[dict]:
     if not path.exists():
         return []
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    return [normalize(r) for r in rows]
+
+
+def merge(rows: list[dict], snap: dict) -> list[dict]:
+    by_date = {r["date"]: r for r in rows}
+    old = by_date.get(snap["date"])
+    if not (old and old.get("source") == "daily" and snap.get("source") == "backfill"):
+        by_date[snap["date"]] = snap
+    return [by_date[d] for d in sorted(by_date)]
+
+
+def write(path: Path, rows: list[dict]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(json.dumps(r, separators=(",", ":")) + "\n" for r in rows), encoding="utf-8", newline="\n")
 
 
 def upsert(path: Path, snap: dict) -> list[dict]:
-    """Add snap to the history file, replacing any existing entry with the same date."""
-    rows = {r["date"]: r for r in read(path)}
-    rows[snap["date"]] = snap
-    ordered = [rows[d] for d in sorted(rows)]
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("".join(json.dumps(r, separators=(",", ":")) + "\n" for r in ordered), encoding="utf-8", newline="\n")
-    return ordered
+    """Add snap to the history file. Same date: replaced, except that backfill never replaces daily."""
+    rows = merge(read(path), snap)
+    write(path, rows)
+    return rows

@@ -102,6 +102,34 @@ def latest_retail(price_obj: dict | None, provider: str, finish: str) -> tuple[f
     return float(series[date]), date
 
 
+def retail_price(
+    price_obj: dict | None, provider: str, finish: str, on_date: str | None = None
+) -> tuple[float | None, str | None]:
+    """Paper retail price for provider/finish -> (price, date).
+
+    on_date=None: the most recent date in the series. Otherwise exactly that date, or (None, None) if the
+    series has no price for it (no carrying forward of older prices).
+    """
+    if on_date is None:
+        return latest_retail(price_obj, provider, finish)
+    try:
+        series = price_obj["paper"][provider]["retail"][finish]
+    except (KeyError, TypeError):
+        return None, None
+    if not series or on_date not in series:
+        return None, None
+    return float(series[on_date]), on_date
+
+
+def price_dates(prices: dict[str, dict], provider: str) -> list[str]:
+    """Every date that has at least one paper retail price for this provider, sorted."""
+    out: set[str] = set()
+    for obj in prices.values():
+        for series in (obj.get("paper", {}).get(provider, {}).get("retail") or {}).values():
+            out.update(series)
+    return sorted(out)
+
+
 def provider_currency(prices: dict[str, dict], provider: str) -> str | None:
     for obj in prices.values():
         cur = obj.get("paper", {}).get(provider, {}).get("currency")

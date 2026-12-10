@@ -17,7 +17,10 @@ const id = (s: string) => `${k}-${s}`;
 const coverageMissing = m.price_coverage.total - m.price_coverage.priced;
 const points = history
   .filter((h) => h.markets?.[k])
-  .map((h) => ({ date: h.date, full: h.markets[k].ev_full, exb: h.markets[k].ev_ex_bulk }));
+  .map((h) => ({ date: h.date, full: h.markets[k].ev_full, exb: h.markets[k].ev_ex_bulk, bf: h.source === 'backfill' }));
+const nBackfill = points.filter((p) => p.bf).length;
+const minCov = history.filter((h) => h.markets?.[k]?.total)
+  .reduce((mn, h) => Math.min(mn, h.markets[k].priced / h.markets[k].total), 1);
 const rows = [
   { label: 'Full prices', ev: m.ev_full, s: m.mc },
   { label: 'Excluding bulk', ev: m.ev_ex_bulk, s: m.mc_ex_bulk },
@@ -242,9 +245,11 @@ const top10Share = m.top_cards.slice(0, 10).reduce((t: number, r: any) => t + r.
   </div>
 
   <h3>EV over time <Info id={id('hist')} label="EV over time">
-    One point per daily build of this site. Prices come from MTGJSON's daily file, so a flat stretch can mean prices did
-    not change or MTGJSON did not publish new ones. Each day's EVs are kept in data/out/history/chk.jsonl in the source
-    repository.
+    One point per price date, from the newest {m.label} price used that day. Points from the daily build of this site
+    use MTGJSON's daily file; {nBackfill > 0
+      ? `the first ${nBackfill} (shaded) were reconstructed once from MTGJSON's file of the last 90 days, with exactly the same calculation and each day's own prices. `
+      : ''}A card with no price on a day counts as 0 that day; the lowest coverage on any day is {pct(minCov)} of sheet
+    entries. Each day's figures are in <a href="/data/history/chk.jsonl">chk.jsonl</a>.
   </Info></h3>
   {points.length >= 2
     ? <Sparkline points={points} currency={c} />

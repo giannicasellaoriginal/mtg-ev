@@ -1,0 +1,58 @@
+"""One-off: reconstruct the price history from MTGJSON's AllPrices file (about the last 90 days).
+
+    .venv\\Scripts\\python pipeline\\backfill.py            # downloads AllPrices.json.gz (~150 MB)
+    .venv\\Scripts\\python pipeline\\backfill.py --offline  # reuse pipeline/cache
+
+For every date in the file it runs exactly the same per-market calculation as the daily build
+(build_data.compute_market): both EVs and the Monte Carlo simulation, using only that day's prices. A card with no
+price on that day counts as missing (0), and the day's coverage is recorded. Lines are written with
+"source": "backfill" and never replace a line written by the daily build. See DECISIONS.md.
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from datetime import datetime, timezone
+
+import build_data as bd
+import history
+import sources
+
+
+def backfill_rows(booster, cards, prices, set_meta: dict, dates: list[str]) -> list[dict]:
+    built = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    rows = []
+    for d in dates:
+        markets = {m: bd.compute_market(booster, cards, prices, m, on_date=d)[0] for m in bd.MARKETS}
+        data = {"generated_at": built, "sources": {"mtgjson_version": set_meta["version"]}, "markets": markets}
+        rows.append(history.snapshot(data, source="backfill", date=d))
+    return rows
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--offline", action="store_true", help="reuse cached downloads in pipeline/cache")
+    args = ap.parse_args()
+    set_path = sources.download(f"{sources.MTGJSON_BASE}/{bd.SET_CODE}.json", bd.CACHE / f"{bd.SET_CODE}.json", args.offline)
+    price_path = sources.download(f"{sources.MTGJSON_BASE}/AllPrices.json.gz", bd.CACHE / "AllPrices.json.gz", args.offline)
+    set_data, cards, booster, _, needed = bd.load_set_inputs(set_path)
+    prices = sources.load_prices(price_path, needed)
+    # Only dates on which every market has prices (a market missing a whole day is not a real data point).
+    dates = sorted(set.intersection(*(set(sources.price_dates(prices, m)) for m in bd.MARKETS)))
+    print(f"{len(dates)} dates with prices in every market: {dates[0]} .. {dates[-1]}")
+
+    rows = history.read(bd.HISTORY)
+    for snap in backfill_rows(booster, cards, prices, set_data["meta"], dates):
+        rows = history.merge(rows, snap)
+        cm = ", ".join(
+            f"{k} {m['ev_full']:.2f}/{m['ev_ex_bulk']:.2f} ({m['priced']}/{m['total']})" for k, m in snap["markets"].items()
+        )
+        print(f"{snap['date']}: {cm}")
+    history.write(bd.HISTORY, rows)
+    print(f"wrote {bd.HISTORY.relative_to(bd.ROOT)} ({len(rows)} days)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

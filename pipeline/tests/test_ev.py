@@ -123,9 +123,9 @@ def test_missing_price_list_output():
 
 def test_history_upsert_is_idempotent_per_date(tmp_path):
     path = tmp_path / "history" / "chk.jsonl"
-    day1 = {"date": "2026-12-10", "markets": {"cardmarket": {"ev_full": 5.0}}}
-    day1b = {"date": "2026-12-10", "markets": {"cardmarket": {"ev_full": 5.5}}}
-    day0 = {"date": "2026-12-09", "markets": {"cardmarket": {"ev_full": 4.0}}}
+    day1 = {"date": "2026-12-10", "source": "daily", "markets": {"cardmarket": {"ev_full": 5.0}}}
+    day1b = {"date": "2026-12-10", "source": "daily", "markets": {"cardmarket": {"ev_full": 5.5}}}
+    day0 = {"date": "2026-12-09", "source": "daily", "markets": {"cardmarket": {"ev_full": 4.0}}}
     history.upsert(path, day1)
     history.upsert(path, day1)
     assert history.read(path) == [day1]
@@ -134,6 +134,42 @@ def test_history_upsert_is_idempotent_per_date(tmp_path):
     history.upsert(path, day0)  # earlier date: kept sorted
     assert [r["date"] for r in history.read(path)] == ["2026-12-09", "2026-12-10"]
     assert len(path.read_text(encoding="utf-8").splitlines()) == 2
+
+
+def test_backfill_never_replaces_daily(tmp_path):
+    path = tmp_path / "chk.jsonl"
+    daily = {"date": "2026-12-09", "source": "daily", "markets": {"m": {"ev_full": 5.0}}}
+    back = {"date": "2026-12-09", "source": "backfill", "markets": {"m": {"ev_full": 4.0}}}
+    history.upsert(path, daily)
+    history.upsert(path, back)
+    assert history.read(path) == [daily]
+    # The other way round: a daily build replaces a backfilled day.
+    path2 = tmp_path / "chk2.jsonl"
+    history.upsert(path2, back)
+    history.upsert(path2, daily)
+    assert history.read(path2) == [daily]
+
+
+def test_history_keyed_by_price_date():
+    m = {"currency": "EUR", "ev_full": 5.0, "ev_ex_bulk": 3.0, "mc": {"median": 3.2, "p10": 1.6, "p90": 12.0},
+         "prices_as_of": "2026-12-09", "price_coverage": {"priced": 594, "total": 594}}
+    data = {"generated_at": "2026-12-10T12:30:00Z", "sources": {"mtgjson_version": "x"}, "markets": {"cardmarket": m}}
+    snap = history.snapshot(data)
+    assert snap["date"] == "2026-12-09" and snap["built"] == "2026-12-10" and snap["source"] == "daily"
+    assert snap["markets"]["cardmarket"]["priced"] == 594
+    # A line in the first v0.2 format (keyed by build date, no source) is re-keyed to its price date.
+    old = {"date": "2026-12-10", "mtgjson_version": "x", "markets": {"cardmarket": {"prices_as_of": "2026-12-09"}}}
+    new = history.normalize(old)
+    assert new["date"] == "2026-12-09" and new["built"] == "2026-12-10" and new["source"] == "daily"
+
+
+def test_retail_price_on_exact_date_only():
+    obj = {"paper": {"cardmarket": {"retail": {"normal": {"2026-12-07": 1.0, "2026-12-09": 2.0}}}}}
+    assert sources.retail_price(obj, "cardmarket", "normal") == (2.0, "2026-12-09")  # latest
+    assert sources.retail_price(obj, "cardmarket", "normal", "2026-12-07") == (1.0, "2026-12-07")
+    # No price on 2026-12-08: missing, never carried forward from the 7th.
+    assert sources.retail_price(obj, "cardmarket", "normal", "2026-12-08") == (None, None)
+    assert sources.price_dates({"u": obj}, "cardmarket") == ["2026-12-07", "2026-12-09"]
 
 
 def test_flip_card_faces_not_double_counted():

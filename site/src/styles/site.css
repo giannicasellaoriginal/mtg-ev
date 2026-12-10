@@ -60,3 +60,4 @@ footer p{margin:.4rem 0}
 .sub td{font-weight:600}
 ul.note{padding-left:1.2rem}
 .cards td:nth-child(2){min-width:9rem}
+.spark .bf{fill:var(--line);opacity:.45}
