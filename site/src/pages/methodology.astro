@@ -59,6 +59,7 @@ const toc = [
   ['prices', 'Which prices are used'],
   ['markets-differ', 'Why the two markets differ'],
   ['pack-structure', 'Pack structure'],
+  ['products', 'Other products: boxes, bundles, decks'],
   ['sources', 'Sources and versions'],
   ['reproduce', 'Reproduce the numbers'],
   ['assumptions', 'Assumptions'],
@@ -401,6 +402,41 @@ const toc = [
       counted once, as its front face ({b.flip_face_fixes} corrections were needed). Cross-check: the configurations and
       weights listed by <a href="https://mtg.wtf/pack/chk">mtg.wtf</a> match MTGJSON's (checked 2026-12-10). Both likely
       derive from the same upstream research, so this shows consistency, not independent proof of the 2004 print runs.
+    </p>
+
+    <h2 id="products">Other products: boxes, bundles, decks</h2>
+    <p>
+      The <a href="/products/">product pages</a> use the same method as CHK, applied to MTGJSON's description of each sealed
+      product (<code>pipeline/products/</code>; data in <code>/data/products/</code>). A product is a tree of parts:
+    </p>
+    <ul>
+      <li><strong>Packs</strong>: sheets and weighted configurations, as above. A sheet drawn more than once with unequal
+        card weights uses the linear average (error at most 0.02%); the simulation draws without repeats.</li>
+      <li><strong>Boxes and bundles</strong>: each part is valued on its own and the values are added (36 packs = 36 × one
+        pack). Cards included as such count at their price.</li>
+      <li><strong>Decks</strong>: every card MTGJSON lists counts, including the display commander. Tokens, dice and other
+        non-card items count 0, and the page says so.</li>
+      <li><strong>Random choices</strong> (e.g. one of several decks) use their stated chances; without them, equal chances,
+        flagged as an assumption.</li>
+      <li><strong>Fixed contents</strong> (a deck with no booster, a Secret Lair) are worth the same every time: no chart
+        or chances.</li>
+    </ul>
+    <p>
+      Average value, sellable value and the top cards are exact. Typical value, ranges, chances and the chart come from
+      100,000 simulated copies (fixed seed). Sealed prices come from the same sources as the CHK booster's.
+    </p>
+    <h3 id="hidden-markets">When a market isn't shown</h3>
+    <p>
+      Missing prices are filled as for CHK (<a href="#prices">prices</a>). For each market, the share of the value from
+      cards with no price there is estimated with the other market's converted price. Over 10%, that market's figures
+      would be mostly guesses: it shows "not available", the share, and the cards that matter most. The other market is
+      unaffected.
+    </p>
+    <h3 id="quarantine">Products held back</h3>
+    <p>
+      Each product is checked before it's published: every part must be supported, the exact value and the simulation
+      must agree within 4 standard errors, priced cards must carry at least 90% of the value, and every part MTGJSON
+      lists must be found. A product that fails shows the reason and no numbers: never a wrong number.
     </p>
 
     <h2 id="sources">Sources and versions</h2>

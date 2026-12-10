@@ -1,15 +1,16 @@
 ---
 // Inline SVG line chart of full EV and EV excluding bulk over time (one point per price date), with labelled axes. No JS.
 // x is proportional to the date, so gaps in the data show as longer segments. Backfilled days sit on a shaded band.
-import { money } from '../lib/data';
+import { money } from '../lib/format';
 
 // One dashed excl.-bulk line per bulk threshold; each carries its variant class so only the picked one shows.
 interface Props {
   points: { date: string; full: number; exbBy: Record<string, number>; bf: boolean }[];
   currency: string;
   variants: { key: string; cls: string; label: string }[];
+  noun?: string;
 }
-const { points, currency, variants } = Astro.props;
+const { points, currency, variants, noun = 'pack' } = Astro.props;
 const W = 460, H = 180, L = 46, R = 10, T = 8, B = 30;
 const vals = points.flatMap((p) => [p.full, ...variants.map((v) => p.exbBy[v.key]).filter((x) => x != null)]);
 const vMin = Math.min(...vals), vMax = Math.max(...vals);
@@ -54,7 +55,7 @@ const bfPts = points.filter((p) => p.bf);
 const bfEnd = bfPts.length ? x(bfPts[bfPts.length - 1].date) : 0;
 const desc = `EV on ${points.length} days from ${first.date} to ${last.date}` +
   (bfPts.length ? `, of which ${bfPts.length} reconstructed from MTGJSON's 90-day price file` : '') + '. ' +
-  `Average pack value went from ${money(first.full, currency)} to ${money(last.full, currency)}; ` +
+  `Average ${noun} value went from ${money(first.full, currency)} to ${money(last.full, currency)}; ` +
   variants.map((v) => `sellable value (threshold ${v.label}) from ${money(first.exbBy[v.key], currency)} to ${money(last.exbBy[v.key], currency)}`).join('; ') + '.';
 ---
 <svg class="spark" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={desc}>
@@ -85,7 +86,7 @@ const desc = `EV on ${points.length} days from ${first.date} to ${last.date}` +
   ))}
 </svg>
 <div class="slegend">
-  <span><svg class="sw" viewBox="0 0 24 8" aria-hidden="true"><line class="sw-full" x1="1" y1="4" x2="23" y2="4" /></svg>Average pack value <strong>{money(last.full, currency)}</strong></span>
+  <span><svg class="sw" viewBox="0 0 24 8" aria-hidden="true"><line class="sw-full" x1="1" y1="4" x2="23" y2="4" /></svg>Average {noun} value <strong>{money(last.full, currency)}</strong></span>
   {variants.map((v) => (
     <span class={v.cls}><svg class="sw" viewBox="0 0 24 8" aria-hidden="true"><line class="sw-exb" x1="1" y1="4" x2="23" y2="4" /></svg>Sellable value (cards from {v.label}) <strong>{money(last.exbBy[v.key], currency)}</strong></span>
   ))}

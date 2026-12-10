@@ -8,8 +8,11 @@ import { fileURLToPath } from 'node:url';
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
 const KB = 1000;
 // Uncompressed HTML budgets per page (bytes). Home is the PM's hard budget; the others leave ~10-25% headroom.
-const HTML_BUDGET = { '/': 110 * KB, '/cards/': 215 * KB, '/methodology/': 50 * KB };
+// /products/ grows by ~1 KB per product; 60 KB holds ~45 products, past that it must be split (by set or type).
+const HTML_BUDGET = { '/': 110 * KB, '/cards/': 215 * KB, '/methodology/': 50 * KB, '/products/': 60 * KB };
 const HTML_BUDGET_DEFAULT = 30 * KB;
+const PRODUCT_BUDGET = 110 * KB; // every /p/<id>/ page: same hard budget as home
+const budgetOf = (r) => HTML_BUDGET[r] ?? (/^\/p\/[^/]+\/$/.test(r) ? PRODUCT_BUDGET : HTML_BUDGET_DEFAULT);
 const JS_BUDGET = 1024; // total inline JS per page, bytes
 const FONT_BUDGET = 35 * 1024; // one woff2, bytes
 // Footer legal text that must survive any redesign (whitespace-insensitive).
@@ -71,7 +74,7 @@ for (const [r, p] of pages) {
 
   // HTML budget.
   const size = Buffer.byteLength(p.raw);
-  const budget = HTML_BUDGET[r] ?? HTML_BUDGET_DEFAULT;
+  const budget = budgetOf(r);
   if (size > budget) fail(r, `HTML ${(size / KB).toFixed(1)} KB > budget ${budget / KB} KB`);
 
   // JavaScript: at most one inline <script>, ≤ 1 KB, no src, no inline event handlers / javascript: URLs.
@@ -108,28 +111,47 @@ for (const [r, p] of pages) {
   if (r !== '/methodology/' && !/href="\/methodology\/(#[^"]*)?"/.test(html)) fail(r, 'no link to /methodology/');
 }
 
-// Home: market panels and the CSS-only switches (one rule per radio, one panel per market, figures per threshold).
-const home = pages.get('/');
-if (!home) fail('/', 'home page missing');
-else {
-  const h = home.html;
+// Market panels and the CSS-only switches (one rule per radio, one panel per market, figures per threshold):
+// on home and on every product page that shows figures (a quarantined product has no switches and no panels).
+// The products index has the market switch only, with figures per market.
+const checkSwitches = (r, { panels = true, bulk = true } = {}) => {
+  const h = pages.get(r).html;
   const css = [...h.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
   const radios = (name) => [...h.matchAll(new RegExp(`<input[^>]*name="${name}"[^>]*>`, 'g'))].map((m) => (m[0].match(/id="([^"]+)"/) || [])[1]);
   const mk = radios('market');
-  if (mk.length < 2) fail('/', `market switch: ${mk.length} radio(s), expected ≥ 2`);
+  if (mk.length < 2) fail(r, `market switch: ${mk.length} radio(s), expected ≥ 2`);
   for (const id of mk) {
     const k = id.replace(/^mk-/, '');
-    if (!new RegExp(`class="panel mk mk-${k}\\b`).test(h)) fail('/', `missing market panel for "${k}"`);
-    if (!css.includes(`body:has(#${id}:checked) .mk:not(.mk-${k})`)) fail('/', `missing switch rule for #${id}`);
+    if (panels && !new RegExp(`class="panel mk mk-${k}\\b`).test(h)) fail(r, `missing market panel for "${k}"`);
+    if (!panels && !new RegExp(`class="mk mk-${k}\\b`).test(h)) fail(r, `no figures for market "${k}"`);
+    if (!css.includes(`body:has(#${id}:checked) .mk:not(.mk-${k})`)) fail(r, `missing switch rule for #${id}`);
   }
   const bk = radios('bulk');
-  if (bk.length < 2) fail('/', `bulk switch: ${bk.length} radio(s), expected ≥ 2`);
-  for (const id of bk) {
-    const t = id.replace(/^bulk-/, '');
-    if (!css.includes(`body:has(#${id}:checked) .bk:not(.bk-${t})`)) fail('/', `missing switch rule for #${id}`);
-    if (!new RegExp(`class="[^"]*\\bbk-${t}\\b`).test(h)) fail('/', `no figures for bulk threshold ${t}`);
+  if (bulk) {
+    if (bk.length < 2) fail(r, `bulk switch: ${bk.length} radio(s), expected ≥ 2`);
+    for (const id of bk) {
+      const t = id.replace(/^bulk-/, '');
+      if (!css.includes(`body:has(#${id}:checked) .bk:not(.bk-${t})`)) fail(r, `missing switch rule for #${id}`);
+      if (!new RegExp(`class="[^"]*\\bbk-${t}\\b`).test(h)) fail(r, `no figures for bulk threshold ${t}`);
+    }
   }
-  if ((h.match(/<input[^>]*checked/g) || []).length !== 2) fail('/', 'expected exactly one checked radio per switch');
+  const nSwitches = (mk.length ? 1 : 0) + (bk.length ? 1 : 0);
+  if ((h.match(/<input[^>]*checked/g) || []).length !== nSwitches) fail(r, 'expected exactly one checked radio per switch');
+};
+if (!pages.has('/')) fail('/', 'home page missing');
+else checkSwitches('/');
+const productPages = [...pages.keys()].filter((r) => /^\/p\/[^/]+\/$/.test(r));
+if (productPages.length === 0) fail('/p/', 'no product pages');
+for (const r of productPages) {
+  const h = pages.get(r).html;
+  if (/name="market"/.test(h)) checkSwitches(r);
+  else if (!/Not available yet/.test(h)) fail(r, 'no market switch and no "Not available yet" reason');
+  if (!pages.get('/products/')?.html.includes(`href="${r}"`)) fail(r, 'not linked from /products/');
+}
+if (!pages.has('/products/')) fail('/products/', 'products index missing');
+else {
+  checkSwitches('/products/', { panels: false, bulk: false });
+  if (!/<header[\s\S]*?href="\/products\/"[\s\S]*?<\/header>/.test(pages.get('/').html)) fail('/', 'header nav has no link to /products/');
 }
 
 // Assets: no raster images except a favicon, at most one woff2 font within budget.

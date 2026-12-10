@@ -1,0 +1,109 @@
+// Schema 3 product data (docs/product-schema.md), read at build time from data/out/.
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+const OUT = resolve(process.cwd(), '../data/out');
+const readJson = (p: string) => JSON.parse(readFileSync(resolve(OUT, p), 'utf-8'));
+
+export const index = readJson('index.json');
+export const status = existsSync(resolve(OUT, 'status.json')) ? readJson('status.json') : null;
+
+const cache = new Map<string, any>();
+export const product = (id: string) => {
+  if (!cache.has(id)) cache.set(id, readJson(`products/${id}.json`));
+  return cache.get(id);
+};
+
+const sets = new Map<string, any>();
+// Card table shared by the products of one set (name, number, rarity, finish, Scryfall id, prices).
+export const setTable = (code: string) => {
+  const c = code.toLowerCase();
+  if (!sets.has(c)) sets.set(c, existsSync(resolve(OUT, `sets/${c}.json`)) ? readJson(`sets/${c}.json`) : { cards: {} });
+  return sets.get(c);
+};
+
+export const historyOf = (id: string): any[] => {
+  const p = resolve(OUT, `history/${id}.jsonl`);
+  return existsSync(p) ? readFileSync(p, 'utf-8').split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l)) : [];
+};
+
+export const MARKET_LABEL: Record<string, string> = { cardmarket: 'Cardmarket', tcgplayer: 'TCGplayer' };
+export const BULK_CHOICES = [1, 2, 5];
+export const BULK_DEFAULT = 2;
+
+// What one unit of the product is called in sentences ("a sealed box costs…", "1 in 12 boxes").
+export const nounOf = (p: any): { one: string; many: string } => {
+  const c = p.category;
+  if (c === 'booster_pack') return { one: 'pack', many: 'packs' };
+  if (c === 'booster_box') return { one: 'box', many: 'boxes' };
+  if (c === 'bundle') return { one: 'bundle', many: 'bundles' };
+  if (c === 'deck') return { one: 'deck', many: 'decks' };
+  return { one: 'copy', many: 'copies' };
+};
+
+const TYPE_LABEL: Record<string, string> = {
+  booster_pack: 'Booster pack', booster_box: 'Booster box', bundle: 'Bundle', deck: 'Deck', box_set: 'Box set',
+};
+const SUBTYPE_LABEL: Record<string, string> = {
+  draft: 'Draft', play: 'Play', collector: 'Collector', jumpstart: 'Jumpstart', set: 'Set', commander: 'Commander',
+  secret_lair: 'Secret Lair',
+};
+export const typeLabel = (category: string, subtype?: string) => {
+  const t = TYPE_LABEL[category] ?? category.replace(/_/g, ' ');
+  const s = subtype && SUBTYPE_LABEL[subtype];
+  return s ? `${s} ${t.toLowerCase()}` : t;
+};
+// Order inside a set on the index: packs, boxes, bundles, decks, the rest.
+export const typeOrder = (category: string) =>
+  ['booster_pack', 'booster_box', 'bundle', 'deck'].indexOf(category) >>> 0;
+
+// Some MTGJSON collector numbers arrive double-encoded (UTF-8 read as Windows-1252, e.g. "310â€ " for "310†").
+const CP1252: Record<string, number> = { '€': 0x80, '‚': 0x82, 'ƒ': 0x83, '„': 0x84, '…': 0x85, '†': 0x86, '‡': 0x87,
+  'ˆ': 0x88, '‰': 0x89, 'Š': 0x8a, '‹': 0x8b, 'Œ': 0x8c, 'Ž': 0x8e, '‘': 0x91, '’': 0x92, '“': 0x93, '”': 0x94,
+  '•': 0x95, '–': 0x96, '—': 0x97, '˜': 0x98, '™': 0x99, 'š': 0x9a, '›': 0x9b, 'œ': 0x9c, 'ž': 0x9e, 'Ÿ': 0x9f };
+export const fixText = (s: string) => {
+  if (!s || !/[Â-ô][\u0080-¿Œ-™]/.test(s)) return s;
+  const bytes: number[] = [];
+  for (const ch of s) {
+    const c = ch.codePointAt(0)!;
+    if (c < 256) bytes.push(c);
+    else if (CP1252[ch] != null) bytes.push(CP1252[ch]);
+    else return s;
+  }
+  const out = Buffer.from(bytes).toString('utf8');
+  return out.includes('�') ? s : out;
+};
+
+// "MKM/play:rareMythicWithShowcase" → "Rare mythic with showcase"; "mainBoard" → "Main board".
+export const slotLabel = (slot: string) => {
+  const name = slot.includes(':') ? slot.split(':').pop()! : slot;
+  if (/^\d+ other slots$/.test(name)) return name;
+  const words = name.replace(/([a-z])([A-Z0-9])/g, '$1 $2').replace(/([0-9])([A-Za-z])/g, '$1 $2').toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
+// A tidy label for a part of a composite product ("36 x Murders at Karlov Manor Play Booster Pack" → "36 × …").
+export const partLabel = (part: string | null, setName: string) => {
+  if (!part) return 'Other';
+  return part
+    .replace(/^(\d+) x /, '$1 × ')
+    .replace(/^pack [A-Z0-9]+\//, 'Pack: ')
+    .replace(/^deck /, 'Deck: ')
+    .replace(/^card /, 'Card: ');
+};
+
+// The "What's inside" list: one line per top-level entry of `contents`.
+export const insideList = (p: any): string[] => {
+  const line = (n: any): string => {
+    const it = n.item;
+    const cnt = n.count > 1 ? `${n.count} × ` : '';
+    if (it && !Array.isArray(it)) {
+      if (it.deck) return `${cnt}Deck: ${it.deck} (${it.cards} cards)`;
+      if (it.card) return `${cnt}${n.label.replace(/^card /, '')}${it.card.endsWith(':foil') ? ' (foil)' : it.card.endsWith(':etched') ? ' (etched)' : ''}`;
+      if (it.pack) return `${cnt}${it.name}`;
+      if (it.other || it.name) return `${cnt}${it.name ?? n.label} (not a card, valued at 0)`;
+    }
+    return `${cnt}${n.label.replace(/^(pack|deck|card|sealed) /, '')}`;
+  };
+  return (p.contents ?? []).map(line);
+};

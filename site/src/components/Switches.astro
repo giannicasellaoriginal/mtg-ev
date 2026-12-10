@@ -1,0 +1,48 @@
+---
+// Market and bulk-threshold switches: radio buttons styled as segmented controls. CSS :has() hides the unpicked
+// market's panel (.mk-<market>) and the other thresholds' figures (.bk-<threshold>). No JavaScript.
+// Shared by the CHK page, every product page and the products index.
+import Info from './Info.astro';
+import { money } from '../lib/format';
+
+interface Props {
+  markets: { k: string; label: string; currency: string }[];
+  choices?: number[]; // bulk thresholds; none = no bulk switch
+  defaultT?: number;
+  defaultK?: string;
+}
+const { markets, choices = [], defaultT, defaultK = markets[0]?.k } = Astro.props;
+const switchCss = [
+  ...choices.map((t) => `body:has(#bulk-${t}:checked) .bk:not(.bk-${t}){display:none}`),
+  ...markets.map(({ k }) => `body:has(#mk-${k}:checked) .mk:not(.mk-${k}){display:none}`),
+].join('\n');
+---
+<style is:inline set:html={switchCss}></style>
+<div class="controls">
+  <fieldset class="bulkpick mkpick">
+    <legend>Market <Info id="mkpick" label="market" more="prices">
+      Which marketplace's prices to use: Cardmarket (mostly Europe, euros) or TCGplayer (mostly North America, dollars).
+      Each uses its own prices; nothing is converted, except a card with no price in one market.
+    </Info></legend>
+    {markets.map(({ k, label, currency }) => (
+      <>
+        <input type="radio" name="market" id={`mk-${k}`} value={k} checked={k === defaultK} />
+        <label for={`mk-${k}`}>{label} ({currency})</label>
+      </>
+    ))}
+  </fieldset>
+  {choices.length > 0 && (
+    <fieldset class="bulkpick">
+      <legend>Bulk threshold <Info id="bulkpick" label="bulk threshold" more="sellable-value">
+        Cards cheaper than this are "bulk": hard to sell one by one, so the sellable figures count them as worth nothing.
+        Pick what you'd bother selling. The amount is in the chosen market's currency.
+      </Info></legend>
+      {choices.map((t) => (
+        <>
+          <input type="radio" name="bulk" id={`bulk-${t}`} value={t} checked={t === defaultT} />
+          <label for={`bulk-${t}`}>{markets.map(({ k, currency }) => <span class={`mk mk-${k}`}>{money(t, currency, 0)}</span>)}</label>
+        </>
+      ))}
+    </fieldset>
+  )}
+</div>

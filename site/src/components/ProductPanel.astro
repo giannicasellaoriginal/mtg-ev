@@ -1,0 +1,370 @@
+---
+// One market's panel on a product page (schema 3, docs/product-schema.md). Same layout and wording as the CHK
+// page's MarketPanel; every tip links to the methodology section that explains the figure.
+import Histogram from './Histogram.astro';
+import Info from './Info.astro';
+import Sparkline from './Sparkline.astro';
+import { chance, money, oneIn, pct, prettyDate, rarityLetter } from '../lib/format';
+import { BULK_CHOICES, MARKET_LABEL, fixText, partLabel, slotLabel } from '../lib/products';
+
+interface Props { p: any; k: string; cards: Record<string, any>; history: any[]; noun: { one: string; many: string } }
+const { p, k, cards, history, noun } = Astro.props;
+const m = p.markets[k];
+const c = m.currency;
+const label = MARKET_LABEL[k] ?? k;
+const id = (s: string) => `${k}-${s}`;
+const otherK = Object.keys(p.markets).find((x) => x !== k);
+const other = otherK ? MARKET_LABEL[otherK] : 'the other market';
+const fx = p.sources?.fx;
+const fxText = fx ? `1 EUR = ${fx.usd_per_eur.toFixed(4)} USD (European Central Bank, ${fx.date})` : '';
+const cov = m.coverage ?? {};
+const mc = m.mc && m.mc.n ? m.mc : null;
+const value = m.value;
+
+// Bulk variants: one per threshold, shown by the bulk switch.
+const variants = BULK_CHOICES.filter((t) => m.sellable_by?.[t] != null).map((t) => ({
+  key: `${t}`,
+  cls: `bk bk-${t}`,
+  bulkTxt: money(t, c),
+  sellable: m.sellable_by[t],
+  bulkShare: value ? 1 - m.sellable_by[t] / value : 0,
+  none: mc?.zero_share_by?.[t],
+}));
+
+// Headline: sealed price vs value.
+const pp = m.pack_price && m.pack_price.value > 0 ? m.pack_price : null;
+const diff = pp ? value - pp.value : 0;
+const ret = pp ? diff / pp.value : 0;
+const barMax = pp ? Math.max(pp.value, value) : 1;
+const barW = (v: number) => `width:${((v / barMax) * 100).toFixed(1)}%`;
+
+// Card details from the set's card table (name, number, rarity) for links and the rarity column.
+const card = (key: string) => cards[key] ?? null;
+const cardUrl = (key: string) => {
+  const r = card(key);
+  return r ? `https://scryfall.com/card/${String(r.set).toLowerCase()}/${encodeURIComponent(fixText(String(r.number)))}` : null;
+};
+const finishOf = (key: string) => key.split(':').pop();
+const per = (e: number) =>
+  e < 0.9995 ? `${oneIn(e)} ${noun.many}`
+  : Math.abs(e - Math.round(e)) < 0.0005 ? `${Math.round(e)} per ${noun.one}`
+  : `${e.toFixed(e < 10 ? 2 : 1)} per ${noun.one}`;
+
+// Chances table: the thresholds where something happens (not all 0% or all 100%), plus one on each side.
+const tailKeys = mc ? Object.keys(mc.tails).sort((a, b) => Number(a) - Number(b)) : [];
+const live = tailKeys.map((t) => mc.tails[t] > 0.0005 && mc.tails[t] < 0.9995);
+const thresholds = tailKeys.filter((_, i) => live[i] || live[i - 1] || live[i + 1]);
+
+// Where the value is: the slots, largest first within each part; the long tail merged into one row.
+const MAXROWS = 12;
+const parts = [...new Set(m.slots.map((s: any) => s.part).filter(Boolean))] as string[];
+const multiPart = parts.length > 1;
+const groups = (multiPart ? parts : [null]).map((part) => {
+  let rows = m.slots.filter((s: any) => !multiPart || s.part === part).slice()
+    .sort((a: any, b: any) => b.contribution - a.contribution);
+  const restN = (rs: any[]) => rs.reduce((t, s) => t + (Number((s.slot.match(/^(\d+) other slots$/) || [])[1]) || 1), 0);
+  if (rows.length > MAXROWS) {
+    const rest = rows.slice(MAXROWS - 1);
+    const ec = rest.reduce((t: number, s: any) => t + s.expected_cards, 0);
+    const con = rest.reduce((t: number, s: any) => t + s.contribution, 0);
+    rows = [...rows.slice(0, MAXROWS - 1), { slot: `${restN(rest)} other slots`, expected_cards: ec, avg_value: ec ? con / ec : 0, contribution: con }];
+  }
+  return { part, rows };
+});
+
+const top = m.top ?? [];
+const unpriced = m.unpriced_top ?? [];
+const points = history
+  .filter((h) => h.markets?.[k])
+  .map((h) => ({ date: h.date, full: h.markets[k].value, exbBy: h.markets[k].sellable_by ?? {}, bf: h.source === 'backfill' }));
+const reason = (m.reasons ?? []).map((r: any) => r.message.replace(/^not available:\s*/i, '')).join('; ') || 'not enough reliable prices';
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+---
+<section class={`panel mk mk-${k}`} aria-labelledby={id('h')}>
+  <h2 id={id('h')}>{label} <span class="muted">({c})</span></h2>
+  {!m.shown ? (
+    <>
+      <div class="deal">
+        <p class="kicker">Not shown</p>
+        <div class="deal-say">Not available on {label}: {reason}.
+          <Info id={id('hidden')} label="not available" more="hidden-markets">
+            When cards with no {label} price carry more than 10% of the value (estimated with their {other} price,
+            converted), the {label} figures would mostly be guesses, so they're not shown. The {other} panel uses its own
+            prices and is unaffected.
+          </Info></div>
+      </div>
+      <dl class="stats">
+        <div>
+          <dt>Unpriced value share <Info id={id('unpshare')} label="unpriced value share" more="hidden-markets">
+            The part of the value that comes from cards with no {label} price, estimated with their {other} price
+            converted at {fxText}. Above 10%, the market isn't shown.
+          </Info></dt>
+          <dd>{pct(cov.value_share_unpriced ?? 0)}</dd>
+        </div>
+        <div>
+          <dt>Cards with no {label} price</dt>
+          <dd>{((cov.converted ?? 0) + (cov.missing ?? 0)).toLocaleString('en-US')} <span class="muted">of {cov.total?.toLocaleString('en-US')}</span></dd>
+        </div>
+      </dl>
+      {unpriced.length > 0 && (
+        <>
+          <h3>The unpriced cards that matter most</h3>
+          <div class="scroll">
+            <table>
+              <thead><tr><th>Card</th><th>Found in</th><th>{other} price, converted <Info id={id('unpconv')} label="converted price" more="prices">
+                The card's {other} price converted at {fxText}. It's used to estimate how much value is missing, not
+                shown as a {label} figure.
+              </Info></th></tr></thead>
+              <tbody>
+                {unpriced.map((u: any) => (
+                  <tr>
+                    <td>{cardUrl(u.key) ? <a href={cardUrl(u.key)} target="_blank" rel="noopener">{u.name}</a> : u.name}{finishOf(u.key) !== 'normal' && <span class="foil">{finishOf(u.key)?.toUpperCase()}</span>}</td>
+                    <td class="nw">{per(u.expected_copies)}</td>
+                    <td>{u.converted_price != null ? money(u.converted_price, c) : 'none'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </>
+  ) : (
+    <>
+      <div class="asof">
+        Prices from {prettyDate(p.sources.prices_date)} ·
+        {cov.missing + cov.converted === 0 ? 'every card priced' : `${(cov.missing + cov.converted).toLocaleString('en-US')} of ${cov.total.toLocaleString('en-US')} cards without a ${label} price`}
+        <Info id={id('asof')} label="prices" more="prices">
+          Each card is valued at its {m.price_basis}, updated once a day.
+          {cov.converted > 0 && ` ${cov.converted} cards have no ${label} price, so they use their ${other} price converted at ${fxText}.`}
+          {cov.missing > 0 && ` ${cov.missing} cards have no price anywhere and count as worth nothing${unpriced.length ? '; the ones that matter most are listed at the bottom' : ''}.`}
+          {cov.value_share_unpriced > 0 && ` Cards without a ${label} price carry about ${pct(cov.value_share_unpriced)} of the value.`}
+        </Info>
+      </div>
+
+      {pp ? (
+        <div class="deal">
+          <p class="kicker">Opening a sealed {noun.one}</p>
+          <p class="deal-ret"><span class="big">{ret < 0 ? '−' : '+'}{Math.abs(Math.round(ret * 100))}%</span>
+            <span class="deal-say">A sealed {noun.one} costs <strong>{money(pp.value, c)}</strong>; the cards inside are worth
+              <strong>{money(value, c)}</strong>{mc ? ' on average' : ''}. A difference of <strong>{diff < 0 ? '−' : '+'}{money(Math.abs(diff), c)}</strong> per {noun.one}.{mc && pp.share_worth_more != null && <>
+              {' '}{pp.share_worth_more >= 0.995 ? <>Almost every {noun.one} holds cards worth more than it costs.</> : pp.share_worth_more > 0.2 ? <><strong>{pct(pp.share_worth_more, 0)}</strong> of {noun.many} hold cards worth more than it costs.</> : pp.share_worth_more > 0 ? <>About <strong>{oneIn(pp.share_worth_more)}</strong> {noun.many} holds cards worth more than it costs.</> : `No simulated ${noun.one} held cards worth more than it costs.`}</>}</span></p>
+          <div class="cmp" role="img" aria-label={`Sealed price ${money(pp.value, c)}, value of the cards ${money(value, c)}`}>
+            <span class="cmp-l">Sealed price</span><span class="cmp-t"><i class="cmp-b cmp-price" style={barW(pp.value)}></i></span><span class="cmp-v">{money(pp.value, c)}</span>
+            <span class="cmp-l">Cards inside</span><span class="cmp-t"><i class="cmp-b cmp-ev" style={barW(value)}></i></span><span class="cmp-v">{money(value, c)}</span>
+          </div>
+          <div class="note deal-note">
+            {pp.measure} on {label}, <span class="nw">{prettyDate(pp.date)}.
+            <Info id={id('pack')} label="sealed price" more="pack-price">
+              What one sealed {noun.one} sells for: {label}'s {pp.measure} on {prettyDate(pp.date)}
+              {pp.low != null && <>(lowest offer {money(pp.low, c)})</>}, from the <a href={pp.source_url} rel="noopener">{pp.source}</a>.
+              Sealed prices can rest on few sales, and unopened product often carries a collector's premium. The return
+              is (value of the cards − sealed price) ÷ sealed price.{mc && ` How often a ${noun.one} beats its price comes from the same simulation as the chart below.`}
+            </Info></span>
+          </div>
+        </div>
+      ) : (
+        <div class="note">No sealed price on {label} today, so the return isn't shown; the value of the cards is.
+          <Info id={id('pack')} label="sealed price" more="pack-price">
+            The sealed price comes from {label}'s own price data. When it has none for this product, the page shows only
+            what the cards inside are worth.
+          </Info></div>
+      )}
+
+      <dl class="stats">
+        <div>
+          <dt>{mc ? 'Average value' : 'Value'} <Info id={id('full')} label="average value" more="average-value">
+            What the cards in one {noun.one} are worth on average at {label} prices{p.kind === 'composite' ? `: every part listed under "What's inside" added up` : ''}.
+            Compare it with what you pay: if the {noun.one} costs more, the difference is what you pay for the fun of opening it.
+          </Info></dt>
+          <dd>{money(value, c)}</dd>
+        </div>
+        {variants.map((v) => (
+          <div class={v.cls}>
+            <dt>Sellable value <Info id={id(`exb${v.key}`)} label="sellable value" more="sellable-value">
+              The same value, counting only cards worth at least {v.bulkTxt} (change it at the top of the page). Cheaper
+              cards are hard to sell one by one. Cards under {v.bulkTxt} make up {pct(v.bulkShare, 0)} of the value.
+            </Info></dt>
+            <dd>{money(v.sellable, c)}</dd>
+          </div>
+        ))}
+        {mc && (
+          <div>
+            <dt>Typical {noun.one} <Info id={id('med')} label={`typical ${noun.one}`} more="typical-pack">
+              Half of all {noun.many} are worth less than this, half more. A few lucky {noun.many} with an expensive card
+              pull the average above it.
+            </Info></dt>
+            <dd>{money(mc.median, c)}</dd>
+          </div>
+        )}
+        {mc && (
+          <div>
+            <dt>Most {noun.many} <Info id={id('p1090')} label={`most ${noun.many}`} more="range">
+              8 out of 10 {noun.many} are worth something in this range. 1 in 10 is worth less, and 1 in 10 more.
+            </Info></dt>
+            <dd>{money(mc.p10, c, 0)}–{money(mc.p90, c, 0)}</dd>
+          </div>
+        )}
+      </dl>
+
+      {mc ? (
+        <>
+          <Histogram mc={{ ...mc, mean: value }} currency={c} label={label} noun={noun} />
+          <div class="slegend">
+            <span><i class="sw-bar" aria-hidden="true"></i>Share of {noun.many} worth that much
+              <Info id={id('bars')} label="the chart" more="histogram">
+                Each bar is the share of {mc.n.toLocaleString('en-US')} simulated {noun.many} worth that much. The scale grows
+                by multiples so both ends fit.
+              </Info></span>
+            <span><svg class="sw" viewBox="0 0 24 8" aria-hidden="true"><line class="sw-med" x1="1" y1="4" x2="23" y2="4" /></svg>Typical {noun.one} <strong>{money(mc.median, c)}</strong></span>
+            <span><svg class="sw" viewBox="0 0 24 8" aria-hidden="true"><line class="sw-exb" x1="1" y1="4" x2="23" y2="4" /></svg>Average value <strong>{money(value, c)}</strong></span>
+          </div>
+        </>
+      ) : (
+        <div class="note">Every copy of this product holds the same cards, so there's no spread of values: no chart and no
+          chances, just the one value above.
+          <Info id={id('fixed')} label="no random part" more="products">
+            Charts and chances describe how much opened products differ from each other. A product with fixed contents
+            (a preconstructed deck without a booster, a Secret Lair drop) is worth the same every time.
+          </Info></div>
+      )}
+
+      <h3>Key figures</h3>
+      <dl class="stats">
+        <div>
+          <dt>Top-10 chase weight <Info id={id('kconc')} label="top-10 chase weight" more="chase-weight">
+            How much of the value comes from just 10 cards: the ones in the table below. The higher it is, the more one
+            price change moves the value{mc ? `, and the more it depends on hits most ${noun.many} don't contain` : ''}.
+          </Info></dt>
+          <dd>{pct(m.top10_share)}<br /><a class="tilelink" href={`#${id('top')}`}>See chase cards ↓</a></dd>
+        </div>
+        <div>
+          <dt>Foil value <Info id={id('kfoil')} label="foil value" more="foil-value">
+            The part of the value that comes from foil (and etched foil) cards: {pct(value ? m.foil_value / value : 0, 0)} of it.
+          </Info></dt>
+          <dd>{money(m.foil_value, c)}</dd>
+        </div>
+        {mc && variants.filter((v) => v.none != null).map((v) => (
+          <div class={v.cls}>
+            <dt>{cap(noun.many)} with nothing sellable <Info id={id(`knone${v.key}`)} label={`${noun.many} with nothing sellable`} more="nothing-sellable">
+              How often a {noun.one} has no card worth at least {v.bulkTxt}, the bulk threshold picked at the top.
+            </Info></dt>
+            <dd>{chance(v.none)}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <h3>Value over time <Info id={id('hist')} label="value over time" more="history">
+        The average value (solid) and sellable value (dashed) on each price date, from this product's daily history.
+      </Info></h3>
+      {points.length >= 2
+        ? <Sparkline points={points} currency={c} noun={noun.one} variants={variants.map((v) => ({ key: v.key, cls: v.cls, label: v.bulkTxt }))} />
+        : <p class="note">The chart appears after the second day of data (first day: {points[0] ? prettyDate(points[0].date) : 'not yet'}).</p>}
+
+      {mc && thresholds.length > 0 && (
+        <>
+          <h3>Chance a {noun.one} is worth more than…</h3>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Counting <Info id={id('pex')} label={`chance a ${noun.one} is worth more than`} more="chances">
+                    Your odds that one {noun.one} beats each amount, from the simulation. 25% means about 1 in 4.
+                  </Info></th>
+                  {thresholds.map((t) => <th>{money(Number(t), c, 0)}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>All cards</td>{thresholds.map((t) => <td>{chance(mc.tails[t])}</td>)}</tr>
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+
+      <h3>Where the value is <Info id={id('split')} label="where the value is" more="where-value">
+        Which part of the {noun.one} the value comes from: each sheet (the pool a pack slot draws from) or deck section,
+        with how many of its cards a {noun.one} holds on average and what they add.{multiPart ? ' Grouped by the parts listed under "What\'s inside".' : ''}
+      </Info></h3>
+      <div class="scroll">
+        <table class="slots">
+          <thead><tr><th>Slot</th><th>Cards</th><th>Avg card</th><th>Adds</th><th>Share</th></tr></thead>
+          <tbody>
+            {groups.map((g) => (
+              <>
+                {multiPart && <tr class="sub"><td colspan="5">{partLabel(g.part, p.set.name)}</td></tr>}
+                {g.rows.map((s: any) => (
+                  <tr>
+                    <td>{slotLabel(s.slot)}</td>
+                    <td>{s.expected_cards < 10 ? s.expected_cards.toFixed(2) : s.expected_cards.toFixed(1)}</td>
+                    <td>{money(s.avg_value, c)}</td>
+                    <td>{money(s.contribution, c)}</td>
+                    <td class="shr nw"><i style={`width:${(Math.max(0, s.contribution / value) * 3.5).toFixed(2)}rem`}></i>{pct(value ? s.contribution / value : 0, 0)}</td>
+                  </tr>
+                ))}
+              </>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <h3 id={id('top')}>{top.length === 1 ? 'The card inside' : `The ${Math.min(10, top.length)} cards worth the most to a ${noun.one}`}</h3>
+      <div class="scroll">
+        <table class="top">
+          <thead>
+            <tr>
+              <th>Card</th>
+              <th>Rarity <Info id={id('trar')} label="rarity" more="top-cards">
+                C common, U uncommon, R rare, M mythic, S special. Rarer cards turn up less often.
+              </Info></th>
+              <th>Price</th>
+              <th>Found in <Info id={id('tper')} label="found in" more="top-cards">
+                How often you'd find this card: about once in that many {noun.many}, or the copies per {noun.one} on average.
+              </Info></th>
+              <th>Adds <Info id={id('tcon')} label="adds to the value" more="top-cards">
+                What this card adds to the average value: its price × the copies a {noun.one} holds on average.
+              </Info></th>
+              <th>Share <Info id={id('tshare')} label="share" more="top-cards">
+                How much of the value ({money(value, c)}) comes from this card. The 10 shares added up give the top-10
+                chase weight ({pct(m.top10_share)}).
+              </Info></th>
+            </tr>
+          </thead>
+          <tbody>
+            {top.map((t: any) => {
+              const r = card(t.key);
+              const f = finishOf(t.key);
+              return (
+                <tr>
+                  <td>{cardUrl(t.key) ? <a href={cardUrl(t.key)} target="_blank" rel="noopener" title="See this card on Scryfall">{t.name}</a> : t.name} {f !== 'normal' && <span class="foil">{f?.toUpperCase()}</span>}</td>
+                  <td class="rar">{r ? rarityLetter(r.rarity) : ''}</td>
+                  <td title={t.converted ? `No ${label} price: ${other} price converted` : undefined}>{t.converted ? '≈' : ''}{money(t.price, c)}</td>
+                  <td class="nw">{per(t.expected_copies)}</td>
+                  <td>{money(t.contribution, c, t.contribution < 10 ? 3 : 2)}</td>
+                  <td class="shr nw"><i style={`width:${((t.share / (top[0].share || 1)) * 3.5).toFixed(2)}rem`}></i>{pct(t.share)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      {unpriced.length > 0 && (
+        <details class="foot">
+          <summary>Cards with no {label} price that matter most ({unpriced.length})</summary>
+          <p class="note">Converted from {other} where it has a price ({fxText}), otherwise counted as {money(0, c)}.</p>
+          <div class="scroll">
+            <table>
+              <thead><tr><th>Card</th><th>No.</th><th>Found in</th><th>{other} price, converted</th></tr></thead>
+              <tbody>
+                {unpriced.map((u: any) => (
+                  <tr><td>{u.name}{finishOf(u.key) !== 'normal' && <span class="foil">{finishOf(u.key)?.toUpperCase()}</span>}</td><td>{fixText(String(u.number ?? ''))}</td><td class="nw">{per(u.expected_copies)}</td><td>{u.converted_price != null ? money(u.converted_price, c) : 'none'}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
+    </>
+  )}
+</section>

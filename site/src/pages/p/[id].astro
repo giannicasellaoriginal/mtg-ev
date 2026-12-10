@@ -1,0 +1,104 @@
+---
+// Product page template: one page per product in data/out/index.json (schema 3). Same switches, tiles, charts and
+// tips as the CHK page. States: quarantined (reason, no numbers), hidden market (reason, unpriced cards),
+// composite (what's inside), fixed contents (no chart or chances), engine notes as caveats.
+import Base from '../../layouts/Base.astro';
+import Info from '../../components/Info.astro';
+import ProductPanel from '../../components/ProductPanel.astro';
+import Switches from '../../components/Switches.astro';
+import { prettyDate } from '../../lib/format';
+import {
+  BULK_CHOICES, BULK_DEFAULT, MARKET_LABEL, historyOf, index, insideList, nounOf, product, setTable, typeLabel,
+} from '../../lib/products';
+
+export function getStaticPaths() {
+  return index.products.map((r: any) => ({ params: { id: r.id } }));
+}
+
+const { id } = Astro.params as { id: string };
+const p = product(id);
+const quarantined = p.status !== 'ok';
+const noun = nounOf(p);
+const type = typeLabel(p.category, p.subtype);
+const year = p.set.released?.slice(0, 4);
+const marketKeys = Object.keys(p.markets ?? {});
+const markets = marketKeys.map((k) => ({ k, label: MARKET_LABEL[k] ?? k, currency: p.markets[k].currency }));
+const defaultK = marketKeys.find((k) => p.markets[k].shown) ?? marketKeys[0];
+const cards = quarantined ? {} : setTable(p.set.code).cards ?? {};
+const history = historyOf(id);
+const inside = p.kind === 'pack' ? [] : insideList(p);
+const notes = (p.notes ?? []).map((n: any) =>
+  (n.message.charAt(0).toUpperCase() + n.message.slice(1)).replace(/<=/g, '≤').replace(/>=/g, '≥'));
+const reasons = (p.reasons ?? []).map((r: any) => r.message.replace(/^not available( yet)?:\s*/i, ''));
+const anyMc = marketKeys.some((k) => p.markets[k].mc?.n);
+const files: [string, string][] = [
+  [`${id}.json`, `/data/products/${id}.json`],
+  ['daily history', `/data/history/${id}.jsonl`],
+  [`${p.set.code.toLowerCase()} card prices`, `/data/sets/${p.set.code.toLowerCase()}.json`],
+];
+const desc = quarantined
+  ? `${p.name}: not available yet on mtg-ev.`
+  : `Value of the cards in a ${p.name} vs its sealed price on Cardmarket (EUR) and TCGplayer (USD)` +
+    (anyMc ? ', with the simulated spread of values.' : '.');
+---
+<Base title={`${p.name} – value vs price – mtg-ev`} description={desc} path={`/p/${id}/`} files={files}>
+  <p class="crumb"><a href="/products/">All products</a> · {p.set.name} ({p.set.code}{year ? `, ${year}` : ''})</p>
+  <h1>{p.name}</h1>
+  <p class="lead">
+    {type}. {quarantined
+      ? 'Its figures are held back today; the reason is below.'
+      : "What the cards inside are worth, and what a sealed one costs, at today's Cardmarket and TCGplayer prices. Tap ⓘ next to any number for what it means."} <a href="/methodology/#products">How products are valued</a>.
+  </p>
+  <div class="built">
+    Prices from {prettyDate(p.sources.prices_date)} · MTGJSON {p.sources.mtgjson_version}
+    <Info id="built" label="data built">
+      The date of the card prices and the version of the MTGJSON data the figures were built from. The data is rebuilt
+      automatically once a day.
+    </Info>
+  </div>
+
+  {quarantined ? (
+    <section class="quar" aria-labelledby="q-h">
+      <h2 id="q-h">Not available yet</h2>
+      <div class="note">This product's figures failed an automatic check, so none are shown: a missing number is
+        better than a wrong one.
+        <Info id="quar" label="not available yet" more="quarantine">
+          Every product is checked automatically before it's published: the model must support all its parts, the exact
+          value and the simulation must agree, and at least 90% of the value must come from priced cards. A product that
+          fails any check is held back until it's fixed.
+        </Info></div>
+      <ul class="reasons">{reasons.map((r: string) => <li>{r.charAt(0).toUpperCase() + r.slice(1)}</li>)}</ul>
+    </section>
+  ) : (
+    <Switches markets={markets} choices={BULK_CHOICES} defaultT={BULK_DEFAULT} defaultK={defaultK} />
+  )}
+
+  {(inside.length > 0 || notes.length > 0) && (
+    <div class="about">
+      {inside.length > 0 && (
+        <div>
+          <h2 class="h-sm">What's inside <Info id="inside" label="what's inside" more="products">
+            The parts this product is valued from, as MTGJSON lists them. Each part is valued on its own and the values
+            are added up; non-card items (dice, boxes, inserts) count as 0.
+          </Info></h2>
+          <ul class="inside">{inside.map((l) => <li>{l}</li>)}</ul>
+        </div>
+      )}
+      {notes.length > 0 && (
+        <div>
+          <h2 class="h-sm">Caveats <Info id="caveats" label="caveats" more="products">
+            Simplifications and choices the model makes for this product, each explained in the methodology. Read them
+            before relying on a figure.
+          </Info></h2>
+          <ul class="inside">{notes.map((n: string) => <li>{n}.</li>)}</ul>
+        </div>
+      )}
+    </div>
+  )}
+
+  {!quarantined && (
+    <div class="panels">
+      {marketKeys.map((k) => <ProductPanel p={p} k={k} cards={cards} history={history} noun={noun} />)}
+    </div>
+  )}
+</Base>

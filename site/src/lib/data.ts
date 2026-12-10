@@ -22,22 +22,7 @@ export const sheetLabel: Record<string, string> = {
   foilRare: 'Foil rare',
 };
 
-export function money(v: number, currency: string, digits = 2): string {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency,
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  }).format(v);
-}
-
-export function pct(v: number, digits = 1): string {
-  return `${(v * 100).toFixed(digits)}%`;
-}
+export { money, pct, rarityLetter } from './format';
 
 // Card page on Scryfall (CHK collector number; Scryfall redirects to the full URL).
 export const scryfallUrl = (number: string) => `https://scryfall.com/card/${data.product.set_code.toLowerCase()}/${encodeURIComponent(number)}`;
-
-// Customary one-letter rarity: C, U, R, M (S for special).
-export const rarityLetter = (r: string) =>
-  ({ common: 'C', uncommon: 'U', rare: 'R', mythic: 'M', special: 'S' } as Record<string, string>)[r] ?? r;

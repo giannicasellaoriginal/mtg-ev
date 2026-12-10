@@ -49,14 +49,7 @@ export const changeOf = (k: string, get: (hm: any) => number | undefined, days: 
   return { pct: b / a - 1, from: a, fromDate: ref.date, to: b, toDate: latest.date };
 };
 
-export const signedPct = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(v * 100).toFixed(1)}%`;
-
-// "1 in N packs": N as a whole number below 100, otherwise to 3 significant figures (1 in 89, 1 in 6,160).
-export const oneIn = (e: number) => {
-  const n = 1 / e;
-  const r = n < 100 ? Math.round(n) : Number(n.toPrecision(3));
-  return `1 in ${r.toLocaleString('en-US')}`;
-};
+export { signedPct, oneIn } from './format';
 
 // How far apart the two markets are, after converting Cardmarket's euros at the day's ECB rate (comparison only;
 // no figure on the site uses this conversion). Cards with a converted price are left out of the per-card ratios.

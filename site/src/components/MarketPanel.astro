@@ -5,7 +5,8 @@ import Histogram from './Histogram.astro';
 import Info from './Info.astro';
 import Sparkline from './Sparkline.astro';
 import { data, history, money, pct, rarityLetter, scryfallUrl, sheetLabel } from '../lib/data';
-import { changeOf, foilEv, packReturn, oneIn, signedPct, top10Share, valueSplit, variantsOf } from '../lib/figures';
+import { changeOf, foilEv, packReturn, top10Share, valueSplit, variantsOf } from '../lib/figures';
+import { chance, oneIn, prettyDate, signedPct } from '../lib/format';
 
 interface Props { k: string; m: any }
 const { k, m } = Astro.props;
@@ -18,8 +19,6 @@ const nMissing = m.price_coverage.total - m.price_coverage.priced - nConverted;
 const fx = data.sources.fx;
 const other = Object.entries(data.markets).find(([kk]) => kk !== k)?.[1] as any;
 const fxText = fx ? `1 EUR = ${fx.usd_per_eur.toFixed(4)} USD (European Central Bank, ${fx.date})` : '';
-const prettyDate = (d: string) =>
-  new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 const foil = foilEv(m);
 const top10 = top10Share(m);
@@ -39,8 +38,6 @@ const changeRows = [
   { label: 'Foil value', now: foil, get: (hm: any) => hm.ev_foil, cls: undefined },
   ...variants.map((v: any) => ({ label: 'Sellable foil value', now: v.foil, get: (hm: any) => hm.ev_foil_ex_bulk_by?.[v.key], cls: v.cls })),
 ].map((r) => ({ ...r, d7: changeOf(k, r.get, 7), d30: changeOf(k, r.get, 30) }));
-// Chances as whole percentages, but never "0%" or "100%" for something that does happen or can fail.
-const chance = (p: number) => (p > 0 && p < 0.005 ? '<1%' : p < 1 && p > 0.995 ? '>99%' : pct(p, 0));
 const changeCell = (ch: any) => (ch ? signedPct(ch.pct) : 'n/a');
 const changeTitle = (ch: any) => (ch ? `${money(ch.from, c)} on ${ch.fromDate} → ${money(ch.to, c)} on ${ch.toDate}` : 'Not enough history yet');
 

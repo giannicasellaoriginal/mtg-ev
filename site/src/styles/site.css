@@ -200,3 +200,22 @@ ul.key strong{color:var(--fg)}
 .sheet{content-visibility:auto;contain-intrinsic-size:auto calc(var(--rows,20)*36px + 160px)}
 /* Phones: card names wrap, rows average ~42 px (measured at 375 px). */
 @media (max-width:600px){.sheet{contain-intrinsic-size:auto calc(var(--rows,20)*44px + 160px)}}
+/* ---- Product pages and index (v0.5) ---- */
+.crumb{font-size:var(--t-sm);color:var(--faint);margin:var(--s6) 0 0}
+.crumb+h1{margin-top:var(--s2)}
+.about{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:var(--s3) var(--s6);margin:0 0 var(--s4)}
+.h-sm{font-size:var(--t-xs);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin:var(--s4) 0 var(--s2)}
+.inside{margin:0;padding-left:1.1rem;font-size:var(--t-sm);color:var(--muted)}
+.inside li{padding:.1rem 0}
+.quar{margin:var(--s6) 0;padding:var(--s5) 0;border-block:1px solid var(--line)}
+.reasons{margin:0;padding-left:1.1rem;font-weight:600}
+.slots td:first-child{min-width:10rem}
+.plist td:first-child{min-width:12rem}
+.plist td:first-child a{color:var(--fg);text-decoration:none}
+.plist td:first-child a:hover{color:var(--accent);text-decoration:underline}
+.plist .sub th{text-align:left;padding:var(--s5) 0 .4rem;font-size:var(--t-sm);letter-spacing:0;text-transform:none;color:var(--fg);border-top:0}
+.plist .ty{color:var(--muted);text-align:left;white-space:nowrap}
+.plist th:nth-child(2){text-align:left}
+.plist .ret{font-weight:600}
+.na{color:var(--faint);text-decoration:none}
+abbr.na{cursor:help;border-bottom:1px dotted var(--faint)}

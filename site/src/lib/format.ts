@@ -1,0 +1,33 @@
+// Number and text formatting shared by the CHK page (chk.json) and the product template (schema 3).
+
+export function money(v: number, currency: string, digits = 2): string {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency,
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(v);
+}
+
+export function pct(v: number, digits = 1): string {
+  return `${(v * 100).toFixed(digits)}%`;
+}
+
+export const signedPct = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(v * 100).toFixed(1)}%`;
+
+// "1 in N packs": N as a whole number below 100, otherwise to 3 significant figures (1 in 89, 1 in 6,160).
+export const oneIn = (e: number) => {
+  const n = 1 / e;
+  const r = n < 100 ? Math.round(n) : Number(n.toPrecision(3));
+  return `1 in ${r.toLocaleString('en-US')}`;
+};
+
+// Chances as whole percentages, but never "0%" or "100%" for something that does happen or can fail.
+export const chance = (p: number) => (p > 0 && p < 0.005 ? '<1%' : p < 1 && p > 0.995 ? '>99%' : pct(p, 0));
+
+export const prettyDate = (d: string) =>
+  new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+// Customary one-letter rarity: C, U, R, M (S for special).
+export const rarityLetter = (r: string) =>
+  ({ common: 'C', uncommon: 'U', rare: 'R', mythic: 'M', special: 'S', bonus: 'B' } as Record<string, string>)[r] ?? r;
