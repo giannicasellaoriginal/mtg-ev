@@ -1,0 +1,45 @@
+# Product data contract (schema 3, v0.5)
+
+The interface between the engine (`pipeline/`), the verifier (`pipeline/verify/`) and the site (`site/`). Change it
+only with the PM's agreement, and record the change in DECISIONS.md.
+
+## Ids
+- **Product id**: `<set code lowercase>-<slug>`, from the MTGJSON `sealedProduct` name with the set name removed,
+  e.g. `chk-booster-pack`, `mkm-play-booster-box`, `mkc-commander-deck-deep-clue-sea`. Stable once published.
+- **Card key**: `<uuid>:<finish>` (finish = `normal` | `foil` | `etched`).
+
+## Files (under `data/out/`)
+| File | Content | Target size |
+|---|---|---|
+| `index.json` | one row per product: id, name, set, category, kind, status, per market {value, sellable@2, median, pack_price, return, share_worth_more} | ≤ 1 KB per product |
+| `products/<id>.json` | everything one product page shows (below) | ≤ 30 KB |
+| `sets/<set>.json` | card table for the cards that products of this set can contain (including cross-set cards): per card key: name, number, set, rarity, finish, scryfall id, price per market, `converted` flags, Cardmarket guide measures | shared by products of the set |
+| `history/<id>.jsonl` | one line per price date: per market {value, sellable_by{1,2,5}, foil, median, p10, p90, pack_price, priced, converted, total} + usd_per_eur | ≤ 400 B per line |
+| `status.json` | build date, counts, quarantined products with reasons | small |
+
+`chk.json` stays as it is until the site's CHK page moves to the template (v0.5 step 4); after that it's removed.
+
+## `products/<id>.json`
+```
+schema: 3, id, name, set {code, name, released}, category (MTGJSON), kind: "pack" | "composite" | "fixed",
+contents: tree as in MTGJSON, resolved to product ids / card keys, with counts and weights
+status: "ok" | "quarantined", reasons: [{code, message}]
+sources: {mtgjson_version, prices_date, guide_date, fx}
+markets.<cardmarket|tcgplayer>:
+  currency, price_basis, value (exact expected value, full prices),
+  sellable_by {"1","2","5"}: exact value excluding bulk at each threshold,
+  mc: {n, seed, mean, stderr, z, median, p10, p90, hist {edges, shares}, tails {ref: P(value > ref)},
+       zero_share_by {"1","2","5"}}         # packs and composites with random parts only
+  pack_price: {value, measure, low, date, source, source_url, share_worth_more} | null
+  coverage: {priced, converted, missing, total, value_share_unpriced}
+  slots: [{sheet or part, expected_cards, avg_value, contribution}]   # "where the value is"
+  top: [{key, contribution, share, expected_copies}] (top 10), foil_value, top10_share
+```
+
+## Rules
+- Exact value is analytic. The Monte Carlo gives distributions and must agree within 4 standard errors, or the
+  product is quarantined.
+- **Quarantine** (never a wrong number): unsupported model feature, failed invariant, a z-check failure, priced
+  value share < 90%, or a contents reference that can't be resolved. The page then says "not available yet: <reason>".
+- Missing price → other market converted (ECB), else 0, as for CHK (DECISIONS 52).
+- Every number on a page must be traceable to these files; the methodology explains every field.
