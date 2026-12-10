@@ -66,11 +66,15 @@ def apply_missing_rule(price: float | None) -> tuple[float, bool]:
     return float(price), False
 
 
-def net_value(price: float, bulk_threshold: float, fee_rate: float) -> float:
-    """What a seller actually keeps: bulk (below threshold) is worth 0, the rest loses fees."""
-    if price < bulk_threshold:
-        return 0.0
-    return price * (1.0 - fee_rate)
+def exclude_bulk(sv: SheetValues, bulk_threshold: float) -> SheetValues:
+    """Same sheet with every card priced strictly below bulk_threshold counted as 0.
+
+    Used for "EV excluding bulk": cheap cards that are hard to sell one at a time are
+    ignored. A card priced exactly at the threshold keeps its price. Missing prices are
+    already 0, so they stay 0.
+    """
+    values = np.where(sv.values < bulk_threshold, 0.0, sv.values)
+    return SheetValues(ids=sv.ids, probs=sv.probs, values=values, missing=sv.missing)
 
 
 def sheet_values(sheet: Sheet, price_of) -> SheetValues:
@@ -132,8 +136,8 @@ def simulate(
 ) -> list[np.ndarray]:
     """Open n_packs packs and return pack totals, one array per value table.
 
-    All value tables are evaluated on the SAME simulated packs (e.g. gross and net, or
-    two markets), so results are directly comparable.
+    All value tables are evaluated on the SAME simulated packs (e.g. full and
+    bulk-excluded values), so results are directly comparable.
 
     Within a pack, cards from the same sheet are drawn WITHOUT replacement using
     Efraimidis-Spirakis keys (u ** (1/w), take the k largest). For equal weights (true for
@@ -173,7 +177,7 @@ def simulate(
 
 
 def summarize(sim: np.ndarray, thresholds: list[float], bins: int = 50) -> dict:
-    """Mean, median, P10/P90, P(value > t), and a log-spaced histogram."""
+    """Mean, median, P10/P90, P(value = 0), P(value > t), and a log-spaced histogram."""
     lo = max(float(sim.min()), 1e-3)
     hi = float(sim.max())
     edges = np.geomspace(lo, hi, bins + 1)
@@ -187,6 +191,7 @@ def summarize(sim: np.ndarray, thresholds: list[float], bins: int = 50) -> dict:
         "median": float(np.median(sim)),
         "p10": float(np.percentile(sim, 10)),
         "p90": float(np.percentile(sim, 90)),
+        "prob_zero": float((sim == 0).mean()),
         "prob_exceed": {f"{t:g}": float((sim > t).mean()) for t in thresholds},
         "histogram": {"scale": "log", "edges": edges.tolist(), "counts": counts.tolist()},
     }

@@ -4,7 +4,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+import build_data
 import ev
+import history
 import sources
 
 CACHE_SET = Path(__file__).resolve().parents[1] / "cache" / "CHK.json"
@@ -81,9 +83,57 @@ def test_missing_price_rule():
         assert ev.apply_missing_rule(bad) == (ev.MISSING_PRICE_VALUE, True)
 
 
-def test_net_value():
-    assert ev.net_value(0.49, 0.50, 0.10) == 0.0
-    assert ev.net_value(10.0, 0.50, 0.10) == pytest.approx(9.0)
+def test_full_ev_has_no_threshold():
+    # Full EV counts every card at its price, however cheap: a 0.01 card still adds value.
+    prices = {"a": 0.01, "b": 3.0, "r": 10.0}
+    # EV = 1 * (0.01 + 3) / 2 + 0.75 * 10 = 9.005
+    assert ev.pack_ev(TOY, toy_values(prices)) == pytest.approx(9.005)
+
+
+def test_ev_excluding_bulk_at_threshold_2():
+    # Threshold 2.00: a (1.00) is bulk -> 0; b (3.00) and r (10.00) keep their price.
+    exb = {s: ev.exclude_bulk(sv, 2.0) for s, sv in toy_values().items()}
+    assert exb["C"].values.tolist() == [0.0, 3.0]
+    # EV ex bulk = 1 * (0 + 3) / 2 + 0.75 * 10 = 9.00 (full EV is 9.50)
+    assert ev.pack_ev(TOY, exb) == pytest.approx(9.0)
+    # Exactly at the threshold is NOT bulk; just below is.
+    at = {s: ev.exclude_bulk(sv, 2.0) for s, sv in toy_values({"a": 2.0, "b": 1.99, "r": 10.0}).items()}
+    assert at["C"].values.tolist() == [2.0, 0.0]
+    # Monte Carlo on the same packs agrees with the analytic bulk-excluded EV.
+    sim_full, sim_exb = ev.simulate(TOY, [toy_values(), exb], n_packs=50_000, seed=3)
+    s = ev.summarize(sim_exb, [5], bins=10)
+    assert abs(s["mean"] - 9.0) < 4 * s["stderr"]
+    assert np.all(sim_exb <= sim_full)
+
+
+def test_missing_price_list_output():
+    vals = toy_values({"a": 1.0, "b": None, "r": None})
+    assert vals["C"].missing == ["b"] and vals["R"].missing == ["r"]
+    # Missing cards stay 0 (and stay listed) after bulk exclusion.
+    exb = ev.exclude_bulk(vals["C"], 2.0)
+    assert exb.missing == ["b"] and exb.values.tolist() == [0.0, 0.0]
+    # The list written to chk.json: one row per unpriced sheet entry, with finish and sheet.
+    foil_toy = ev.Booster(TOY.configs, {"C": TOY.sheets["C"], "R": ev.Sheet("R", True, {"r": 1})})
+    cards = {"a": {"name": "A", "number": "1"}, "b": {"name": "B", "number": "2"}, "r": {"name": "R", "number": "3"}}
+    assert build_data.missing_price_list(foil_toy, vals, cards) == [
+        {"name": "B", "number": "2", "finish": "normal", "sheet": "C"},
+        {"name": "R", "number": "3", "finish": "foil", "sheet": "R"},
+    ]
+
+
+def test_history_upsert_is_idempotent_per_date(tmp_path):
+    path = tmp_path / "history" / "chk.jsonl"
+    day1 = {"date": "2026-12-10", "markets": {"cardmarket": {"ev_full": 5.0}}}
+    day1b = {"date": "2026-12-10", "markets": {"cardmarket": {"ev_full": 5.5}}}
+    day0 = {"date": "2026-12-09", "markets": {"cardmarket": {"ev_full": 4.0}}}
+    history.upsert(path, day1)
+    history.upsert(path, day1)
+    assert history.read(path) == [day1]
+    history.upsert(path, day1b)  # same date again: replaced, not appended
+    assert history.read(path) == [day1b]
+    history.upsert(path, day0)  # earlier date: kept sorted
+    assert [r["date"] for r in history.read(path)] == ["2026-12-09", "2026-12-10"]
+    assert len(path.read_text(encoding="utf-8").splitlines()) == 2
 
 
 def test_flip_card_faces_not_double_counted():

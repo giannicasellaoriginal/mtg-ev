@@ -1,10 +1,12 @@
 ---
 import Base from '../layouts/Base.astro';
+import Info from '../components/Info.astro';
 import MarketPanel from '../components/MarketPanel.astro';
-import { data, pct } from '../lib/data';
+import { data, money } from '../lib/data';
 
-const markets = Object.values(data.markets);
+const markets = Object.entries(data.markets) as [string, any][];
 const a = data.assumptions;
+const bulkText = markets.map(([, m]) => `${money(m.bulk_threshold, m.currency)} (${m.label})`).join(' or ');
 ---
 <Base
   title="Champions of Kamigawa booster EV – mtg-ev"
@@ -13,12 +15,20 @@ const a = data.assumptions;
 >
   <h1>{data.product.name} — expected value</h1>
   <p class="lead">
-    {`What one ${data.product.cards_per_pack}-card CHK booster is worth if you sold the cards inside, from ` +
-      `${a.n_packs.toLocaleString('en-US')} simulated packs per market. Net EV treats cards under ` +
-      `${a.bulk_threshold.toFixed(2)} (in each market's currency) as bulk worth 0 and deducts ${pct(a.fee_rate, 0)} fees. `}
+    {`What the cards in one ${data.product.cards_per_pack}-card CHK booster are worth at market prices, exactly from the ` +
+      `pack odds and from ${a.n_packs.toLocaleString('en-US')} simulated packs per market. ` +
+      `"EV excl. bulk" counts cards under ${bulkText} as worth 0. ` +
+      `No marketplace fees or shipping are deducted. Tap ⓘ for what each number means. `}
     <a href="/methodology/">How this is calculated</a>.
   </p>
+  <div class="built">
+    Data built {data.generated_at.replace('T', ' ').replace('Z', ' UTC')} from MTGJSON {data.sources.mtgjson_version}
+    <Info id="built" label="data built">
+      When the pipeline last ran, and the version of the MTGJSON data it used. The data is rebuilt automatically once a
+      day; prices in a panel can be a day older than the build because MTGJSON publishes them daily.
+    </Info>
+  </div>
   <div class="panels">
-    {markets.map((m) => <MarketPanel m={m} />)}
+    {markets.map(([k, m]) => <MarketPanel k={k} m={m} />)}
   </div>
 </Base>

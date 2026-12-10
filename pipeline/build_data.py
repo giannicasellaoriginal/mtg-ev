@@ -3,7 +3,8 @@
     .venv\\Scripts\\python pipeline\\build_data.py            # download fresh data
     .venv\\Scripts\\python pipeline\\build_data.py --offline  # reuse pipeline/cache
 
-Writes data/out/chk.json, which the Astro site reads at build time.
+Writes data/out/chk.json, which the Astro site reads at build time, and adds (or replaces)
+today's line in data/out/history/chk.jsonl.
 """
 
 from __future__ import annotations
@@ -14,23 +15,25 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-import numpy as np
-
 import ev
+import history
 import sources
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / "pipeline" / "cache"
 OUT = ROOT / "data" / "out" / "chk.json"
+HISTORY = ROOT / "data" / "out" / "history" / "chk.jsonl"
 
 SET_CODE = "CHK"
 PRODUCT_NAME = "Champions of Kamigawa Booster Pack"
 BOOSTER_TYPE = "draft"
 
 # --- Assumptions (see DECISIONS.md) -------------------------------------------------
-# Applied in each market's own currency; currencies are never converted.
-BULK_THRESHOLD = 0.50  # cards priced below this are treated as unsellable (worth 0) in net EV
-FEE_RATE = 0.10  # share of the sale price lost to marketplace/payment fees in net EV
+# Bulk thresholds for "EV excluding bulk": cards priced strictly below the threshold count as 0.
+# Each is in its own market's currency; currencies are never converted.
+BULK_THRESHOLD_EUR = 2.00  # Cardmarket
+BULK_THRESHOLD_USD = 2.00  # TCGplayer
+# Marketplace fees are deliberately NOT modelled (removed in v0.2, see DECISIONS.md).
 N_PACKS = 100_000
 SEED = 20041001  # CHK release date, 1 Oct 2004
 REFERENCE_VALUES = [1, 2, 5, 10, 20, 50]
@@ -38,9 +41,26 @@ TOP_N = 15
 HIST_BINS = 50
 
 MARKETS = {
-    "cardmarket": {"label": "Cardmarket", "expect_currency": "EUR"},
-    "tcgplayer": {"label": "TCGplayer", "expect_currency": "USD"},
+    "cardmarket": {"label": "Cardmarket", "expect_currency": "EUR", "bulk_threshold": BULK_THRESHOLD_EUR},
+    "tcgplayer": {"label": "TCGplayer", "expect_currency": "USD", "bulk_threshold": BULK_THRESHOLD_USD},
 }
+
+
+def missing_price_list(booster: ev.Booster, values: dict[str, ev.SheetValues], cards: dict[str, dict]) -> list[dict]:
+    """Every sheet entry with no price in this market: name, collector number, finish, sheet."""
+    counts = ev.expected_sheet_counts(booster)
+    rows = [
+        {
+            "name": cards[cid]["name"],
+            "number": cards[cid]["number"],
+            "finish": "foil" if booster.sheets[s].foil else "normal",
+            "sheet": s,
+        }
+        for s, sv in values.items()
+        if counts[s] > 0
+        for cid in sv.missing
+    ]
+    return sorted(rows, key=lambda r: (r["sheet"], r["name"], r["number"]))
 
 
 def build(offline: bool) -> dict:
@@ -76,23 +96,16 @@ def build(offline: bool) -> dict:
                     return p
             return None
 
-        gross = {s: ev.sheet_values(sh, price_of) for s, sh in booster.sheets.items()}
-        net = {
-            s: ev.SheetValues(
-                ids=sv.ids,
-                probs=sv.probs,
-                values=np.array([ev.net_value(v, BULK_THRESHOLD, FEE_RATE) for v in sv.values]),
-                missing=sv.missing,
-            )
-            for s, sv in gross.items()
-        }
-        ev_gross = ev.pack_ev(booster, gross)
-        ev_net = ev.pack_ev(booster, net)
+        bulk = minfo["bulk_threshold"]
+        full = {s: ev.sheet_values(sh, price_of) for s, sh in booster.sheets.items()}
+        exb = {s: ev.exclude_bulk(sv, bulk) for s, sv in full.items()}
+        ev_full = ev.pack_ev(booster, full)
+        ev_ex_bulk = ev.pack_ev(booster, exb)
 
-        sim_gross, sim_net = ev.simulate(booster, [gross, net], N_PACKS, SEED)
-        mc = ev.summarize(sim_gross, REFERENCE_VALUES, HIST_BINS)
-        mc_net = ev.summarize(sim_net, REFERENCE_VALUES, HIST_BINS)
-        for label, analytic, s in (("gross", ev_gross, mc), ("net", ev_net, mc_net)):
+        sim_full, sim_exb = ev.simulate(booster, [full, exb], N_PACKS, SEED)
+        mc = ev.summarize(sim_full, REFERENCE_VALUES, HIST_BINS)
+        mc_exb = ev.summarize(sim_exb, REFERENCE_VALUES, HIST_BINS)
+        for label, analytic, s in (("full", ev_full, mc), ("ex_bulk", ev_ex_bulk, mc_exb)):
             z = abs(s["mean"] - analytic) / s["stderr"]
             if z > 4:
                 raise RuntimeError(f"{mkey} {label}: simulated mean {s['mean']:.4f} vs analytic {analytic:.4f} (z={z:.1f})")
@@ -103,16 +116,19 @@ def build(offline: bool) -> dict:
             {
                 "sheet": s,
                 "foil": booster.sheets[s].foil,
-                "cards": len(gross[s].ids),
+                "cards": len(full[s].ids),
                 "expected_count": counts[s],
-                "avg_value": gross[s].mean(),
-                "contribution": counts[s] * gross[s].mean(),
-                "missing_prices": len(gross[s].missing),
+                "avg_value": full[s].mean(),
+                "contribution": counts[s] * full[s].mean(),
+                "avg_value_ex_bulk": exb[s].mean(),
+                "contribution_ex_bulk": counts[s] * exb[s].mean(),
+                "at_or_above_bulk": int((full[s].values >= bulk).sum()),
+                "missing_prices": len(full[s].missing),
             }
             for s in booster.sheets
             if counts[s] > 0
         ]
-        contrib = sorted(ev.card_contributions(booster, gross), key=lambda r: -r["contribution"])
+        contrib = sorted(ev.card_contributions(booster, full), key=lambda r: -r["contribution"])
         top = []
         for r in contrib[:TOP_N]:
             c = cards[r["id"]]
@@ -121,31 +137,36 @@ def build(offline: bool) -> dict:
                     "name": c["name"],
                     "number": c["number"],
                     "rarity": c["rarity"],
+                    "sheet": r["sheet"],
                     "foil": r["foil"],
                     "price": r["value"],
                     "expected_copies": r["expected_copies"],
                     "contribution": r["contribution"],
-                    "share": r["contribution"] / ev_gross if ev_gross else 0.0,
+                    "share": r["contribution"] / ev_full if ev_full else 0.0,
                 }
             )
-        total_slots = sum(len(sv.ids) for sv in gross.values())
-        missing = sum(len(sv.missing) for sv in gross.values())
+        missing_list = missing_price_list(booster, full, cards)
+        total_slots = sum(len(sv.ids) for s, sv in full.items() if counts[s] > 0)
+        stats_keys = ("n", "mean", "std", "stderr", "median", "p10", "p90", "prob_zero", "prob_exceed", "z_vs_analytic")
         out_markets[mkey] = {
             "label": minfo["label"],
             "currency": currency,
             "prices_as_of": max(dates) if dates else None,
-            "ev_gross": ev_gross,
-            "ev_net": ev_net,
+            "prices_oldest": min(dates) if dates else None,
+            "bulk_threshold": bulk,
+            "ev_full": ev_full,
+            "ev_ex_bulk": ev_ex_bulk,
             "mc": mc,
-            "mc_net": {k: mc_net[k] for k in ("mean", "median", "p10", "p90", "prob_exceed", "z_vs_analytic")},
+            "mc_ex_bulk": {k: mc_exb[k] for k in stats_keys},
             "slots": slots,
             "top_cards": top,
-            "price_coverage": {"priced": total_slots - missing, "total": total_slots},
+            "price_coverage": {"priced": total_slots - len(missing_list), "total": total_slots},
+            "missing_prices": missing_list,
         }
 
     sheet_sizes = {s: len(sh.cards) for s, sh in booster.sheets.items()}
     return {
-        "schema": 1,
+        "schema": 2,
         "product": {"set_code": SET_CODE, "name": PRODUCT_NAME, "booster_type": BOOSTER_TYPE, "cards_per_pack": 15},
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "sources": {
@@ -153,8 +174,7 @@ def build(offline: bool) -> dict:
             "mtgjson_date": set_data["meta"]["date"],
         },
         "assumptions": {
-            "bulk_threshold": BULK_THRESHOLD,
-            "fee_rate": FEE_RATE,
+            "bulk_thresholds": {k: v["bulk_threshold"] for k, v in MARKETS.items()},
             "missing_price_value": ev.MISSING_PRICE_VALUE,
             "n_packs": N_PACKS,
             "seed": SEED,
@@ -176,14 +196,15 @@ def main() -> int:
     data = build(args.offline)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(data, indent=1), encoding="utf-8")
+    rows = history.upsert(HISTORY, history.snapshot(data))
     for m in data["markets"].values():
         c = m["currency"]
         print(
-            f"{m['label']:<10} EV gross {m['ev_gross']:.2f} {c} | net {m['ev_net']:.2f} | "
+            f"{m['label']:<10} full EV {m['ev_full']:.2f} {c} | ex bulk {m['ev_ex_bulk']:.2f} | "
             f"MC mean {m['mc']['mean']:.2f} median {m['mc']['median']:.2f} | "
             f"prices {m['price_coverage']['priced']}/{m['price_coverage']['total']} as of {m['prices_as_of']}"
         )
-    print(f"wrote {OUT.relative_to(ROOT)}")
+    print(f"wrote {OUT.relative_to(ROOT)} and {HISTORY.relative_to(ROOT)} ({len(rows)} days)")
     return 0
 
 

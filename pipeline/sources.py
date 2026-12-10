@@ -13,7 +13,7 @@ import ijson
 from ev import Booster, PackConfig, Sheet
 
 MTGJSON_BASE = "https://mtgjson.com/api/v5"
-USER_AGENT = "mtg-ev-pipeline/0.1"
+USER_AGENT = "mtg-ev-pipeline/0.2"
 
 
 def download(url: str, dest: Path, offline: bool = False) -> Path:

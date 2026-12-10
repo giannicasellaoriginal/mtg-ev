@@ -1,0 +1,23 @@
+---
+// Tiny inline SVG of full EV and EV excluding bulk over time (one point per daily build). No JS.
+import { money } from '../lib/data';
+
+interface Props { points: { date: string; full: number; exb: number }[]; currency: string }
+const { points, currency } = Astro.props;
+const W = 460, H = 70, P = 4;
+const vals = points.flatMap((p) => [p.full, p.exb]);
+const lo = Math.min(...vals), hi = Math.max(...vals);
+const span = hi - lo || 1;
+const x = (i: number) => P + (i / (points.length - 1)) * (W - 2 * P);
+const y = (v: number) => H - P - ((v - lo) / span) * (H - 2 * P);
+const path = (k: 'full' | 'exb') => points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p[k]).toFixed(1)}`).join('');
+const first = points[0], last = points[points.length - 1];
+const desc = `EV over ${points.length} daily builds from ${first.date} to ${last.date}. ` +
+  `Full EV went from ${money(first.full, currency)} to ${money(last.full, currency)}; ` +
+  `EV excluding bulk from ${money(first.exb, currency)} to ${money(last.exb, currency)}.`;
+---
+<svg class="spark" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={desc} preserveAspectRatio="none">
+  <path class="full" d={path('full')} />
+  <path class="exb" d={path('exb')} />
+</svg>
+<div class="legend">{first.date} – {last.date} · range {money(lo, currency)}–{money(hi, currency)} · solid: full EV · dashed: EV excluding bulk</div>

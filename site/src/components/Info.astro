@@ -1,0 +1,8 @@
+---
+// Small "ⓘ" disclosure explaining a number. Zero JS: a native <details>, so it opens on click, tap,
+// Enter or Space. The tip is positioned against the nearest .panel / .prose, so it never runs off-screen.
+// name="info" makes them exclusive (opening one closes the others) in browsers that support it.
+interface Props { id: string; label: string }
+const { id, label } = Astro.props;
+---
+<details class="info" name="info"><summary aria-label={`What is “${label}”?`} aria-describedby={id}>ⓘ</summary><div class="tip" id={id} role="note"><slot /></div></details>

@@ -1,6 +1,7 @@
 # Decisions and assumptions
 
-Every non-obvious choice made while building mtg-ev v0.1. Newest at the bottom.
+Every non-obvious choice made while building mtg-ev. Newest at the bottom. v0.2 changes are in the last section;
+where they replace an earlier item, that item says so.
 
 ## Data
 
@@ -26,18 +27,17 @@ Every non-obvious choice made while building mtg-ev v0.1. Newest at the bottom.
 
 ## Calculations
 
-7. **Net EV constants:** `BULK_THRESHOLD = 0.50` and `FEE_RATE = 0.10`, in each market's own currency. Cards
-   under the threshold are worth 0. Others are worth price × (1 − fee). These are deliberately simple, illustrative
-   numbers, **not** the marketplaces' real fee schedules. Change them in `pipeline/build_data.py`.
+7. ~~**Net EV constants:** `BULK_THRESHOLD = 0.50` and `FEE_RATE = 0.10`.~~ *Replaced in v0.2 by items 21–23
+   (full EV and EV excluding bulk at 2.00; fee removed).*
 8. **Monte Carlo:** 100,000 packs, seed 20041001 (CHK release date), NumPy `default_rng`. The same simulated
-   packs are used for gross and net values. Within a sheet, cards are drawn **without replacement**
+   packs are used for both values (v0.2: full and excluding bulk). Within a sheet, cards are drawn **without replacement**
    (Efraimidis–Spirakis keys, which is exact uniform sampling for CHK's equal weights). This doesn't change the mean, only
    removes impossible duplicate commons. Colour balancing of the common sheet is **ignored**.
 9. **Mean check:** the build fails if |simulated mean − analytic EV| > 4 standard errors.
 10. **Histogram:** 50 log-spaced bins from min to max simulated value. The distribution is strongly right-skewed,
     so linear bins would put nearly everything in the first few bins.
 11. **Reference values** for P(value > x): 1, 2, 5, 10, 20, 50 in each market's currency.
-12. **Top cards** are ranked by gross contribution, per (card, finish). A foil and a non-foil of the same card are separate rows.
+12. **Top cards** are ranked by contribution to the full EV (v0.1: "gross"), per (card, finish). A foil and a non-foil of the same card are separate rows.
 
 ## Site
 
@@ -64,3 +64,44 @@ Every non-obvious choice made while building mtg-ev v0.1. Newest at the bottom.
 
 20. Added `robots.txt` (allow all) and a real `404.html`. Without them Cloudflare Pages serves the homepage for unknown paths, which made Lighthouse flag robots.txt as invalid.
 
+
+## v0.2 (2026-12-10)
+
+21. **Two EVs per market, both shown.** *Full EV*: every card at its price, no threshold (v0.1 called this "gross").
+    *EV excluding bulk*: cards priced **strictly below** the bulk threshold count as 0; a card exactly at the threshold
+    keeps its price. The old "gross/net" naming is gone everywhere (JSON keys are now `ev_full`, `ev_ex_bulk`, `mc`,
+    `mc_ex_bulk`; JSON `schema` is 2).
+22. **Bulk thresholds: `BULK_THRESHOLD_EUR = 2.00` (Cardmarket) and `BULK_THRESHOLD_USD = 2.00` (TCGplayer)**, each in
+    its own market's currency, never converted. Equal numbers are a simple choice, not an exchange-rate equivalence.
+    Missing prices are already 0, so they are excluded in both EVs.
+23. **Fee rate removed completely** (`FEE_RATE`, the fee logic, JSON fields, site text, tests). Neither EV deducts
+    marketplace fees, payment fees or shipping. Realistic fees may be evaluated in a future version.
+24. **Monte Carlo for both values** on the same simulated packs. The histogram is for the full value only: the
+    bulk-excluded value is exactly 0 for most packs (65% on Cardmarket in the first v0.2 build), which a log-scale
+    histogram can't show. Its median, P10/P90, chance table and share of packs worth 0 (`prob_zero`) are shown in tables.
+    The 4-standard-error check runs for both values and fails the build if either is off.
+25. **Missing-price list** per market in `chk.json` (`missing_prices`: name, collector number, finish, sheet), shown
+    in a collapsible `<details>` footnote. In the first v0.2 build: none on Cardmarket, 4 foil commons on TCGplayer.
+26. **Every number on the site has an explanation** behind a small ⓘ. Implemented as a native `<details>`/`<summary>`
+    (zero JS; opens on click, tap, Enter or Space), not a hover-only `title`. The summary has an `aria-label`
+    ("What is …?") and `aria-describedby` pointing at the text; stat values also reference it. The popup is absolutely
+    positioned against the panel (left/right insets, vertical static position), so it never runs off-screen on phones.
+    `name="info"` makes them mutually exclusive in browsers that support it (others just allow several open).
+27. **Price history:** each build upserts one line per UTC build date into `data/out/history/chk.jsonl` (date,
+    MTGJSON version, and per market: currency, full EV, EV excluding bulk, median, P10, P90, prices_as_of). Same date →
+    the line is replaced, so re-runs are idempotent. The key is the build date, not the price date: if MTGJSON does not
+    publish new prices, a day can repeat the previous prices; `prices_as_of` in the line shows this. A zero-JS SVG
+    sparkline per market appears from the second line on; before that the site says when history started.
+28. **Daily automation:** `.github/workflows/daily.yml` runs at 12:30 UTC and on manual dispatch: Python 3.12,
+    `pytest`, `build_data.py`, then commits `data/out/` to `main` only if it changed (only when running on `main`).
+    Since `chk.json` contains `generated_at`, a scheduled run normally commits once a day. MTGJSON's build time isn't
+    documented; its files were last modified at 06:16 UTC on 2026-12-09, and at 11:25 UTC on 2026-12-10 no newer
+    build existed yet, so on some days the job may pick up the previous day's prices. The same workflow runs as a
+    check (no commit) on pull requests that touch `pipeline/`. Cloudflare Pages deploys on every push to `main`; that
+    this includes pushes made by the workflow (with `GITHUB_TOKEN`) is expected but not yet observed: check after the
+    first scheduled run.
+29. `prices_oldest` is reported next to `prices_as_of` (newest), so a mix of price dates would be visible. Top cards
+    now also carry their `sheet`, used by the worked example on the methodology page.
+30. The methodology page renders worked numbers from the live data (per-sheet terms that sum to both EVs, the
+    E[commons per pack] calculation, a card-contribution example, the simulation check table) and links the public
+    source repository.

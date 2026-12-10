@@ -1,0 +1,62 @@
+# Daily data refresh: run the tests, rebuild data/out/ from fresh MTGJSON data and commit it to main
+# if anything changed. Cloudflare Pages deploys every push to main, so the site updates by itself.
+#
+# On pull requests that touch the pipeline it runs the same steps as a check, but never commits.
+name: daily-data
+
+on:
+  schedule:
+    # 12:30 UTC. MTGJSON's files were last modified at 06:16 UTC on 2026-12-09; its build time is not
+    # documented, so this leaves a margin. Each panel shows the date of the prices actually used.
+    - cron: "30 12 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "pipeline/**"
+      - ".github/workflows/daily.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-data
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pipeline/requirements.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r pipeline/requirements.txt
+
+      - name: Tests
+        run: python -m pytest -q
+
+      - name: Build data
+        run: python pipeline/build_data.py
+
+      - name: Show changes
+        run: git status --short data/out/
+
+      - name: Commit and push to main
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          if git diff --quiet -- data/out/ && [ -z "$(git status --porcelain -- data/out/)" ]; then
+            echo "data/out/ unchanged, nothing to commit"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898183+github-actions[bot]@users.noreply.github.com"
+          git add data/out/
+          git commit -m "Daily data refresh $(date -u +%F)"
+          git pull --rebase origin main
+          git push origin HEAD:main
