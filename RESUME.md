@@ -141,6 +141,14 @@ push to its own branch, never to `main`), and the report (≤ 25 lines, sent to 
      (~3.4 EUR) is the sample pack's many showcase rares/mythics ≥ 5, each with a small chance, so none reaches the
      top 10. Not a math bug (PM check), but unexplained on the page: show per part (deck vs sample pack) the
      contribution at the chosen threshold, or a "plus X expected from random cards in the sample pack" row.
+   - **User request (relayed 2026-12-11): pack composition on every product page.** Iris4 designs it: one short
+     block near the top of `/p/<id>/` explaining the pack composition and the set's special rules, details behind an
+     ⓘ linking to the methodology, within Pascal's budgets. **Generated from the data only, never hand-written per
+     product**: pack configurations, sheets, slot odds, the `contents` tree, engine notes/flags (e.g. "15 cards: 10
+     commons, 3 uncommons, 1 rare or mythic (1 in 8 mythic), 1 land; foil in 1 of 3 packs"; "the token slot holds a
+     card from The List in 25% of packs"; "this deck includes a random Collector Booster Sample Pack"). Quinn
+     spot-checks a sample of generated texts against the data. Put it in R1 if it fits, else its own round **R3b**
+     right after R3, before v0.7 is tagged.
    - **NEXT: start R1 with Iris4 (Opus)**, brief = this section + `docs/v0.7-proposal.md` + `agent-iris.md`.
    - R1 (Iris4): all 4,112 product pages live, default set pages, `/sets/` (return order), search, sitemap; remove
      `/cards/` and CHK home extras (home becomes the market page later in R2).
