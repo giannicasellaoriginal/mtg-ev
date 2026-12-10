@@ -11,13 +11,14 @@ A product compiles to a tree of nodes that does not depend on prices:
 sum(expected copies x price), so values, sellable values, slots and top cards all come from the same rows. The
 tree is also what the Monte Carlo walks.
 
-Rules (DECISIONS 52, 69-73; pipeline/verify/QUESTIONS.md): see the functions below. Anything the model can't
+Rules (DECISIONS 52, 69-73, 80; pipeline/verify/QUESTIONS.md): see the functions below. Anything the model can't
 represent raises Quarantine with a code and a message; the product is then not valued.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from functools import lru_cache
 
 import numpy as np
 
@@ -124,9 +125,69 @@ class SheetModel:
     balance: bool
     n_by_config: np.ndarray  # cards drawn from this sheet in each config
 
+    copies: np.ndarray | None = None   # expected copies per card per pack, set only for `successive` sheets
+
     @property
     def probs(self) -> np.ndarray:
         return self.weights / self.weights.sum()
+
+    @property
+    def successive(self) -> bool:
+        """Drawn more than once, without duplicates, with unequal weights (DECISIONS 72, 80): a card's chance to be
+        in the pack is not k x weight / total weight, so it is computed by `inclusion`."""
+        return (not self.fixed and not self.allow_dup and self.n_by_config.max() > 1
+                and bool(np.any(self.weights != self.weights[0])))
+
+    def inclusion(self, k: int) -> np.ndarray:
+        """Chance that each card is among k successive weighted draws without replacement (sums to k)."""
+        if k <= 0:
+            return np.zeros(len(self.weights))
+        ws, inv, cnt = np.unique(self.weights, return_inverse=True, return_counts=True)
+        means = class_draw_means(tuple(zip(ws.tolist(), cnt.tolist())), int(k))[int(k)]
+        return (means / cnt)[inv]
+
+
+MAX_SUCCESSIVE_STATES = 200_000
+# False reproduces the v0.5 rule (k x weight / total weight), which Quinn's golden.json still uses (DECISIONS 80)
+SUCCESSIVE_EXACT = True
+
+
+@lru_cache(maxsize=4096)
+def class_draw_means(classes: tuple, kmax: int) -> np.ndarray:
+    """Successive weighted sampling without replacement, exactly (DECISIONS 80).
+
+    classes = ((weight, cards), ...): the sheet's cards grouped by weight. Each draw picks a remaining card with
+    chance weight / remaining total weight (what the Monte Carlo and Efraimidis-Spirakis keys do). Cards of equal
+    weight are exchangeable, so the state after j draws is how many cards of each class were drawn: a Markov chain
+    whose distribution is propagated exactly, step by step. Returns E[cards drawn from class g] for j = 0..kmax
+    (row j); a card of class g is in a j-card draw with chance row_j[g] / cards_g. Only floating-point rounding
+    separates this from the exact rational answer (relative error ~1e-15 per step).
+    """
+    G = len(classes)
+    w = [float(c[0]) for c in classes]
+    n = [int(c[1]) for c in classes]
+    if kmax > sum(n):
+        raise Quarantine("unsupported", f"{kmax} draws from {sum(n)} cards without duplicates")
+    out = np.zeros((kmax + 1, G))
+    dist = {(0,) * G: 1.0}
+    for j in range(1, kmax + 1):
+        nxt: dict = {}
+        for m, p in dist.items():
+            rem = [(n[g] - m[g]) * w[g] for g in range(G)]
+            tot = sum(rem)
+            for g in range(G):
+                if rem[g] > 0:
+                    s = m[:g] + (m[g] + 1,) + m[g + 1:]
+                    nxt[s] = nxt.get(s, 0.0) + p * (rem[g] / tot)
+        dist = nxt
+        if len(dist) > MAX_SUCCESSIVE_STATES:
+            raise Quarantine("unsupported", f"{kmax} weighted draws over {G} weight classes: too many states to "
+                                            f"compute exactly")
+        for m, p in dist.items():
+            for g in range(G):
+                out[j, g] += p * m[g]
+    out.flags.writeable = False
+    return out
 
 
 @dataclass
@@ -139,6 +200,14 @@ class Pack:
 
     def expected_draws(self, sh: SheetModel) -> float:
         return float(self.config_probs @ sh.n_by_config)
+
+    def expected_copies(self, sh: SheetModel) -> np.ndarray:
+        """Expected copies of each card of the sheet per pack: sum over configs of P(config) x inclusion."""
+        ec = np.zeros(len(sh.keys))
+        for p, k in zip(self.config_probs, sh.n_by_config):
+            if k > 0:
+                ec += p * sh.inclusion(int(k))
+        return ec
 
 
 @dataclass
@@ -209,9 +278,18 @@ def compile_pack(W: dict, key: str, notes: list) -> Pack:
         notes.append(("balance_colors", "colour balancing not modelled (mean effect negligible)"))
     if any(s.allow_dup for s in sheets):
         notes.append(("allow_duplicates", "a sheet allows duplicates: its draws are independent"))
-    if any(not s.fixed and not s.allow_dup and s.n_by_config.max() > 1 and len(set(s.weights)) > 1 for s in sheets):
-        notes.append(("linear_mean", "a sheet with unequal weights is drawn more than once: the exact value uses "
-                                     "the linear mean (error <= 0.02%), the simulation draws without replacement"))
+    for s in sheets:
+        if s.successive and SUCCESSIVE_EXACT:
+            # invariants (DECISIONS 80): every inclusion probability in [0, 1], k per draw of k cards
+            for k in sorted({int(x) for x in s.n_by_config if x > 0}):
+                pi = s.inclusion(k)
+                if pi.min() < -1e-12 or pi.max() > 1 + 1e-12 or abs(pi.sum() - k) > 1e-9 * k:
+                    raise Quarantine("invariant", f"{key}/{s.name}: inclusion probabilities for {k} draws out of "
+                                                  f"[0, 1] or sum {pi.sum():.12g} != {k}")
+            s.copies = pk.expected_copies(s)
+    if any(s.copies is not None for s in sheets):
+        notes.append(("successive_draws", "a sheet with unequal weights gives several different cards: each card's "
+                                          "chance is computed exactly for draws without replacement"))
     return pk
 
 
@@ -331,6 +409,10 @@ def linear_rows(node, mult: float = 1.0, part: str | None = None, out: list | No
             linear_rows(child, mult * p, part, out)
     elif isinstance(node, Pack):
         for sh in node.sheets:
+            if sh.copies is not None:   # successive draws (DECISIONS 80)
+                for k, c in zip(sh.keys, sh.copies):
+                    out.append((part, f"{node.key}:{sh.name}", k, mult * float(c)))
+                continue
             ed = node.expected_draws(sh)
             for k, pr in zip(sh.keys, sh.probs):
                 out.append((part, f"{node.key}:{sh.name}", k, mult * ed * pr))
@@ -347,6 +429,7 @@ def tree_value(node, price) -> float:
     if isinstance(node, Variable):
         return sum(p * tree_value(n, price) for p, n in node.options)
     if isinstance(node, Pack):
-        return sum(node.expected_draws(sh) * float(sh.probs @ np.array([price(k) for k in sh.keys]))
+        return sum(float(sh.copies @ np.array([price(k) for k in sh.keys])) if sh.copies is not None else
+                   node.expected_draws(sh) * float(sh.probs @ np.array([price(k) for k in sh.keys]))
                    for sh in node.sheets)
     return sum(c * price(k) for _, k, c in node.entries)
