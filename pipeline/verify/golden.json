@@ -1,0 +1,373 @@
+{
+ "snapshot": {
+  "cardmarket_guide_created_at": "2026-12-09T01:35:52+0100",
+  "mtgjson_date": "2026-12-10",
+  "mtgjson_version": "5.3.0+20261210",
+  "price_basis": {
+   "cardmarket": "MTGJSON paper.cardmarket.retail (= Price Trend), EUR",
+   "tcgplayer": "MTGJSON paper.tcgplayer.retail (= Market Price), USD"
+  },
+  "price_dates_seen": [
+   "2026-12-10"
+  ],
+  "prices_today_date": "2026-12-10",
+  "tcgcsv_fetched_utc": "2026-12-10T15:45:05Z"
+ },
+ "rules": {
+  "FACE_FALLBACK": true,
+  "ETCHED_FALLBACK": false,
+  "INCLUDE_DISPLAY_COMMANDER": true,
+  "INCLUDE_DECK_TOKENS": false,
+  "missing_price": 0,
+  "sheet_draws": "expected copies = P(config)*n*w/W (with-replacement mean)"
+ },
+ "products": {
+  "2X2-collector-pack": {
+   "name": "Double Masters 2022 Collector Booster Pack",
+   "sealed_uuid": "a095d6b7-ab51-59c2-a2c2-363cf85147cd",
+   "cardmarket": {
+    "currency": "EUR",
+    "ev_full": 73.397367,
+    "unpriced": 0,
+    "reachable": 656,
+    "expected_unpriced_copies": 0.0,
+    "face_fallbacks": 0,
+    "sealed_price": 110.62
+   },
+   "flags": [
+    "unequal weights drawn >1 without allowDuplicates (Q-dupes)"
+   ],
+   "tcgplayer": {
+    "currency": "USD",
+    "ev_full": 82.050534,
+    "unpriced": 0,
+    "reachable": 656,
+    "expected_unpriced_copies": 0.0,
+    "face_fallbacks": 0,
+    "sealed_price": 125.15
+   }
+  },
+  "CHK-draft-pack": {
+   "name": "Champions of Kamigawa Booster Pack",
+   "sealed_uuid": "71ce8446-fa11-584e-9da7-e3deba806a9e",
+   "cardmarket": {
+    "currency": "EUR",
+    "ev_full": 5.808395,
+    "unpriced": 0,
+    "reachable": 594,
+    "expected_unpriced_copies": 0.0,
+    "face_fallbacks": 0,
+    "sealed_price": 25.21
+   },
+   "flags": [
+    "balanceColors ignored (mean unaffected)"
+   ],
+   "tcgplayer": {
+    "currency": "USD",
+    "ev_full": 12.325934,
+    "unpriced": 4,
+    "reachable": 594,
+    "expected_unpriced_copies": 0.004835,
+    "face_fallbacks": 0,
+    "sealed_price": 42.01
+   }
+  },
+  "JMP-pack": {
+   "name": "Jumpstart Booster Pack",
+   "sealed_uuid": "ca9092e8-a921-5e37-ab9d-4b0f76bb0d01",
+   "cardmarket": {
+    "currency": "EUR",
+    "ev_full": 6.991405,
+    "unpriced": 0,
+    "reachable": 665,
+    "expected_unpriced_copies": 0.0,
+    "face_fallbacks": 0,
+    "sealed_price": 5.1
+   },
+   "flags": [],
+   "tcgplayer": {
+    "currency": "USD",
+    "ev_full": 9.957107,
+    "unpriced": 0,
+    "reachable": 665,
+    "expected_unpriced_copies": 0.0,
+    "face_fallbacks": 0,
+    "sealed_price": 7.44
+   }
+  },
+  "KLD-draft-pack": {
+   "name": "Kaladesh Booster Pack",
+   "sealed_uuid": "cf0f8060-bd6a-5d26-994c-202112e5177c",
+   "cardmarket": {
+    "currency": "EUR",
+    "ev_full": 4.459211,
+    "unpriced": 0,
+    "reachable": 558,
+    "expected_unpriced_copies": 0.0,
+    "face_fallbacks": 0,
+    "sealed_price": 9.61
+   },
+   "flags": [
+    "balanceColors ignored (mean unaffected)"
+   ],
+   "tcgplayer": {
+    "currency": "USD",
+    "ev_full": 5.797995,
+    "unpriced": 12,
+    "reachable": 558,
+    "expected_unpriced_copies": 0.011709,
+    "face_fallbacks": 0,
+    "sealed_price": 16.37
+   }
+  },
+  "M10-draft-pack": {
+   "name": "2010 Core Set Booster Pack",
+   "sealed_uuid": "f52aeac6-933a-55e2-a973-36421c155ea1",
+   "cardmarket": {
+    "currency": "EUR",
+    "ev_full": 5.221114,
+    "unpriced": 0,
+    "reachable": 498,
+    "expected_unpriced_copies": 0.0,
+    "face_fallbacks": 0,
+    "sealed_price": 15.79
+   },
+   "flags": [
+    "balanceColors ignored (mean unaffected)"
+   ],
+   "tcgplayer": {
+    "currency": "USD",
+    "ev_full": 8.587184,
+    "unpriced": 13,
+    "reachable": 498,
+    "expected_unpriced_copies": 0.01397,
+    "face_fallbacks": 0,
+    "sealed_price": 23.0
+   }
+  },
+  "MH2-collector-pack": {
+   "name": "Modern Horizons 2 Collector Booster Pack",
+   "sealed_uuid": "16d143d9-e957-54bc-8344-87a7ed85666d",
+   "cardmarket": {
+    "currency": "EUR",
+    "ev_full": 27.15835,
+    "unpriced": 194,
+    "reachable": 687,
+    "expected_unpriced_copies": 3.937401,
+    "face_fallbacks": 0,
+    "sealed_price": 49.39
+   },
+   "flags": [
+    "unequal weights drawn >1 without allowDuplicates (Q-dupes)"
+   ],
+   "tcgplayer": {
+    "currency": "USD",
+    "ev_full": 41.085313,
+    "unpriced": 0,
+    "reachable": 687,
+    "expected_unpriced_copies": 0.0,
+    "face_fallbacks": 0,
+    "sealed_price": 75.16
+   }
+  },
+  "MH2-draft-pack": {
+   "name": "Modern Horizons 2 Draft Booster Pack",
+   "sealed_uuid": "ad26d972-c187-5109-ba88-301a89762c34",
+   "cardmarket": {
+    "currency": "EUR",
+    "ev_full": 8.45728,
+    "unpriced": 103,
+    "reachable": 882,
+    "expected_unpriced_copies": 0.043547,
+    "face_fallbacks": 0,
+    "sealed_price": 9.12
+   },
+   "flags": [
+    "balanceColors ignored (mean unaffected)",
+    "unequal weights drawn >1 without allowDuplicates (Q-dupes)"
+   ],
+   "tcgplayer": {
+    "currency": "USD",
+    "ev_full": 10.668049,
+    "unpriced": 0,
+    "reachable": 882,
+    "expected_unpriced_copies": 0.0,
+    "face_fallbacks": 0,
+    "sealed_price": 12.44
+   }
+  },
+  "MKC-deep-clue-sea": {
+   "name": "Murders at Karlov Manor Commander Deck Deep Clue Sea",
+   "sealed_uuid": "adeb6008-4d30-52be-80da-11ba517b57ff",
+   "cardmarket": {
+    "currency": "EUR",
+    "ev_full": 96.863921,
+    "unpriced": 1,
+    "reachable": 323,
+    "expected_unpriced_copies": 0.045455,
+    "face_fallbacks": 0,
+    "sealed_price": 60.78
+   },
+   "flags": [
+    "deck has displayCommander (counted)",
+    "other contents valued 0"
+   ],
+   "tcgplayer": {
+    "currency": "USD",
+    "ev_full": 140.179606,
+    "unpriced": 1,
+    "reachable": 323,
+    "expected_unpriced_copies": 0.045455,
+    "face_fallbacks": 0,
+    "sealed_price": 86.34
+   }
+  },
+  "MKM-bundle": {
+   "name": "Murders at Karlov Manor Bundle",
+   "sealed_uuid": "85b30c3e-1378-5143-8fc3-ad4d55faa19e",
+   "cardmarket": {
+    "currency": "EUR",
+    "ev_full": 56.019531,
+    "unpriced": 2,
+    "reachable": 805,
+    "expected_unpriced_copies": 0.281219,
+    "face_fallbacks": 0,
+    "sealed_price": 45.09
+   },
+   "flags": [
+    "other contents valued 0",
+    "unequal weights drawn >1 without allowDuplicates (Q-dupes)"
+   ],
+   "tcgplayer": {
+    "currency": "USD",
+    "ev_full": 70.537767,
+    "unpriced": 2,
+    "reachable": 805,
+    "expected_unpriced_copies": 0.281219,
+    "face_fallbacks": 0,
+    "sealed_price": 61.79
+   }
+  },
+  "MKM-collector-pack": {
+   "name": "Murders at Karlov Manor Collector Booster Pack",
+   "sealed_uuid": "bbbdf7c5-7f6c-535e-ad8a-ed292e4cbfe2",
+   "cardmarket": {
+    "currency": "EUR",
+    "ev_full": 25.301871,
+    "unpriced": 2,
+    "reachable": 610,
+    "expected_unpriced_copies": 0.090909,
+    "face_fallbacks": 0,
+    "sealed_price": 21.7
+   },
+   "flags": [],
+   "tcgplayer": {
+    "currency": "USD",
+    "ev_full": 23.402351,
+    "unpriced": 7,
+    "reachable": 610,
+    "expected_unpriced_copies": 0.098052,
+    "face_fallbacks": 0,
+    "sealed_price": 37.97
+   }
+  },
+  "MKM-play-box": {
+   "name": "Murders at Karlov Manor Play Booster Box",
+   "sealed_uuid": "5e5fe69e-56ee-55cc-a2b2-19f903a72aa6",
+   "cardmarket": {
+    "currency": "EUR",
+    "ev_full": 201.198125,
+    "unpriced": 2,
+    "reachable": 804,
+    "expected_unpriced_copies": 1.124877,
+    "face_fallbacks": 0,
+    "sealed_price": 151.9
+   },
+   "flags": [
+    "unequal weights drawn >1 without allowDuplicates (Q-dupes)"
+   ],
+   "tcgplayer": {
+    "currency": "USD",
+    "ev_full": 248.27107,
+    "unpriced": 2,
+    "reachable": 804,
+    "expected_unpriced_copies": 1.124877,
+    "face_fallbacks": 0,
+    "sealed_price": 140.3
+   }
+  },
+  "MKM-play-pack": {
+   "name": "Murders at Karlov Manor Play Booster Pack",
+   "sealed_uuid": "c9b74555-134e-5865-b8f7-0d0cd26c8f58",
+   "cardmarket": {
+    "currency": "EUR",
+    "ev_full": 5.588837,
+    "unpriced": 2,
+    "reachable": 804,
+    "expected_unpriced_copies": 0.031247,
+    "face_fallbacks": 0,
+    "sealed_price": 4.35
+   },
+   "flags": [
+    "unequal weights drawn >1 without allowDuplicates (Q-dupes)"
+   ],
+   "tcgplayer": {
+    "currency": "USD",
+    "ev_full": 6.896419,
+    "unpriced": 2,
+    "reachable": 804,
+    "expected_unpriced_copies": 0.031247,
+    "face_fallbacks": 0,
+    "sealed_price": 5.57
+   }
+  },
+  "ONS-draft-pack": {
+   "name": "Onslaught Booster Pack",
+   "sealed_uuid": "04f90aad-76b6-5bc6-a732-45d06c1dad37",
+   "cardmarket": {
+    "currency": "EUR",
+    "ev_full": 10.65629,
+    "unpriced": 1,
+    "reachable": 680,
+    "expected_unpriced_copies": 0.00039,
+    "face_fallbacks": 0,
+    "sealed_price": 55.33
+   },
+   "flags": [
+    "balanceColors ignored (mean unaffected)"
+   ],
+   "tcgplayer": {
+    "currency": "USD",
+    "ev_full": 16.915125,
+    "unpriced": 1,
+    "reachable": 680,
+    "expected_unpriced_copies": 0.00039,
+    "face_fallbacks": 0,
+    "sealed_price": 65.53
+   }
+  },
+  "SLD-sol-ring-promo": {
+   "name": "Secret Lair Drop Secret Lair Promo Sol Ring",
+   "sealed_uuid": "fca923ef-0b02-533d-ae4c-b4eb6fd29a1f",
+   "cardmarket": {
+    "currency": "EUR",
+    "ev_full": 5.75,
+    "unpriced": 0,
+    "reachable": 1,
+    "expected_unpriced_copies": 0.0,
+    "face_fallbacks": 0,
+    "sealed_price": null
+   },
+   "flags": [],
+   "tcgplayer": {
+    "currency": "USD",
+    "ev_full": 4.93,
+    "unpriced": 0,
+    "reachable": 1,
+    "expected_unpriced_copies": 0.0,
+    "face_fallbacks": 0,
+    "sealed_price": 11.94
+   }
+  }
+ }
+}
