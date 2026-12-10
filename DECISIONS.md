@@ -240,3 +240,18 @@ where they replace an earlier item, that item says so.
     JS off the tips still open and close by clicking the ⓘ. Market and bulk switches stay CSS-only.
 60. Main page in plain language (average pack value, sellable value, typical pack, most packs); every tip links to a
     per-figure methodology section. Market switch shows one market at a time, Cardmarket by default.
+
+## v0.4 design pass (branch claude/design-4d5708, 2026-12-10)
+
+61. **Performance and weight budgets, enforced in CI.** `site/scripts/check.mjs` (no dependencies; `npm run check` after
+    `npm run build`; workflow `site-check.yml` on every push and PR) fails on: a broken in-page or `/methodology/#…`
+    anchor, a duplicate id, an ⓘ tip without its "How it's calculated" link (only "data built" is exempt), a missing
+    market panel or switch rule, HTML over budget (home 110 KB, cards 215 KB, methodology 50 KB, others 30 KB), more than
+    one `<script>` or over 1 KB of inline JS, any external resource or stylesheet `<link>`, raster images other than the
+    favicon, more than one font or a woff2 over 35 KB, and missing footer legal text. Lighthouse targets (mobile, median
+    of 3): Performance ≥ 95, Accessibility / Best practices / SEO 100, CLS ≤ 0.02.
+62. **`content-visibility:auto` on the /cards/ sheet sections** (594 rows, ~6,100 elements). The browser skips style,
+    layout and paint of sheets far from the viewport; `contain-intrinsic-size` estimates each from its row count so the
+    scrollbar doesn't jump. Lighthouse mobile Performance on /cards/ went from a median of 89 (100/89/88, TBT 434 ms) to
+    98 (5 runs 96–99, TBT 151 ms); a forced relayout costs ~7 ms instead of ~40 ms. Nothing visible changes; anchors
+    and find-in-page still work.

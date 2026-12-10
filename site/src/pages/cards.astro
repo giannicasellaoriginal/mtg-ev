@@ -54,7 +54,7 @@ const spreadTitle = (g: any) => (g ? `Cardmarket trend ${g.trend} · 1-day ${g.a
       A warning only: the EV always uses the trend price.</li>}
   </ul>
   {groups.map((g) => (
-    <section class="sheet">
+    <section class="sheet" style={`--rows:${g.rows.length}`}>
       <h2 id={g.sheet}>{sheetLabel[g.sheet] ?? g.sheet} <span class="muted">({g.rows.length} cards, {g.rows[0].finish})</span></h2>
       <p class="note">
         Each card: {oneIn(g.rows[0].expected_copies)} packs = {exact(g.rows[0].expected_copies)} expected copies per pack

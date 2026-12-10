@@ -105,3 +105,5 @@ svg.hist,svg.spark{max-width:720px}
 .sw-bar{display:inline-block;width:10px;height:12px;background:var(--accent);border-radius:1px}
 .sw-med{stroke:var(--fg);stroke-width:2.5}
 .xm{margin:-.5rem 0 .9rem}
+/* Perf: skip style/layout/paint of off-screen card tables (≈600 rows) until scrolled near; size estimate avoids scrollbar jumps. */
+.sheet{content-visibility:auto;contain-intrinsic-size:auto calc(var(--rows,20)*33px + 160px)}
