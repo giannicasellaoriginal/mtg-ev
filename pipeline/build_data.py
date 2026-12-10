@@ -195,7 +195,7 @@ def main() -> int:
     args = ap.parse_args()
     data = build(args.offline)
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(json.dumps(data, indent=1), encoding="utf-8")
+    OUT.write_text(json.dumps(data, indent=1), encoding="utf-8", newline="\n")
     rows = history.upsert(HISTORY, history.snapshot(data))
     for m in data["markets"].values():
         c = m["currency"]

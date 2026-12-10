@@ -44,5 +44,5 @@ def upsert(path: Path, snap: dict) -> list[dict]:
     rows[snap["date"]] = snap
     ordered = [rows[d] for d in sorted(rows)]
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("".join(json.dumps(r, separators=(",", ":")) + "\n" for r in ordered), encoding="utf-8")
+    path.write_text("".join(json.dumps(r, separators=(",", ":")) + "\n" for r in ordered), encoding="utf-8", newline="\n")
     return ordered
