@@ -78,6 +78,8 @@ DECISIONS 62), then looks.
   - The next task goes to a fresh session with the next number. Give it only its brief plus its note, never old
     transcripts.
   - Keep `agents.md` in the memory folder: one line per incarnation (name+number, task, status, branch).
+- Every brief ends with: "Before reporting, stop every background process you started (long `--all` runs,
+  servers, watchers) and say so." (Quinn2 left one running for ~2.5 h after reporting.)
 - Briefs are short and point to files instead of repeating them. Reports are ≤ 25 lines and cover only finished,
   tested work.
 - Agents read page text, not screenshots (unless the work is visual). They never print big JSON.
