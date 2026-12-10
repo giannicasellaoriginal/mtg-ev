@@ -101,3 +101,4 @@ svg.hist,svg.spark{max-width:720px}
 .sw-full{stroke:var(--accent);stroke-width:2.5}
 .sw-exb{stroke:var(--accent2);stroke-width:2.5;stroke-dasharray:4 3}
 .sw-bf{display:inline-block;width:14px;height:10px;background:var(--muted);opacity:.25;border-radius:2px}
+.tilelink{font-weight:400}

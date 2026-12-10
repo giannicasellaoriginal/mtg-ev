@@ -109,8 +109,7 @@ const points = history
         How much of the average pack value comes from just 10 cards. The higher it is, the more the pack's value depends on
         rare hits most packs don't contain, and the more one price change moves it. They're the 10 cards in the table below.
       </Info></dt>
-      <dd>{pct(top10)}</dd>
-      <a class="tilelink" href={`#${id('top')}`}>See chase cards ↓</a>
+      <dd>{pct(top10)}<br /><a class="tilelink" href={`#${id('top')}`}>See chase cards ↓</a></dd>
     </div>
     <div>
       <dt>Foil value <Info id={id('kfoil')} label="foil value" more="foil-value">
