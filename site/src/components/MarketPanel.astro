@@ -1,0 +1,44 @@
+---
+import Histogram from './Histogram.astro';
+import { money, pct } from '../lib/data';
+
+interface Props { m: any }
+const { m } = Astro.props;
+const c = m.currency;
+const thresholds = Object.entries(m.mc.prob_exceed as Record<string, number>);
+---
+<section class="panel" aria-labelledby={`h-${m.label}`}>
+  <h2 id={`h-${m.label}`}>{m.label} ({c})</h2>
+  <p class="asof">Prices as of {m.prices_as_of} · {m.price_coverage.priced}/{m.price_coverage.total} sheet entries priced</p>
+  <dl class="stats">
+    <div><dt>Gross EV</dt><dd>{money(m.ev_gross, c)}</dd></div>
+    <div><dt>Net EV</dt><dd>{money(m.ev_net, c)}</dd></div>
+    <div><dt>Median pack</dt><dd>{money(m.mc.median, c)}</dd></div>
+    <div><dt>P10 – P90</dt><dd>{money(m.mc.p10, c, 0)}–{money(m.mc.p90, c, 0)}</dd></div>
+  </dl>
+  <Histogram mc={m.mc} currency={c} label={m.label} />
+  <h3>Chance a pack is worth more than…</h3>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Value</th>{thresholds.map(([t]) => <th>{money(Number(t), c, 0)}</th>)}</tr></thead>
+      <tbody><tr><td>Probability</td>{thresholds.map(([, p]) => <td>{pct(p)}</td>)}</tr></tbody>
+    </table>
+  </div>
+  <h3>Top {m.top_cards.length} cards by EV contribution</h3>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Card</th><th>Price</th><th>Per pack</th><th>EV</th><th>Share</th></tr></thead>
+      <tbody>
+        {m.top_cards.map((t: any) => (
+          <tr>
+            <td>{t.name} {t.foil && <span class="foil">FOIL</span>}</td>
+            <td>{money(t.price, c)}</td>
+            <td>{t.expected_copies < 0.001 ? t.expected_copies.toExponential(1) : t.expected_copies.toFixed(4)}</td>
+            <td>{money(t.contribution, c, 3)}</td>
+            <td>{pct(t.share)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</section>

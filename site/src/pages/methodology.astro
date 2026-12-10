@@ -1,0 +1,107 @@
+---
+import Base from '../layouts/Base.astro';
+import { data, pct } from '../lib/data';
+
+const a = data.assumptions;
+const b = data.booster;
+const totalW = b.configs.reduce((s: number, c: any) => s + c.weight, 0);
+const sheetLabel: Record<string, string> = {
+  common: 'Common',
+  uncommon: 'Uncommon',
+  rare: 'Rare',
+  foilCommonOrBasic: 'Foil common or basic land',
+  foilUncommon: 'Foil uncommon',
+  foilRare: 'Foil rare',
+};
+const markets = Object.values(data.markets) as any[];
+const order = Object.keys(sheetLabel);
+const describe = (contents: Record<string, number>) =>
+  Object.entries(contents)
+    .sort(([x], [y]) => order.indexOf(x) - order.indexOf(y))
+    .map(([s, n]) => `${n}× ${sheetLabel[s] ?? s}`)
+    .join(', ');
+const t = (v: number) => v.toFixed(2);
+---
+<Base
+  title="Methodology – mtg-ev"
+  description="Sources, formulas, assumptions and limitations behind the mtg-ev booster pack expected value figures."
+  path="/methodology/"
+>
+  <div class="prose">
+    <h1>Methodology</h1>
+    <p class="lead">Data generated {data.generated_at} from MTGJSON {data.sources.mtgjson_version}.</p>
+
+    <h2>Sources</h2>
+    <ul>
+      <li><a href="https://mtgjson.com/">MTGJSON</a> set file <code>CHK.json</code>: card list and the
+        <code>draft</code> booster definition (pack configurations and print sheets).</li>
+      <li>MTGJSON <code>AllPricesToday</code>: the latest paper <em>retail</em> price per card and finish (normal or foil)
+        from Cardmarket (EUR) and TCGplayer (USD). Each market uses only its own prices. Currencies are never converted.</li>
+    </ul>
+
+    <h2>Pack structure</h2>
+    <p>
+      Every CHK booster has 15 cards. MTGJSON describes {b.configs.length} pack configurations. Most packs are 11 commons,
+      3 uncommons and 1 rare. In the others a foil replaces a card of the same rarity, or a foil common or basic land replaces a common.
+    </p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Contents</th><th>Probability</th></tr></thead>
+        <tbody>
+          {b.configs.map((c: any) => (
+            <tr>
+              <td>{describe(c.contents)}</td>
+              <td>{pct(c.weight / totalW, 2)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Sheet sizes: {Object.entries(b.sheet_sizes).map(([s, n]) => `${sheetLabel[s] ?? s} ${n}`).join(', ')}.
+      Flip cards (for example Bushi Tenderfoot // Kenzo the Hardhearted) are stored by MTGJSON as two face records. Each
+      is counted once, as its front face. The pipeline checks this ({b.flip_face_fixes} corrections were needed).
+    </p>
+
+    <h2>Formulas</h2>
+    <p><strong>Gross EV</strong> = Σ<sub>sheets s</sub> E[cards drawn from s per pack] × (average price on s), where</p>
+    <ul>
+      <li>E[cards from s] = Σ<sub>configurations c</sub> P(c) × count of s in c;</li>
+      <li>the average price on s is the weighted mean over the sheet's cards (all weights are equal for CHK).</li>
+    </ul>
+    <p>
+      <strong>Net EV</strong> uses the same formula with each card's value replaced by 0 if its price is under
+      {t(a.bulk_threshold)} (bulk you can't realistically sell one at a time), otherwise price × (1 − {t(a.fee_rate)}).
+    </p>
+    <p>
+      <strong>Card contribution</strong> = expected copies per pack × price. The contributions add up to gross EV.
+    </p>
+    <p>
+      <strong>Monte Carlo</strong>: {a.n_packs.toLocaleString('en-US')} packs per market, NumPy, fixed seed {a.seed}. Each pack
+      picks a configuration by weight, then draws cards from each sheet without replacement. Reported: mean, median,
+      10th/90th percentiles, P(pack value &gt; reference values) and a 50-bin log-scale histogram. The build fails unless the
+      simulated mean is within 4 standard errors of the analytic EV
+      ({markets.map((m) => `${m.label}: z = ${m.mc.z_vs_analytic.toFixed(2)}`).join(', ')}).
+    </p>
+
+    <h2>Assumptions</h2>
+    <ul>
+      <li>Missing prices count as {a.missing_price_value}. A foil price is never replaced by a normal price.</li>
+      <li>Bulk threshold {t(a.bulk_threshold)} and fee rate {pct(a.fee_rate, 0)} are simple illustrative values, applied
+        the same way in each market's own currency. They are not the marketplaces' actual fee schedules.</li>
+      <li>Card value is the MTGJSON retail price, i.e. a market price. What you'd actually get selling, or buylist prices, is usually lower.</li>
+    </ul>
+
+    <h2>Limitations</h2>
+    <ul>
+      <li><strong>Uniform sampling, not real print sheets.</strong> Cards are drawn uniformly from each rarity sheet.
+        Real 2004 packs came from physical print sheets with collation patterns and possible over- and under-printing,
+        which this model ignores. MTGJSON's common sheet is flagged as colour-balanced. That affects which commons appear together,
+        not each card's average frequency.</li>
+      <li>Foil rates come from MTGJSON's booster weights, which are estimates.</li>
+      <li>Prices are a single daily snapshot. Thinly traded cards, especially old foils, can have noisy prices.</li>
+      <li>EV says what the contents are worth on average. Most packs are worth less than the mean (see the median).
+        The figures say nothing about the price of a sealed pack.</li>
+    </ul>
+  </div>
+</Base>

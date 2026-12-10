@@ -1,0 +1,43 @@
+---
+import '../styles/site.css';
+import { data } from '../lib/data';
+
+interface Props { title: string; description: string; path: string }
+const { title, description, path } = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{title}</title>
+  <meta name="description" content={description} />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+</head>
+<body>
+  <header>
+    <a class="brand" href="/">mtg-ev</a>
+    <nav>
+      <a href="/" aria-current={path === '/' ? 'page' : undefined}>CHK booster</a>
+      <a href="/methodology/" aria-current={path === '/methodology/' ? 'page' : undefined}>Methodology</a>
+    </nav>
+  </header>
+  <main>
+    <slot />
+  </main>
+  <footer>
+    <p>
+      Card data, booster definitions and prices from <a href="https://mtgjson.com/">MTGJSON</a>
+      (MIT License, version {data.sources.mtgjson_version}), which aggregates prices from Cardmarket and TCGplayer.
+    </p>
+    <p>
+      mtg-ev is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards.
+      Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.
+    </p>
+    <p>
+      mtg-ev is not affiliated with, sponsored or endorsed by Wizards of the Coast, Cardmarket, TCGplayer or MTGJSON.
+      Figures are estimates for information only, not financial advice.
+    </p>
+  </footer>
+</body>
+</html>

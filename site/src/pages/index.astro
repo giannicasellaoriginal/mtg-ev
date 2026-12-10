@@ -1,0 +1,24 @@
+---
+import Base from '../layouts/Base.astro';
+import MarketPanel from '../components/MarketPanel.astro';
+import { data, pct } from '../lib/data';
+
+const markets = Object.values(data.markets);
+const a = data.assumptions;
+---
+<Base
+  title="Champions of Kamigawa booster EV – mtg-ev"
+  description="Expected value and simulated value distribution of a Champions of Kamigawa (CHK) booster pack on Cardmarket (EUR) and TCGplayer (USD)."
+  path="/"
+>
+  <h1>{data.product.name} — expected value</h1>
+  <p class="lead">
+    {`What one ${data.product.cards_per_pack}-card CHK booster is worth if you sold the cards inside, from ` +
+      `${a.n_packs.toLocaleString('en-US')} simulated packs per market. Net EV treats cards under ` +
+      `${a.bulk_threshold.toFixed(2)} (in each market's currency) as bulk worth 0 and deducts ${pct(a.fee_rate, 0)} fees. `}
+    <a href="/methodology/">How this is calculated</a>.
+  </p>
+  <div class="panels">
+    {markets.map((m) => <MarketPanel m={m} />)}
+  </div>
+</Base>

@@ -1,0 +1,39 @@
+:root{color-scheme:light dark;--fg:#1b1d21;--muted:#5d6470;--bg:#fff;--card:#f5f6f8;--line:#dfe2e7;--accent:#2f5fb3;--accent2:#c2410c}
+@media (prefers-color-scheme:dark){:root{--fg:#e7e9ee;--muted:#a3aab6;--bg:#14161a;--card:#1d2026;--line:#323741;--accent:#7aa5f0;--accent2:#fb923c}}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--fg);background:var(--bg)}
+main,header,footer{max-width:1100px;margin:0 auto;padding:0 1rem}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.5rem;padding-top:1rem;border-bottom:1px solid var(--line)}
+header a{color:inherit;text-decoration:none}
+.brand{font-weight:700;font-size:1.15rem}
+nav a{margin-left:1rem;color:var(--accent)}
+nav a[aria-current]{color:var(--fg);font-weight:600}
+h1{font-size:1.6rem;margin:1.25rem 0 .25rem}
+h2{font-size:1.25rem;margin:0 0 .5rem}
+h3{font-size:1rem;margin:1.25rem 0 .4rem}
+a{color:var(--accent)}
+.lead{color:var(--muted);margin:0 0 1.25rem}
+.panels{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr))}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:1rem}
+.asof{color:var(--muted);font-size:.85rem;margin:0 0 .75rem}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:.5rem;margin:0 0 1rem}
+.stats div{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:.5rem .6rem}
+.stats dt{font-size:.8rem;color:var(--muted)}
+.stats dd{margin:0;font-size:1.3rem;font-weight:650;font-variant-numeric:tabular-nums}
+svg.hist{width:100%;height:auto;display:block}
+.hist .bar{fill:var(--accent)}
+.hist .axis,.hist .tick{stroke:var(--muted)}
+.hist text{fill:var(--muted);font-size:12px}
+.hist .mean{stroke:var(--accent2);stroke-dasharray:4 3}
+.hist .median{stroke:var(--fg)}
+.legend{font-size:.8rem;color:var(--muted);margin:.25rem 0 0}
+table{width:100%;border-collapse:collapse;font-size:.88rem;font-variant-numeric:tabular-nums}
+th,td{padding:.3rem .4rem;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--muted)}
+.scroll{overflow-x:auto}
+.foil{font-size:.72rem;color:var(--accent2);font-weight:600}
+.prose{max-width:75ch}
+.prose code{font-size:.9em}
+footer{margin-top:2.5rem;padding-top:1rem;padding-bottom:2rem;border-top:1px solid var(--line);color:var(--muted);font-size:.8rem}
+footer p{margin:.4rem 0}

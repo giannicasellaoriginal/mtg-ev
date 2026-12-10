@@ -1,0 +1,836 @@
+{
+ "schema": 1,
+ "product": {
+  "set_code": "CHK",
+  "name": "Champions of Kamigawa Booster Pack",
+  "booster_type": "draft",
+  "cards_per_pack": 15
+ },
+ "generated_at": "2026-12-10T10:37:55Z",
+ "sources": {
+  "mtgjson_version": "5.3.0+20261209",
+  "mtgjson_date": "2026-12-09"
+ },
+ "assumptions": {
+  "bulk_threshold": 0.5,
+  "fee_rate": 0.1,
+  "missing_price_value": 0.0,
+  "n_packs": 100000,
+  "seed": 20041001,
+  "reference_values": [
+   1,
+   2,
+   5,
+   10,
+   20,
+   50
+  ]
+ },
+ "booster": {
+  "configs": [
+   {
+    "weight": 272757,
+    "contents": {
+     "common": 11,
+     "rare": 1,
+     "uncommon": 3
+    }
+   },
+   {
+    "weight": 50853,
+    "contents": {
+     "common": 10,
+     "foilCommonOrBasic": 1,
+     "rare": 1,
+     "uncommon": 3
+    }
+   },
+   {
+    "weight": 12213,
+    "contents": {
+     "common": 11,
+     "foilUncommon": 1,
+     "rare": 1,
+     "uncommon": 2
+    }
+   },
+   {
+    "weight": 2277,
+    "contents": {
+     "common": 10,
+     "foilCommonOrBasic": 1,
+     "foilUncommon": 1,
+     "rare": 1,
+     "uncommon": 2
+    }
+   },
+   {
+    "weight": 3953,
+    "contents": {
+     "common": 11,
+     "foilRare": 1,
+     "uncommon": 3
+    }
+   },
+   {
+    "weight": 737,
+    "contents": {
+     "common": 10,
+     "foilCommonOrBasic": 1,
+     "foilRare": 1,
+     "uncommon": 3
+    }
+   },
+   {
+    "weight": 177,
+    "contents": {
+     "common": 11,
+     "foilRare": 1,
+     "foilUncommon": 1,
+     "uncommon": 2
+    }
+   },
+   {
+    "weight": 33,
+    "contents": {
+     "common": 10,
+     "foilCommonOrBasic": 1,
+     "foilRare": 1,
+     "foilUncommon": 1,
+     "uncommon": 2
+    }
+   }
+  ],
+  "sheet_sizes": {
+   "common": 110,
+   "foilCommonOrBasic": 130,
+   "foilRare": 88,
+   "foilUncommon": 89,
+   "rare": 88,
+   "uncommon": 89
+  },
+  "flip_face_fixes": 0
+ },
+ "markets": {
+  "cardmarket": {
+   "label": "Cardmarket",
+   "currency": "EUR",
+   "prices_as_of": "2026-12-09",
+   "ev_gross": 5.808395385232744,
+   "ev_net": 4.017665017875384,
+   "mc": {
+    "n": 100000,
+    "mean": 5.8031149,
+    "std": 7.297434003526743,
+    "stderr": 0.023076512525905715,
+    "median": 3.22,
+    "p10": 1.6400000000000001,
+    "p90": 12.099999999999998,
+    "prob_exceed": {
+     "1": 0.9998,
+     "2": 0.79202,
+     "5": 0.30665,
+     "10": 0.14615,
+     "20": 0.06177,
+     "50": 0.00275
+    },
+    "histogram": {
+     "scale": "log",
+     "edges": [
+      0.92,
+      1.0192045577512716,
+      1.1291064462401796,
+      1.250859169776448,
+      1.3857406162403558,
+      1.5351664694926375,
+      1.700705068058505,
+      1.8840938660390378,
+      2.0872576690197837,
+      2.3123288363763685,
+      2.561669662015749,
+      2.8378971684560987,
+      3.1439105744781344,
+      3.482921724641884,
+      3.858488800049921,
+      4.274553664177299,
+      4.735483235741197,
+      5.246115322850181,
+      5.811809399497489,
+      6.438502857336435,
+      7.132773323143349,
+      7.901907696037374,
+      8.753978629055588,
+      9.69792925781596,
+      10.743667065560254,
+      11.90216786976222,
+      13.18559102172,
+      14.607407028240512,
+      16.182538934902915,
+      17.927518954826592,
+      19.86066198688215,
+      22.002257844551853,
+      24.374784213028175,
+      27.003142569697896,
+      29.914919544177685,
+      33.14067646107445,
+      36.71427010444279,
+      40.67320807060797,
+      45.059042439053755,
+      49.9178058932517,
+      55.300494868853725,
+      61.26360480025708,
+      67.86972308336381,
+      75.18818597813161,
+      83.29580634561084,
+      92.27767985762377,
+      102.22807814087264,
+      113.25143822970712,
+      125.46345871261305,
+      138.99231407731926,
+      153.98
+     ],
+     "counts": [
+      25,
+      238,
+      1107,
+      2155,
+      3626,
+      4774,
+      5278,
+      6006,
+      7002,
+      6290,
+      6116,
+      5948,
+      5658,
+      5093,
+      4808,
+      3668,
+      2787,
+      2226,
+      3004,
+      3280,
+      2526,
+      1477,
+      1522,
+      2837,
+      2284,
+      1344,
+      976,
+      498,
+      358,
+      890,
+      1021,
+      2320,
+      614,
+      296,
+      1183,
+      226,
+      106,
+      76,
+      81,
+      82,
+      16,
+      53,
+      6,
+      63,
+      28,
+      1,
+      3,
+      0,
+      21,
+      3
+     ]
+    },
+    "z_vs_analytic": 0.22882509767525422
+   },
+   "mc_net": {
+    "mean": 4.01278932,
+    "median": 1.7280000000000002,
+    "p10": 0.0,
+    "p90": 9.792000000000002,
+    "prob_exceed": {
+     "1": 0.63904,
+     "2": 0.44788,
+     "5": 0.22465,
+     "10": 0.09789,
+     "20": 0.0347,
+     "50": 0.0019
+    },
+    "z_vs_analytic": 0.23292229674534062
+   },
+   "slots": [
+    {
+     "sheet": "common",
+     "foil": false,
+     "cards": 110,
+     "expected_count": 10.842857142857143,
+     "avg_value": 0.10936363636363637,
+     "contribution": 1.185814285714286,
+     "missing_prices": 0
+    },
+    {
+     "sheet": "foilCommonOrBasic",
+     "foil": true,
+     "cards": 130,
+     "expected_count": 0.15714285714285714,
+     "avg_value": 1.211,
+     "contribution": 0.1903,
+     "missing_prices": 0
+    },
+    {
+     "sheet": "foilRare",
+     "foil": true,
+     "cards": 88,
+     "expected_count": 0.014285714285714287,
+     "avg_value": 16.369886363636365,
+     "contribution": 0.23385551948051952,
+     "missing_prices": 0
+    },
+    {
+     "sheet": "foilUncommon",
+     "foil": true,
+     "cards": 89,
+     "expected_count": 0.04285714285714286,
+     "avg_value": 2.564831460674157,
+     "contribution": 0.10992134831460673,
+     "missing_prices": 0
+    },
+    {
+     "sheet": "rare",
+     "foil": false,
+     "cards": 88,
+     "expected_count": 0.9857142857142857,
+     "avg_value": 2.620454545454545,
+     "contribution": 2.58301948051948,
+     "missing_prices": 0
+    },
+    {
+     "sheet": "uncommon",
+     "foil": false,
+     "cards": 89,
+     "expected_count": 2.9571428571428573,
+     "avg_value": 0.5091011235955055,
+     "contribution": 1.505484751203852,
+     "missing_prices": 0
+    }
+   ],
+   "top_cards": [
+    {
+     "name": "Sensei's Divining Top",
+     "number": "268",
+     "rarity": "uncommon",
+     "foil": false,
+     "price": 20.71,
+     "expected_copies": 0.033226324237560195,
+     "contribution": 0.6881171749598717,
+     "share": 0.11846941010753843
+    },
+    {
+     "name": "Minamo, School at Water's Edge",
+     "number": "279",
+     "rarity": "rare",
+     "foil": false,
+     "price": 29.99,
+     "expected_copies": 0.011201298701298702,
+     "contribution": 0.33592694805194806,
+     "share": 0.05783472469970075
+    },
+    {
+     "name": "Shizo, Death's Storehouse",
+     "number": "283",
+     "rarity": "rare",
+     "foil": false,
+     "price": 19.93,
+     "expected_copies": 0.011201298701298702,
+     "contribution": 0.22324188311688312,
+     "share": 0.03843434689113157
+    },
+    {
+     "name": "Desperate Ritual",
+     "number": "163",
+     "rarity": "common",
+     "foil": false,
+     "price": 1.99,
+     "expected_copies": 0.09857142857142857,
+     "contribution": 0.19615714285714286,
+     "share": 0.03377131373595064
+    },
+    {
+     "name": "Kokusho, the Evening Star",
+     "number": "122",
+     "rarity": "rare",
+     "foil": false,
+     "price": 16.75,
+     "expected_copies": 0.011201298701298702,
+     "contribution": 0.18762175324675326,
+     "share": 0.03230182189796558
+    },
+    {
+     "name": "Ghostly Prison",
+     "number": "10",
+     "rarity": "uncommon",
+     "foil": false,
+     "price": 4.65,
+     "expected_copies": 0.033226324237560195,
+     "contribution": 0.15450240770465493,
+     "share": 0.026599843408983765
+    },
+    {
+     "name": "Marrow-Gnawer",
+     "number": "124",
+     "rarity": "rare",
+     "foil": false,
+     "price": 11.94,
+     "expected_copies": 0.011201298701298702,
+     "contribution": 0.1337435064935065,
+     "share": 0.023025895729057253
+    },
+    {
+     "name": "Shinka, the Bloodsoaked Keep",
+     "number": "282",
+     "rarity": "rare",
+     "foil": false,
+     "price": 10.16,
+     "expected_copies": 0.011201298701298702,
+     "contribution": 0.11380519480519481,
+     "share": 0.01959322450646748
+    },
+    {
+     "name": "Azusa, Lost but Seeking",
+     "number": "201",
+     "rarity": "rare",
+     "foil": false,
+     "price": 9.14,
+     "expected_copies": 0.011201298701298702,
+     "contribution": 0.10237987012987014,
+     "share": 0.017626188187904797
+    },
+    {
+     "name": "Eiganjo Castle",
+     "number": "275",
+     "rarity": "rare",
+     "foil": false,
+     "price": 9.13,
+     "expected_copies": 0.011201298701298702,
+     "contribution": 0.10226785714285716,
+     "share": 0.01760690351811497
+    },
+    {
+     "name": "Dosan the Falling Leaf",
+     "number": "205",
+     "rarity": "rare",
+     "foil": false,
+     "price": 8.61,
+     "expected_copies": 0.011201298701298702,
+     "contribution": 0.09644318181818182,
+     "share": 0.016604100689043798
+    },
+    {
+     "name": "Hall of the Bandit Lord",
+     "number": "277",
+     "rarity": "rare",
+     "foil": false,
+     "price": 8.52,
+     "expected_copies": 0.011201298701298702,
+     "contribution": 0.09543506493506493,
+     "share": 0.016430538660935325
+    },
+    {
+     "name": "Kiki-Jiki, Mirror Breaker",
+     "number": "175",
+     "rarity": "rare",
+     "foil": false,
+     "price": 8.05,
+     "expected_copies": 0.011201298701298702,
+     "contribution": 0.09017045454545455,
+     "share": 0.015524159180813306
+    },
+    {
+     "name": "Kodama's Reach",
+     "number": "225",
+     "rarity": "common",
+     "foil": false,
+     "price": 0.77,
+     "expected_copies": 0.09857142857142857,
+     "contribution": 0.07590000000000001,
+     "share": 0.013067292249588941
+    },
+    {
+     "name": "Forbidden Orchard",
+     "number": "276",
+     "rarity": "rare",
+     "foil": false,
+     "price": 6.19,
+     "expected_copies": 0.011201298701298702,
+     "contribution": 0.06933603896103897,
+     "share": 0.011937210599904892
+    }
+   ],
+   "price_coverage": {
+    "priced": 594,
+    "total": 594
+   }
+  },
+  "tcgplayer": {
+   "label": "TCGplayer",
+   "currency": "USD",
+   "prices_as_of": "2026-12-09",
+   "ev_gross": 12.366788346204357,
+   "ev_net": 9.303414870242118,
+   "mc": {
+    "n": 100000,
+    "mean": 12.375888999999999,
+    "std": 16.392888352989065,
+    "stderr": 0.051838864624291735,
+    "median": 7.4,
+    "p10": 2.77,
+    "p90": 26.76,
+    "prob_exceed": {
+     "1": 1.0,
+     "2": 0.9965,
+     "5": 0.64209,
+     "10": 0.36749,
+     "20": 0.15269,
+     "50": 0.03028
+    },
+    "histogram": {
+     "scale": "log",
+     "edges": [
+      1.5899999999999999,
+      1.775645894305488,
+      1.9829675106691425,
+      2.2144956722395204,
+      2.473056697087658,
+      2.7618068997285476,
+      3.08427112098589,
+      3.4443857565431326,
+      3.8465468094403246,
+      4.295663553104772,
+      4.797218459992586,
+      5.357334127403983,
+      5.9828480174512935,
+      6.681395923547873,
+      7.461505182312709,
+      8.332698768750115,
+      9.305611545418577,
+      10.392120084669338,
+      11.605487648724974,
+      12.960526097403495,
+      14.473776699933108,
+      16.163712058069603,
+      18.05096160543862,
+      20.158563435825837,
+      22.51224553454144,
+      25.140739845915444,
+      28.076133010818968,
+      31.35425805574558,
+      35.01513181489272,
+      39.1034434249558,
+      43.66909985580485,
+      48.76783513646305,
+      54.46189071335066,
+      60.820775246085105,
+      67.92211311584141,
+      75.85259200421181,
+      84.70902110987923,
+      94.59951292100253,
+      105.64480296948237,
+      117.9797236776564,
+      131.75485028901045,
+      147.1383389751671,
+      164.3179795573487,
+      183.50348790036443,
+      204.929065962905,
+      228.8562607552771,
+      255.57715710453715,
+      285.4179432018492,
+      318.742892457535,
+      355.958810271244,
+      397.52
+     ],
+     "counts": [
+      22,
+      270,
+      1464,
+      3551,
+      4666,
+      4463,
+      4547,
+      4850,
+      4836,
+      5397,
+      4214,
+      3988,
+      3784,
+      4286,
+      4946,
+      4899,
+      5194,
+      4994,
+      3410,
+      2484,
+      2321,
+      2987,
+      3288,
+      1876,
+      2370,
+      1351,
+      1101,
+      1393,
+      624,
+      1198,
+      1926,
+      836,
+      1185,
+      541,
+      156,
+      126,
+      48,
+      85,
+      32,
+      24,
+      58,
+      28,
+      22,
+      106,
+      24,
+      4,
+      1,
+      0,
+      1,
+      23
+     ]
+    },
+    "z_vs_analytic": 0.17555658021447404
+   },
+   "mc_net": {
+    "mean": 9.31155291,
+    "median": 4.923,
+    "p10": 0.49500000000000005,
+    "p90": 22.455000000000002,
+    "prob_exceed": {
+     "1": 0.83079,
+     "2": 0.70559,
+     "5": 0.48328,
+     "10": 0.25994,
+     "20": 0.11792,
+     "50": 0.02304
+    },
+    "z_vs_analytic": 0.1737694681473332
+   },
+   "slots": [
+    {
+     "sheet": "common",
+     "foil": false,
+     "cards": 110,
+     "expected_count": 10.842857142857143,
+     "avg_value": 0.22245454545454543,
+     "contribution": 2.412042857142857,
+     "missing_prices": 0
+    },
+    {
+     "sheet": "foilCommonOrBasic",
+     "foil": true,
+     "cards": 130,
+     "expected_count": 0.15714285714285714,
+     "avg_value": 3.481923076923077,
+     "contribution": 0.5471593406593407,
+     "missing_prices": 4
+    },
+    {
+     "sheet": "foilRare",
+     "foil": true,
+     "cards": 88,
+     "expected_count": 0.014285714285714287,
+     "avg_value": 36.05113636363637,
+     "contribution": 0.5150162337662338,
+     "missing_prices": 0
+    },
+    {
+     "sheet": "foilUncommon",
+     "foil": true,
+     "cards": 89,
+     "expected_count": 0.04285714285714286,
+     "avg_value": 6.4239325842696635,
+     "contribution": 0.27531139646869984,
+     "missing_prices": 0
+    },
+    {
+     "sheet": "rare",
+     "foil": false,
+     "cards": 88,
+     "expected_count": 0.9857142857142857,
+     "avg_value": 5.851022727272727,
+     "contribution": 5.767436688311688,
+     "missing_prices": 0
+    },
+    {
+     "sheet": "uncommon",
+     "foil": false,
+     "cards": 89,
+     "expected_count": 2.9571428571428573,
+     "avg_value": 0.9637078651685392,
+     "contribution": 2.8498218298555376,
+     "missing_prices": 0
+    }
+   ],
+   "top_cards": [
+    {
+     "name": "Sensei's Divining Top",
+     "number": "268",
+     "rarity": "uncommon",
+     "foil": false,
+     "price": 40.47,
+     "expected_copies": 0.033226324237560195,
+     "contribution": 1.344669341894061,
+     "share": 0.10873230011304996
+    },
+    {
+     "name": "Minamo, School at Water's Edge",
+     "number": "279",
+     "rarity": "rare",
+     "foil": false,
+     "price": 55.89,
+     "expected_copies": 0.011201298701298702,
+     "contribution": 0.6260405844155844,
+     "share": 0.0506227297572963
+    },
+    {
+     "name": "Desperate Ritual",
+     "number": "163",
+     "rarity": "common",
+     "foil": false,
+     "price": 5.54,
+     "expected_copies": 0.09857142857142857,
+     "contribution": 0.5460857142857143,
+     "share": 0.044157439991549634
+    },
+    {
+     "name": "Shizo, Death's Storehouse",
+     "number": "283",
+     "rarity": "rare",
+     "foil": false,
+     "price": 41.4,
+     "expected_copies": 0.011201298701298702,
+     "contribution": 0.4637337662337662,
+     "share": 0.037498318338738
+    },
+    {
+     "name": "Marrow-Gnawer",
+     "number": "124",
+     "rarity": "rare",
+     "foil": false,
+     "price": 30.91,
+     "expected_copies": 0.011201298701298702,
+     "contribution": 0.3462321428571429,
+     "share": 0.02799693284662782
+    },
+    {
+     "name": "Kokusho, the Evening Star",
+     "number": "122",
+     "rarity": "rare",
+     "foil": false,
+     "price": 28.55,
+     "expected_copies": 0.011201298701298702,
+     "contribution": 0.31979707792207795,
+     "share": 0.02585934755002343
+    },
+    {
+     "name": "Dosan the Falling Leaf",
+     "number": "205",
+     "rarity": "rare",
+     "foil": false,
+     "price": 22.89,
+     "expected_copies": 0.011201298701298702,
+     "contribution": 0.2563977272727273,
+     "share": 0.020732765864099344
+    },
+    {
+     "name": "Ghostly Prison",
+     "number": "10",
+     "rarity": "uncommon",
+     "foil": false,
+     "price": 7.64,
+     "expected_copies": 0.033226324237560195,
+     "contribution": 0.2538491171749599,
+     "share": 0.02052668082193481
+    },
+    {
+     "name": "Hall of the Bandit Lord",
+     "number": "277",
+     "rarity": "rare",
+     "foil": false,
+     "price": 20.69,
+     "expected_copies": 0.011201298701298702,
+     "contribution": 0.23175487012987014,
+     "share": 0.018740101604552882
+    },
+    {
+     "name": "Orochi Leafcaller",
+     "number": "234",
+     "rarity": "common",
+     "foil": true,
+     "price": 191.06,
+     "expected_copies": 0.0012087912087912088,
+     "contribution": 0.23095164835164836,
+     "share": 0.018675151695511354
+    },
+    {
+     "name": "Masako the Humorless",
+     "number": "33",
+     "rarity": "rare",
+     "foil": false,
+     "price": 20.07,
+     "expected_copies": 0.011201298701298702,
+     "contribution": 0.22481006493506495,
+     "share": 0.018178532585953422
+    },
+    {
+     "name": "Kodama's Reach",
+     "number": "225",
+     "rarity": "common",
+     "foil": false,
+     "price": 2.19,
+     "expected_copies": 0.09857142857142857,
+     "contribution": 0.21587142857142858,
+     "share": 0.017455738913627023
+    },
+    {
+     "name": "Boseiju, Who Shelters All",
+     "number": "273",
+     "rarity": "rare",
+     "foil": false,
+     "price": 16.6,
+     "expected_copies": 0.011201298701298702,
+     "contribution": 0.18594155844155846,
+     "share": 0.015035557594759682
+    },
+    {
+     "name": "Kiki-Jiki, Mirror Breaker",
+     "number": "175",
+     "rarity": "rare",
+     "foil": false,
+     "price": 16.44,
+     "expected_copies": 0.011201298701298702,
+     "contribution": 0.18414935064935067,
+     "share": 0.014890636557701759
+    },
+    {
+     "name": "Azusa, Lost but Seeking",
+     "number": "201",
+     "rarity": "rare",
+     "foil": false,
+     "price": 15.79,
+     "expected_copies": 0.011201298701298702,
+     "contribution": 0.1768685064935065,
+     "share": 0.014301894844653938
+    }
+   ],
+   "price_coverage": {
+    "priced": 590,
+    "total": 594
+   }
+  }
+ }
+}
