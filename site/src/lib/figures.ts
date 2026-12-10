@@ -1,5 +1,5 @@
 // Derived figures shared by the main page and the methodology page, so both always show the same numbers.
-import { history, money } from './data';
+import { data, history, money } from './data';
 
 // Share of the average pack value that comes from the 10 largest card contributions.
 export const top10Share = (m: any): number =>
@@ -56,4 +56,27 @@ export const oneIn = (e: number) => {
   const n = 1 / e;
   const r = n < 100 ? Math.round(n) : Number(n.toPrecision(3));
   return `1 in ${r.toLocaleString('en-US')}`;
+};
+
+// How far apart the two markets are, after converting Cardmarket's euros at the day's ECB rate (comparison only;
+// no figure on the site uses this conversion). Cards with a converted price are left out of the per-card ratios.
+export const crossMarket = () => {
+  const fx = data.sources.fx?.usd_per_eur;
+  const cm = data.markets.cardmarket, tc = data.markets.tcgplayer;
+  if (!fx || !cm || !tc) return null;
+  const rows = data.cards.filter((r: any) => r.prices.cardmarket && r.prices.tcgplayer && !r.converted);
+  const ratios = rows.map((r: any) => r.prices.tcgplayer / (r.prices.cardmarket * fx)).sort((a: number, b: number) => a - b);
+  const q = (p: number) => ratios[Math.min(ratios.length - 1, Math.floor(p * ratios.length))];
+  const gap = tc.ev_full - cm.ev_full * fx;
+  const sheetShare = (pred: (s: string) => boolean) =>
+    tc.slots.filter((t: any) => pred(t.sheet)).reduce((sum: number, t: any) => {
+      const s = cm.slots.find((x: any) => x.sheet === t.sheet);
+      return sum + t.contribution - s.contribution * fx;
+    }, 0) / gap;
+  return {
+    fx, fxDate: data.sources.fx.date, n: ratios.length,
+    cmInUsd: cm.ev_full * fx, tcg: tc.ev_full, evRatio: tc.ev_full / (cm.ev_full * fx),
+    median: q(0.5), q1: q(0.25), q3: q(0.75),
+    rareShare: sheetShare((s) => s === 'rare'),
+  };
 };

@@ -3,7 +3,7 @@
 // then data sources, pack structure, reproducibility, assumptions and limitations.
 import Base from '../layouts/Base.astro';
 import { data, history, money, pct, sheetLabel } from '../lib/data';
-import { changeOf, foilEv, oneIn, signedPct, top10Share, valueSplit, variantsOf } from '../lib/figures';
+import { changeOf, crossMarket, foilEv, oneIn, signedPct, top10Share, valueSplit, variantsOf } from '../lib/figures';
 
 const REPO = 'https://github.com/giannicasellaoriginal/mtg-ev';
 const a = data.assumptions;
@@ -37,6 +37,7 @@ const cm = data.markets.cardmarket;
 const fx = data.sources.fx;
 const choices: number[] = a.bulk_threshold_choices ?? [];
 const nBackfill = history.filter((h) => h.source === 'backfill').length;
+const xm = crossMarket();
 
 const toc = [
   ['average-value', 'Average pack value'],
@@ -55,6 +56,7 @@ const toc = [
   ['top-cards', 'Top cards: odds and value added'],
   ['history', 'Pack value over time'],
   ['prices', 'Which prices are used'],
+  ['markets-differ', 'Why the two markets differ'],
   ['pack-structure', 'Pack structure'],
   ['sources', 'Sources and versions'],
   ['reproduce', 'Reproduce the numbers'],
@@ -330,6 +332,35 @@ const toc = [
       bottom. It's approximate, but closer to the truth than counting the card as worthless. This is the only currency
       conversion on the site. A card with no price in either market counts as 0.
     </p>
+
+    <h2 id="markets-differ">Why the two markets differ</h2>
+    {xm
+      ? (
+        <>
+          <p><strong>What the data shows.</strong> Converting Cardmarket's euros at the ECB rate (1 EUR =
+            {' '}{xm.fx.toFixed(4)} USD, {xm.fxDate}), its average pack value is about {money(xm.cmInUsd, 'USD')}, against
+            {' '}{money(xm.tcg, 'USD')} on TCGplayer: {xm.evRatio.toFixed(2)}× as much. The conversion is only for this
+            comparison; no figure on the site uses it. It isn't a few outliers: across {xm.n} cards priced in both markets,
+            the typical card is {xm.median.toFixed(2)}× as expensive on TCGplayer (a quarter of cards under
+            {' '}{xm.q1.toFixed(2)}×, a quarter over {xm.q3.toFixed(2)}×). Rares account for {pct(xm.rareShare, 0)} of the gap
+            in pack value.</p>
+          <p><strong>Likely reasons</strong> (general market knowledge, not verified card by card):</p>
+          <ul>
+            <li><strong>Different price measures.</strong> TCGplayer's Market Price is for Near Mint copies only.
+              Cardmarket's Price Trend isn't documented as condition-specific and likely mixes conditions. For 20-year-old
+              cards, Near Mint carries a premium.</li>
+            <li><strong>Different markets.</strong> Cardmarket is a large, competitive European marketplace with many sellers
+              of old singles; prices for older cards are often lower there than in the US.</li>
+            <li><strong>A higher floor for cheap cards on TCGplayer</strong>, where fees and shipping make very cheap sales
+              impractical.</li>
+            <li><strong>Thin trading.</strong> Many CHK cards sell rarely, so either market's price can rest on a few sales
+              (see <a href="#price-check">price reliability</a>).</li>
+          </ul>
+          <p>So the two panels aren't the same pack in two currencies: they are two markets measured two ways. Use the one
+            where you'd actually buy or sell.</p>
+        </>
+      )
+      : <p>The comparison needs the day's ECB rate, which was unavailable on this build.</p>}
 
     <h2 id="pack-structure">Pack structure</h2>
     <p>

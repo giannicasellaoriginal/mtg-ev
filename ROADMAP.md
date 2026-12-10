@@ -30,6 +30,13 @@ Without converting currencies:
 
 The flag is a warning to readers, not a correction: the EVs keep using each market's own price.
 
+**Finding, 2026-12-10.** After converting at the ECB rate, TCGplayer's average pack value is 1.96× Cardmarket's
+($12.37 vs $6.32). Per card the median ratio is 1.53× (quartiles 1.09× / 2.30×); cards worth €2–10 run about 2.1×,
+cards under €0.50 about 1.4×. Rares are 49% of the gap. Likely causes: Near Mint-only vs mixed-condition measure,
+cheaper European market for old singles, TCGplayer's price floor on cheap cards, thin trading. The main page now
+carries a one-line note linking to a methodology section ("Why the two markets differ"). Next: flag individual cards
+whose ratio is extreme (e.g. above 4× or below 0.5×) on `/cards/`.
+
 ## 3. Exact distribution by convolution (optional, not needed now)
 
 The user wants this kept as a future option. Today, percentiles, tail chances and the histogram come from a

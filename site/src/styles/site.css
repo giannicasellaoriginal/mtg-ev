@@ -102,3 +102,6 @@ svg.hist,svg.spark{max-width:720px}
 .sw-exb{stroke:var(--accent2);stroke-width:2.5;stroke-dasharray:4 3}
 .sw-bf{display:inline-block;width:14px;height:10px;background:var(--muted);opacity:.25;border-radius:2px}
 .tilelink{font-weight:400}
+.sw-bar{display:inline-block;width:10px;height:12px;background:var(--accent);border-radius:1px}
+.sw-med{stroke:var(--fg);stroke-width:2.5}
+.xm{margin:-.5rem 0 .9rem}

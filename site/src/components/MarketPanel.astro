@@ -93,13 +93,14 @@ const points = history
   </dl>
 
   <Histogram mc={{ ...m.mc, mean: m.ev_full }} currency={c} label={m.label} />
-  <div class="legend">
-    How many packs are worth how much
-    <Info id={id('bars')} label="the chart" more="histogram">
-      Each bar is the share of packs worth that much. Most packs sit on the left; the long tail to the right is the rare
-      packs with a valuable card. The scale grows by multiples (€1, €2, €5…) so both ends fit.
-    </Info>
-    · solid line: typical pack {money(m.mc.median, c)} · dashed: average {money(m.ev_full, c)}
+  <div class="slegend">
+    <span><i class="sw-bar" aria-hidden="true"></i>Share of packs worth that much
+      <Info id={id('bars')} label="the chart" more="histogram">
+        Each bar is the share of packs worth that much. Most packs sit on the left; the long tail to the right is the rare
+        packs with a valuable card. The scale grows by multiples (€1, €2, €5…) so both ends fit.
+      </Info></span>
+    <span><svg class="sw" viewBox="0 0 24 8" aria-hidden="true"><line class="sw-med" x1="1" y1="4" x2="23" y2="4" /></svg>Typical pack <strong>{money(m.mc.median, c)}</strong></span>
+    <span><svg class="sw" viewBox="0 0 24 8" aria-hidden="true"><line class="sw-exb" x1="1" y1="4" x2="23" y2="4" /></svg>Average pack value <strong>{money(m.ev_full, c)}</strong></span>
   </div>
 
   <h3>Key figures</h3>
@@ -221,10 +222,12 @@ const points = history
             How often you'd find this card: about once in that many packs.
           </Info></th>
           <th>Adds <Info id={id('tcon')} label="adds to pack value" more="top-cards">
-            What this card adds to the average pack value: its price spread over the packs it's found in. The share column
-            is that as a part of the average pack value.
+            What this card adds to the average pack value: its price spread over the packs it's found in.
           </Info></th>
-          <th>Share</th>
+          <th>Share <Info id={id('tshare')} label="share" more="top-cards">
+            How much of the average pack value ({money(m.ev_full, c)}) comes from this card. The 10 shares added up give the
+            top-10 chase weight ({pct(top10)}).
+          </Info></th>
         </tr>
       </thead>
       <tbody>
