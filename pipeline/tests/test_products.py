@@ -32,6 +32,27 @@ def exact(W):
     return {pid: P.evaluate(W, row["sealed_uuid"], sp, simulate=False) for pid, row in GOLDEN["products"].items()}
 
 
+@pytest.fixture(scope="module")
+def exact_v05(W):
+    """Every pilot under the v0.5 rule for multi-draw weighted sheets (k x weight / total weight), which Quinn's
+    golden.json still uses (DECISIONS 79): everything else in the engine is checked against golden with it."""
+    sp = FixtureSealedPrices(W)
+    M.SUCCESSIVE_EXACT = False
+    try:
+        return {pid: P.evaluate(W, row["sealed_uuid"], sp, simulate=False) for pid, row in GOLDEN["products"].items()}
+    finally:
+        M.SUCCESSIVE_EXACT = True
+
+
+# DECISIONS 79: pilots with a sheet drawn several times without duplicates and unequal weights. Exact values for
+# successive weighted draws; golden.json (v0.5 rule) differs by +0.003% to +0.023% until Quinn3 updates it.
+SUCCESSIVE_PILOTS = {
+    "2X2-collector-pack": (73.412338, 82.069490), "MH2-collector-pack": (36.171433, 41.089408),
+    "MH2-draft-pack": (8.571413, 10.668693), "MKM-bundle": (56.024419, 70.542051),
+    "MKM-play-box": (201.217675, 248.288202), "MKM-play-pack": (5.589380, 6.896895),
+}
+
+
 # --- golden values -------------------------------------------------------------------------------------------------
 def test_golden_snapshot_matches_fixture(W):
     assert GOLDEN["snapshot"] == W["snapshot"]
@@ -40,9 +61,9 @@ def test_golden_snapshot_matches_fixture(W):
 
 
 @pytest.mark.parametrize("pid", sorted(GOLDEN["products"]))
-def test_engine_equals_golden(exact, pid):
+def test_engine_equals_golden(exact_v05, pid):
     g = GOLDEN["products"][pid]
-    d = exact[pid].doc
+    d = exact_v05[pid].doc
     assert d["status"] == "ok", d["reasons"]
     for m in M.MARKETS:
         x, gm = d["markets"][m], g[m]
@@ -55,6 +76,22 @@ def test_engine_equals_golden(exact, pid):
         assert cov["value_share_unpriced"] == pytest.approx(gm["unpriced_value_share"], abs=1e-6), m
         assert x["shown"] == gm["shown"], m
         assert (x["pack_price"] or {}).get("value") == gm["sealed_price"], m
+
+
+@pytest.mark.parametrize("pid", sorted(GOLDEN["products"]))
+def test_successive_draws_change_only_their_pilots(exact, exact_v05, pid):
+    """Equal weights, single draws, duplicates allowed: bit-for-bit the v0.5 values; the others as pinned above."""
+    d, d5 = exact[pid].doc, exact_v05[pid].doc
+    codes = {n["code"] for n in d["notes"]}
+    assert ("successive_draws" in codes) == (pid in SUCCESSIVE_PILOTS)
+    for i, m in enumerate(M.MARKETS):
+        v, v5 = d["markets"][m]["value"], d5["markets"][m]["value"]
+        if pid in SUCCESSIVE_PILOTS:
+            assert v == pytest.approx(SUCCESSIVE_PILOTS[pid][i], abs=1e-6), m
+            assert 0 < (v - v5) / v5 < 3e-4, m   # rarer cards gain a little: they are never redrawn
+        else:
+            assert v == v5 and d["markets"][m]["sellable_by"] == d5["markets"][m]["sellable_by"], m
+    assert d["expected_cards"] == pytest.approx(d5["expected_cards"], abs=1e-9)
 
 
 def test_hidden_markets(exact):
@@ -130,6 +167,77 @@ def test_successive_sampling_inclusion_probabilities():
     assert np.all(np.abs(freq - incl) <= 4 * se)
 
 
+# --- successive weighted draws without duplicates (DECISIONS 79) ---------------------------------------------------
+def sheet(w, k_by_config=(2,)):
+    w = np.asarray(w, dtype=float)
+    return M.SheetModel("s", False, [(str(i), "normal") for i in range(len(w))], w, False, False, False,
+                        np.asarray(k_by_config, dtype=float))
+
+
+def brute_inclusion(w, k):
+    """Every ordered draw of k distinct cards, with its successive-sampling probability."""
+    from fractions import Fraction
+    from itertools import permutations
+    pi = [Fraction(0)] * len(w)
+    for seq in permutations(range(len(w)), k):
+        pr, rem = Fraction(1), Fraction(sum(w))
+        for i in seq:
+            pr *= Fraction(w[i]) / rem
+            rem -= w[i]
+        for i in seq:
+            pi[i] += pr
+    return np.array([float(x) for x in pi])
+
+
+def test_inclusion_hand_checked():
+    # A=2, B=1, C=1, two draws: A is missed only if B then C or C then B: 1 - 2 x (1/4 x 1/3) = 5/6 (k w / sum w = 1)
+    pi = sheet([2, 1, 1]).inclusion(2)
+    assert np.allclose(pi, [5 / 6, 7 / 12, 7 / 12], rtol=0, atol=1e-15)
+    assert np.allclose(sheet([2, 1, 1]).inclusion(3), 1.0) and np.allclose(sheet([2, 1, 1]).inclusion(1), [.5, .25, .25])
+    assert np.allclose(sheet([1, 3]).inclusion(2), [1.0, 1.0])
+    # k w / sum w can exceed 1 (10 / 12 x 2 = 1.67): the exact chance cannot
+    assert np.allclose(sheet([10, 1, 1]).inclusion(2), [1 - 2 * (1 / 12) * (1 / 11), *(2 * [1 / 12 + 10 / 12 / 2 + 1 / 12 / 11])])
+    # two draws: p_i + sum_j p_j p_i / (1 - p_j)
+    w = np.array([1.0, 2.0, 3.0, 4.0, 10.0])
+    p = w / w.sum()
+    two = p + np.array([sum(p[j] * p[i] / (1 - p[j]) for j in range(5) if j != i) for i in range(5)])
+    assert np.allclose(sheet(w).inclusion(2), two, rtol=1e-13, atol=0)
+
+
+@pytest.mark.parametrize("w,k", [([1, 1, 2, 3, 3, 5], 3), ([4, 4, 4, 1, 1, 1, 1], 4), ([7, 1, 2, 2, 9], 2),
+                                 ([1, 2, 3, 4, 5, 6, 7], 5)])
+def test_inclusion_equals_brute_force(w, k):
+    pi = sheet(w).inclusion(k)
+    assert np.allclose(pi, brute_inclusion(w, k), rtol=1e-13, atol=1e-15)
+    assert pi.min() >= 0 and pi.max() <= 1 and pi.sum() == pytest.approx(k, abs=1e-12)
+
+
+def test_inclusion_equal_weights_and_monotone():
+    assert np.allclose(sheet([3] * 8).inclusion(3), 3 / 8)
+    pi = sheet([1, 2, 5, 9, 9, 20]).inclusion(4)
+    assert np.all(np.diff(pi) >= -1e-15)   # a heavier card is never less likely to be drawn
+
+
+def test_expected_copies_mix_configs():
+    """A sheet drawn once in some configs and twice in others: P(config) x inclusion for its k."""
+    sh = sheet([2, 1, 1], (1, 2))
+    pk = M.Pack("T/x", "T", np.array([0.25, 0.75]), [sh])
+    ec = pk.expected_copies(sh)
+    assert np.allclose(ec, 0.25 * np.array([.5, .25, .25]) + 0.75 * np.array([5 / 6, 7 / 12, 7 / 12]))
+    assert ec.sum() == pytest.approx(pk.expected_draws(sh), abs=1e-12)
+
+
+def test_exact_equals_simulation_for_successive_draws():
+    """Exact expected copies vs the sampler (successive draws and Efraimidis-Spirakis keys), within 4 SE per card."""
+    rng = np.random.default_rng(7)
+    for w, k in (([4, 4, 4, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1], 2), ([46, 10, 10, 3, 3, 1, 1, 1], 5)):
+        w = np.asarray(w, dtype=float)
+        pi, n = sheet(w).inclusion(k), 200_000
+        picks = mc.SheetSampler(w).draw(rng, n, k, replace=False)
+        freq = np.bincount(picks.ravel(), minlength=len(w)) / n
+        assert np.all(np.abs(freq - pi) <= 4 * np.sqrt(pi * (1 - pi) / n) + 1e-12)
+
+
 def test_alias_table_matches_weights():
     w = np.array([1.0, 5.0, 2.0, 2.0])
     x = mc.SheetSampler(w).one(np.random.default_rng(2), 400_000)
@@ -182,11 +290,12 @@ def ev(T, u="P", m="cardmarket", **kw):
 
 def test_toy_values():
     T = toy()
-    # main: 1.75 draws x 2.5 = 4.375; foilMixed: 0.25 x (10 + 4)/2 = 1.75; card d via face d2 = 7;
+    # main (DECISIONS 79): 2 draws without duplicates from {a: 1, b: 3} always give both; 1 draw gives a 1/4, b 3/4:
+    # 0.75 x (1 + 3) + 0.25 x (0.25 x 1 + 0.75 x 3) = 3.625 (the v0.5 linear mean said 4.375); foilMixed: 0.25 x (10 + 4)/2 = 1.75; card d via face d2 = 7;
     # variable 1/4 x 4 + 3/4 x 3 = 3.25; other = 0
     d = ev(T)
     assert d["status"] == "ok" and d["kind"] == "composite"
-    assert d["markets"]["cardmarket"]["value"] == pytest.approx(4.375 + 1.75 + 7 + 3.25)
+    assert d["markets"]["cardmarket"]["value"] == pytest.approx(3.625 + 1.75 + 7 + 3.25)
     assert {n["code"] for n in d["notes"]} >= {"other"}
     assert ev(T, "K")["kind"] == "pack"
 
@@ -197,25 +306,24 @@ def test_toy_cross_market_fill():
     d = ev(T, "K")
     mk = d["markets"]["cardmarket"]
     # c etched: 11 / 1.0855 = 10.13 (to the cent), counted as converted, not priced
-    assert mk["value"] == pytest.approx(4.375 + 0.25 * (10.13 + 4.0) / 2)
+    assert mk["value"] == pytest.approx(3.625 + 0.25 * (10.13 + 4.0) / 2)
     assert mk["coverage"]["converted"] == 1 and mk["coverage"]["missing"] == 0
     assert mk["coverage"]["value_share_unpriced"] == pytest.approx(0.25 * 10.13 / 2 / mk["value"])
     del T["prices"]["c"]["tcgplayer"]
     mk = ev(T, "K")["markets"]["cardmarket"]
-    assert mk["value"] == pytest.approx(4.375 + 0.25 * 4.0 / 2) and mk["coverage"]["missing"] == 1
+    assert mk["value"] == pytest.approx(3.625 + 0.25 * 4.0 / 2) and mk["coverage"]["missing"] == 1
 
 
 def mc_toy():
-    """The toy with independent draws on `main`: 2 draws without replacement from its 2 cards would always give both,
-    far from the linear mean of rule 72, which assumes sheets much larger than the draws."""
+    """The toy with independent draws on `main` (allowDuplicates)."""
     T = toy()
     T["boosters"]["TOY/x"]["sheets"]["main"]["allowDuplicates"] = True
     return T
 
 
 def test_toy_monte_carlo():
-    for u in ("P", "K"):
-        d = ev(mc_toy(), u, simulate=True, n=50_000)
+    for T, u in ((mc_toy(), "P"), (mc_toy(), "K"), (toy(), "P"), (toy(), "K")):
+        d = ev(T, u, simulate=True, n=50_000)
         assert d["status"] == "ok", d["reasons"]
         for x in d["markets"].values():
             assert abs(x["mc"]["z"]) <= 4
