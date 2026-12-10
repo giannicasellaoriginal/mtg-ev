@@ -42,11 +42,12 @@ DECISIONS 62), then looks.
   - Multi-draw weighted sheets without duplicates: exact k·w/Σw vs sequential draws differ (A=2,B=1,C=1,k=2: 1.0 vs
     5/6); DECISIONS 72 assumed ≤ 0.02%. iko theme booster held back. Needs exact sequential-draw probabilities
     (Ada) + Quinn's reference updated independently + a DECISIONS entry.
-  - `sets/con.json` (Conflux) is a reserved Windows name: the `data` branch can't be checked out whole on Windows.
-  - Data size cuts (schema decisions): one global card table (sets 93 → ~65 MB); drop `scryfall_id`, `cm_guide`
-    from set tables if the site doesn't need them.
+  - Done on main (DECISIONS 79, Pascal3/4): Windows-safe names (`con_.json`), card table sharded in 256 `cards/<xx>`
+    files, `scryfall_id`/`cm_guide` dropped; --all output 127.9 → 89.5 MB disk, 34 → 24 MB packed. `data` branch
+    gets the new layout at the next daily run. Unexplained: products/ +10%.
   - Home page 107 KB of its 110 KB budget.
-  - Site must fetch `data` at build time in v0.7 (Pascal2: prebuild `git fetch --depth=1 origin data` + `git archive`).
+  - Site must fetch `data` at build time in v0.7: `site/scripts/fetch-data.mjs` exists (unit-tested only; pages not
+    switched yet).
 - Agent notes: `agent-ada.md`, `agent-pascal.md`, `agent-iris.md`; roster `agents.md` (memory folder).
 
 ## 3. The user and the rules
@@ -130,7 +131,7 @@ push to its own branch, never to `main`), and the report (≤ 25 lines, sent to 
 2. **v0.7 prep, in parallel (no shared files):**
    - **[running, branch `v0.7-multidraw`] Ada5** (Opus): exact model for multi-draw weighted sheets without duplicates; DECISIONS entry. Then
      **Quinn3** updates the reference independently and re-checks iko + the sample.
-   - **[running, branch `v0.7-data`; Pascal3 cut off, WIP e279f59; Pascal4 finishing] Pascal3** (Sonnet): data size cuts + rename `con.json`-style reserved names (Windows-safe ids); site prebuild fetch of
+   - **Done, merged (Pascal3/4).** Pascal3 (Sonnet): data size cuts + rename `con.json`-style reserved names (Windows-safe ids); site prebuild fetch of
      `data`.
 3. **Iris3: v0.7 whole-site structure** for about 4,000 products.
    - Home page, set pages, product pages, rankings (best and worst return, movers), navigation and search within
