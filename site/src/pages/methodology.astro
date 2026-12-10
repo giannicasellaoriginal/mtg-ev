@@ -50,11 +50,41 @@ const top0Sheet = m0.slots.find((s: any) => s.sheet === top0.sheet);
       <li><a href="https://mtgjson.com/">MTGJSON</a> set file <code>CHK.json</code>: card list and the <code>draft</code>
         booster definition (pack configurations and print sheets).</li>
       <li>MTGJSON <code>AllPricesToday</code>: the latest paper <em>retail</em> price per card and finish (normal or foil).
+        As checked below, that is <strong>Cardmarket's "Price Trend"</strong> and <strong>TCGplayer's "Market Price" for
+        Near Mint copies</strong>.
         {markets.map(([, m]) => `${m.label} prices are in ${m.currency} and dated ${m.prices_as_of === m.prices_oldest ? m.prices_as_of : `${m.prices_oldest} to ${m.prices_as_of}`}. `)}
         Each market uses only its own prices. Currencies are never converted.</li>
       <li>The data is rebuilt by a scheduled GitHub Actions job once a day. The history file has {history.length}
         {history.length === 1 ? 'day' : 'days'} so far.</li>
     </ul>
+
+    <h2>Which price is used</h2>
+    <p>
+      MTGJSON does not document which marketplace figure its "retail" price is, so we checked one card by hand on
+      2026-12-10, Sensei's Divining Top (CHK 268), against the marketplaces' own product pages. MTGJSON's values were
+      dated 2026-12-09, a day earlier; the Scryfall API returned exactly the same four values as MTGJSON.
+    </p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Market, finish</th><th>MTGJSON</th><th>Marketplace page, 2026-12-10</th></tr></thead>
+        <tbody>
+          <tr><td>Cardmarket, foil</td><td>€78.80</td><td>Price Trend <strong>€78.80</strong> · 30-day average €73.23 · 7-day €86.95 · 1-day €105.45 · lowest offer €44.99</td></tr>
+          <tr><td>Cardmarket, normal</td><td>€20.71</td><td>Price Trend €20.88 · 30-day average €21.01 · 7-day €20.86 · 1-day €20.18 · lowest offer €15.99</td></tr>
+          <tr><td>TCGplayer, foil</td><td>$136.76</td><td>Market Price, Near Mint <strong>$136.76</strong> · most recent sale $136.76</td></tr>
+          <tr><td>TCGplayer, normal</td><td>$40.47</td><td>Market Price, Near Mint $39.90 · listed median $40.76 · most recent sale (Moderately Played) $33.27</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      The foil prices match one figure to the cent and no other, which identifies the metric. The normal prices are a day
+      apart and close to it, as expected. This is a single-card check, not a proof for every card, but the same
+      MTGJSON fields are used for all of them.
+    </p>
+    <p>
+      Two consequences. First, the two markets use <em>different</em> metrics, so a gap between the EUR and USD figures is
+      not purely a market difference (and we never convert between them). Second, both are reference prices for buying a
+      card, not what a seller receives after fees or what a store pays.
+    </p>
 
     <h2>Pack structure</h2>
     <p>
@@ -203,8 +233,8 @@ const top0Sheet = m0.slots.find((s: any) => s.sheet === top0.sheet);
 
     <h2>Assumptions</h2>
     <ul>
-      <li>Card value is the MTGJSON retail price, a market price. What a seller actually receives, or a buylist pays, is
-        usually lower.</li>
+      <li>Card value is Cardmarket's Price Trend or TCGplayer's Near Mint Market Price (see "Which price is used"). What a
+        seller actually receives, or a buylist pays, is usually lower.</li>
       <li>The bulk thresholds ({markets.map(([, m]) => money(m.bulk_threshold, m.currency)).join(' and ')}) are a simple
         judgement of what is worth selling as a single, set the same in each market's own currency. They are not converted
         and are not an exchange-rate equivalence.</li>
@@ -220,8 +250,10 @@ const top0Sheet = m0.slots.find((s: any) => s.sheet === top0.sheet);
         which this model ignores. MTGJSON's common sheet is flagged as colour-balanced. That affects which commons appear
         together, not each card's average frequency.</li>
       <li>Foil rates come from MTGJSON's booster weights, which are estimates.</li>
-      <li>Prices are a single daily snapshot. Thinly traded cards, especially old foils, can have noisy prices, and a
-        single card can move the EV noticeably (see each market's top cards).</li>
+      <li>Prices are a single daily snapshot. Thinly traded cards, especially old foils, can have noisy or stale prices,
+        and a single card can move the EV noticeably (see each market's top cards). Example from the check above: the foil
+        Sensei's Divining Top had a Cardmarket Price Trend of €78.80 while its 1-day average was €105.45, and TCGplayer
+        showed no sales of it in the previous 3 months, so its $136.76 Market Price rests on an older sale.</li>
       <li>The simulation uses {a.n_packs.toLocaleString('en-US')} packs, so percentiles and chances carry some sampling
         noise; the exact EVs do not.</li>
       <li>EV says what the contents are worth on average. Most packs are worth less than the mean (see the median). The

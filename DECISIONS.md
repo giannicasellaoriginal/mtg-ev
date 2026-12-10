@@ -18,7 +18,7 @@ where they replace an earlier item, that item says so.
    records). The sheets reference side `a` only. The pipeline still normalizes any side-b reference to side a and
    drops duplicates (`flip_face_fixes` in the output, currently 0), so a physical card is never counted twice. For
    pricing, if side a has no price, the other face's price is used, since it is the same physical card.
-5. **Prices = MTGJSON `AllPricesToday`, paper, `retail`, latest date.** `normal` finish for non-foil sheets,
+5. **Prices = MTGJSON `AllPricesToday`, paper, `retail`, latest date** (which marketplace figure that is: item 40). `normal` finish for non-foil sheets,
    `foil` for foil sheets. Cardmarket is EUR and TCGplayer is USD. The pipeline asserts these currencies. **No
    currency conversion anywhere.** Scryfall was not needed.
 6. **Missing-price rule:** no price, NaN or non-positive → card is worth **0** (`MISSING_PRICE_VALUE`).
@@ -135,3 +135,17 @@ where they replace an earlier item, that item says so.
     **not** quoted on the site.
 39. Ideas approved for later (sealed price vs EV, cross-market price sanity flag, exact distribution by convolution)
     are recorded in `ROADMAP.md`, not built.
+
+## Price sources (2026-12-10)
+
+40. **What MTGJSON's "retail" price is.** MTGJSON's docs don't say, so it was checked by hand for Sensei's Divining
+    Top (CHK 268) on 2026-12-10, against MTGJSON's values dated 2026-12-09:
+    - **Cardmarket = "Price Trend"**: foil €78.80 matched the page's Price Trend exactly (30-day avg €73.23, 7-day
+      €86.95, 1-day €105.45, lowest €44.99). Normal €20.71 vs Price Trend €20.88 a day later.
+    - **TCGplayer = "Market Price", Near Mint**: foil $136.76 matched exactly. Normal $40.47 vs $39.90 a day later
+      (listed median $40.76).
+    - **Scryfall API** returned the same four values as MTGJSON, so switching to Scryfall would change nothing.
+    The Cardmarket figures were read from the page by the user (the built-in browser was stuck on a Cloudflare check);
+    the TCGplayer figures were read in the browser. It is a one-card check. It is documented on the methodology page
+    and recorded per market as `price_basis` in `chk.json`. Consequence: the two markets use different metrics, so a
+    gap between them is not purely a market difference.

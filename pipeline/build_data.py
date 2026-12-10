@@ -40,9 +40,21 @@ REFERENCE_VALUES = [1, 2, 5, 10, 20, 50]
 TOP_N = 15
 HIST_BINS = 50
 
+# What MTGJSON's paper "retail" price is for each market. MTGJSON does not document this; it was checked by hand
+# on 2026-12-10 against the marketplaces' own product pages (see DECISIONS.md item 40).
 MARKETS = {
-    "cardmarket": {"label": "Cardmarket", "expect_currency": "EUR", "bulk_threshold": BULK_THRESHOLD_EUR},
-    "tcgplayer": {"label": "TCGplayer", "expect_currency": "USD", "bulk_threshold": BULK_THRESHOLD_USD},
+    "cardmarket": {
+        "label": "Cardmarket",
+        "expect_currency": "EUR",
+        "bulk_threshold": BULK_THRESHOLD_EUR,
+        "price_basis": "Cardmarket Price Trend",
+    },
+    "tcgplayer": {
+        "label": "TCGplayer",
+        "expect_currency": "USD",
+        "bulk_threshold": BULK_THRESHOLD_USD,
+        "price_basis": "TCGplayer Market Price (Near Mint)",
+    },
 }
 
 
@@ -190,6 +202,7 @@ def build(offline: bool) -> dict:
             "prices_as_of": max(dates) if dates else None,
             "prices_oldest": min(dates) if dates else None,
             "bulk_threshold": bulk,
+            "price_basis": minfo["price_basis"],
             "ev_full": ev_full,
             "ev_ex_bulk": ev_ex_bulk,
             "mc": mc,

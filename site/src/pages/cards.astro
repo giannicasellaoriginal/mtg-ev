@@ -35,7 +35,7 @@ const cap = (r: string) => r.charAt(0).toUpperCase() + r.slice(1);
     <li><strong>Odds</strong> are the same for every card on a sheet and are given above each table: expected copies per
       pack = expected cards from the sheet per pack ÷ cards on the sheet, shown as "1 in N packs" (N = 1 ÷ expected copies).</li>
     <li><strong>Price</strong>: latest {markets.map(([, m]) => `${m.label} (${m.currency})`).join(' / ')} retail price for
-      the sheet's finish, from MTGJSON. "no price" counts as 0. Currencies are never converted.</li>
+      the sheet's finish, from MTGJSON ({markets.map(([, m]) => m.price_basis).join(' / ')}). "no price" counts as 0. Currencies are never converted.</li>
     <li><strong>EV</strong>: price × expected copies per pack, the card's contribution to the Full EV. Each sheet's subtotal
       matches the "Where the EV comes from" table on the main page, and all subtotals add up to the Full EV
       ({markets.map(([, m]) => money(m.ev_full, m.currency, 4)).join(' / ')}).</li>
