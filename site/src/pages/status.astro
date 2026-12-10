@@ -1,0 +1,98 @@
+---
+// Pipeline status: the last run over every sealed product (data/out/status_all.json, DECISIONS 78): counts by
+// status and reason, every product held back with its reason, run date and timings. Static, zero JS.
+import Base from '../layouts/Base.astro';
+import { prettyDate } from '../lib/format';
+import { statusAll as s } from '../lib/products';
+
+const DATA = 'https://github.com/giannicasellaoriginal/mtg-ev/tree/data';
+// Plain-language names of the reason codes (the products' own messages are shown in the table).
+const REASON: Record<string, string> = {
+  unresolved: 'a part MTGJSON doesn\'t define yet',
+  too_many_unpriced: 'too many cards without a price',
+  cardcount_mismatch: 'card count differs from the pack size MTGJSON states',
+  nothing_to_value: 'nothing inside that can be valued',
+  z_check: 'simulation and exact value disagree',
+  engine_error: 'error in our valuation code',
+  online_product: 'online products (MTGO redemptions), not paper',
+  no_card_contents: 'nothing inside holds cards (accessories, sleeves, dice…)',
+};
+const reasonName = (code: string) => REASON[code] ?? code.replace(/_/g, ' ');
+const plain = (m: string) => { const t = m.replace(/^not available( yet)?: /, ''); return t.charAt(0).toUpperCase() + t.slice(1); };
+const n = (v: number) => v.toLocaleString('en-US');
+const secs = (v: number) => (v >= 120 ? `${Math.round(v / 60)} min` : `${v} s`);
+const c = s?.counts ?? {};
+const by = s?.counts_by_reason ?? {};
+const rows: [string, number, Record<string, number> | undefined][] = s ? [
+  ['Sealed products in MTGJSON', c.requested, undefined],
+  ['Out of scope, not valued', c.skipped, by.skipped],
+  ['Valued', c.evaluated, undefined],
+  ['Shown', c.ok, undefined],
+  ['Held back by a check', c.quarantined, by.quarantined],
+  ['Markets hidden (product shown, one market not)', c.hidden_markets, by.hidden_markets],
+] : [];
+const quarantined = [...(s?.quarantined ?? [])].sort((a: any, b: any) => a.set.localeCompare(b.set) || a.name.localeCompare(b.name));
+const t = s?.timings ?? {};
+const mem = s?.peak_memory_mb ?? {};
+---
+<Base
+  title="Pipeline status – every sealed product – mtg-ev"
+  description="The last daily run over every sealed Magic: The Gathering product: how many were valued, and every product held back with its reason."
+  path="/status/"
+  files={[['status_all.json', '/data/status_all.json'], ['full output (data branch)', DATA]]}
+>
+  <h1>Pipeline status</h1>
+  {!s ? <p class="lead">No full run yet.</p> : <>
+    <p class="lead">
+      Every day the pipeline values every sealed product in MTGJSON. This is the last run: {prettyDate(s.built)}, MTGJSON
+      {' '}{s.mtgjson_version}, prices of {prettyDate(s.prices_date)}. Product pages for all of them come in a later version;
+      the full output is on the <a href={DATA}>data branch</a>. <a href="/methodology/#quarantine">How products are checked</a>.
+    </p>
+
+    <h2>Counts</h2>
+    <div class="scroll">
+      <table class="stat">
+        <tbody>
+          {rows.map(([label, v, reasons]) => (
+            <tr>
+              <td class="l">{label}{reasons && Object.keys(reasons).length > 0 && (
+                <span class="muted"> — {Object.entries(reasons).map(([k, m]) => `${reasonName(k)} ${n(m)}`).join(' · ')}</span>
+              )}</td>
+              <td>{n(v ?? 0)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="held-back">Products held back ({quarantined.length})</h2>
+    <p class="note">
+      A product that fails a check shows its reason and no numbers. Most clear by themselves when MTGJSON or the
+      markets fill the gap.
+    </p>
+    {quarantined.length === 0 ? <p>None today.</p> : (
+      <div class="scroll">
+        <table class="stat">
+          <thead><tr><th class="l">Product</th><th class="l">Set</th><th class="l">Reason</th></tr></thead>
+          <tbody>
+            {quarantined.map((q: any) => (
+              <tr>
+                <td class="l">{q.name}</td>
+                <td class="l">{q.set}</td>
+                <td class="l">{q.reasons.map((r: any) => plain(r.message)).join('; ')}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )}
+
+    <h2>Run</h2>
+    <p class="note">
+      Valued in {secs(t.products_wall_s)} on {t.workers} {t.workers === 1 ? 'core' : 'cores'} ({secs(t.products_cpu_s)} of
+      computing): {t.median_s} s per product at the median, {t.p95_s} s at the 95th percentile, {t.max_s} s at most.
+      Loading MTGJSON took {t.load_s} s, TCGplayer sealed prices {t.tcgcsv_s} s. Peak memory {n(mem.all_processes ?? 0)} MB
+      over all processes.
+    </p>
+  </>}
+</Base>
