@@ -67,7 +67,8 @@ const points = history
       <p class="kicker">Opening a booster</p>
       <p class="deal-ret"><span class="big">{pr.ret < 0 ? "−" : "+"}{Math.abs(Math.round(pr.ret * 100))}%</span>
         <span class="deal-say">A sealed booster costs <strong>{money(pr.price, c)}</strong>; the cards inside are worth
-          <strong>{money(m.ev_full, c)}</strong> on average. A difference of <strong>{pr.diff < 0 ? '−' : '+'}{money(Math.abs(pr.diff), c)}</strong> per pack.</span></p>
+          <strong>{money(m.ev_full, c)}</strong> on average. A difference of <strong>{pr.diff < 0 ? '−' : '+'}{money(Math.abs(pr.diff), c)}</strong> per pack.{pr.share_packs_worth_more != null && <>
+          {' '}{pr.share_packs_worth_more > 0 ? <>About <strong>{oneIn(pr.share_packs_worth_more)}</strong> packs holds cards worth more than it costs.</> : 'No simulated pack held cards worth more than it costs.'}</>}</span></p>
       <div class="cmp" role="img" aria-label={`Booster price ${money(pr.price, c)}, average pack value ${money(m.ev_full, c)}`}>
         <span class="cmp-l">Booster price</span><span class="cmp-t"><i class="cmp-b cmp-price" style={barW(pr.price)}></i></span><span class="cmp-v">{money(pr.price, c)}</span>
         <span class="cmp-l">Cards inside</span><span class="cmp-t"><i class="cmp-b cmp-ev" style={barW(m.ev_full)}></i></span><span class="cmp-v">{money(m.ev_full, c)}</span>
@@ -79,7 +80,7 @@ const points = history
           What one sealed CHK booster sells for: {m.label}'s {pr.measure} on {prettyDate(pr.date)}
           {pr.low != null && <>(lowest offer {money(pr.low, c)})</>}, from the <a href={pr.source_url} rel="noopener">{pr.source}</a>.
           Unopened packs of an old set are bought by collectors, so their price says little about the cards inside and
-          rests on few sales. The return is (average pack value − booster price) ÷ booster price.
+          rests on few sales. The return is (average pack value − booster price) ÷ booster price. The "1 in N packs" comes from the same 100,000 simulated packs as the chart below.
         </Info></span>
       </div>
     </div>

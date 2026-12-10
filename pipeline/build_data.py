@@ -298,6 +298,7 @@ def compute_market(
         "converted_prices": converted_list,
     }
     market["_converted_keys"] = converted
+    market["_sim_full"] = sim_full  # popped by callers; used to compare packs with the sealed price
     return market, full
 
 
@@ -360,14 +361,19 @@ def build(offline: bool) -> dict:
     out_markets = {}
     market_values: dict[str, dict[str, ev.SheetValues]] = {}
     converted_ids = {}
+    sims_full = {}
     for mkey in MARKETS:
         out_markets[mkey], market_values[mkey] = compute_market(booster, cards, prices, mkey, fx=fx)
         converted_ids[mkey] = out_markets[mkey].pop("_converted_keys")
+        sims_full[mkey] = out_markets[mkey].pop("_sim_full")
 
     sheet_sizes = {s: len(sh.cards) for s, sh in booster.sheets.items()}
     card_list = full_card_list(booster, market_values, cards, converted_ids)
     guide = add_cardmarket_guide(card_list, out_markets["cardmarket"], offline)
     for mkey, pp in pack_price.load(set_data, BOOSTER_TYPE, _guide_full, CACHE, offline).items():
+        if pp:
+            # Share of simulated packs whose cards are worth at least the sealed price (same packs as everything else).
+            pp["share_packs_worth_more"] = float((sims_full[mkey] >= pp["value"]).mean())
         out_markets[mkey]["pack_price"] = pp
     return {
         "schema": 2,

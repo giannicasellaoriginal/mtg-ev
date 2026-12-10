@@ -6,7 +6,7 @@
   "booster_type": "draft",
   "cards_per_pack": 15
  },
- "generated_at": "2026-12-10T15:25:24Z",
+ "generated_at": "2026-12-10T15:50:40Z",
  "sources": {
   "mtgjson_version": "5.3.0+20261210",
   "mtgjson_date": "2026-12-10",
@@ -724,7 +724,8 @@
     "product": "Champions of Kamigawa Booster Pack",
     "product_id": 210047,
     "source": "Cardmarket price guide",
-    "source_url": "https://www.cardmarket.com/en/Magic/Products/Search?searchString=Champions+of+Kamigawa+Booster+Pack"
+    "source_url": "https://www.cardmarket.com/en/Magic/Products/Search?searchString=Champions+of+Kamigawa+Booster+Pack",
+    "share_packs_worth_more": 0.02564
    }
   },
   "tcgplayer": {
@@ -1347,7 +1348,8 @@
     "product": "Champions of Kamigawa Booster Pack",
     "product_id": 27330,
     "source": "TCGplayer via tcgcsv.com",
-    "source_url": "https://www.tcgplayer.com/product/27330"
+    "source_url": "https://www.tcgplayer.com/product/27330",
+    "share_packs_worth_more": 0.06159
    }
   }
  },

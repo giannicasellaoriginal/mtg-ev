@@ -295,3 +295,6 @@ where they replace an earlier item, that item says so.
     the pass: 100 / 89 / 100); Accessibility, Best practices, SEO 100 and CLS 0 on all three. HTML raw: home 84.7 → 95.3
     KB, cards 190.3 → 197.3 KB, methodology 37.6 → 45.9 KB; still one 300-byte script, no fonts, no images. `check.mjs`
     now also fails on a block element inside `<p>` (the parser closes the `<p>` early; this broke the booster note in R3).
+68. PM review of the v0.4 design: accepted as is. Added "about 1 in N packs holds cards worth more than it costs"
+    under the booster headline (`pack_price.share_packs_worth_more`, from the same 100k simulated packs, full prices).
+    CHK 2026-12-10: 1 in 39 (Cardmarket), 1 in 16 (TCGplayer).

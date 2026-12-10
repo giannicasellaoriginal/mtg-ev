@@ -31,6 +31,7 @@ def backfill_rows(booster, cards, prices, set_meta: dict, dates: list[str], usd_
         markets = {m: bd.compute_market(booster, cards, prices, m, on_date=d, fx=fx)[0] for m in bd.MARKETS}
         for mk in markets.values():
             mk.pop("_converted_keys", None)
+            mk.pop("_sim_full", None)
         data = {"generated_at": built, "sources": {"mtgjson_version": set_meta["version"], "fx": fx}, "markets": markets}
         rows.append(history.snapshot(data, source="backfill", date=d))
     return rows
