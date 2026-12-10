@@ -39,8 +39,8 @@ DECISIONS 62), then looks.
     (`pipeline/verify/golden.json`)
   - the daily job builds CHK and the pilots
 - **In progress (PM2, 2026-12-10):**
-  - Step 1 (bulk 0 + top-10 total): agent Bolt (Sonnet), branch `bulk-zero`. Review, merge, then tell Ada3 to merge
-    `main`.
+  - Step 1 done: bulk threshold 0 default + headline per threshold + top-10 total row, live and tagged **v0.5.1**
+    (DECISIONS 76). Ada3 told to merge `main`. Home is 107 KB of its 110 KB budget: Pascal2 should look at it.
   - Step 2 (v0.6 engine): Ada3 (Opus), branch `v0.6-engine` from Ada2's WIP 55c2dfa. Note goes to `agent-ada.md`.
 
 ## 3. The user and the rules
@@ -120,21 +120,7 @@ push to its own branch, never to `main`), and the report (≤ 25 lines, sent to 
 - She never removes numbers or explanations for looks (trust first).
 
 ## 6. Next steps, in order (update as you go)
-1. **[running: Bolt] Bulk threshold 0 + top-10 total (user requests, small: use a cheap agent).** Also add a total row to the
-   top-10 cards "Share" column (equal to the top-10 chase weight; the user is fine with the redundancy).
-   Bulk threshold 0:
-   - Add 0 to the bulk-threshold choices (0 / 1 / 2 / 5) and **make 0 the default**. At 0 the sellable value equals
-     the average pack value.
-   - The big return figure under "Opening a booster" and its sentence, bars and "1 in N packs" must **follow the
-     chosen threshold**: return = (sellable value at the threshold − price) ÷ price, with the share of simulated
-     packs whose sellable value ≥ price.
-   - The pipeline must therefore store `share_worth_more` per threshold (`pipeline/build_data.py` for CHK and
-     `pipeline/products/` for schema 3; the simulated packs already exist per threshold). The site picks the right
-     one with the existing CSS switch.
-   - Apply it to the CHK home page and the `/p/<id>/` template. Update the methodology and DECISIONS 57 and 64.
-   - Done when pytest, the build and `npm run check` are green and you've reviewed the preview; then merge.
-   - If it collides with Ada3's branch (step 2), do the pipeline part on top of `main` first, and have Ada3 merge
-     `main`.
+1. Done (v0.5.1).
 2. **[running] Ada3** (fresh session, from branch `v0.6-engine`): finish v0.6 step 1.
    - First run `git diff 868b13e..55c2dfa` and `pytest -q` to see what's done; there's no note.
    - Tasks: the Set Booster bug (12.25 vs 12 cards); the mis-encoded card numbers (e.g. "310â€ "); the box
@@ -161,6 +147,8 @@ push to its own branch, never to `main`), and the report (≤ 25 lines, sent to 
 - Done by PM2 (2026-12-10): `CLAUDE.md`, `scripts/check_all.sh` (all green in ~15 s), `agents.md` in memory.
 - **Open, needs the user:** the old PM session "MTG-EV CHK booster site" could not be archived (Remote Control still
   attached). Archive it from the sidebar.
+- Bolt's worktree `.claude/worktrees/agent-acda638a40317e800` has junctions to `.venv`, `site/node_modules`,
+  `pipeline/cache`: remove those junctions (rmdir) BEFORE deleting that worktree, or the real folders get wiped.
 - PM2 runs agents as Agent subagents (start_session is refused on turns the user didn't begin). Ada3 works in the
   existing worktree `.claude/worktrees/agent-aaabf7e08591fee7b` (branch `v0.6-engine`).
 - Original briefs, if ever needed: old PM transcript
