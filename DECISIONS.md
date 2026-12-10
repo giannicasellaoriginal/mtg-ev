@@ -153,3 +153,18 @@ Every non-obvious choice, newest last. Item numbers are stable; other docs cite 
     - "About 1 in N packs holds cards worth more than it costs" (`pack_price.share_packs_worth_more`, from the same
       simulated packs, full prices). CHK 2026-12-10: 1 in 39 (Cardmarket), 1 in 16 (TCGplayer).
     - Live Lighthouse after deploy: 100 / 99 / 99.
+
+## v0.5 modelling rules (PM, from Quinn's pipeline/verify/QUESTIONS.md)
+69. **Finish:** a sheet's finish is `foil` / `normal`, and **etched** when the card's `finishes` has `etched` but not
+    `foil`, or when the sheet name contains "etched". The price is looked up for that exact finish.
+70. **Missing prices:** keep DECISIONS 52 (the other market's price converted at ECB, else 0) for every product; the
+    reference implementation applies it too. Per market, the **unpriced value share** is estimated with the other
+    market's (converted) price. If it's over 10%, that market's value is not shown ("not available: too many cards
+    without a price"). The other market can still be shown.
+71. **Decks:** every card MTGJSON lists in the product counts, including `displayCommander`. Tokens and non-card
+    items (`other`) count 0, and the page says so.
+72. Multi-draw sheets with unequal weights and no `allowDuplicates`: the exact value uses the linear mean (error
+    ≤ 0.02%); the Monte Carlo draws without replacement.
+73. `variable` contents: P = chance ÷ total weight; without weights, equal chances, flagged on the page ("assumed
+    equal chances"). Booster types never referenced by a sold product (arena, mtgo, samples) are skipped. Box toppers
+    come only through `contents`.
