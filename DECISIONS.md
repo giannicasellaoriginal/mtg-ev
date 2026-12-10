@@ -240,3 +240,9 @@ where they replace an earlier item, that item says so.
     JS off the tips still open and close by clicking the ⓘ. Market and bulk switches stay CSS-only.
 60. Main page in plain language (average pack value, sellable value, typical pack, most packs); every tip links to a
     per-figure methodology section. Market switch shows one market at a time, Cardmarket by default.
+61. **Sealed booster price** (`pipeline/pack_price.py`), so the site can compare pack value with what a pack costs.
+    Cardmarket: Price Trend of the sealed product in the same daily price guide (by MTGJSON `mcmId`). TCGplayer:
+    Market Price from tcgcsv.com, a free daily mirror of TCGplayer's catalogue (by `tcgplayerProductId`; its FAQ asks
+    for a custom User-Agent and one sync a day, we make two requests). Optional: on failure the field is null and the
+    site shows nothing. Stored per market as `pack_price` in chk.json and as a number in history. CHK on 2026-12-09:
+    €25.21 vs €5.81 average pack value; $42.01 vs $12.33. Sealed prices rest on few sales; the site must say so.

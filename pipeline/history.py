@@ -38,6 +38,8 @@ def market_snapshot(m: dict) -> dict:
         "priced": m["price_coverage"]["priced"],
         "converted": m["price_coverage"].get("converted", 0),
         "total": m["price_coverage"]["total"],
+        # Market price of the sealed booster (None when unavailable).
+        "pack_price": (m.get("pack_price") or {}).get("value"),
     }
 
 
