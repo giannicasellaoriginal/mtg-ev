@@ -129,7 +129,9 @@ push to its own branch, never to `main`), and the report (≤ 25 lines, sent to 
 ## 6. Next steps, in order (update as you go)
 1. Ask the user for feedback on v0.6 (once per version), briefly; don't wait for it.
 2. **v0.7 prep, in parallel (no shared files):**
-   - **[running, branch `v0.7-multidraw`] Ada5** (Opus): exact model for multi-draw weighted sheets without duplicates; DECISIONS entry. Then
+   - **Ada5 done** (`v0.7-multidraw` @58195be, exact successive-draw probabilities; 654 products change, median
+     0.014%, max ~1.5%; iko now OK). **[running] Quinn3** (`v0.7-verify2`): independent reference + golden, then merges
+     Ada's branch, renumbers her DECISIONS 79 → 80. Merge `v0.7-verify2` to main when green. Was: **Ada5** (Opus): exact model for multi-draw weighted sheets without duplicates; DECISIONS entry. Then
      **Quinn3** updates the reference independently and re-checks iko + the sample.
    - **Done, merged (Pascal3/4).** Pascal3 (Sonnet): data size cuts + rename `con.json`-style reserved names (Windows-safe ids); site prebuild fetch of
      `data`.
