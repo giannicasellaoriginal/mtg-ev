@@ -118,7 +118,9 @@ push to its own branch, never to `main`), and the report (≤ 25 lines, sent to 
 - She never removes numbers or explanations for looks (trust first).
 
 ## 6. Next steps, in order (update as you go)
-1. **Bulk threshold 0 (user request, small: use a cheap agent).**
+1. **Bulk threshold 0 + top-10 total (user requests, small: use a cheap agent).** Also add a total row to the
+   top-10 cards "Share" column (equal to the top-10 chase weight; the user is fine with the redundancy).
+   Bulk threshold 0:
    - Add 0 to the bulk-threshold choices (0 / 1 / 2 / 5) and **make 0 the default**. At 0 the sellable value equals
      the average pack value.
    - The big return figure under "Opening a booster" and its sentence, bars and "1 in N packs" must **follow the
@@ -165,16 +167,12 @@ push to its own branch, never to `main`), and the report (≤ 25 lines, sent to 
   - "never print big JSON"
 - Add **one script that checks everything** (e.g. `scripts/check_all.sh` or `.ps1`): pytest, site build and
   `npm run check`, printing a one-line summary.
-- Before archiving the old Iris session, read its last messages (`mcp__ccd_session_mgmt__list_events` on "mtg-ev
-  design: make the site beautiful"). Save her summary-page sketch to the memory folder as `agent-iris.md`.
+- Iris's sketch and open request are already saved in `agent-iris.md` (done by the old PM).
 - Create `agents.md` in the memory folder with: Ada (v0.5 engine), Ada2 (v0.6 WIP, stopped), Iris (v0.4 design,
   then the summary-page sketch), Iris2 (v0.5 product pages), Pascal (v0.4 performance), Quinn (v0.5 reference).
   Next names: Ada3, Iris3, Pascal2, Quinn2.
-- **Archive these old sessions** (all their work is merged, except Ada's branch):
-  - "MTG-EV CHK booster site" (the old PM)
-  - "mtg-ev design: make the site beautiful" (old Iris)
-  - "mtg-ev performance review (Pascal)"
-  - "mtg-ev v0.5 reference EVs (Quinn)"
+- Old Iris, Pascal and Quinn sessions were archived by the old PM. **Archive the old PM session "MTG-EV CHK booster
+  site"** once you're running (all its work is on `main`; Ada2's WIP is on branch `v0.6-engine`).
 - If the full original briefs are ever needed, they're in the old PM transcript,
   `C:\Users\Lorenzo\.claude\projects\D--3-CLAUDE-mtgev-website\011d6369-4f9e-4fc6-8e21-c613a0fc2830.jsonl` (search
   "## Who you are"; never read it whole).
