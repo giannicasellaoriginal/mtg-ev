@@ -1,21 +1,48 @@
 #!/usr/bin/env node
 // Post-build guard for site/dist: links, trust features, hard budgets. Zero dependencies.
 // Run: npm run build && npm run check   (exit code 1 on any failure)
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+//
+// Built for ~14,500 files / ~400 MB (DECISIONS 81): files are listed once (a Set of paths), HTML pages are read one at
+// a time and only small facts are kept (counts, the biggest page per type, linked product ids), so memory stays flat.
+// Cross-page anchors are verified at the end by re-reading the few target pages, not by keeping every page.
+import { opendirSync, readFileSync, statSync } from 'node:fs';
+import { join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+const T0 = Date.now();
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
 const KB = 1000;
-// Uncompressed HTML budgets per page (bytes). Home is the PM's hard budget; the others leave ~10-25% headroom.
-// /products/ grows by ~1 KB per product; 60 KB holds ~45 products, past that it must be split (by set or type).
-// /status/ grows by ~0.25 KB per held-back product: 24 KB with 16 (2026-12-10); 50 KB holds ~120.
-const HTML_BUDGET = { '/': 110 * KB, '/cards/': 215 * KB, '/methodology/': 70 * KB, '/products/': 60 * KB, '/status/': 50 * KB };
-const HTML_BUDGET_DEFAULT = 30 * KB;
-const PRODUCT_BUDGET = 110 * KB; // every /p/<id>/ page: same hard budget as home
-const budgetOf = (r) => HTML_BUDGET[r] ?? (/^\/p\/[^/]+\/$/.test(r) ? PRODUCT_BUDGET : HTML_BUDGET_DEFAULT);
+const MiB = 1024 * 1024;
+
+// ---- Budgets (DECISIONS 62, 81). Uncompressed HTML bytes per page type; all hard. -------------------------------
+// A page type is named by typeOf(route). Types that don't exist yet are declared here so each build round is checked
+// automatically (v0.7 plan: docs/v0.7-proposal.md, "Pascal review and PM rulings").
+// Home stays at today's size until round R2 (new home, target 45 KB): then set it to 60. /products/ and /cards/ are
+// legacy: they go in R1 (/sets/ replaces /products/; DECISIONS 81), delete their lines then.
+const HTML_BUDGET = {
+  home: 112 * KB, // 110 + the 0.6 KB search script (DECISIONS 81); v0.7 R2: 60 KB
+  products: 60 * KB, cards: 215 * KB, // legacy, removed in R1
+  methodology: 70 * KB, status: 50 * KB, notfound: 30 * KB,
+  product: 110 * KB, // /p/<id>/: max 98.1 KB measured, ~101 KB with the v0.7 additions
+  sets: 90 * KB, // /sets/ and /sets/<sort>-<eur|usd>/: 347 rows x 230 B
+  set: 30 * KB, // /s/<set>/ and its sort variants: <= 37 products x 340 B
+  sld: 90 * KB, // /s/sld/ and /s/sld/<n>/: 250 rows x 330 B
+  rankhub: 30 * KB, // /rank/
+  rank: 40 * KB, // /rank/<group>-<eur|usd>/ top and bottom 50
+  rankall: 75 * KB, // /rank/<group>-<mkt>/all/, /all/2/ ...: 250 rows x 260 B
+  movers: 30 * KB, // /movers/<eur|usd>/
+  other: 30 * KB,
+};
+// Average bytes per list row (<tr> with <td>, per page) and the largest single row (2x the average budget).
+// Single-market rows are the market-in-the-URL lists; two-market rows carry both markets (CSS switch).
+const ROW_SINGLE = 230, ROW_TWO = 340;
+const ROW_BUDGET = { sets: ROW_SINGLE, rankhub: ROW_SINGLE, rank: ROW_SINGLE, rankall: ROW_SINGLE, movers: ROW_SINGLE, set: ROW_TWO, sld: ROW_TWO }; // /products/ (legacy, 583 B rows) has none
 const JS_BUDGET = 1024; // total inline JS per page, bytes
 const FONT_BUDGET = 35 * 1024; // one woff2, bytes
+const MAX_FILES = 18000, WARN_FILES = 16000; // Cloudflare Pages free plan: 20,000
+const MAX_DIST = 500 * 1e6, WARN_DIST = 450 * 1e6;
+const MAX_DATA_FILE = 2 * MiB; // any file under /data/
+const MAX_SEARCH = 400 * KB; // /data/search.txt
 // Footer legal text that must survive any redesign (whitespace-insensitive).
 const LEGAL = [
   'No ads, no affiliate links, no sponsorship.',
@@ -27,96 +54,65 @@ const LEGAL = [
 ];
 const TIP_NO_LINK_OK = ['data built']; // ⓘ tips allowed without a "How it's calculated" link (by label)
 
+const typeOf = (r) => {
+  if (r === '/') return 'home';
+  if (r === '/products/') return 'products';
+  if (r === '/cards/') return 'cards';
+  if (r === '/methodology/') return 'methodology';
+  if (r === '/status/') return 'status';
+  if (r === '/404') return 'notfound';
+  if (/^\/p\/[^/]+\/$/.test(r)) return 'product';
+  if (r === '/sets/' || r.startsWith('/sets/')) return 'sets';
+  if (r === '/s/sld/' || r.startsWith('/s/sld/')) return 'sld';
+  if (r.startsWith('/s/')) return 'set';
+  if (r === '/rank/') return 'rankhub';
+  if (r.startsWith('/rank/')) return /\/all\//.test(r) ? 'rankall' : 'rank';
+  if (r === '/movers/' || r.startsWith('/movers/')) return 'movers';
+  return 'other';
+};
+
 const errors = [];
-const fail = (where, msg) => errors.push(`${where}: ${msg}`);
+let nErr = 0;
+const fail = (where, msg) => { nErr++; if (errors.length < 60) errors.push(`${where}: ${msg}`); };
+const warns = [];
 
-const walk = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
-let files;
-try { files = walk(DIST); } catch { console.error(`check: ${DIST} not found, run "npm run build" first`); process.exit(1); }
-const rel = (f) => '/' + relative(DIST, f).split(sep).join('/');
-const route = (f) => rel(f).replace(/index\.html$/, '').replace(/\.html$/, '');
+// ---- 1. List every file once (names and sizes only). -----------------------------------------------------------
+const known = new Set(); // every path a link may point to: files as written, pages as routes
+const htmlFiles = []; // [absolute path, rel path]
+const fontFiles = [], rasterFiles = [], jsFiles = [], bigData = [];
+let nFiles = 0, distBytes = 0, searchSize = -1;
+const walk = (dir, relDir) => {
+  const d = opendirSync(dir);
+  let e;
+  while ((e = d.readSync())) {
+    const abs = join(dir, e.name), rel = relDir + '/' + e.name;
+    if (e.isDirectory()) { walk(abs, rel); continue; }
+    nFiles++;
+    const size = statSync(abs).size;
+    distBytes += size;
+    known.add(rel);
+    if (e.name.endsWith('.html')) {
+      htmlFiles.push([abs, rel]);
+      known.add(rel.replace(/index\.html$/, '').replace(/\.html$/, ''));
+    }
+    if (/\.(woff2?|ttf|otf|eot)$/i.test(e.name)) fontFiles.push([rel, size]);
+    if (/\.(png|jpe?g|gif|webp|avif|bmp|ico)$/i.test(e.name) && !/favicon/i.test(rel)) rasterFiles.push(rel);
+    if (/\.js$/.test(e.name)) jsFiles.push(rel);
+    if (rel.startsWith('/data/') && size > MAX_DATA_FILE) bigData.push([rel, size]);
+    if (rel === '/data/search.txt') searchSize = size;
+  }
+  d.closeSync();
+};
+try { statSync(DIST); walk(DIST.replace(/[\\/]$/, ''), ''); } catch { console.error(`check: ${DIST} not found, run "npm run build" first`); process.exit(1); }
+const routeOf = (rel) => rel.replace(/index\.html$/, '').replace(/\.html$/, '');
 
-const pages = new Map(); // route -> { html (comments stripped), raw, ids }
-for (const f of files.filter((f) => f.endsWith('.html'))) {
-  const raw = readFileSync(f, 'utf8');
-  const html = raw.replace(/<!--[\s\S]*?-->/g, '');
-  const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
-  pages.set(route(f), { html, raw, ids: new Set(ids), idList: ids });
-}
 const text = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").replace(/\s+/g, ' ');
-
-for (const [r, p] of pages) {
-  const { html } = p;
-  // Duplicate ids break anchors, aria-describedby and the radio switches.
-  const seen = new Set();
-  for (const id of p.idList) { if (seen.has(id)) fail(r, `duplicate id="${id}"`); seen.add(id); }
-
-  // Links: in-page #x and internal /path/#x must resolve to an id on the target page.
-  for (const [, href] of html.matchAll(/\shref="([^"]*)"/g)) {
-    if (/^(https?:)?\/\//.test(href) || /^(mailto|tel):/.test(href)) continue;
-    const [path, frag] = href.split('#');
-    const target = path === '' ? r : path;
-    if (path && !pages.has(target) && !files.some((f) => rel(f) === path)) fail(r, `broken internal link ${href}`);
-    if (frag !== undefined && pages.has(target) && !pages.get(target).ids.has(decodeURIComponent(frag)))
-      fail(r, `broken anchor ${href} (no id="${frag}" on ${target})`);
-  }
-
-  // A block element inside <p> makes the parser close the <p> early: tips and layout silently break.
-  for (const [para] of html.matchAll(/<p\b[^>]*>[\s\S]*?<\/p>/g))
-    if (/<(details|div|ul|ol|table|section|fieldset|figure|h[1-6]|p)\b/.test(para.slice(2)))
-      fail(r, `block element inside <p>: "${text(para).trim().slice(0, 60)}…"`);
-
-  // Every ⓘ tip explains itself with a methodology link, except the allow-listed ones.
-  for (const [tip] of html.matchAll(/<details class="info"[\s\S]*?<\/details>/g)) {
-    const label = (tip.match(/aria-label="What is “([^”]*)”\?"/) || [])[1] ?? '?';
-    if (TIP_NO_LINK_OK.includes(label)) continue;
-    if (!/<a class="more" href="\/methodology\/#[^"]+"/.test(tip)) fail(r, `ⓘ tip "${label}" has no "How it's calculated" link`);
-  }
-
-  // HTML budget.
-  const size = Buffer.byteLength(p.raw);
-  const budget = budgetOf(r);
-  if (size > budget) fail(r, `HTML ${(size / KB).toFixed(1)} KB > budget ${budget / KB} KB`);
-
-  // JavaScript: at most one inline <script>, ≤ 1 KB, no src, no inline event handlers / javascript: URLs.
-  const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)];
-  if (scripts.length > 1) fail(r, `${scripts.length} <script> elements (max 1)`);
-  const js = scripts.reduce((t, s) => t + Buffer.byteLength(s[2].trim()), 0);
-  if (js > JS_BUDGET) fail(r, `inline JS ${js} B > ${JS_BUDGET} B`);
-  for (const s of scripts) if (/\ssrc=/.test(s[1])) fail(r, 'external <script src>');
-  if (/\son[a-z]+="/i.test(html.replace(/<script[\s\S]*?<\/script>/g, ''))) fail(r, 'inline event handler attribute (counts as JS)');
-  if (/href="javascript:/i.test(html)) fail(r, 'javascript: URL');
-
-  // No third-party requests: external src/srcset/poster, <link> to another origin (except plain navigation), CSS url()/@import.
-  for (const [, v] of html.matchAll(/\s(?:src|srcset|poster|data)="([^"]+)"/g)) if (/(^|\s|,)(https?:)?\/\//.test(v)) fail(r, `external resource ${v}`);
-  for (const [tag] of html.matchAll(/<link\b[^>]*>/g)) {
-    const href = (tag.match(/href="([^"]+)"/) || [])[1] || '';
-    if (/^(https?:)?\/\//.test(href)) fail(r, `external <link> ${href}`);
-    if (/rel="[^"]*stylesheet/.test(tag)) fail(r, `render-blocking stylesheet <link> ${href} (styles must be inlined)`);
-  }
-  for (const [, css] of html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)) {
-    if (/@import/.test(css)) fail(r, '@import in CSS');
-    for (const [, u] of css.matchAll(/url\(\s*['"]?([^'")]+)/g)) if (/^(https?:)?\/\//.test(u)) fail(r, `external CSS url(${u})`);
-    for (const [ff] of css.matchAll(/@font-face\s*{[^}]*}/g)) if (!/font-display:\s*(swap|optional)/.test(ff)) fail(r, '@font-face without font-display: swap|optional');
-  }
-  // Raster images (favicon excepted) and <iframe>.
-  for (const [, v] of html.matchAll(/<img\b[^>]*src="([^"]+)"/g)) if (!/\.svg(\?|$)/.test(v)) fail(r, `raster <img> ${v}`);
-  if (/<iframe\b/.test(html)) fail(r, '<iframe>');
-
-  // Footer legal text.
-  const foot = (html.match(/<footer[\s\S]*?<\/footer>/) || [''])[0];
-  if (!foot) fail(r, 'no <footer>');
-  else { const t = text(foot); for (const s of LEGAL) if (!t.includes(s)) fail(r, `footer legal text missing: "${s.slice(0, 50)}…"`); }
-
-  // Trust: every page links to the methodology.
-  if (r !== '/methodology/' && !/href="\/methodology\/(#[^"]*)?"/.test(html)) fail(r, 'no link to /methodology/');
-}
+const idsOf = (html) => [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
 
 // Market panels and the CSS-only switches (one rule per radio, one panel per market, figures per threshold):
 // on home and on every product page that shows figures (a quarantined product has no switches and no panels).
 // The products index has the market switch only, with figures per market.
-const checkSwitches = (r, { panels = true, bulk = true } = {}) => {
-  const h = pages.get(r).html;
+const checkSwitches = (r, h, { panels = true, bulk = true } = {}) => {
   const css = [...h.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
   const radios = (name) => [...h.matchAll(new RegExp(`<input[^>]*name="${name}"[^>]*>`, 'g'))].map((m) => (m[0].match(/id="([^"]+)"/) || [])[1]);
   const mk = radios('market');
@@ -139,36 +135,191 @@ const checkSwitches = (r, { panels = true, bulk = true } = {}) => {
   const nSwitches = (mk.length ? 1 : 0) + (bk.length ? 1 : 0);
   if ((h.match(/<input[^>]*checked/g) || []).length !== nSwitches) fail(r, 'expected exactly one checked radio per switch');
 };
-if (!pages.has('/')) fail('/', 'home page missing');
-else checkSwitches('/');
-const productPages = [...pages.keys()].filter((r) => /^\/p\/[^/]+\/$/.test(r));
-if (productPages.length === 0) fail('/p/', 'no product pages');
-for (const r of productPages) {
-  const h = pages.get(r).html;
-  if (/name="market"/.test(h)) checkSwitches(r);
-  else if (!/Not available yet/.test(h)) fail(r, 'no market switch and no "Not available yet" reason');
-  if (!pages.get('/products/')?.html.includes(`href="${r}"`)) fail(r, 'not linked from /products/');
-}
-if (!pages.has('/products/')) fail('/products/', 'products index missing');
-else {
-  checkSwitches('/products/', { panels: false, bulk: false });
-  if (!/<header[\s\S]*?href="\/products\/"[\s\S]*?<\/header>/.test(pages.get('/').html)) fail('/', 'header nav has no link to /products/');
+
+// ---- 2. One pass over the pages, one page in memory at a time. -------------------------------------------------
+const byType = new Map(); // type -> { n, bytes, max, maxRoute, rowMax }
+const pending = new Map(); // target route -> Set of fragments to verify after the pass
+const linkedProducts = new Set(); // product routes linked from /products/ or a set page
+const productRoutes = [];
+let hasHome = false, hasProductsIndex = false, nRows = 0;
+
+for (const [abs, rel] of htmlFiles) {
+  const r = routeOf(rel);
+  const raw = readFileSync(abs, 'utf8');
+  const html = raw.includes('<!--') ? raw.replace(/<!--[\s\S]*?-->/g, '') : raw;
+  const type = typeOf(r);
+  const size = Buffer.byteLength(raw);
+  const st = byType.get(type) ?? { n: 0, bytes: 0, max: 0, maxRoute: '', rowMax: 0, rowAvg: 0 };
+  byType.set(type, st);
+  st.n++; st.bytes += size;
+  if (size > st.max) { st.max = size; st.maxRoute = r; }
+
+  // Duplicate ids break anchors, aria-describedby and the radio switches.
+  const ids = idsOf(html);
+  const idSet = new Set(ids);
+  if (idSet.size !== ids.length) { const seen = new Set(); for (const id of ids) { if (seen.has(id)) fail(r, `duplicate id="${id}"`); seen.add(id); } }
+
+  // Links: in-page #x and internal /path/#x must resolve to a file and an id on the target page.
+  const listPage = type === 'products' || type === 'set' || type === 'sld';
+  for (const [, href] of html.matchAll(/\shref="([^"]*)"/g)) {
+    if (/^(https?:)?\/\//.test(href) || /^(mailto|tel):/.test(href)) continue;
+    const h = href.indexOf('#');
+    const path = h < 0 ? href : href.slice(0, h);
+    const frag = h < 0 ? undefined : href.slice(h + 1);
+    const target = path === '' ? r : path;
+    if (path && !known.has(path)) { fail(r, `broken internal link ${href}`); continue; }
+    if (listPage && /^\/p\/[^/]+\/$/.test(path)) linkedProducts.add(path);
+    if (frag === undefined || frag === '') continue;
+    const f = decodeURIComponent(frag);
+    if (target === r) { if (!idSet.has(f)) fail(r, `broken anchor ${href} (no id="${frag}" on ${target})`); }
+    else { let s = pending.get(target); if (!s) pending.set(target, (s = new Map())); if (!s.has(f)) s.set(f, r); }
+  }
+
+  // A block element inside <p> makes the parser close the <p> early: tips and layout silently break.
+  for (const [para] of html.matchAll(/<p\b[^>]*>[\s\S]*?<\/p>/g))
+    if (/<(details|div|ul|ol|table|section|fieldset|figure|h[1-6]|p)\b/.test(para.slice(2)))
+      fail(r, `block element inside <p>: "${text(para).trim().slice(0, 60)}…"`);
+
+  // Every ⓘ tip explains itself with a methodology link, except the allow-listed ones.
+  if (html.includes('<details class="info"'))
+    for (const [tip] of html.matchAll(/<details class="info"[\s\S]*?<\/details>/g)) {
+      const label = (tip.match(/aria-label="What is “([^”]*)”\?"/) || [])[1] ?? '?';
+      if (TIP_NO_LINK_OK.includes(label)) continue;
+      if (!/<a class="more" href="\/methodology\/#[^"]+"/.test(tip)) fail(r, `ⓘ tip "${label}" has no "How it's calculated" link`);
+    }
+
+  // HTML budget per page type.
+  const budget = HTML_BUDGET[type];
+  if (size > budget) fail(r, `${type} HTML ${(size / KB).toFixed(1)} KB > budget ${budget / KB} KB`);
+
+  // Row budget: average bytes of <tr> with <td> on this page, and the largest row.
+  const rb = ROW_BUDGET[type];
+  if (rb) {
+    let n = 0, tot = 0, max = 0;
+    for (const [row] of html.matchAll(/<tr\b[^>]*>[\s\S]*?<\/tr>/g)) {
+      if (!row.includes('<td')) continue;
+      const b = Buffer.byteLength(row);
+      n++; tot += b; if (b > max) max = b;
+    }
+    if (n) {
+      nRows += n;
+      const avg = tot / n;
+      if (avg > st.rowAvg) st.rowAvg = avg;
+      if (max > st.rowMax) st.rowMax = max;
+      if (avg > rb) fail(r, `average row ${avg.toFixed(0)} B > budget ${rb} B (${n} rows)`);
+      if (max > 2 * rb) fail(r, `largest row ${max} B > ${2 * rb} B (2x the budget)`);
+    }
+  }
+
+  // JavaScript: at most one inline <script>, ≤ 1 KB, no src, no inline event handlers / javascript: URLs.
+  const scripts = html.includes('<script') ? [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)] : [];
+  if (scripts.length > 1) fail(r, `${scripts.length} <script> elements (max 1)`);
+  const js = scripts.reduce((t, s) => t + Buffer.byteLength(s[2].trim()), 0);
+  if (js > JS_BUDGET) fail(r, `inline JS ${js} B > ${JS_BUDGET} B`);
+  for (const s of scripts) if (/\ssrc=/.test(s[1])) fail(r, 'external <script src>');
+  if (/\son[a-z]+="/i.test(scripts.length ? html.replace(/<script[\s\S]*?<\/script>/g, '') : html)) fail(r, 'inline event handler attribute (counts as JS)');
+  if (/href="javascript:/i.test(html)) fail(r, 'javascript: URL');
+
+  // No third-party requests: external src/srcset/poster, <link> to another origin (except plain navigation), CSS url()/@import.
+  for (const [, v] of html.matchAll(/\s(?:src|srcset|poster|data)="([^"]+)"/g)) if (/(^|\s|,)(https?:)?\/\//.test(v)) fail(r, `external resource ${v}`);
+  for (const [tag] of html.matchAll(/<link\b[^>]*>/g)) {
+    const href = (tag.match(/href="([^"]+)"/) || [])[1] || '';
+    if (/^(https?:)?\/\//.test(href)) fail(r, `external <link> ${href}`);
+    if (/rel="[^"]*stylesheet/.test(tag)) fail(r, `render-blocking stylesheet <link> ${href} (styles must be inlined)`);
+  }
+  for (const [, css] of html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)) {
+    if (/@import/.test(css)) fail(r, '@import in CSS');
+    for (const [, u] of css.matchAll(/url\(\s*['"]?([^'")]+)/g)) if (/^(https?:)?\/\//.test(u)) fail(r, `external CSS url(${u})`);
+    for (const [ff] of css.matchAll(/@font-face\s*{[^}]*}/g)) if (!/font-display:\s*(swap|optional)/.test(ff)) fail(r, '@font-face without font-display: swap|optional');
+  }
+  // Raster images (favicon excepted) and <iframe>.
+  for (const [, v] of html.matchAll(/<img\b[^>]*src="([^"]+)"/g)) if (!/\.svg(\?|$)/.test(v)) fail(r, `raster <img> ${v}`);
+  if (/<iframe\b/.test(html)) fail(r, '<iframe>');
+
+  // Footer legal text.
+  const fs = html.indexOf('<footer');
+  const foot = fs < 0 ? '' : html.slice(fs, html.indexOf('</footer>', fs) + 9);
+  if (!foot) fail(r, 'no <footer>');
+  else { const t = text(foot); for (const s of LEGAL) if (!t.includes(s)) fail(r, `footer legal text missing: "${s.slice(0, 50)}…"`); }
+
+  // Trust: every page links to the methodology.
+  if (r !== '/methodology/' && !/href="\/methodology\/(#[^"]*)?"/.test(html)) fail(r, 'no link to /methodology/');
+
+  // Switches: home, every product page that shows figures, the legacy products index.
+  if (r === '/') { hasHome = true; checkSwitches(r, html); }
+  else if (type === 'product') {
+    productRoutes.push(r);
+    if (/name="market"/.test(html)) checkSwitches(r, html);
+    else if (!/Not available yet/.test(html)) fail(r, 'no market switch and no "Not available yet" reason');
+  } else if (type === 'products') { hasProductsIndex = true; checkSwitches(r, html, { panels: false, bulk: false }); }
+  if (type === 'home' && !/<header[\s\S]*?<\/header>/.test(html)) fail(r, 'no <header>');
 }
 
-// Assets: no raster images except a favicon, at most one woff2 font within budget.
-const raster = files.filter((f) => /\.(png|jpe?g|gif|webp|avif|bmp|ico)$/i.test(f) && !/favicon/i.test(rel(f)));
-for (const f of raster) fail(rel(f), 'raster image (only the favicon may be raster)');
-const fonts = files.filter((f) => /\.(woff2?|ttf|otf|eot)$/i.test(f));
-if (fonts.length > 1) fail('fonts', `${fonts.length} font files (max 1 woff2)`);
-for (const f of fonts) {
-  if (!f.endsWith('.woff2')) fail(rel(f), 'font must be woff2');
-  if (statSync(f).size > FONT_BUDGET) fail(rel(f), `font ${statSync(f).size} B > ${FONT_BUDGET} B`);
-}
-for (const f of files.filter((f) => /\.js$/.test(f))) fail(rel(f), 'external JS file in dist');
+// ---- 3. Cross-page checks. ---------------------------------------------------------------------------------------
+if (!hasHome) fail('/', 'home page missing');
+if (productRoutes.length === 0) fail('/p/', 'no product pages');
+// Every product page is reachable from a list: /products/ (legacy) or a set page (v0.7).
+for (const r of productRoutes) if (!linkedProducts.has(r)) fail(r, 'not linked from /products/ or a set page');
 
-const sizes = [...pages].map(([r, p]) => `${r} ${(Buffer.byteLength(p.raw) / KB).toFixed(1)} KB`).join(' · ');
-if (errors.length) {
-  console.error(`check: ${errors.length} problem(s)\n  ` + errors.join('\n  '));
+// Anchors on other pages: re-read only the target pages.
+for (const [target, frags] of pending) {
+  const file = known.has(target + 'index.html') ? target + 'index.html' : target;
+  let ids;
+  try { ids = new Set(idsOf(readFileSync(join(DIST, ...file.split('/').filter(Boolean)), 'utf8'))); } catch { continue; } // not an HTML page
+  for (const [f, from] of frags) if (!ids.has(f)) fail(from, `broken anchor ${target}#${f} (no such id on ${target})`);
+}
+
+// Assets: no raster images except a favicon, at most one woff2 font within budget, no external JS.
+for (const f of rasterFiles) fail(f, 'raster image (only the favicon may be raster)');
+if (fontFiles.length > 1) fail('fonts', `${fontFiles.length} font files (max 1 woff2)`);
+for (const [f, size] of fontFiles) {
+  if (!f.endsWith('.woff2')) fail(f, 'font must be woff2');
+  if (size > FONT_BUDGET) fail(f, `font ${size} B > ${FONT_BUDGET} B`);
+}
+for (const f of jsFiles) fail(f, 'external JS file in dist');
+
+// Global guards.
+if (nFiles > MAX_FILES) fail('dist', `${nFiles} files > ${MAX_FILES} (Cloudflare Pages limit 20,000)`);
+else if (nFiles > WARN_FILES) warns.push(`${nFiles} files > ${WARN_FILES}: move per-product data to the data branch before the 20,000 limit`);
+if (distBytes > MAX_DIST) fail('dist', `${(distBytes / 1e6).toFixed(0)} MB > ${MAX_DIST / 1e6} MB`);
+else if (distBytes > WARN_DIST) warns.push(`dist ${(distBytes / 1e6).toFixed(0)} MB > ${WARN_DIST / 1e6} MB`);
+for (const [f, size] of bigData) fail(f, `data file ${(size / MiB).toFixed(2)} MiB > ${MAX_DATA_FILE / MiB} MiB`);
+if (searchSize > MAX_SEARCH) fail('/data/search.txt', `${(searchSize / KB).toFixed(0)} KB > ${MAX_SEARCH / KB} KB`);
+
+// Search index: one `path<TAB>name` line per product and set; every product page is in it; every path exists.
+if (searchSize >= 0) {
+  const lines = readFileSync(join(DIST, 'data', 'search.txt'), 'utf8').split('\n');
+  if (lines.pop() !== '') fail('/data/search.txt', 'must end with a newline');
+  const inSearch = new Set();
+  lines.forEach((l, i) => {
+    const [p, name, ...x] = l.split('\t');
+    if (!p || !name || x.length) { fail('/data/search.txt', `line ${i + 1} is not "path<TAB>name"`); return; }
+    inSearch.add(p);
+    const base = p.split('#')[0];
+    if (!known.has(base)) fail('/data/search.txt', `line ${i + 1}: ${p} is not a page`);
+    else if (p.includes('#')) { const s = pending.get(base) ?? new Map(); if (!s.has(p.split('#')[1])) s.set(p.split('#')[1], '/data/search.txt'); pending.set(base, s); }
+  });
+  for (const r of productRoutes) if (!inSearch.has(r)) fail('/data/search.txt', `no line for ${r}`);
+  // anchors named by search lines (set rows on the products index) are verified here, after the pass above.
+  for (const [target, frags] of pending) {
+    if (![...frags.values()].includes('/data/search.txt')) continue;
+    const file = known.has(target + 'index.html') ? target + 'index.html' : target;
+    const ids = new Set(idsOf(readFileSync(join(DIST, ...file.split('/').filter(Boolean)), 'utf8')));
+    for (const [f, from] of frags) if (from === '/data/search.txt' && !ids.has(f)) fail(from, `${target}#${f}: no such id`);
+  }
+}
+
+// ---- 4. Report. ---------------------------------------------------------------------------------------------------
+const secs = ((Date.now() - T0) / 1000).toFixed(1);
+const rss = Math.round(process.resourceUsage().maxRSS / 1024);
+const nPages = htmlFiles.length;
+const biggest = [...byType]
+  .map(([t, s]) => `${t} ${s.n}p max ${(s.max / KB).toFixed(1)}/${HTML_BUDGET[t] / KB} KB${s.rowAvg ? ` row ${s.rowAvg.toFixed(0)}/${ROW_BUDGET[t]} B` : ''}`)
+  .join(' · ');
+const summary = `${nPages} pages, ${nFiles} files, ${(distBytes / 1e6).toFixed(0)} MB${searchSize >= 0 ? `, search.txt ${(searchSize / KB).toFixed(0)} KB` : ''}; ${biggest}; ${secs} s, peak ${rss} MB`;
+for (const w of warns) console.warn(`check: WARN ${w}`);
+if (nErr) {
+  console.error(`check: ${nErr} problem(s)\n  ` + errors.join('\n  ') + (nErr > errors.length ? `\n  … ${nErr - errors.length} more` : '') + `\n  (${summary})`);
   process.exit(1);
 }
-console.log(`check: OK (${pages.size} pages: ${sizes})`);
+console.log(`check: OK (${summary})`);

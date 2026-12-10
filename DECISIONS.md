@@ -329,3 +329,25 @@ Every non-obvious choice, newest last. Item numbers are stable; other docs cite 
       (`model.SUCCESSIVE_EXACT` stays only to show which pilots the rule changes). Golden changes (EUR / USD): 2X2
       collector +0.015 / +0.019, MH2 collector +0.0012 / +0.0041, MH2 draft +0.0002 / +0.0006, MKM bundle +0.0049 /
       +0.0043, MKM play box +0.0196 / +0.0171, MKM play pack +0.0005 / +0.0005; others unchanged.
+81. **v0.7 round R0 (Pascal6): `check.mjs` rewritten to scale, per-type budgets, search index and script.**
+    - **Why:** the old check kept every page twice in memory and scanned the file list per link (4+ min, 1.3 GB on 4,112
+      pages). New: files listed once into a Set, pages read one at a time, anchors on other pages verified by re-reading
+      the few target pages. **Measured** on a real full build (4,112 products from the `--all --offline` output in the new
+      layout, 4,118 pages, 12,953 files, 389 MB, Astro 7, this 7.9 GB PC): build 77 s; check **9.7 s, peak 166 MB**.
+    - **Budgets enforced (HTML bytes, hard):** home 112 KB (110 + search script; 60 KB in R2), `/p/<id>/` 110, `/sets/*` 90,
+      `/s/<set>/*` 30, `/s/sld/*` 90, `/rank/` 30, `/rank/<g>-<mkt>/` 40, `.../all/*` 75, `/movers/*` 30, methodology 70,
+      status 50, 404 and other 30; legacy until R1: `/products/` 60, `/cards/` 215. Types that don't exist yet are declared,
+      so R1-R4 are checked automatically. **Rows** (average of `<tr>` with `<td>` per page, largest row 2x): single-market
+      lists (sets, rank, movers) 230 B, two-market lists (set pages, SLD) 340 B. **Global:** files <= 18,000 (warn 16,000),
+      dist <= 500 MB (warn 450), any `/data/` file <= 2 MiB, `search.txt` <= 400 KB. Kept: links and anchors, ids, block in
+      `<p>`, tips, one script <= 1 KB, no external resources, fonts, raster images, legal text, switches. Changed: product
+      pages must be linked from `/products/` or a set page; the products-index and header-nav checks are gone (R1 replaces
+      the page). The final line is a summary per page type plus time and peak memory.
+    - **Search (F1):** `/data/search.txt`, built by `src/lib/search.ts`: `path<TAB>name`, sets first (`Name (CODE)`) then
+      products, A-Z; 4,461 lines, **332 KB** (budget 400; 4,112 products + 347 sets). Check: every product page has a line,
+      every path and anchor exists. Sets point to `/products/#set-<code>` until R1 (one constant, `SET_HREF`).
+    - **Script:** `src/lib/pagejs.ts` (a raw string, because Astro doubles backslashes in inline scripts), still one
+      `<script>`: tip-closer plus search, **961 B** of 1,024. Fetches the index on the first keystroke only (0 B for a reader
+      who never searches), case-insensitive, every word must match, 8 results, Enter opens the first. No JS: the input
+      stays `hidden` and an "A-Z list" link shows. Component `components/Search.astro` (prop `azHref`, default
+      `/products/`); R1 places it in the header and flips `azHref` to `/sets/`. Not placed on any page in R0.
