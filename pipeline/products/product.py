@@ -14,7 +14,8 @@ from .model import (MARKETS, Fixed, Group, Pack, Pricer, Quarantine, Variable, c
 SCHEMA = 3
 CURRENCY = {"cardmarket": "EUR", "tcgplayer": "USD"}
 PRICE_BASIS = {"cardmarket": "Cardmarket Price Trend", "tcgplayer": "TCGplayer Market Price (Near Mint)"}
-THRESHOLDS = (1.0, 2.0, 5.0)              # sellable value: a card strictly below counts 0 (DECISIONS 21, 57)
+THRESHOLDS = (0.0, 1.0, 2.0, 5.0)         # sellable value: a card strictly below counts 0; 0 = nothing is bulk (DECISIONS 21, 57, 76)
+STRIDE = 1 + len(THRESHOLDS)               # rows of V per market: full value, then one per threshold
 HIDE_SHARE = 0.10                          # DECISIONS 70
 Z_MAX = 4.0                                # DECISIONS 9
 REFS = (1, 2, 5, 10, 20, 50, 100, 200, 500, 1000)
@@ -154,15 +155,15 @@ def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SE
             tables.append(v)
             for t in THRESHOLDS:
                 tables.append(np.where(v >= t, v, 0.0))
-        V = np.vstack(tables)                       # (2 x 4, K): per market full, sellable@1, @2, @5
+        V = np.vstack(tables)                       # (2 x STRIDE, K): per market full, then sellable at each threshold
         exact = V @ ec_key
 
         # invariant: the flat rows (contributions) and an independent recursion give the same value
         for i, m in enumerate(MARKETS):
             pmap = dict(zip(keys, price_vec[m]))
             tv = tree_value(tree, lambda k: pmap[k])
-            if abs(tv - exact[4 * i]) > 1e-9 * max(1.0, abs(tv)):
-                raise Quarantine("invariant", f"{m}: contributions sum {exact[4 * i]:.9f} != value {tv:.9f}")
+            if abs(tv - exact[STRIDE * i]) > 1e-9 * max(1.0, abs(tv)):
+                raise Quarantine("invariant", f"{m}: contributions sum {exact[STRIDE * i]:.9f} != value {tv:.9f}")
 
         sim = None
         if simulate and has_random(tree):
@@ -171,7 +172,7 @@ def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SE
         for i, m in enumerate(MARKETS):
             v = price_vec[m]
             src = res.sources[m]
-            value = float(exact[4 * i])
+            value = float(exact[STRIDE * i])
             unpriced = np.array([s != "own" for s in src])
             conv = np.array([s == "converted" for s in src])
             missing = np.array([s == "missing" for s in src])
@@ -182,7 +183,7 @@ def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SE
                 "currency": CURRENCY[m], "price_basis": PRICE_BASIS[m],
                 "shown": share <= HIDE_SHARE, "reasons": [],
                 "value": value,
-                "sellable_by": {f"{t:g}": float(exact[4 * i + 1 + j]) for j, t in enumerate(THRESHOLDS)},
+                "sellable_by": {f"{t:g}": float(exact[STRIDE * i + 1 + j]) for j, t in enumerate(THRESHOLDS)},
                 "coverage": {"priced": int((~unpriced).sum()), "converted": int(conv.sum()),
                              "missing": int(missing.sum()), "total": len(keys),
                              "expected_unpriced_copies": float(ec_key[unpriced].sum()),
@@ -198,21 +199,25 @@ def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SE
             if pp:
                 pp = dict(pp)
                 if sim is not None:
-                    pp["share_worth_more"] = float((sim[4 * i] > pp["value"]).mean())
+                    pp["share_worth_more"] = float((sim[STRIDE * i] >= pp["value"]).mean())
+                    pp["share_worth_more_by"] = {f"{t:g}": float((sim[STRIDE * i + 1 + j] >= pp["value"]).mean())
+                                                 for j, t in enumerate(THRESHOLDS)}
                 else:
-                    pp["share_worth_more"] = 1.0 if value > pp["value"] else 0.0
+                    pp["share_worth_more"] = 1.0 if value >= pp["value"] else 0.0
+                    pp["share_worth_more_by"] = {f"{t:g}": 1.0 if mk["sellable_by"][f"{t:g}"] >= pp["value"] else 0.0
+                                                 for t in THRESHOLDS}
                 pp["return"] = (value - pp["value"]) / pp["value"]
             mk["pack_price"] = pp
             if sim is not None:
                 refs = [r for r in REFS if r <= max(50.0, 20 * value)]
-                st = mc.summarize(sim[4 * i], value, refs)
+                st = mc.summarize(sim[STRIDE * i], value, refs)
                 st["seed"] = seed
                 st["sellable_by"] = {}
                 st["zero_share_by"] = {}
                 for j, t in enumerate(THRESHOLDS):
-                    sj = mc.summarize(sim[4 * i + 1 + j], float(exact[4 * i + 1 + j]), refs, hist=False)
+                    sj = mc.summarize(sim[STRIDE * i + 1 + j], float(exact[STRIDE * i + 1 + j]), refs, hist=False)
                     st["sellable_by"][f"{t:g}"] = {k2: sj[k2] for k2 in ("mean", "stderr", "z", "median", "p10", "p90")}
-                    st["zero_share_by"][f"{t:g}"] = float((sim[4 * i + 1 + j] == 0).mean())
+                    st["zero_share_by"][f"{t:g}"] = float((sim[STRIDE * i + 1 + j] == 0).mean())
                 zs = [("full", st["z"])] + [(f"sellable@{t}", st["sellable_by"][t]["z"]) for t in st["sellable_by"]]
                 bad = [(lab, z) for lab, z in zs if not abs(z) <= Z_MAX]
                 if bad:

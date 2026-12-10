@@ -105,9 +105,9 @@ Every non-obvious choice, newest last. Item numbers are stable; other docs cite 
 ## Key figures and the bulk switch
 56. Key figures: top-10 chase weight, foil value (the foil sheets' contribution), and 7- and 30-day changes (vs the
     latest history day ≤ now − N; "n/a" if too short). History carries `ev_foil` and `ev_foil_ex_bulk`.
-57. **Bulk threshold 1, 2 or 5, chosen by the reader** (default 2). Every variant is computed in full daily (exact
+57. **Bulk threshold 0, 1, 2 or 5, chosen by the reader** (default 0 since item 76; originally 2). Every variant is computed in full daily (exact
     value, simulation stats on the same packs with their own mean check, per-sheet terms, history `ev_ex_bulk_by`).
-    The site shows the picked one with CSS `:has()`; old browsers show all three, labelled.
+    The site shows the picked one with CSS `:has()`; old browsers show all of them, labelled.
 58. `backfill.py --days N` rebuilds only the newest N dates.
 
 ## v0.3
@@ -141,8 +141,8 @@ Every non-obvious choice, newest last. Item numbers are stable; other docs cite 
 64. Design tokens (neutral greys, one blue accent, type and spacing scales, 960 px width).
     - Switches as segmented controls; ruled figure tiles.
     - **Booster headline** per market: the return of opening one (e.g. −77%), a sentence, two comparison bars, and
-      a "collector's premium, few sales" caveat with an ⓘ linking to `#pack-price`. Return = (average value − price)
-      ÷ price.
+      a "collector's premium, few sales" caveat with an ⓘ linking to `#pack-price`. Return = (sellable value at the
+      chosen bulk threshold − price) ÷ price (item 76; at the default 0 that is the average value).
 65. Charts: inline SVG themed by CSS variables, accent plus dashed ink line, direct labels, faint gridlines.
     - Tables: boxless, hairline rows; top-10 share as inline bars.
     - Value bar in accent tints.
@@ -188,3 +188,11 @@ Every non-obvious choice, newest last. Item numbers are stable; other docs cite 
     - Lighthouse 98–100 on all checked pages.
     - **Known gaps for v0.6:** some MTGJSON card numbers are mis-encoded ("310â€ "; repaired on the site, but must
       be fixed in the engine); no per-threshold chances in schema 3; `/` still reads `chk.json`.
+## Bulk threshold 0 (Bolt; user request 2026-12-10)
+76. **Default bulk threshold is 0** (choices 0/1/2/5, both markets): nothing is bulk, so the sellable value equals the
+    average pack value. The booster headline (return %, sentence, bars, "1 in N packs worth more than it costs")
+    follows the chosen threshold: return = (sellable value at the threshold − price) ÷ price; share = fraction of the
+    same simulated packs whose sellable value at that threshold is ≥ the price (`share_packs_worth_more_by` in
+    `chk.json`, `share_worth_more_by` in schema 3; keyed by threshold, "0" = all cards). Schema 3 now counts a pack
+    as worth more when its value is ≥ price (was >), matching CHK. The top-10 cards tables got a total row (= top-10
+    chase weight, accepted redundancy). `index.json` still carries the return on the full value (= threshold 0).

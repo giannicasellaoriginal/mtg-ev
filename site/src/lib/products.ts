@@ -28,8 +28,8 @@ export const historyOf = (id: string): any[] => {
 };
 
 export const MARKET_LABEL: Record<string, string> = { cardmarket: 'Cardmarket', tcgplayer: 'TCGplayer' };
-export const BULK_CHOICES = [1, 2, 5];
-export const BULK_DEFAULT = 2;
+export const BULK_CHOICES = [0, 1, 2, 5];
+export const BULK_DEFAULT = 0;
 
 // What one unit of the product is called in sentences ("a sealed box costs…", "1 in 12 boxes").
 export const nounOf = (p: any): { one: string; many: string } => {

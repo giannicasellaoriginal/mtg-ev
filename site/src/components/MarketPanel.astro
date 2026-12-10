@@ -27,23 +27,20 @@ const top = m.top_cards.slice(0, 10);
 const slotOf = (sheet: string) => m.slots.find((s: any) => s.sheet === sheet);
 const pa = m.price_agreement;
 const pr = packReturn(m);
-// Comparison bars: the longer of price and pack value fills the track.
-const barMax = pr ? Math.max(pr.price, m.ev_full) : 1;
-const barW = (v: number) => `width:${((v / barMax) * 100).toFixed(1)}%`;
 
 // Recent changes: rows of [label, now, 7-day change, 30-day change]; sellable rows exist per bulk threshold.
 const changeRows = [
   { label: 'Average pack value', now: m.ev_full, get: (hm: any) => hm.ev_full, cls: undefined as string | undefined },
-  ...variants.map((v: any) => ({ label: 'Sellable value', now: v.ev_ex_bulk, get: (hm: any) => hm.ev_ex_bulk_by?.[v.key], cls: v.cls })),
+  ...variants.map((v: any) => ({ label: 'Sellable value', now: v.ev_ex_bulk, get: (hm: any) => hm.ev_ex_bulk_by?.[v.key] ?? (v.threshold === 0 ? hm.ev_full : undefined), cls: v.cls })),
   { label: 'Foil value', now: foil, get: (hm: any) => hm.ev_foil, cls: undefined },
-  ...variants.map((v: any) => ({ label: 'Sellable foil value', now: v.foil, get: (hm: any) => hm.ev_foil_ex_bulk_by?.[v.key], cls: v.cls })),
+  ...variants.map((v: any) => ({ label: 'Sellable foil value', now: v.foil, get: (hm: any) => hm.ev_foil_ex_bulk_by?.[v.key] ?? (v.threshold === 0 ? hm.ev_foil : undefined), cls: v.cls })),
 ].map((r) => ({ ...r, d7: changeOf(k, r.get, 7), d30: changeOf(k, r.get, 30) }));
 const changeCell = (ch: any) => (ch ? signedPct(ch.pct) : 'n/a');
 const changeTitle = (ch: any) => (ch ? `${money(ch.from, c)} on ${ch.fromDate} → ${money(ch.to, c)} on ${ch.toDate}` : 'Not enough history yet');
 
 const points = history
   .filter((h) => h.markets?.[k])
-  .map((h) => ({ date: h.date, full: h.markets[k].ev_full, exbBy: h.markets[k].ev_ex_bulk_by ?? {}, bf: h.source === 'backfill' }));
+  .map((h) => ({ date: h.date, full: h.markets[k].ev_full, exbBy: { '0': h.markets[k].ev_full, ...(h.markets[k].ev_ex_bulk_by ?? {}) }, bf: h.source === 'backfill' }));
 ---
 <section class={`panel mk mk-${k}`} aria-labelledby={id('h')}>
   <h2 id={id('h')}>{m.label} <span class="muted">({c})</span></h2>
@@ -62,14 +59,24 @@ const points = history
   {pr && (
     <div class="deal">
       <p class="kicker">Opening a booster</p>
-      <p class="deal-ret"><span class="big">{pr.ret < 0 ? "−" : "+"}{Math.abs(Math.round(pr.ret * 100))}%</span>
-        <span class="deal-say">A sealed booster costs <strong>{money(pr.price, c)}</strong>; the cards inside are worth
-          <strong>{money(m.ev_full, c)}</strong> on average. A difference of <strong>{pr.diff < 0 ? '−' : '+'}{money(Math.abs(pr.diff), c)}</strong> per pack.{pr.share_packs_worth_more != null && <>
-          {' '}{pr.share_packs_worth_more > 0 ? <>About <strong>{oneIn(pr.share_packs_worth_more)}</strong> packs holds cards worth more than it costs.</> : 'No simulated pack held cards worth more than it costs.'}</>}</span></p>
-      <div class="cmp" role="img" aria-label={`Booster price ${money(pr.price, c)}, average pack value ${money(m.ev_full, c)}`}>
-        <span class="cmp-l">Booster price</span><span class="cmp-t"><i class="cmp-b cmp-price" style={barW(pr.price)}></i></span><span class="cmp-v">{money(pr.price, c)}</span>
-        <span class="cmp-l">Cards inside</span><span class="cmp-t"><i class="cmp-b cmp-ev" style={barW(m.ev_full)}></i></span><span class="cmp-v">{money(m.ev_full, c)}</span>
-      </div>
+      {variants.map((v: any) => {
+        const d = v.deal;
+        const barMax = Math.max(d.price, d.value);
+        const barW = (x: number) => `width:${((x / barMax) * 100).toFixed(1)}%`;
+        const what = v.threshold === 0 ? 'the cards inside are worth' : `the cards inside, counting only those worth at least ${v.bulkTxt}, are worth`;
+        return (
+          <div class={v.cls}>
+            <p class="deal-ret"><span class="big">{d.ret < 0 ? "−" : "+"}{Math.abs(Math.round(d.ret * 100))}%</span>
+              <span class="deal-say">A sealed booster costs <strong>{money(d.price, c)}</strong>; {what}
+                <strong>{money(d.value, c)}</strong> on average. A difference of <strong>{d.diff < 0 ? '−' : '+'}{money(Math.abs(d.diff), c)}</strong> per pack.{d.share != null && <>
+                {' '}{d.share > 0 ? <>About <strong>{oneIn(d.share)}</strong> packs holds cards worth more than it costs.</> : 'No simulated pack held cards worth more than it costs.'}</>}</span></p>
+            <div class="cmp" role="img" aria-label={`Booster price ${money(d.price, c)}, ${v.threshold === 0 ? 'average pack value' : `sellable value at ${v.bulkTxt}`} ${money(d.value, c)}`}>
+              <span class="cmp-l">Booster price</span><span class="cmp-t"><i class="cmp-b cmp-price" style={barW(d.price)}></i></span><span class="cmp-v">{money(d.price, c)}</span>
+              <span class="cmp-l">Cards inside</span><span class="cmp-t"><i class="cmp-b cmp-ev" style={barW(d.value)}></i></span><span class="cmp-v">{money(d.value, c)}</span>
+            </div>
+          </div>
+        );
+      })}
       <div class="note deal-note">
         The booster price is a collector's premium: CHK is from 2004, and sealed packs sell rarely.
         {pr.measure} on {m.label}, <span class="nw">{prettyDate(pr.date)}.
@@ -77,7 +84,7 @@ const points = history
           What one sealed CHK booster sells for: {m.label}'s {pr.measure} on {prettyDate(pr.date)}
           {pr.low != null && <>(lowest offer {money(pr.low, c)})</>}, from the <a href={pr.source_url} rel="noopener">{pr.source}</a>.
           Unopened packs of an old set are bought by collectors, so their price says little about the cards inside and
-          rests on few sales. The return is (average pack value − booster price) ÷ booster price. The "1 in N packs" comes from the same 100,000 simulated packs as the chart below.
+          rests on few sales. The return is (pack value − booster price) ÷ booster price, where the pack value is the average pack value, or the sellable value when a bulk threshold above 0 is picked at the top. The "1 in N packs" counts the share of the same 100,000 simulated packs as the chart below whose cards (at that threshold) are worth at least the booster price.
         </Info></span>
       </div>
     </div>
@@ -270,6 +277,9 @@ const points = history
           );
         })}
       </tbody>
+      <tfoot>
+        <tr><td colspan="5">Top 10 together</td><td class="shr nw">{pct(top10)}</td></tr>
+      </tfoot>
     </table>
   </div>
   <p class="note"><a href="/cards/">See all {m.price_coverage.total} cards</a> with their odds and prices.</p>

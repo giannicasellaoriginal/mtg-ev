@@ -81,6 +81,7 @@ def test_contributions_sum_to_value(exact, pid):
         assert sum(s["contribution"] for s in x["slots"]) == pytest.approx(x["value"], abs=1e-5)
         assert x["sellable_by"]["1"] >= x["sellable_by"]["2"] >= x["sellable_by"]["5"]
         assert x["value"] >= x["sellable_by"]["1"]
+        assert x["sellable_by"]["0"] == pytest.approx(x["value"], rel=1e-12)  # threshold 0: nothing is bulk
 
 
 def test_composite_identities(exact):
@@ -100,7 +101,12 @@ def test_monte_carlo_z_check(W, pid):
         assert abs(st["z"]) <= 4 and all(abs(v["z"]) <= 4 for v in st["sellable_by"].values())
         assert sum(st["hist"]["shares"]) == pytest.approx(1.0, abs=1e-5)
         assert st["p10"] <= st["median"] <= st["p90"]
-        assert 0 <= x["pack_price"]["share_worth_more"] <= 1
+        pp = x["pack_price"]
+        assert 0 <= pp["share_worth_more"] <= 1
+        by = pp["share_worth_more_by"]
+        assert set(by) == {"0", "1", "2", "5"} and by["0"] == pp["share_worth_more"]
+        vals = [by[k] for k in ("0", "1", "2", "5")]
+        assert vals == sorted(vals, reverse=True)  # a higher threshold counts fewer cards
 
 
 def test_monte_carlo_is_deterministic(W):
