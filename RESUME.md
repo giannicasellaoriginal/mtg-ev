@@ -41,7 +41,13 @@ DECISIONS 62), then looks.
 - **In progress (PM2, 2026-12-10):**
   - Step 1 done: bulk threshold 0 default + headline per threshold + top-10 total row, live and tagged **v0.5.1**
     (DECISIONS 76). Ada3 told to merge `main`. Home is 107 KB of its 110 KB budget: Pascal2 should look at it.
-  - Step 2 (v0.6 engine): Ada3 (Opus), branch `v0.6-engine` from Ada2's WIP 55c2dfa. Note goes to `agent-ada.md`.
+  - Step 2 (v0.6 engine): Ada3 analysed 55c2dfa read-only (a hook blocked her writes in the old worktree); findings
+    in `agent-ada.md`: Set Boosters fine (List slot, 18 products), MTGJSON encoding is fine, --all 552 s / median
+    0.148 s, 4092 ok / 20 quarantined, data/out 154 MB (set tables 93 MB: Pascal2 must handle). Ada4 (Sonnet, own
+    worktree) now merges main, fixes the equal-histogram-edges bug, adds p95, pushes `v0.6-engine`.
+  - **Open ruling for v0.6/v0.7:** multi-draw weighted sheets without duplicates: exact k·w/Σw vs sequential draws
+    differ (A=2,B=1,C=1,k=2: 1.0 vs 5/6). DECISIONS 72 assumed ≤ 0.02% error; iko theme booster shows it's not always
+    so. Quarantined for now; needs a model fix (exact sequential-draw probabilities) and a DECISIONS entry.
 
 ## 3. The user and the rules
 - The user is a programmer who doesn't want to learn web development, works on Windows, and is often away.
