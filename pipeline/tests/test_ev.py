@@ -304,3 +304,23 @@ def test_bulk_variants_are_monotone_and_default_matches():
         assert abs(default["ev_ex_bulk"] - m["ev_ex_bulk"]) < 1e-12
         for x in v:
             assert abs(sum(sl["contribution_ex_bulk"] for sl in x["slots"].values()) - x["ev_ex_bulk"]) < 1e-9
+
+
+def test_pack_price_lookup():
+    import pack_price
+    set_data = {"sealedProduct": [
+        {"name": "X Booster Box", "category": "booster_box", "subtype": "draft", "identifiers": {"mcmId": "1"}},
+        {"name": "X Booster Pack", "category": "booster_pack", "subtype": "draft",
+         "identifiers": {"mcmId": "2", "tcgplayerProductId": "30"}},
+    ]}
+    pack = pack_price.find_pack(set_data, "draft")
+    assert pack["name"] == "X Booster Pack"
+    assert pack_price.find_pack(set_data, "set") is None
+    cm = pack_price.cardmarket_price(pack, {2: {"trend": 25.2, "low": 15}}, "2026-12-09")
+    assert cm["value"] == 25.2 and cm["date"] == "2026-12-09"
+    assert pack_price.cardmarket_price(pack, {}, None) is None
+    prices = {"results": [{"productId": 30, "marketPrice": 42.01, "lowPrice": 39.5, "subTypeName": "Normal"},
+                          {"productId": 31, "marketPrice": 1.0, "subTypeName": "Normal"}]}
+    tc = pack_price.tcgplayer_price(pack, prices, "2026-12-09T20:06:35+0000")
+    assert tc["value"] == 42.01 and tc["date"] == "2026-12-09"
+    assert pack_price.tcgplayer_price(pack, {"results": [{"productId": 30, "marketPrice": None}]}, None) is None

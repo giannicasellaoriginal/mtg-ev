@@ -18,6 +18,7 @@ from pathlib import Path
 import cm_guide
 import ev
 import history
+import pack_price
 import sources
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -319,10 +320,11 @@ def add_cardmarket_guide(card_list: list[dict], cm_market: dict, offline: bool) 
     Optional: if the guide can't be downloaded or read, the site is built without it (and says so).
     Returns source metadata for chk.json, or None.
     """
-    global _guide_snapshot
+    global _guide_snapshot, _guide_full
     try:
         path = sources.download(cm_guide.GUIDE_URL, CACHE / "cm_price_guide_1.json", offline)
         meta, rows = cm_guide.load(path)
+        _guide_full = (meta, rows)
     except Exception as e:  # noqa: BLE001 - any failure here must not stop the EV build
         print(f"WARNING: Cardmarket price guide unavailable ({e}); building without it")
         cm_market["price_agreement"] = None
@@ -343,6 +345,7 @@ def add_cardmarket_guide(card_list: list[dict], cm_market: dict, offline: bool) 
 
 
 _guide_snapshot: dict | None = None
+_guide_full: tuple[dict, dict] | None = None
 
 
 def build(offline: bool) -> dict:
@@ -364,6 +367,8 @@ def build(offline: bool) -> dict:
     sheet_sizes = {s: len(sh.cards) for s, sh in booster.sheets.items()}
     card_list = full_card_list(booster, market_values, cards, converted_ids)
     guide = add_cardmarket_guide(card_list, out_markets["cardmarket"], offline)
+    for mkey, pp in pack_price.load(set_data, BOOSTER_TYPE, _guide_full, CACHE, offline).items():
+        out_markets[mkey]["pack_price"] = pp
     return {
         "schema": 2,
         "product": {"set_code": SET_CODE, "name": PRODUCT_NAME, "booster_type": BOOSTER_TYPE, "cards_per_pack": 15},
