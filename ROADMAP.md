@@ -87,6 +87,14 @@ No sale or listing counts. Results on CHK, joined through MTGJSON `identifiers.m
   (MTG is `price_guide_1`; the 1 is presumably the game id). A GitHub Actions job can fetch it. Before automating,
   check Cardmarket's terms for this download. If allowed, keep only the CHK rows (594 entries, a few KB) per day in the repo,
   never the full file.
+- **On hold pending Cardmarket's written permission** (decided 2026-12-10). Cardmarket's General Terms and Conditions
+  (26.11.2026; English translation, German version binding) say nothing specific about the price guide download, but
+  §9.1 (API use) states: "The presentation of the trading cards and their respective prices on external websites
+  require our prior written agreement", and §10.2 bars registered users from publicly reproducing platform contents
+  without permission. Plan: the user emails contact@cardmarket.com asking for written agreement covering (1) the
+  Cardmarket Price Trend values the site already shows via MTGJSON and (2) daily download of the price guide with
+  publication of derived figures (not the file). Build nothing from the price guide until a written yes arrives;
+  record the answer in DECISIONS.md.
 - Next step if pursued: save the file daily for 1–2 weeks and see whether `avg1` changes on days a card plausibly
   didn't sell, or find Cardmarket's own definitions of these fields (the download page may state them).
 - Usable now as a **price agreement** indicator, needing no volume data: per card, how far apart `trend`, `avg1`,
