@@ -85,4 +85,11 @@ const desc = `EV on ${points.length} days from ${first.date} to ${last.date}` +
     </g>
   ))}
 </svg>
-<div class="legend">{first.date} – {last.date} · solid: average pack value · dashed: sellable value{bfPts.length > 0 && ` · shaded: reconstructed (to ${bfPts[bfPts.length - 1].date})`} · latest: {money(last.full, currency)}{variants.map((v) => <span class={v.cls}> / {money(last.exbBy[v.key], currency)}</span>)}</div>
+<div class="slegend">
+  <span><svg class="sw" viewBox="0 0 24 8" aria-hidden="true"><line class="sw-full" x1="1" y1="4" x2="23" y2="4" /></svg>Average pack value <strong>{money(last.full, currency)}</strong></span>
+  {variants.map((v) => (
+    <span class={v.cls}><svg class="sw" viewBox="0 0 24 8" aria-hidden="true"><line class="sw-exb" x1="1" y1="4" x2="23" y2="4" /></svg>Sellable value (cards from {v.label}) <strong>{money(last.exbBy[v.key], currency)}</strong></span>
+  ))}
+  {bfPts.length > 0 && <span><i class="sw-bf" aria-hidden="true"></i>Reconstructed from past prices (to {bfPts[bfPts.length - 1].date})</span>}
+  <span class="muted">Values on {last.date}; chart from {first.date}</span>
+</div>

@@ -92,3 +92,12 @@ h4{font-size:.95rem;margin:1rem 0 .3rem}
 caption{text-align:left;font-weight:600;padding:.25rem 0}
 .toc li{padding:.3rem 0}
 svg.hist,svg.spark{max-width:720px}
+.tilelink{display:inline-block;margin-top:.2rem;font-size:.82rem}
+.panel h3[id]{scroll-margin-top:1rem}
+.slegend{display:flex;flex-wrap:wrap;gap:.3rem 1.2rem;font-size:.85rem;margin:.4rem 0 0}
+.slegend span{display:inline-flex;align-items:center;gap:.4rem}
+.slegend strong{font-variant-numeric:tabular-nums}
+.sw{width:24px;height:8px}
+.sw-full{stroke:var(--accent);stroke-width:2.5}
+.sw-exb{stroke:var(--accent2);stroke-width:2.5;stroke-dasharray:4 3}
+.sw-bf{display:inline-block;width:14px;height:10px;background:var(--muted);opacity:.25;border-radius:2px}

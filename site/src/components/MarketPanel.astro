@@ -110,6 +110,7 @@ const points = history
         rare hits most packs don't contain, and the more one price change moves it. They're the 10 cards in the table below.
       </Info></dt>
       <dd>{pct(top10)}</dd>
+      <a class="tilelink" href={`#${id('top')}`}>See chase cards ↓</a>
     </div>
     <div>
       <dt>Foil value <Info id={id('kfoil')} label="foil value" more="foil-value">
@@ -147,6 +148,14 @@ const points = history
       </tbody>
     </table>
   </div>
+
+  <h3>Pack value over time <Info id={id('hist')} label="pack value over time" more="history">
+    The average pack value (solid) and sellable value (dashed) on each day. Useful to see whether a move is a trend or a
+    one-day blip.
+  </Info></h3>
+  {points.length >= 2
+    ? <Sparkline points={points} currency={c} variants={variants.map((v: any) => ({ key: v.key, cls: v.cls, label: v.bulkTxt }))} />
+    : <p class="note">The chart appears after the second day of data.</p>}
 
   <h3>Chance a pack is worth more than…</h3>
   <div class="scroll">
@@ -198,7 +207,7 @@ const points = history
             </Info></>}
   </div>
 
-  <h3>The 10 cards worth the most to a pack</h3>
+  <h3 id={id('top')}>The 10 cards worth the most to a pack</h3>
   <div class="scroll">
     <table class="top">
       <thead>
@@ -238,13 +247,6 @@ const points = history
   </div>
   <p class="note"><a href="/cards/">See all {m.price_coverage.total} cards</a> with their odds and prices.</p>
 
-  <h3>Value over time <Info id={id('hist')} label="value over time" more="history">
-    The average pack value (solid) and sellable value (dashed) on each day. Useful to see whether a move is a trend or a
-    one-day blip.
-  </Info></h3>
-  {points.length >= 2
-    ? <Sparkline points={points} currency={c} variants={variants.map((v: any) => ({ key: v.key, cls: v.cls, label: v.bulkTxt }))} />
-    : <p class="note">The chart appears after the second day of data.</p>}
 
   {nMissing > 0 && (
     <details class="foot">
