@@ -131,8 +131,12 @@ push to its own branch, never to `main`), and the report (≤ 25 lines, sent to 
 3. **v0.7 build, APPROVED plan in `docs/v0.7-proposal.md`** (Iris3 proposal + Pascal5 review/budgets + user
    feedback: no CHK page, no `/cards/`, every list labels its order, reader can re-sort, search bar; set-page sort
    variants only for sets with > 12 products). Rounds, each reviewed and merged by PM before the next:
-   - R0 **[running: Pascal6, Sonnet, branch `v0.7-r0`]**: scalable `check.mjs` (old one doesn't finish on 4,112
-     pages), `search.txt` generator + search component.
+   - R0 **done, merged** (Pascal6, DECISIONS 81): new `check.mjs` checks the full 4,112-page build in 9.7 s / 166 MB;
+     `/data/search.txt` (332 KB) + `components/Search.astro` (not placed yet); inline JS 961/1024 B.
+     **R1 to-do from Pascal6:** flip `SET_HREF` in `src/lib/search.ts` to `/s/<code>/`; place Search with
+     azHref `/sets/`; delete the `/products/` and `/cards/` budget lines; add checks for the new set/list pages;
+     home budget back to 60 KB in R2 (temporarily 112).
+   - **NEXT: start R1 with Iris4 (Opus)**, brief = this section + `docs/v0.7-proposal.md` + `agent-iris.md`.
    - R1 (Iris4): all 4,112 product pages live, default set pages, `/sets/` (return order), search, sitemap; remove
      `/cards/` and CHK home extras (home becomes the market page later in R2).
    - R2 (Iris): other `/sets/` sorts, set-page sorts, 60 KB home. R3: rankings + product rank line. R4: movers
