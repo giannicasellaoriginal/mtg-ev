@@ -47,5 +47,12 @@ const { title, description, path } = Astro.props;
       Figures are estimates for information only, not financial advice.
     </p>
   </footer>
+  <!-- The only script on the site: closes an open ⓘ tip on a click or tap outside it, or on Esc. Without it the
+       tips still work (click the ⓘ again to close). -->
+  <script is:inline>
+    (()=>{const close=(t)=>{for(const d of document.querySelectorAll('details.info[open]'))if(!t||!d.contains(t))d.open=false};
+    document.addEventListener('click',(e)=>close(e.target));
+    document.addEventListener('keydown',(e)=>{if(e.key==='Escape')close(null)});})();
+  </script>
 </body>
 </html>

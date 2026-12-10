@@ -232,3 +232,11 @@ where they replace an earlier item, that item says so.
     site renders every variant and a radio-button switch hides the others with CSS `:has()`: no JavaScript. Browsers
     without `:has()` (very old ones) show all three, each labelled. The methodology page's worked numbers use the default.
 58. `backfill.py --days N` rebuilds only the newest N dates (testing; older lines are kept). Full runs stay the default.
+
+## v0.3 (branch v0.3-intelligibility, 2026-12-10)
+
+59. **First JavaScript on the site**: a ~300-byte inline script in `Base.astro` that closes an open ⓘ tip on a click or
+    tap outside it, or on Esc (user request). HTML `<details>` can't do this alone. No external file, no framework; with
+    JS off the tips still open and close by clicking the ⓘ. Market and bulk switches stay CSS-only.
+60. Main page in plain language (average pack value, sellable value, typical pack, most packs); every tip links to a
+    per-figure methodology section. Market switch shows one market at a time, Cardmarket by default.
