@@ -306,6 +306,37 @@ def test_bulk_variants_are_monotone_and_default_matches():
             assert abs(sum(sl["contribution_ex_bulk"] for sl in x["slots"].values()) - x["ev_ex_bulk"]) < 1e-9
 
 
+def test_bulk_threshold_zero_is_full_value_and_default():
+    import numpy as np
+    sv = ev.SheetValues(ids=["a", "b"], probs=np.array([0.5, 0.5]), values=np.array([0.0, 3.0]), missing=[])
+    assert ev.exclude_bulk(sv, 0.0).mean() == sv.mean()  # nothing is strictly below 0
+    import build_data as bd
+    assert bd.BULK_THRESHOLD_CHOICES[0] == 0 and bd.BULK_THRESHOLD_EUR == 0 and bd.BULK_THRESHOLD_USD == 0
+
+
+def test_share_worth_more_by_threshold():
+    import json
+    from pathlib import Path
+
+    p = Path(__file__).resolve().parents[2] / "data" / "out" / "chk.json"
+    if not p.exists():
+        import pytest
+        pytest.skip("no built data")
+    d = json.loads(p.read_text(encoding="utf-8"))
+    for m in d["markets"].values():
+        assert m["bulk_threshold"] == 0
+        v0 = next(x for x in m["bulk_variants"] if x["threshold"] == 0)
+        assert v0["ev_ex_bulk"] == m["ev_full"]  # threshold 0: sellable value = average pack value
+        pp = m.get("pack_price")
+        if not pp:
+            continue
+        by = pp["share_packs_worth_more_by"]
+        assert set(by) == {f"{x['threshold']:g}" for x in m["bulk_variants"]}
+        assert by["0"] == pp["share_packs_worth_more"]
+        vals = [by[k] for k in sorted(by, key=float)]
+        assert vals == sorted(vals, reverse=True) and all(0 <= x <= 1 for x in vals)  # fewer cards count, fewer packs beat the price
+
+
 def test_pack_price_lookup():
     import pack_price
     set_data = {"sealedProduct": [

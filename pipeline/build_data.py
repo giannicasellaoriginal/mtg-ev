@@ -35,10 +35,10 @@ BOOSTER_TYPE = "draft"
 # --- Assumptions (see DECISIONS.md) -------------------------------------------------
 # Bulk thresholds for "EV excluding bulk": cards priced strictly below the threshold count as 0.
 # Each is in its own market's currency. The only currency conversion anywhere is the fill below.
-BULK_THRESHOLD_EUR = 2.00  # Cardmarket (default shown on load)
-BULK_THRESHOLD_USD = 2.00  # TCGplayer (default shown on load)
+BULK_THRESHOLD_EUR = 0.00  # Cardmarket (default shown on load; 0 = nothing is bulk, DECISIONS 76)
+BULK_THRESHOLD_USD = 0.00  # TCGplayer (default shown on load)
 # Thresholds the reader can switch between on the site; every one is computed in full each day (same units per market).
-BULK_THRESHOLD_CHOICES = [1.00, 2.00, 5.00]
+BULK_THRESHOLD_CHOICES = [0.00, 1.00, 2.00, 5.00]
 # Marketplace fees are deliberately NOT modelled (removed in v0.2, see DECISIONS.md).
 N_PACKS = 100_000
 SEED = 20041001  # CHK release date, 1 Oct 2004
@@ -299,6 +299,7 @@ def compute_market(
     }
     market["_converted_keys"] = converted
     market["_sim_full"] = sim_full  # popped by callers; used to compare packs with the sealed price
+    market["_sims_by"] = sim_by  # same, per bulk threshold
     return market, full
 
 
@@ -362,10 +363,12 @@ def build(offline: bool) -> dict:
     market_values: dict[str, dict[str, ev.SheetValues]] = {}
     converted_ids = {}
     sims_full = {}
+    sims_by = {}
     for mkey in MARKETS:
         out_markets[mkey], market_values[mkey] = compute_market(booster, cards, prices, mkey, fx=fx)
         converted_ids[mkey] = out_markets[mkey].pop("_converted_keys")
         sims_full[mkey] = out_markets[mkey].pop("_sim_full")
+        sims_by[mkey] = out_markets[mkey].pop("_sims_by")
 
     sheet_sizes = {s: len(sh.cards) for s, sh in booster.sheets.items()}
     card_list = full_card_list(booster, market_values, cards, converted_ids)
@@ -374,6 +377,10 @@ def build(offline: bool) -> dict:
         if pp:
             # Share of simulated packs whose cards are worth at least the sealed price (same packs as everything else).
             pp["share_packs_worth_more"] = float((sims_full[mkey] >= pp["value"]).mean())
+            # Same share when only cards at or above each bulk threshold count (threshold 0 = all cards, same as above).
+            pp["share_packs_worth_more_by"] = {
+                f"{t:g}": float((sim >= pp["value"]).mean()) for t, sim in sims_by[mkey].items()
+            }
         out_markets[mkey]["pack_price"] = pp
     return {
         "schema": 2,

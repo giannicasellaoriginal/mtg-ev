@@ -27,10 +27,10 @@ status: "ok" | "quarantined", reasons: [{code, message}]
 sources: {mtgjson_version, prices_date, guide_date, fx}
 markets.<cardmarket|tcgplayer>:
   currency, price_basis, value (exact expected value, full prices),
-  sellable_by {"1","2","5"}: exact value excluding bulk at each threshold,
+  sellable_by {"0","1","2","5"}: exact value excluding bulk at each threshold ("0" = nothing is bulk = value; default, DECISIONS 76),
   mc: {n, seed, mean, stderr, z, median, p10, p90, hist {edges, shares}, tails {ref: P(value > ref)},
-       zero_share_by {"1","2","5"}}         # packs and composites with random parts only
-  pack_price: {value, measure, low, date, source, source_url, share_worth_more} | null
+       zero_share_by {"0","1","2","5"}}         # packs and composites with random parts only
+  pack_price: {value, measure, low, date, source, source_url, share_worth_more (P(value >= price)), share_worth_more_by {"0","1","2","5"}: same with the sellable value at each threshold} | null
   coverage: {priced, converted, missing, total, value_share_unpriced}
   slots: [{sheet or part, expected_cards, avg_value, contribution}]   # "where the value is"
   top: [{key, contribution, share, expected_copies}] (top 10), foil_value, top10_share

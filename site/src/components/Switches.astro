@@ -35,7 +35,7 @@ const switchCss = [
     <fieldset class="bulkpick">
       <legend>Bulk threshold <Info id="bulkpick" label="bulk threshold" more="sellable-value">
         Cards cheaper than this are "bulk": hard to sell one by one, so the sellable figures count them as worth nothing.
-        Pick what you'd bother selling. The amount is in the chosen market's currency.
+        Pick what you'd bother selling; 0 means nothing is bulk, so every card counts at full price. The amount is in the chosen market's currency. It also changes the booster headline at the top.
       </Info></legend>
       {choices.map((t) => (
         <>

@@ -123,6 +123,8 @@ th:first-child,td:first-child{text-align:left;padding-left:0}
 th:last-child,td:last-child{padding-right:.2rem}
 th{font-size:var(--t-xs);font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--faint);white-space:nowrap;vertical-align:bottom;border-bottom-color:var(--line2)}
 tbody tr:last-child td{border-bottom:0}
+tfoot td{border-top:1px solid var(--line);border-bottom:0;font-weight:600}
+tfoot td:first-child{text-align:left}
 caption{text-align:left;font-weight:600;padding:.25rem 0}
 .top td:first-child{min-width:9.5rem}
 .top td:first-child a,.cards td a{color:var(--fg);text-decoration:none}

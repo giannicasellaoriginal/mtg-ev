@@ -85,8 +85,9 @@ const toc = [
 
     <h2 id="pack-price">Booster price and what opening one returns</h2>
     <p><strong>What it is.</strong> What a sealed Champions of Kamigawa booster sells for on each market, compared with the
-      average pack value of the cards inside. <em>Difference</em> = average pack value − booster price; <em>return</em> =
-      difference ÷ booster price. Today: {markets.map(([k, m]) => { const r = packReturn(m); return r
+      average pack value of the cards inside. <em>Difference</em> = pack value − booster price; <em>return</em> =
+      difference ÷ booster price. The pack value is the average pack value (bulk threshold 0, the default) or the
+      <a href="#sellable-value">sellable value</a> at the threshold picked at the top of the page; the figures below are for threshold 0. Today: {markets.map(([k, m]) => { const r = packReturn(m); return r
         ? `${m.label} ${money(r.price, m.currency)} (${r.measure}, ${r.date}) against ${money(m.ev_full, m.currency)}, a return of ${signedPct(r.ret)}`
         : `${m.label} no booster price today`; }).join('; ')}.</p>
     <p><strong>Where the price comes from.</strong> Cardmarket: the <em>Price Trend</em> of the sealed booster in
@@ -137,8 +138,15 @@ const toc = [
     <h2 id="sellable-value">Sellable value and the bulk threshold</h2>
     <p><strong>What it is.</strong> The average pack value counting only cards worth at least the bulk threshold. Cheaper
       cards ("bulk") rarely sell one at a time, so this is closer to what you could realistically get. Readers pick the
-      threshold at the top of the main page: {choices.join(', ')} in each market's own currency (2 means €2 on Cardmarket
-      and $2 on TCGplayer; it's not an exchange-rate equivalence). Default: {money(m0.bulk_threshold, m0.currency, 0)}.</p>
+      threshold at the top of the page: {choices.join(', ')} in each market's own currency (2 means €2 on Cardmarket
+      and $2 on TCGplayer; it's not an exchange-rate equivalence). Default: {money(m0.bulk_threshold, m0.currency, 0)}.
+      At 0 nothing is bulk, so the sellable value is the full average pack value.</p>
+    <p><strong>It also drives the booster headline.</strong> The return of opening a booster, its sentence, the two
+      comparison bars and "about 1 in N packs holds cards worth more than it costs" all follow the threshold picked.
+      Return = (sellable value at the threshold − booster price) ÷ booster price. The 1 in N is the share of the same
+      100,000 simulated packs whose sellable value at that threshold is at least the booster price. At 0 that is the
+      average pack value and all cards; at 2 a pack only counts cards worth at least 2 each, so the return is lower and
+      such packs are rarer.</p>
     <p><strong>How it's calculated.</strong> The same formula, with a card's value set to 0 when its price is strictly below
       the threshold (a card exactly at it keeps its price). Every threshold is computed in full each day.</p>
     <div class="scroll">

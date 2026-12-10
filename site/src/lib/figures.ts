@@ -20,6 +20,7 @@ export const variantsOf = (m: any) =>
     bulkShare: m.ev_full ? 1 - v.ev_ex_bulk / m.ev_full : 0,
     foil: m.slots.filter((s: any) => s.foil).reduce((t: number, s: any) => t + v.slots[s.sheet].contribution_ex_bulk, 0),
     nothingSellable: v.mc_ex_bulk.prob_zero,
+    deal: packReturn(m, v.ev_ex_bulk, `${v.threshold}`),
   }));
 
 // Where the value sits: commons, uncommons, rares, and all three foil sheets together, as shares of the average.
@@ -74,11 +75,14 @@ export const crossMarket = () => {
   };
 };
 
-// Sealed booster price vs the average pack value: what opening one returns. null when the market has no price.
-// diff = average pack value − price; ret = diff ÷ price (−0.77 = you get back 23% of what you paid, on average).
-export const packReturn = (m: any) => {
+// Sealed booster price vs the pack value: what opening one returns. null when the market has no price.
+// `value` is the average pack value by default, or the sellable value at a bulk threshold (`key`, e.g. "2").
+// diff = value − price; ret = diff ÷ price (−0.77 = you get back 23% of what you paid, on average).
+// share = fraction of the simulated packs worth at least the price at that threshold (null when not simulated).
+export const packReturn = (m: any, value: number = m.ev_full, key: string = '0') => {
   const p = m.pack_price;
   if (!p || !(p.value > 0)) return null;
-  const diff = m.ev_full - p.value;
-  return { ...p, price: p.value, diff, ret: diff / p.value, back: m.ev_full / p.value };
+  const diff = value - p.value;
+  const share = p.share_packs_worth_more_by?.[key] ?? (key === '0' ? p.share_packs_worth_more : null);
+  return { ...p, price: p.value, value, diff, ret: diff / p.value, back: value / p.value, share };
 };

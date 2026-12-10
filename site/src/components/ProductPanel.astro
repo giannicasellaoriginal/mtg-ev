@@ -31,12 +31,17 @@ const variants = BULK_CHOICES.filter((t) => m.sellable_by?.[t] != null).map((t) 
   none: mc?.zero_share_by?.[t],
 }));
 
-// Headline: sealed price vs value.
+// Headline: sealed price vs the value at each bulk threshold (0 = the full value). One figure set per threshold.
 const pp = m.pack_price && m.pack_price.value > 0 ? m.pack_price : null;
-const diff = pp ? value - pp.value : 0;
-const ret = pp ? diff / pp.value : 0;
-const barMax = pp ? Math.max(pp.value, value) : 1;
-const barW = (v: number) => `width:${((v / barMax) * 100).toFixed(1)}%`;
+const deals = pp ? variants.map((v: any) => {
+  const diff = v.sellable - pp.value;
+  const barMax = Math.max(pp.value, v.sellable);
+  return {
+    ...v, diff, ret: diff / pp.value,
+    share: pp.share_worth_more_by?.[v.key] ?? (v.key === '0' ? pp.share_worth_more : null),
+    barW: (x: number) => `width:${((x / barMax) * 100).toFixed(1)}%`,
+  };
+}) : [];
 
 // Card details from the set's card table (name, number, rarity) for links and the rarity column.
 const card = (key: string) => cards[key] ?? null;
@@ -76,7 +81,7 @@ const top = m.top ?? [];
 const unpriced = m.unpriced_top ?? [];
 const points = history
   .filter((h) => h.markets?.[k])
-  .map((h) => ({ date: h.date, full: h.markets[k].value, exbBy: h.markets[k].sellable_by ?? {}, bf: h.source === 'backfill' }));
+  .map((h) => ({ date: h.date, full: h.markets[k].value, exbBy: { '0': h.markets[k].value, ...(h.markets[k].sellable_by ?? {}) }, bf: h.source === 'backfill' }));
 const reason = (m.reasons ?? []).map((r: any) => r.message.replace(/^not available:\s*/i, '')).join('; ') || 'not enough reliable prices';
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 ---
@@ -145,21 +150,28 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
       {pp ? (
         <div class="deal">
           <p class="kicker">Opening a sealed {noun.one}</p>
-          <p class="deal-ret"><span class="big">{ret < 0 ? '−' : '+'}{Math.abs(Math.round(ret * 100))}%</span>
-            <span class="deal-say">A sealed {noun.one} costs <strong>{money(pp.value, c)}</strong>; the cards inside are worth
-              <strong>{money(value, c)}</strong>{mc ? ' on average' : ''}. A difference of <strong>{diff < 0 ? '−' : '+'}{money(Math.abs(diff), c)}</strong> per {noun.one}.{mc && pp.share_worth_more != null && <>
-              {' '}{pp.share_worth_more >= 0.995 ? <>Almost every {noun.one} holds cards worth more than it costs.</> : pp.share_worth_more > 0.2 ? <><strong>{pct(pp.share_worth_more, 0)}</strong> of {noun.many} hold cards worth more than it costs.</> : pp.share_worth_more > 0 ? <>About <strong>{oneIn(pp.share_worth_more)}</strong> {noun.many} holds cards worth more than it costs.</> : `No simulated ${noun.one} held cards worth more than it costs.`}</>}</span></p>
-          <div class="cmp" role="img" aria-label={`Sealed price ${money(pp.value, c)}, value of the cards ${money(value, c)}`}>
-            <span class="cmp-l">Sealed price</span><span class="cmp-t"><i class="cmp-b cmp-price" style={barW(pp.value)}></i></span><span class="cmp-v">{money(pp.value, c)}</span>
-            <span class="cmp-l">Cards inside</span><span class="cmp-t"><i class="cmp-b cmp-ev" style={barW(value)}></i></span><span class="cmp-v">{money(value, c)}</span>
-          </div>
+          {deals.map((d: any) => {
+            const what = d.key === '0' ? 'the cards inside are worth' : `the cards inside, counting only those worth at least ${d.bulkTxt}, are worth`;
+            return (
+              <div class={d.cls}>
+                <p class="deal-ret"><span class="big">{d.ret < 0 ? '−' : '+'}{Math.abs(Math.round(d.ret * 100))}%</span>
+                  <span class="deal-say">A sealed {noun.one} costs <strong>{money(pp.value, c)}</strong>; {what}
+                    <strong>{money(d.sellable, c)}</strong>{mc ? ' on average' : ''}. A difference of <strong>{d.diff < 0 ? '−' : '+'}{money(Math.abs(d.diff), c)}</strong> per {noun.one}.{mc && d.share != null && <>
+                    {' '}{d.share >= 0.995 ? <>Almost every {noun.one} holds cards worth more than it costs.</> : d.share > 0.2 ? <><strong>{pct(d.share, 0)}</strong> of {noun.many} hold cards worth more than it costs.</> : d.share > 0 ? <>About <strong>{oneIn(d.share)}</strong> {noun.many} holds cards worth more than it costs.</> : `No simulated ${noun.one} held cards worth more than it costs.`}</>}</span></p>
+                <div class="cmp" role="img" aria-label={`Sealed price ${money(pp.value, c)}, ${d.key === '0' ? 'value' : `sellable value at ${d.bulkTxt}`} of the cards ${money(d.sellable, c)}`}>
+                  <span class="cmp-l">Sealed price</span><span class="cmp-t"><i class="cmp-b cmp-price" style={d.barW(pp.value)}></i></span><span class="cmp-v">{money(pp.value, c)}</span>
+                  <span class="cmp-l">Cards inside</span><span class="cmp-t"><i class="cmp-b cmp-ev" style={d.barW(d.sellable)}></i></span><span class="cmp-v">{money(d.sellable, c)}</span>
+                </div>
+              </div>
+            );
+          })}
           <div class="note deal-note">
             {pp.measure} on {label}, <span class="nw">{prettyDate(pp.date)}.
             <Info id={id('pack')} label="sealed price" more="pack-price">
               What one sealed {noun.one} sells for: {label}'s {pp.measure} on {prettyDate(pp.date)}
               {pp.low != null && <>(lowest offer {money(pp.low, c)})</>}, from the <a href={pp.source_url} rel="noopener">{pp.source}</a>.
               Sealed prices can rest on few sales, and unopened product often carries a collector's premium. The return
-              is (value of the cards − sealed price) ÷ sealed price.{mc && ` How often a ${noun.one} beats its price comes from the same simulation as the chart below.`}
+              is (value of the cards − sealed price) ÷ sealed price, using the sellable value when a bulk threshold above 0 is picked at the top.{mc && ` How often a ${noun.one} beats its price is the share of the simulated ${noun.many} (the same simulation as the chart below) whose cards, at that threshold, are worth at least the sealed price.`}
             </Info></span>
           </div>
         </div>
@@ -346,6 +358,11 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
               );
             })}
           </tbody>
+          {top.length > 1 && (
+            <tfoot>
+              <tr><td colspan="5">Top {top.length} together</td><td class="shr nw">{pct(m.top10_share)}</td></tr>
+            </tfoot>
+          )}
         </table>
       </div>
 
