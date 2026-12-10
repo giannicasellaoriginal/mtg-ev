@@ -136,6 +136,11 @@ push to its own branch, never to `main`), and the report (≤ 25 lines, sent to 
      **R1 to-do from Pascal6:** flip `SET_HREF` in `src/lib/search.ts` to `/s/<code>/`; place Search with
      azHref `/sets/`; delete the `/products/` and `/cards/` budget lines; add checks for the new set/list pages;
      home budget back to 60 KB in R2 (temporarily 112).
+   - **User report (2026-12-10), add to R1:** on decks with a random extra (e.g. MKC Deep Clue Sea + Collector
+     Booster Sample Pack) the sellable value at 5 (40.41 EUR) exceeds the sum of top-10 cards ≥ 5 (36.97): the gap
+     (~3.4 EUR) is the sample pack's many showcase rares/mythics ≥ 5, each with a small chance, so none reaches the
+     top 10. Not a math bug (PM check), but unexplained on the page: show per part (deck vs sample pack) the
+     contribution at the chosen threshold, or a "plus X expected from random cards in the sample pack" row.
    - **NEXT: start R1 with Iris4 (Opus)**, brief = this section + `docs/v0.7-proposal.md` + `agent-iris.md`.
    - R1 (Iris4): all 4,112 product pages live, default set pages, `/sets/` (return order), search, sitemap; remove
      `/cards/` and CHK home extras (home becomes the market page later in R2).
