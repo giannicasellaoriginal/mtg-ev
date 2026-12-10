@@ -34,8 +34,10 @@ BOOSTER_TYPE = "draft"
 # --- Assumptions (see DECISIONS.md) -------------------------------------------------
 # Bulk thresholds for "EV excluding bulk": cards priced strictly below the threshold count as 0.
 # Each is in its own market's currency. The only currency conversion anywhere is the fill below.
-BULK_THRESHOLD_EUR = 2.00  # Cardmarket
-BULK_THRESHOLD_USD = 2.00  # TCGplayer
+BULK_THRESHOLD_EUR = 2.00  # Cardmarket (default shown on load)
+BULK_THRESHOLD_USD = 2.00  # TCGplayer (default shown on load)
+# Thresholds the reader can switch between on the site; every one is computed in full each day (same units per market).
+BULK_THRESHOLD_CHOICES = [1.00, 2.00, 5.00]
 # Marketplace fees are deliberately NOT modelled (removed in v0.2, see DECISIONS.md).
 N_PACKS = 100_000
 SEED = 20041001  # CHK release date, 1 Oct 2004
@@ -187,7 +189,12 @@ def compute_market(
     ev_full = ev.pack_ev(booster, full)
     ev_ex_bulk = ev.pack_ev(booster, exb)
 
-    sim_full, sim_exb = ev.simulate(booster, [full, exb], N_PACKS, SEED)
+    choices = sorted(set(BULK_THRESHOLD_CHOICES) | {bulk})
+    exb_by = {t: (exb if t == bulk else {s: ev.exclude_bulk(sv, t) for s, sv in full.items()}) for t in choices}
+    # One simulation, valued at full prices and at every threshold, so all figures share the same packs.
+    sims = ev.simulate(booster, [full, *(exb_by[t] for t in choices)], N_PACKS, SEED)
+    sim_full, sim_by = sims[0], dict(zip(choices, sims[1:]))
+    sim_exb = sim_by[bulk]
     mc = ev.summarize(sim_full, REFERENCE_VALUES, HIST_BINS)
     mc_exb = ev.summarize(sim_exb, REFERENCE_VALUES, HIST_BINS)
     for label, analytic, st in (("full", ev_full, mc), ("ex_bulk", ev_ex_bulk, mc_exb)):
@@ -213,6 +220,29 @@ def compute_market(
         for s in booster.sheets
         if counts[s] > 0
     ]
+    stats_keys = ("n", "mean", "std", "stderr", "median", "p10", "p90", "prob_zero", "prob_exceed", "z_vs_analytic")
+    bulk_variants = []
+    for t in choices:
+        ev_t = ev.pack_ev(booster, exb_by[t])
+        st = mc_exb if t == bulk else ev.summarize(sim_by[t], REFERENCE_VALUES, HIST_BINS)
+        z = abs(st["mean"] - ev_t) / st["stderr"]
+        if z > 4:
+            raise RuntimeError(f"{mkey} ex bulk {t}: simulated mean {st['mean']:.4f} vs analytic {ev_t:.4f} (z={z:.1f})")
+        st["z_vs_analytic"] = float(z)
+        bulk_variants.append({
+            "threshold": t,
+            "ev_ex_bulk": ev_t,
+            "mc_ex_bulk": {k2: st[k2] for k2 in stats_keys},
+            "slots": {
+                s: {
+                    "avg_value_ex_bulk": exb_by[t][s].mean(),
+                    "contribution_ex_bulk": counts[s] * exb_by[t][s].mean(),
+                    "at_or_above_bulk": int((full[s].values >= t).sum()),
+                }
+                for s in booster.sheets
+                if counts[s] > 0
+            },
+        })
     contrib = sorted(ev.card_contributions(booster, full), key=lambda r: -r["contribution"])
     top = []
     for r in contrib[:TOP_N]:
@@ -244,7 +274,6 @@ def compute_market(
         key=lambda r: (r["sheet"], r["name"], r["number"]),
     )
     total_slots = sum(len(sv.ids) for s, sv in full.items() if counts[s] > 0)
-    stats_keys = ("n", "mean", "std", "stderr", "median", "p10", "p90", "prob_zero", "prob_exceed", "z_vs_analytic")
     market = {
         "label": minfo["label"],
         "currency": currency,
@@ -256,6 +285,7 @@ def compute_market(
         "ev_ex_bulk": ev_ex_bulk,
         "mc": mc,
         "mc_ex_bulk": {k: mc_exb[k] for k in stats_keys},
+        "bulk_variants": bulk_variants,
         "slots": slots,
         "top_cards": top,
         "price_coverage": {
@@ -346,6 +376,7 @@ def build(offline: bool) -> dict:
         },
         "assumptions": {
             "bulk_thresholds": {k: v["bulk_threshold"] for k, v in MARKETS.items()},
+            "bulk_threshold_choices": sorted(set(BULK_THRESHOLD_CHOICES) | {v["bulk_threshold"] for v in MARKETS.values()}),
             "missing_price_value": ev.MISSING_PRICE_VALUE,
             "n_packs": N_PACKS,
             "seed": SEED,

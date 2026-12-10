@@ -218,3 +218,17 @@ where they replace an earlier item, that item says so.
     converted on a day, changing that day's full EV by at most $0.003. History lines record `converted` per market
     and the day's `usd_per_eur`.
 55. HTTPS downloads use `certifi`'s CA bundle: Windows Python could not verify ecb.europa.eu's chain without it.
+
+## Key figures and the bulk-threshold switch (added 2026-12-10)
+
+56. **Key figures** after the histogram. Top-10 chase weight = sum of the 10 largest card contributions ÷ Full EV.
+    Foil EV = sum of the three foil sheets' contributions (full and excl. bulk). 7- and 30-day change = latest
+    history value ÷ value on the latest history day on or before (latest − N days) − 1; "n/a" if the history is too short.
+    History lines now carry `ev_foil` and `ev_foil_ex_bulk` (rebuilt for the 90 backfilled days).
+57. **Bulk threshold is reader-selectable: 1, 2 or 5** (`BULK_THRESHOLD_CHOICES`), the same number in each market's
+    currency (€2 on Cardmarket, $2 on TCGplayer), default 2. Every choice is computed in full each day: exact EV, the
+    simulation statistics (the same 100,000 simulated packs, valued once at full price and once per threshold, each
+    checked against its exact EV), per-sheet terms, foil EV, and history (`ev_ex_bulk_by`, `ev_foil_ex_bulk_by`). The
+    site renders every variant and a radio-button switch hides the others with CSS `:has()`: no JavaScript. Browsers
+    without `:has()` (very old ones) show all three, each labelled. The methodology page's worked numbers use the default.
+58. `backfill.py --days N` rebuilds only the newest N dates (testing; older lines are kept). Full runs stay the default.

@@ -13,11 +13,24 @@ import json
 from pathlib import Path
 
 
+def _foil(m: dict, sheet: str) -> bool:
+    return any(sl["sheet"] == sheet and sl["foil"] for sl in m.get("slots", []))
+
+
 def market_snapshot(m: dict) -> dict:
     return {
         "currency": m["currency"],
         "ev_full": round(m["ev_full"], 4),
         "ev_ex_bulk": round(m["ev_ex_bulk"], 4),
+        # Part of the EV from the foil sheets (sum of the foil slots' contributions), full and excluding bulk.
+        "ev_foil": round(sum(sl["contribution"] for sl in m.get("slots", []) if sl["foil"]), 4),
+        "ev_foil_ex_bulk": round(sum(sl["contribution_ex_bulk"] for sl in m.get("slots", []) if sl["foil"]), 4),
+        # The same two excl.-bulk figures at every threshold the site lets readers pick (keys: threshold as text).
+        "ev_ex_bulk_by": {f"{v['threshold']:g}": round(v["ev_ex_bulk"], 4) for v in m.get("bulk_variants", [])},
+        "ev_foil_ex_bulk_by": {
+            f"{v['threshold']:g}": round(sum(x["contribution_ex_bulk"] for s2, x in v["slots"].items() if _foil(m, s2)), 4)
+            for v in m.get("bulk_variants", [])
+        },
         "median": round(m["mc"]["median"], 4),
         "p10": round(m["mc"]["p10"], 4),
         "p90": round(m["mc"]["p90"], 4),

@@ -2,6 +2,7 @@
 
     .venv\\Scripts\\python pipeline\\backfill.py            # downloads AllPrices.json.gz (~150 MB)
     .venv\\Scripts\\python pipeline\\backfill.py --offline  # reuse pipeline/cache
+    .venv\\Scripts\\python pipeline\\backfill.py --offline --days 35  # only the newest 35 dates (quicker, for testing)
 
 For every date in the file it runs exactly the same per-market calculation as the daily build
 (build_data.compute_market): both EVs and the Monte Carlo simulation, using only that day's prices. A card with no
@@ -38,6 +39,7 @@ def backfill_rows(booster, cards, prices, set_meta: dict, dates: list[str], usd_
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--offline", action="store_true", help="reuse cached downloads in pipeline/cache")
+    ap.add_argument("--days", type=int, default=0, help="only rebuild the newest N dates (0 = all, about 90)")
     args = ap.parse_args()
     set_path = sources.download(f"{sources.MTGJSON_BASE}/{bd.SET_CODE}.json", bd.CACHE / f"{bd.SET_CODE}.json", args.offline)
     price_path = sources.download(f"{sources.MTGJSON_BASE}/AllPrices.json.gz", bd.CACHE / "AllPrices.json.gz", args.offline)
@@ -47,6 +49,8 @@ def main() -> int:
     usd_rates = sources.load_ecb_hist_usd(fx_path)
     # Only dates on which every market has prices (a market missing a whole day is not a real data point).
     dates = sorted(set.intersection(*(set(sources.price_dates(prices, m)) for m in bd.MARKETS)))
+    if args.days > 0:
+        dates = dates[-args.days:]  # older lines already in the history file are kept as they are
     print(f"{len(dates)} dates with prices in every market: {dates[0]} .. {dates[-1]}")
 
     rows = history.read(bd.HISTORY)

@@ -8,8 +8,17 @@ interface Props { k: string; m: any }
 const { k, m } = Astro.props;
 const c = m.currency;
 const n = m.mc.n.toLocaleString('en-US');
-const bulk = money(m.bulk_threshold, c);
-const bulkShare = m.ev_full ? 1 - m.ev_ex_bulk / m.ev_full : 0;
+// Excl.-bulk figures exist for every threshold the reader can pick (switch at the top of the page, CSS only):
+// each is rendered once, in an element with class "bk bk-<threshold>", and all but the picked one are hidden.
+const vkey = (t: number) => `${t}`;
+const variants = (m.bulk_variants ?? []).map((v: any) => ({
+  ...v,
+  key: vkey(v.threshold),
+  cls: `bk bk-${vkey(v.threshold)}`,
+  bulkTxt: money(v.threshold, c),
+  share: m.ev_full ? 1 - v.ev_ex_bulk / m.ev_full : 0,
+  foil: m.slots.filter((s: any) => s.foil).reduce((t: number, s: any) => t + v.slots[s.sheet].contribution_ex_bulk, 0),
+}));
 const thresholds = Object.keys(m.mc.prob_exceed);
 const edges: number[] = m.mc.histogram.edges;
 const binGrowth = Math.pow(edges[edges.length - 1] / edges[0], 1 / (edges.length - 1)) - 1;
@@ -21,15 +30,15 @@ const other = Object.entries(data.markets).find(([kk]) => kk !== k)?.[1] as any;
 const fxText = fx ? `1 EUR = ${fx.usd_per_eur.toFixed(4)} USD (European Central Bank reference rate, ${fx.date})` : '';
 const points = history
   .filter((h) => h.markets?.[k])
-  .map((h) => ({ date: h.date, full: h.markets[k].ev_full, exb: h.markets[k].ev_ex_bulk, bf: h.source === 'backfill' }));
+  .map((h) => ({ date: h.date, full: h.markets[k].ev_full, exbBy: h.markets[k].ev_ex_bulk_by ?? {}, bf: h.source === 'backfill' }));
 const nBackfill = points.filter((p) => p.bf).length;
 const minCov = history.filter((h) => h.markets?.[k]?.total)
   .reduce((mn, h) => Math.min(mn, (h.markets[k].priced + (h.markets[k].converted ?? 0)) / h.markets[k].total), 1);
 const convDays = history.filter((h) => (h.markets?.[k]?.converted ?? 0) > 0).length;
 const maxConv = history.reduce((mx, h) => Math.max(mx, h.markets?.[k]?.converted ?? 0), 0);
 const rows = [
-  { label: 'Full prices', ev: m.ev_full, s: m.mc },
-  { label: 'Excluding bulk', ev: m.ev_ex_bulk, s: m.mc_ex_bulk },
+  { label: 'Full prices', ev: m.ev_full, s: m.mc, cls: undefined as string | undefined },
+  ...variants.map((v: any) => ({ label: `Excl. bulk (under ${v.bulkTxt} = 0)`, ev: v.ev_ex_bulk, s: v.mc_ex_bulk, cls: v.cls })),
 ];
 // "1 in N packs": N as a whole number below 100, otherwise to 3 significant figures (1 in 89, 1 in 6,160).
 const oneIn = (e: number) => {
@@ -43,6 +52,29 @@ const order = Object.keys(sheetLabel);
 const slots = [...m.slots].sort((x: any, y: any) => order.indexOf(x.sheet) - order.indexOf(y.sheet));
 const top10Share = m.top_cards.slice(0, 10).reduce((t: number, r: any) => t + r.share, 0);
 const pa = m.price_agreement;
+// --- Key figures after the histogram -------------------------------------------------------------
+// Foil EV: the part of the EV from the foil sheets (sum of the foil slots' contributions), as in the history file.
+const foilEv = m.slots.filter((s: any) => s.foil).reduce((t: number, s: any) => t + s.contribution, 0);
+const hist = history.filter((h) => h.markets?.[k]);
+const latest = hist[hist.length - 1];
+const DAYMS = 86_400_000;
+// Change over N days: latest history day vs the latest day on or before (latest − N days). null if history is too short.
+// `get` reads the figure from one day's history line.
+const change = (get: (hm: any) => number | undefined, days: number) => {
+  if (!latest) return null;
+  const cutoff = new Date(Date.parse(`${latest.date}T00:00:00Z`) - days * DAYMS).toISOString().slice(0, 10);
+  const ref = [...hist].reverse().find((h) => h.date <= cutoff);
+  const a = ref ? get(ref.markets[k]) : undefined, b = get(latest.markets[k]);
+  if (a == null || b == null || a === 0) return null;
+  return { pct: b / a - 1, from: a, fromDate: ref!.date, to: b, toDate: latest.date };
+};
+const signed = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(v * 100).toFixed(1)}%`;
+const changeTiles = [
+  { key: 'full', name: 'Full EV', get: (hm: any) => hm.ev_full, cls: undefined as string | undefined },
+  ...variants.map((v: any) => ({ key: `exb${v.key}`, name: 'EV excl. bulk', get: (hm: any) => hm.ev_ex_bulk_by?.[v.key], cls: v.cls })),
+  { key: 'foil', name: 'Foil EV', get: (hm: any) => hm.ev_foil, cls: undefined },
+  ...variants.map((v: any) => ({ key: `foilx${v.key}`, name: 'Foil EV excl. bulk', get: (hm: any) => hm.ev_foil_ex_bulk_by?.[v.key], cls: v.cls })),
+].flatMap((f) => [7, 30].map((d) => ({ ...f, days: d, ch: change(f.get, d) })));
 const guide = data.sources.cardmarket_guide;
 ---
 <section class="panel" aria-labelledby={id('h')}>
@@ -81,13 +113,16 @@ const guide = data.sources.cardmarket_guide;
       </Info></dt>
       <dd aria-describedby={id('full')}>{money(m.ev_full, c)}</dd>
     </div>
-    <div>
-      <dt>EV excl. bulk <Info id={id('exb')} label="EV excluding bulk">
-        Same calculation, but every card priced under {bulk} counts as {money(0, c)}, since cheap single cards are hard to
-        sell. Cards under {bulk} make up {pct(bulkShare)} of the full EV here.
-      </Info></dt>
-      <dd aria-describedby={id('exb')}>{money(m.ev_ex_bulk, c)}</dd>
-    </div>
+    {variants.map((v: any) => (
+      <div class={v.cls}>
+        <dt>EV excl. bulk <Info id={id(`exb${v.key}`)} label="EV excluding bulk">
+          Same calculation, but every card priced under {v.bulkTxt} (the bulk threshold picked at the top of the page)
+          counts as {money(0, c)}, since cheap single cards are hard to sell. Cards under {v.bulkTxt} make up
+          {' '}{pct(v.share)} of the full EV here.
+        </Info></dt>
+        <dd aria-describedby={id(`exb${v.key}`)}>{money(v.ev_ex_bulk, c)}</dd>
+      </div>
+    ))}
     <div>
       <dt>Median pack <Info id={id('med')} label="Median pack">
         Half of the {n} simulated packs are worth less than this at full prices, half more. It is below the EV because a
@@ -120,6 +155,45 @@ const guide = data.sources.cardmarket_guide;
     </Info>
   </div>
 
+  <h3>Key figures</h3>
+  <dl class="stats">
+    <div>
+      <dt>Top-10 chase weight <Info id={id('kconc')} label="top-10 chase weight">
+        Share of the Full EV ({money(m.ev_full, c)}) that comes from the 10 sheet entries with the largest EV
+        contribution, out of {m.price_coverage.total}. The higher it is, the more the EV rests on a few cards most packs
+        don't contain, and the more one price change moves it. Those 10 are the first rows of the top-cards table below.
+      </Info></dt>
+      <dd>{pct(top10Share)}</dd>
+    </div>
+    <div>
+      <dt>Foil EV <Info id={id('kfoil')} label="foil EV">
+        The part of the Full EV that comes from foil cards: the contributions of the three foil sheets (foil common or
+        basic land, foil uncommon, foil rare) added up. It is {pct(foilEv / m.ev_full)} of the Full EV. Same figure as the
+        foil rows of "Where the EV comes from".
+      </Info></dt>
+      <dd>{money(foilEv, c)}</dd>
+    </div>
+    {variants.map((v: any) => (
+      <div class={v.cls}>
+        <dt>Foil EV excl. bulk <Info id={id(`kfoilx${v.key}`)} label="foil EV excluding bulk">
+          As Foil EV, but every foil priced under {v.bulkTxt} counts as {money(0, c)}. Part of the EV excluding bulk
+          ({money(v.ev_ex_bulk, c)}).
+        </Info></dt>
+        <dd>{money(v.foil, c)}</dd>
+      </div>
+    ))}
+    {changeTiles.map((t) => (
+      <div class={t.cls}>
+        <dt>{t.name}, {t.days === 7 ? '7 days' : '30 days'} <Info id={id(`k${t.key}${t.days}`)} label={`${t.name} change over ${t.days} days`}>
+          {t.ch
+            ? `Percentage change of ${t.name} from ${money(t.ch.from, c, 2)} on ${t.ch.fromDate} to ${money(t.ch.to, c, 2)} on ${t.ch.toDate}: new ÷ old − 1. The old day is the latest day in the history on or before ${t.days} days earlier. Each day is computed from that day's prices only, exactly like today's figure.`
+            : `Not enough history yet to compare with ${t.days} days ago.`}
+        </Info></dt>
+        <dd>{t.ch ? signed(t.ch.pct) : 'n/a'}</dd>
+      </div>
+    ))}
+  </dl>
+
   <h3>Simulation summary</h3>
   <div class="scroll">
     <table>
@@ -135,13 +209,13 @@ const guide = data.sources.cardmarket_guide;
           <th>P90</th>
           <th>Worth 0 <Info id={id('tzero')} label="worth 0">
             Share of simulated packs worth exactly {money(0, c)}. Excluding bulk, this means no card in the pack reached
-            {bulk}.
+            the bulk threshold.
           </Info></th>
         </tr>
       </thead>
       <tbody>
         {rows.map((r) => (
-          <tr>
+          <tr class={r.cls}>
             <td>{r.label}</td>
             <td>{money(r.ev, c)}</td>
             <td>{money(r.s.mean, c)} <span class="muted">({money(r.s.stderr, c, 3)})</span></td>
@@ -162,14 +236,14 @@ const guide = data.sources.cardmarket_guide;
         <tr>
           <th>Card values <Info id={id('pex')} label="chance a pack is worth more than">
             Share of the {n} simulated packs worth strictly more than each amount (in {c}), once with every card at its
-            price and once with cards under {bulk} counted as {money(0, c)}.
+            price and once with cards under the picked bulk threshold counted as {money(0, c)}.
           </Info></th>
           {thresholds.map((t) => <th>{money(Number(t), c, 0)}</th>)}
         </tr>
       </thead>
       <tbody>
         {rows.map((r) => (
-          <tr><td>{r.label}</td>{thresholds.map((t) => <td>{pct(r.s.prob_exceed[t])}</td>)}</tr>
+          <tr class={r.cls}><td>{r.label}</td>{thresholds.map((t) => <td>{pct(r.s.prob_exceed[t])}</td>)}</tr>
         ))}
       </tbody>
     </table>
@@ -207,15 +281,6 @@ const guide = data.sources.cardmarket_guide;
         <tr><td>Total</td><td>15.000</td><td></td><td>{money(m.ev_full, c)}</td><td>100.0%</td></tr>
       </tbody>
     </table>
-  </div>
-  <div class="note conc">
-    The 10 cards with the largest EV contribution make up <strong>{pct(top10Share)}</strong> of the Full EV, out of
-    {m.price_coverage.total} sheet entries.
-    <Info id={id('conc')} label="top-10 concentration">
-      A measure of how chase-driven the pack is. The higher it is, the more the EV depends on a few cards that most
-      packs don't contain. That is why the median pack is worth less than the EV, and why a price change on one of
-      these cards moves the EV noticeably.
-    </Info>
   </div>
 
   <h3>How solid are these prices?</h3>
@@ -276,7 +341,7 @@ const guide = data.sources.cardmarket_guide;
           const sl = slotOf(t.sheet);
           return (
           <tr>
-            <td><a href={scryfallUrl(t.number)} title="See this card on Scryfall">{t.name}</a> {t.foil && <span class="foil">FOIL</span>}</td>
+            <td><a href={scryfallUrl(t.number)} target="_blank" rel="noopener" title="See this card on Scryfall">{t.name}</a> {t.foil && <span class="foil">FOIL</span>}</td>
             <td class="rar">{rarityLetter(t.rarity)}</td>
             <td>{money(t.price, c)}</td>
             <td class="nw">{oneIn(t.expected_copies)} <Info id={id(`per${i}`)} label={`per pack for ${t.name}`}>
@@ -303,7 +368,7 @@ const guide = data.sources.cardmarket_guide;
     lowest share of entries with a price (own or converted) on any day is {pct(minCov)}. Each day's figures are in <a href="/data/history/chk.jsonl">chk.jsonl</a>.
   </Info></h3>
   {points.length >= 2
-    ? <Sparkline points={points} currency={c} />
+    ? <Sparkline points={points} currency={c} variants={variants.map((v: any) => ({ key: v.key, cls: v.cls, label: v.bulkTxt }))} />
     : <p class="note">History starts {points[0]?.date ?? data.generated_at.slice(0, 10)}. The chart appears after the second daily build.</p>}
 
   {coverageMissing > 0
@@ -332,7 +397,7 @@ const guide = data.sources.cardmarket_guide;
           <thead><tr><th>Card</th><th>No.</th><th>Finish</th><th>Sheet</th><th>{other?.label}</th><th>Used here</th></tr></thead>
           <tbody>
             {m.converted_prices.map((r: any) => (
-              <tr><td><a href={scryfallUrl(r.number)}>{r.name}</a></td><td>{r.number}</td><td>{r.finish}</td><td>{sheetLabel[r.sheet] ?? r.sheet}</td><td>{money(r.from_price, other?.currency)}</td><td>{money(r.price, c)}</td></tr>
+              <tr><td><a href={scryfallUrl(r.number)} target="_blank" rel="noopener">{r.name}</a></td><td>{r.number}</td><td>{r.finish}</td><td>{sheetLabel[r.sheet] ?? r.sheet}</td><td>{money(r.from_price, other?.currency)}</td><td>{money(r.price, c)}</td></tr>
             ))}
           </tbody>
         </table>

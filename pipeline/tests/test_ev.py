@@ -268,3 +268,39 @@ def test_ecb_history_and_rate_on_weekend():
     assert sources.rate_on(rates, "2026-12-06") == (1.085, "2026-12-04")  # Sunday -> Friday's rate
     assert sources.rate_on(rates, "2026-12-08") == (1.087, "2026-12-07")  # holiday N/A -> previous day
     assert sources.rate_on(rates, "2026-12-01") is None
+
+
+def test_history_foil_ev_is_sum_of_foil_slots():
+    import history
+
+    m = {
+        "currency": "EUR", "ev_full": 6.0, "ev_ex_bulk": 3.0, "prices_as_of": "2026-12-09",
+        "mc": {"median": 3.0, "p10": 2.0, "p90": 12.0},
+        "price_coverage": {"priced": 10, "converted": 0, "total": 10},
+        "slots": [
+            {"foil": False, "contribution": 5.0, "contribution_ex_bulk": 2.5},
+            {"foil": True, "contribution": 0.6, "contribution_ex_bulk": 0.3},
+            {"foil": True, "contribution": 0.4, "contribution_ex_bulk": 0.2},
+        ],
+    }
+    snap = history.market_snapshot(m)
+    assert snap["ev_foil"] == 1.0 and snap["ev_foil_ex_bulk"] == 0.5
+
+
+def test_bulk_variants_are_monotone_and_default_matches():
+    import json
+    from pathlib import Path
+
+    p = Path(__file__).resolve().parents[2] / "data" / "out" / "chk.json"
+    if not p.exists():
+        import pytest
+        pytest.skip("no built data")
+    d = json.loads(p.read_text(encoding="utf-8"))
+    for m in d["markets"].values():
+        v = sorted(m["bulk_variants"], key=lambda x: x["threshold"])
+        evs = [x["ev_ex_bulk"] for x in v]
+        assert evs == sorted(evs, reverse=True) and evs[0] <= m["ev_full"]  # higher threshold, lower EV
+        default = next(x for x in v if x["threshold"] == m["bulk_threshold"])
+        assert abs(default["ev_ex_bulk"] - m["ev_ex_bulk"]) < 1e-12
+        for x in v:
+            assert abs(sum(sl["contribution_ex_bulk"] for sl in x["slots"].values()) - x["ev_ex_bulk"]) < 1e-9

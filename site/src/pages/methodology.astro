@@ -168,6 +168,8 @@ const convCounts = Object.values(data.markets).map((m: any) => `${m.label}: ${m.
       price, with no threshold.</p>
     <p><strong>EV excluding bulk</strong> uses the same formula, with a card's value set to 0 when its price is strictly
       below the market's bulk threshold ({markets.map(([, m]) => `${money(m.bulk_threshold, m.currency)} on ${m.label}`).join(', ')}).
+      The main page lets readers switch the threshold between {(data.assumptions.bulk_threshold_choices ?? []).join(', ')} (in each
+      market's currency); every option is computed in full each day. The worked numbers below use the default.
       A card priced exactly at the threshold keeps its price.</p>
     <p><strong>Card contribution</strong> = price × E[n<sub>s</sub>] ÷ (cards on <em>s</em>). Contributions add up to the
       Full EV. Example ({m0.label}): {top0.name}{top0.foil ? ' (foil)' : ''} at {money(top0.price, m0.currency)}

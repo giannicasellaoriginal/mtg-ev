@@ -6,7 +6,13 @@ import { data, money } from '../lib/data';
 
 const markets = Object.entries(data.markets) as [string, any][];
 const a = data.assumptions;
-const bulkText = markets.map(([, m]) => `${money(m.bulk_threshold, m.currency)} (${m.label})`).join(' or ');
+// Bulk-threshold switch: radio buttons styled as a segmented control; CSS :has() hides the other thresholds' figures.
+// No JavaScript. Values are the same number in each market's own currency (e.g. 2 = €2 on Cardmarket, $2 on TCGplayer).
+const choices: number[] = a.bulk_threshold_choices ?? [];
+const defaultT = markets[0][1].bulk_threshold;
+const switchCss = choices
+  .map((t) => `body:has(#bulk-${t}:checked) .bk:not(.bk-${t}){display:none}`)
+  .join('\n');
 ---
 <Base
   title="Champions of Kamigawa booster EV – mtg-ev"
@@ -17,7 +23,7 @@ const bulkText = markets.map(([, m]) => `${money(m.bulk_threshold, m.currency)} 
   <p class="lead">
     {`What the cards in one ${data.product.cards_per_pack}-card CHK booster are worth at market prices, exactly from the ` +
       `pack odds and from ${a.n_packs.toLocaleString('en-US')} simulated packs per market. ` +
-      `"EV excl. bulk" counts cards under ${bulkText} as worth 0. ` +
+      `"EV excl. bulk" counts cards under the bulk threshold picked below as worth 0. ` +
       `No marketplace fees or shipping are deducted. Tap ⓘ for what each number means. `}
     <a href="/methodology/">How this is calculated</a>.
   </p>
@@ -28,6 +34,22 @@ const bulkText = markets.map(([, m]) => `${money(m.bulk_threshold, m.currency)} 
       day; prices in a panel can be a day older than the build because MTGJSON publishes them daily.
     </Info>
   </div>
+  <style is:inline set:html={switchCss}></style>
+  <fieldset class="bulkpick">
+    <legend>Bulk threshold <Info id="bulkpick" label="bulk threshold">
+      Cards priced under this amount count as worth 0 in every "excl. bulk" figure (EV, simulation, chances, foil EV, their
+      changes and the dashed line in EV over time), because cheap single cards are hard to sell. The amount is in each
+      market's own currency: picking 2 means €2 on Cardmarket and $2 on TCGplayer. All {choices.length} options are
+      computed in full every day; {money(defaultT, 'EUR')} / {money(defaultT, 'USD')} is the default. Figures that
+      ignore bulk (Full EV, median pack, histogram) don't change.
+    </Info></legend>
+    {choices.map((t) => (
+      <>
+        <input type="radio" name="bulk" id={`bulk-${t}`} value={t} checked={t === defaultT} />
+        <label for={`bulk-${t}`}>{money(t, 'EUR', 0)} / {money(t, 'USD', 0)}</label>
+      </>
+    ))}
+  </fieldset>
   <div class="panels">
     {markets.map(([k, m]) => <MarketPanel k={k} m={m} />)}
   </div>

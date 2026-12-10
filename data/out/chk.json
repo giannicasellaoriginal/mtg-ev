@@ -6,7 +6,7 @@
   "booster_type": "draft",
   "cards_per_pack": 15
  },
- "generated_at": "2026-12-10T12:54:16Z",
+ "generated_at": "2026-12-10T13:19:48Z",
  "sources": {
   "mtgjson_version": "5.3.0+20261209",
   "mtgjson_date": "2026-12-09",
@@ -28,6 +28,11 @@
    "cardmarket": 2.0,
    "tcgplayer": 2.0
   },
+  "bulk_threshold_choices": [
+   1.0,
+   2.0,
+   5.0
+  ],
   "missing_price_value": 0.0,
   "n_packs": 100000,
   "seed": 20041001,
@@ -281,6 +286,173 @@
     },
     "z_vs_analytic": 0.23873840286464926
    },
+   "bulk_variants": [
+    {
+     "threshold": 1.0,
+     "ev_ex_bulk": 4.063158153644109,
+     "mc_ex_bulk": {
+      "n": 100000,
+      "mean": 4.056209,
+      "std": 7.391102203206014,
+      "stderr": 0.023372717381219665,
+      "median": 1.57,
+      "p10": 0.0,
+      "p90": 10.51,
+      "prob_zero": 0.37556,
+      "prob_exceed": {
+       "1": 0.62426,
+       "2": 0.39953,
+       "5": 0.23671,
+       "10": 0.1132,
+       "20": 0.05277,
+       "50": 0.0025
+      },
+      "z_vs_analytic": 0.29731902930946286
+     },
+     "slots": {
+      "common": {
+       "avg_value_ex_bulk": 0.01809090909090909,
+       "contribution_ex_bulk": 0.19615714285714286,
+       "at_or_above_bulk": 1
+      },
+      "foilCommonOrBasic": {
+       "avg_value_ex_bulk": 0.8151538461538461,
+       "contribution_ex_bulk": 0.12809560439560438,
+       "at_or_above_bulk": 17
+      },
+      "foilRare": {
+       "avg_value_ex_bulk": 16.341818181818184,
+       "contribution_ex_bulk": 0.2334545454545455,
+       "at_or_above_bulk": 85
+      },
+      "foilUncommon": {
+       "avg_value_ex_bulk": 2.21438202247191,
+       "contribution_ex_bulk": 0.09490208667736758,
+       "at_or_above_bulk": 32
+      },
+      "rare": {
+       "avg_value_ex_bulk": 2.3779545454545454,
+       "contribution_ex_bulk": 2.343983766233766,
+       "at_or_above_bulk": 39
+      },
+      "uncommon": {
+       "avg_value_ex_bulk": 0.36067415730337077,
+       "contribution_ex_bulk": 1.066565008025682,
+       "at_or_above_bulk": 7
+      }
+     }
+    },
+    {
+     "threshold": 2.0,
+     "ev_ex_bulk": 3.4046858879884163,
+     "mc_ex_bulk": {
+      "n": 100000,
+      "mean": 3.3990965,
+      "std": 7.40358340245855,
+      "stderr": 0.02341218639878807,
+      "median": 0.0,
+      "p10": 0.0,
+      "p90": 10.16,
+      "prob_zero": 0.6526,
+      "prob_exceed": {
+       "1": 0.3474,
+       "2": 0.3474,
+       "5": 0.21583,
+       "10": 0.1014,
+       "20": 0.04982,
+       "50": 0.00243
+      },
+      "z_vs_analytic": 0.23873840286464926
+     },
+     "slots": {
+      "common": {
+       "avg_value_ex_bulk": 0.0,
+       "contribution_ex_bulk": 0.0,
+       "at_or_above_bulk": 0
+      },
+      "foilCommonOrBasic": {
+       "avg_value_ex_bulk": 0.6952307692307693,
+       "contribution_ex_bulk": 0.10925054945054946,
+       "at_or_above_bulk": 6
+      },
+      "foilRare": {
+       "avg_value_ex_bulk": 16.213863636363637,
+       "contribution_ex_bulk": 0.2316266233766234,
+       "at_or_above_bulk": 78
+      },
+      "foilUncommon": {
+       "avg_value_ex_bulk": 1.9883146067415727,
+       "contribution_ex_bulk": 0.0852134831460674,
+       "at_or_above_bulk": 18
+      },
+      "rare": {
+       "avg_value_ex_bulk": 2.1669318181818182,
+       "contribution_ex_bulk": 2.1359756493506494,
+       "at_or_above_bulk": 25
+      },
+      "uncommon": {
+       "avg_value_ex_bulk": 0.2849438202247191,
+       "contribution_ex_bulk": 0.8426195826645265,
+       "at_or_above_bulk": 2
+      }
+     }
+    },
+    {
+     "threshold": 5.0,
+     "ev_ex_bulk": 2.872310910157258,
+     "mc_ex_bulk": {
+      "n": 100000,
+      "mean": 2.8718983000000002,
+      "std": 7.385235515844661,
+      "stderr": 0.023354165286837668,
+      "median": 0.0,
+      "p10": 0.0,
+      "p90": 9.14,
+      "prob_zero": 0.78812,
+      "prob_exceed": {
+       "1": 0.21188,
+       "2": 0.21188,
+       "5": 0.21172,
+       "10": 0.09764,
+       "20": 0.04883,
+       "50": 0.00234
+      },
+      "z_vs_analytic": 0.017667518928216826
+     },
+     "slots": {
+      "common": {
+       "avg_value_ex_bulk": 0.0,
+       "contribution_ex_bulk": 0.0,
+       "at_or_above_bulk": 0
+      },
+      "foilCommonOrBasic": {
+       "avg_value_ex_bulk": 0.6593846153846155,
+       "contribution_ex_bulk": 0.10361758241758243,
+       "at_or_above_bulk": 5
+      },
+      "foilRare": {
+       "avg_value_ex_bulk": 15.340681818181817,
+       "contribution_ex_bulk": 0.2191525974025974,
+       "at_or_above_bulk": 55
+      },
+      "foilUncommon": {
+       "avg_value_ex_bulk": 1.7169662921348312,
+       "contribution_ex_bulk": 0.07358426966292134,
+       "at_or_above_bulk": 10
+      },
+      "rare": {
+       "avg_value_ex_bulk": 1.81375,
+       "contribution_ex_bulk": 1.7878392857142855,
+       "at_or_above_bulk": 15
+      },
+      "uncommon": {
+       "avg_value_ex_bulk": 0.23269662921348314,
+       "contribution_ex_bulk": 0.6881171749598716,
+       "at_or_above_bulk": 1
+      }
+     }
+    }
+   ],
    "slots": [
     {
      "sheet": "common",
@@ -698,6 +870,173 @@
     },
     "z_vs_analytic": 0.11934127621032321
    },
+   "bulk_variants": [
+    {
+     "threshold": 1.0,
+     "ev_ex_bulk": 10.181238054922606,
+     "mc_ex_bulk": {
+      "n": 100000,
+      "mean": 10.1875276,
+      "std": 16.48654409088208,
+      "stderr": 0.0521350300719774,
+      "median": 5.390000000000001,
+      "p10": 0.0,
+      "p90": 24.86,
+      "prob_zero": 0.14719,
+      "prob_exceed": {
+       "1": 0.84297,
+       "2": 0.72071,
+       "5": 0.50737,
+       "10": 0.28575,
+       "20": 0.13959,
+       "50": 0.02694
+      },
+      "z_vs_analytic": 0.12063952142561989
+     },
+     "slots": {
+      "common": {
+       "avg_value_ex_bulk": 0.09036363636363637,
+       "contribution_ex_bulk": 0.9798000000000001,
+       "at_or_above_bulk": 4
+      },
+      "foilCommonOrBasic": {
+       "avg_value_ex_bulk": 3.2242307692307697,
+       "contribution_ex_bulk": 0.5066648351648352,
+       "at_or_above_bulk": 49
+      },
+      "foilRare": {
+       "avg_value_ex_bulk": 36.014545454545456,
+       "contribution_ex_bulk": 0.5144935064935066,
+       "at_or_above_bulk": 83
+      },
+      "foilUncommon": {
+       "avg_value_ex_bulk": 6.173707865168539,
+       "contribution_ex_bulk": 0.2645874799357945,
+       "at_or_above_bulk": 43
+      },
+      "rare": {
+       "avg_value_ex_bulk": 5.686704545454545,
+       "contribution_ex_bulk": 5.605465909090909,
+       "at_or_above_bulk": 57
+      },
+      "uncommon": {
+       "avg_value_ex_bulk": 0.7812359550561797,
+       "contribution_ex_bulk": 2.31022632423756,
+       "at_or_above_bulk": 10
+      }
+     }
+    },
+    {
+     "threshold": 2.0,
+     "ev_ex_bulk": 9.52231679808955,
+     "mc_ex_bulk": {
+      "n": 100000,
+      "mean": 9.5285698,
+      "std": 16.569060494674545,
+      "stderr": 0.05239596985228775,
+      "median": 4.86,
+      "p10": 0.0,
+      "p90": 24.240000000000002,
+      "prob_zero": 0.31716,
+      "prob_exceed": {
+       "1": 0.68284,
+       "2": 0.68272,
+       "5": 0.47423,
+       "10": 0.27277,
+       "20": 0.13764,
+       "50": 0.02636
+      },
+      "z_vs_analytic": 0.11934127621032321
+     },
+     "slots": {
+      "common": {
+       "avg_value_ex_bulk": 0.07027272727272726,
+       "contribution_ex_bulk": 0.7619571428571428,
+       "at_or_above_bulk": 2
+      },
+      "foilCommonOrBasic": {
+       "avg_value_ex_bulk": 2.9463846153846154,
+       "contribution_ex_bulk": 0.4630032967032967,
+       "at_or_above_bulk": 22
+      },
+      "foilRare": {
+       "avg_value_ex_bulk": 35.97863636363637,
+       "contribution_ex_bulk": 0.5139805194805196,
+       "at_or_above_bulk": 81
+      },
+      "foilUncommon": {
+       "avg_value_ex_bulk": 5.991685393258428,
+       "contribution_ex_bulk": 0.2567865168539326,
+       "at_or_above_bulk": 31
+      },
+      "rare": {
+       "avg_value_ex_bulk": 5.41465909090909,
+       "contribution_ex_bulk": 5.337306818181817,
+       "at_or_above_bulk": 40
+      },
+      "uncommon": {
+       "avg_value_ex_bulk": 0.7403370786516853,
+       "contribution_ex_bulk": 2.1892825040128407,
+       "at_or_above_bulk": 8
+      }
+     }
+    },
+    {
+     "threshold": 5.0,
+     "ev_ex_bulk": 8.164366218051612,
+     "mc_ex_bulk": {
+      "n": 100000,
+      "mean": 8.1770667,
+      "std": 16.623523121828324,
+      "stderr": 0.05256819580145022,
+      "median": 0.0,
+      "p10": 0.0,
+      "p90": 22.89,
+      "prob_zero": 0.5574,
+      "prob_exceed": {
+       "1": 0.4426,
+       "2": 0.4426,
+       "5": 0.44243,
+       "10": 0.23506,
+       "20": 0.13264,
+       "50": 0.02487
+      },
+      "z_vs_analytic": 0.24160011114623806
+     },
+     "slots": {
+      "common": {
+       "avg_value_ex_bulk": 0.05036363636363636,
+       "contribution_ex_bulk": 0.5460857142857143,
+       "at_or_above_bulk": 1
+      },
+      "foilCommonOrBasic": {
+       "avg_value_ex_bulk": 2.6493846153846157,
+       "contribution_ex_bulk": 0.4163318681318682,
+       "at_or_above_bulk": 10
+      },
+      "foilRare": {
+       "avg_value_ex_bulk": 35.53238636363637,
+       "contribution_ex_bulk": 0.5076055194805196,
+       "at_or_above_bulk": 70
+      },
+      "foilUncommon": {
+       "avg_value_ex_bulk": 5.473370786516854,
+       "contribution_ex_bulk": 0.2345730337078652,
+       "at_or_above_bulk": 18
+      },
+      "rare": {
+       "avg_value_ex_bulk": 4.931704545454545,
+       "contribution_ex_bulk": 4.861251623376623,
+       "at_or_above_bulk": 28
+      },
+      "uncommon": {
+       "avg_value_ex_bulk": 0.540561797752809,
+       "contribution_ex_bulk": 1.598518459069021,
+       "at_or_above_bulk": 2
+      }
+     }
+    }
+   ],
    "slots": [
     {
      "sheet": "common",

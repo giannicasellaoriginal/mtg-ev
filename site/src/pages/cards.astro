@@ -71,7 +71,7 @@ const spreadTitle = (g: any) => (g ? `Cardmarket trend ${g.trend} · 1-day ${g.a
           </thead>
           <tbody>
             {g.rows.map((r: any) => (
-              <tr><td>{r.number}</td><td><a href={scryfallUrl(r.number)}>{r.name}</a></td><td>{rarityLetter(r.rarity)}</td>{markets.map(([k, m]) => <><td title={r.converted?.[k] ? `No ${m.label} price: converted from ${money(r.converted[k].from_price, data.markets[r.converted[k].from_market].currency)}` : undefined}>{r.prices[k] === null ? 'no price' : money(r.prices[k], m.currency)}{r.converted?.[k] ? '*' : ''}</td><td>{money(r.contributions[k], m.currency, 4)}</td></>)}{pa && <td class={r.cm_guide?.disagree ? 'warn' : undefined} title={spreadTitle(r.cm_guide)}>{spreadCell(r.cm_guide)}</td>}</tr>
+              <tr><td>{r.number}</td><td><a href={scryfallUrl(r.number)} target="_blank" rel="noopener">{r.name}</a></td><td>{rarityLetter(r.rarity)}</td>{markets.map(([k, m]) => <><td title={r.converted?.[k] ? `No ${m.label} price: converted from ${money(r.converted[k].from_price, data.markets[r.converted[k].from_market].currency)}` : undefined}>{r.prices[k] === null ? 'no price' : money(r.prices[k], m.currency)}{r.converted?.[k] ? '*' : ''}</td><td>{money(r.contributions[k], m.currency, 4)}</td></>)}{pa && <td class={r.cm_guide?.disagree ? 'warn' : undefined} title={spreadTitle(r.cm_guide)}>{spreadCell(r.cm_guide)}</td>}</tr>
             ))}
             <tr class="sub">
               <td></td><td>Subtotal</td><td></td>
