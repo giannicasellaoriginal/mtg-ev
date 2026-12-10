@@ -128,17 +128,16 @@ push to its own branch, never to `main`), and the report (≤ 25 lines, sent to 
 2. Done: v0.7 prep merged to main (DECISIONS 79 data layout, 80 exact successive draws verified independently by
    Quinn3 to 5.6e-15; 33/33 sample). Pilot `data/out` values refresh at the next daily run. Note: local `--all` with 8
    workers hit MemoryError on this 7.9 GB PC (CI's 4-core/16 GB runner is fine); use ≤ 4 workers locally.
-3. **[Iris3 proposal done: `docs/v0.7-proposal.md` @69d7ddd on `v0.7-design` (home = whole-market headline, `/sets/`,
-   `/s/<set>/`, all `/p/<id>/`, rankings, movers; ~13,350 files, ~325 MB). USER FEEDBACK 2026-12-10: no separate CHK page (CHK = `/p/chk-booster-pack/`);
-   drop `/cards/` unless a strong trust reason; every product list must label its order, let the reader choose it,
-   and have a search bar (products + sets). Other PM rulings: ranking needs
-   own-market sealed price, shown market, value ≥ 1 (movers ≥ 5); headline pack play > draft > set > other, no
-   collector; data files per Pascal's measurement; home headline = booster packs only. Running: Pascal5 review on
-   the same branch. Next: approve, then Iris4 builds in Pascal's rounds.] Iris3: v0.7 whole-site structure** for about 4,000 products.
-   - Home page, set pages, product pages, rankings (best and worst return, movers), navigation and search within
-     the budgets.
-   - Her one-row-per-set summary page sketch (saved as `agent-iris.md`, see §7) becomes part of it.
-   - Proposal first: Pascal reviews it, you approve. Then build in rounds with Pascal.
+3. **v0.7 build, APPROVED plan in `docs/v0.7-proposal.md`** (Iris3 proposal + Pascal5 review/budgets + user
+   feedback: no CHK page, no `/cards/`, every list labels its order, reader can re-sort, search bar; set-page sort
+   variants only for sets with > 12 products). Rounds, each reviewed and merged by PM before the next:
+   - R0 **[running: Pascal6, Sonnet, branch `v0.7-r0`]**: scalable `check.mjs` (old one doesn't finish on 4,112
+     pages), `search.txt` generator + search component.
+   - R1 (Iris4): all 4,112 product pages live, default set pages, `/sets/` (return order), search, sitemap; remove
+     `/cards/` and CHK home extras (home becomes the market page later in R2).
+   - R2 (Iris): other `/sets/` sorts, set-page sorts, 60 KB home. R3: rankings + product rank line. R4: movers
+     (from ~2026-12-18, needs 7 days of history).
+   - Measured: full build 82 s, ~13k files, 366 MB; product pages p50 73 KB. Daily deploy ~400 MB (unmeasured time).
 4. Later: ROADMAP Part A phases v0.8 (every sealed product) and v1.0 (trust extras), Part B items.
 
 ## 7. Housekeeping notes
