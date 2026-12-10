@@ -43,14 +43,14 @@ const spreadTitle = (g: any) => (g ? `Cardmarket trend ${g.trend} · 1-day ${g.a
       {fx && <>A price marked <strong>*</strong> is missing in that market and is the other market's price converted at
       1 EUR = {fx.usd_per_eur.toFixed(4)} USD (European Central Bank reference rate, {fx.date}); no other price is converted.</>}</li>
     <li><strong>Rarity</strong>: C = common, U = uncommon, R = rare, M = mythic rare (CHK has none). Card names link to Scryfall.</li>
-    <li><strong>EV</strong>: price × expected copies per pack, the card's contribution to the Full EV. Each sheet's subtotal
-      matches the "Where the EV comes from" table on the main page, and all subtotals add up to the Full EV
+    <li><strong>EV</strong>: price × expected copies per pack, what the card adds to the average pack value. Each sheet's subtotal
+      matches the per-sheet table in the methodology, and all subtotals add up to the average pack value
       ({markets.map(([, m]) => money(m.ev_full, m.currency, 4)).join(' / ')}).</li>
     {pa && <li><strong>CM spread</strong>: how far apart the entry's four Cardmarket prices are in Cardmarket's own price
       guide ({guide?.date}): trend, and average sale price over the last 1, 7 and 30 days. Spread = (highest − lowest) ÷
       trend. An orange <strong class="warn">!</strong> marks a spread above {Math.round(pa.threshold * 100)}%, a sign of few sales and a noisy
       price ({pa.entries_disagree} of {pa.entries_judged} entries, {Math.round(pa.disagree_share * 1000) / 10}% of the
-      Cardmarket Full EV). The four prices are in <a href="/data/chk.json">chk.json</a> (field <code>cm_guide</code>).
+      Cardmarket average pack value). The four prices are in <a href="/data/chk.json">chk.json</a> (field <code>cm_guide</code>).
       A warning only: the EV always uses the trend price.</li>}
   </ul>
   {groups.map((g) => (

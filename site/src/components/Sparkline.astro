@@ -54,8 +54,8 @@ const bfPts = points.filter((p) => p.bf);
 const bfEnd = bfPts.length ? x(bfPts[bfPts.length - 1].date) : 0;
 const desc = `EV on ${points.length} days from ${first.date} to ${last.date}` +
   (bfPts.length ? `, of which ${bfPts.length} reconstructed from MTGJSON's 90-day price file` : '') + '. ' +
-  `Full EV went from ${money(first.full, currency)} to ${money(last.full, currency)}; ` +
-  variants.map((v) => `EV excluding bulk under ${v.label} from ${money(first.exbBy[v.key], currency)} to ${money(last.exbBy[v.key], currency)}`).join('; ') + '.';
+  `Average pack value went from ${money(first.full, currency)} to ${money(last.full, currency)}; ` +
+  variants.map((v) => `sellable value (threshold ${v.label}) from ${money(first.exbBy[v.key], currency)} to ${money(last.exbBy[v.key], currency)}`).join('; ') + '.';
 ---
 <svg class="spark" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={desc}>
   <rect class="plot" x={L} y={T} width={W - L - R} height={H - T - B} />
@@ -85,4 +85,4 @@ const desc = `EV on ${points.length} days from ${first.date} to ${last.date}` +
     </g>
   ))}
 </svg>
-<div class="legend">{first.date} – {last.date} · vertical lines: 1st of each month (labelled) and each Monday · solid: full EV · dashed: EV excluding bulk{bfPts.length > 0 && ` · shaded: reconstructed (to ${bfPts[bfPts.length - 1].date})`} · latest: {money(last.full, currency)}{variants.map((v) => <span class={v.cls}> / {money(last.exbBy[v.key], currency)}</span>)}</div>
+<div class="legend">{first.date} – {last.date} · solid: average pack value · dashed: sellable value{bfPts.length > 0 && ` · shaded: reconstructed (to ${bfPts[bfPts.length - 1].date})`} · latest: {money(last.full, currency)}{variants.map((v) => <span class={v.cls}> / {money(last.exbBy[v.key], currency)}</span>)}</div>

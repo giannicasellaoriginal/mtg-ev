@@ -1,6 +1,9 @@
 ---
+// Methodology: one section per figure on the main page (each with a fixed id that the main page's ⓘ tips link to),
+// then data sources, pack structure, reproducibility, assumptions and limitations.
 import Base from '../layouts/Base.astro';
 import { data, history, money, pct, sheetLabel } from '../lib/data';
+import { changeOf, foilEv, oneIn, signedPct, top10Share, valueSplit, variantsOf } from '../lib/figures';
 
 const REPO = 'https://github.com/giannicasellaoriginal/mtg-ev';
 const a = data.assumptions;
@@ -15,6 +18,7 @@ const describe = (contents: Record<string, number>) =>
     .map(([s, n]) => `${n}× ${sheetLabel[s] ?? s}`)
     .join(', ');
 const f4 = (v: number) => v.toFixed(4);
+const both = (fn: (k: string, m: any) => string) => markets.map(([k, m]) => fn(k, m)).join('; ');
 
 // Worked example: expected number of commons per pack, term by term.
 const commonTerms = b.configs.map((c: any) => ({ w: c.weight, n: c.contents.common ?? 0 }));
@@ -24,54 +28,283 @@ for (const t of commonTerms) groups.set(t.n, (groups.get(t.n) ?? 0) + t.w);
 const commonExpr = [...groups.entries()].sort((x, y) => y[0] - x[0])
   .map(([n, w]) => `${n} × ${w.toLocaleString('en-US')}`).join(' + ');
 
-// Worked example: the top card of the first market.
-const [k0, m0] = markets[0];
+const [, m0] = markets[0];
 const top0 = m0.top_cards[0];
 const top0Sheet = m0.slots.find((s: any) => s.sheet === top0.sheet);
 const cmPa = data.markets.cardmarket?.price_agreement;
 const cmGuide = data.sources.cardmarket_guide;
-const cmEvFull = data.markets.cardmarket?.ev_full;
-const convCounts = Object.values(data.markets).map((m: any) => `${m.label}: ${m.price_coverage.converted ?? 0} converted.`).join(' ');
+const cm = data.markets.cardmarket;
+const fx = data.sources.fx;
+const choices: number[] = a.bulk_threshold_choices ?? [];
+const nBackfill = history.filter((h) => h.source === 'backfill').length;
+
+const toc = [
+  ['average-value', 'Average pack value'],
+  ['sellable-value', 'Sellable value and the bulk threshold'],
+  ['simulation', 'How packs are simulated'],
+  ['typical-pack', 'Typical pack'],
+  ['range', 'Most packs (range)'],
+  ['histogram', 'The pack value chart'],
+  ['nothing-sellable', 'Packs with nothing sellable'],
+  ['chances', 'Chance a pack is worth more than…'],
+  ['chase-weight', 'Top-10 chase weight'],
+  ['foil-value', 'Foil value'],
+  ['changes', 'Recent changes'],
+  ['where-value', 'Where the value is'],
+  ['price-check', 'Price reliability'],
+  ['top-cards', 'Top cards: odds and value added'],
+  ['history', 'Value over time'],
+  ['prices', 'Which prices are used'],
+  ['pack-structure', 'Pack structure'],
+  ['sources', 'Sources and versions'],
+  ['reproduce', 'Reproduce the numbers'],
+  ['assumptions', 'Assumptions'],
+  ['limitations', 'Limitations'],
+];
 ---
 <Base
   title="Methodology – mtg-ev"
-  description="Sources, formulas, worked numbers, assumptions and limitations behind the mtg-ev booster pack expected value figures."
+  description="How every figure on mtg-ev is calculated: formulas, today's worked numbers, sources, assumptions and limitations."
   path="/methodology/"
 >
   <div class="prose">
     <h1>Methodology</h1>
     <p class="lead">
-      Everything on this site can be re-derived from public data. This page gives the sources, the formulas, the actual
-      numbers that go into them, and what the model does not capture. The full pipeline is open source:
-      <a href={REPO}>github.com/giannicasellaoriginal/mtg-ev</a> (maths in <code>pipeline/ev.py</code>, constants at the top of
-      <code>pipeline/build_data.py</code>, every assumption in <code>DECISIONS.md</code>). Every card's numbers are on the <a href="/cards/">card list</a>.
+      How every number on the main page is calculated, with today's actual figures. Everything can be re-derived from
+      public data; the pipeline is open source at <a href={REPO}>github.com/giannicasellaoriginal/mtg-ev</a> (maths in
+      <code>pipeline/ev.py</code>, constants in <code>pipeline/build_data.py</code>, every decision in
+      <code>DECISIONS.md</code>). Every card's numbers are on the <a href="/cards/">card list</a>.
     </p>
+    <nav class="toc" aria-label="On this page">
+      <ol>{toc.map(([i, t]) => <li><a href={`#${i}`}>{t}</a></li>)}</ol>
+    </nav>
 
-    <h2>Sources and versions</h2>
+    <h2 id="average-value">Average pack value</h2>
+    <p><strong>What it is.</strong> The average worth of the cards in one pack, valuing every card at its market price
+      however cheap. In probability terms it is the pack's <em>expected value</em> (EV). Today: {both((_, m) => money(m.ev_full, m.currency))}.</p>
+    <p><strong>How it's calculated.</strong> Exactly, from the pack odds, not by simulation. For each print sheet
+      <em>s</em> (common, uncommon, rare and three foil sheets):</p>
     <ul>
-      <li>Data built {data.generated_at} from MTGJSON version <code>{data.sources.mtgjson_version}</code>
-        (MTGJSON build date {data.sources.mtgjson_date}).</li>
-      <li><a href="https://mtgjson.com/">MTGJSON</a> set file <code>CHK.json</code>: card list and the <code>draft</code>
-        booster definition (pack configurations and print sheets).</li>
-      <li>MTGJSON <code>AllPricesToday</code>: the latest paper <em>retail</em> price per card and finish (normal or foil).
-        As checked below, that is <strong>Cardmarket's "Price Trend"</strong> and <strong>TCGplayer's "Market Price" for
-        Near Mint copies</strong>.
-        {markets.map(([, m]) => `${m.label} prices are in ${m.currency} and dated ${m.prices_as_of === m.prices_oldest ? m.prices_as_of : `${m.prices_oldest} to ${m.prices_as_of}`}. `)}
-        Each market uses its own prices. The one exception: a card with no price in one market takes the other market's
-        price for the same finish, converted at the European Central Bank's euro reference rate
-        {data.sources.fx ? `(1 EUR = ${data.sources.fx.usd_per_eur.toFixed(4)} USD on ${data.sources.fx.date}, from ${data.sources.fx.url})` : '(unavailable on this build, so such cards count as 0)'}.
-        {convCounts} Each panel lists these cards at the bottom. It is approximate, since the two markets differ by more than the
-        exchange rate, but closer to the truth than counting the card as worthless. If neither market has a price, the
-        card counts as 0.</li>
-      <li>The data is rebuilt by a scheduled GitHub Actions job once a day. The history file has {history.length}
-        {history.length === 1 ? 'day' : 'days'} so far.</li>
+      <li><strong>Expected cards per pack</strong>: E[n<sub>s</sub>] = Σ<sub>configurations c</sub> P(c) × (cards from
+        <em>s</em> in c). For commons: ({commonExpr}) ÷ {totalW.toLocaleString('en-US')} = {(commonNum / totalW).toFixed(4)}.</li>
+      <li><strong>Average price on the sheet</strong>: the mean price of its cards (every card on a CHK sheet is equally
+        likely).</li>
+      <li><strong>Average pack value</strong> = Σ<sub>s</sub> E[n<sub>s</sub>] × (average price on <em>s</em>).</li>
+    </ul>
+    <p>Per-sheet terms from today's data (totals may differ from the sum of rounded terms in the last digit):</p>
+    {markets.map(([, m]) => (
+      <div class="scroll">
+        <table>
+          <caption>{m.label} ({m.currency})</caption>
+          <thead><tr><th>Sheet</th><th>Cards</th><th>E[n<sub>s</sub>]</th><th>Avg price</th><th>Term</th></tr></thead>
+          <tbody>
+            {[...m.slots].sort((x: any, y: any) => byOrder(x.sheet, y.sheet)).map((s: any) => (
+              <tr><td>{sheetLabel[s.sheet] ?? s.sheet}</td><td>{s.cards}</td><td>{f4(s.expected_count)}</td>
+                <td>{money(s.avg_value, m.currency, 4)}</td><td>{money(s.contribution, m.currency, 4)}</td></tr>
+            ))}
+            <tr><td><strong>Total</strong></td><td></td><td>{f4(m.slots.reduce((t: number, s: any) => t + s.expected_count, 0))}</td><td></td>
+              <td><strong>{money(m.ev_full, m.currency, 4)}</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+    ))}
+    <p>E[n<sub>s</sub>] adds up to 15, the cards in a pack. A card with no price in either market counts as
+      {' '}{a.missing_price_value}; a foil price is never borrowed from the normal one.</p>
+    <p><strong>Caveats.</strong> It's the price to <em>buy</em> these cards, not what you'd receive selling them (no fees,
+      shipping or buylist discount; see <a href="#assumptions">Assumptions</a>). It says nothing about the price of a sealed
+      pack.</p>
+
+    <h2 id="sellable-value">Sellable value and the bulk threshold</h2>
+    <p><strong>What it is.</strong> The average pack value counting only cards worth at least the bulk threshold. Cheaper
+      cards ("bulk") rarely sell one at a time, so this is closer to what you could realistically get. Readers pick the
+      threshold at the top of the main page: {choices.join(', ')} in each market's own currency (2 means €2 on Cardmarket
+      and $2 on TCGplayer; it's not an exchange-rate equivalence). Default: {money(m0.bulk_threshold, m0.currency, 0)}.</p>
+    <p><strong>How it's calculated.</strong> The same formula, with a card's value set to 0 when its price is strictly below
+      the threshold (a card exactly at it keeps its price). Every threshold is computed in full each day.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Market</th><th>Average pack value</th>{choices.map((t) => <th>Sellable, threshold {t}</th>)}</tr></thead>
+        <tbody>
+          {markets.map(([, m]) => {
+            const vs = variantsOf(m);
+            return (<tr><td>{m.label}</td><td>{money(m.ev_full, m.currency)}</td>{choices.map((t) => {
+              const v = vs.find((x: any) => x.threshold === t);
+              return <td>{v ? `${money(v.ev_ex_bulk, m.currency)} (bulk ${pct(v.bulkShare, 0)} of the value)` : '–'}</td>;
+            })}</tr>);
+          })}
+        </tbody>
+      </table>
+    </div>
+    <p>Cards on each sheet at or above each threshold, from today's data:</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Market</th><th>Sheet</th>{choices.map((t) => <th>≥ {t}</th>)}</tr></thead>
+        <tbody>
+          {markets.flatMap(([, m]) => [...m.slots].sort((x: any, y: any) => byOrder(x.sheet, y.sheet)).map((s: any) => (
+            <tr><td>{m.label}</td><td>{sheetLabel[s.sheet] ?? s.sheet} ({s.cards})</td>
+              {choices.map((t) => <td>{variantsOf(m).find((v: any) => v.threshold === t)?.slots[s.sheet].at_or_above_bulk ?? '–'}</td>)}</tr>
+          )))}
+        </tbody>
+      </table>
+    </div>
+    <p><strong>Caveats.</strong> The threshold is a judgement of what is worth selling singly, not a market fact.</p>
+
+    <h2 id="simulation">How packs are simulated</h2>
+    <p>
+      The averages above are exact. Everything about how values <em>spread</em> across packs (typical pack, range, chart,
+      chances, packs with nothing sellable) comes from simulating {a.n_packs.toLocaleString('en-US')} packs per market with
+      NumPy and the fixed seed {a.seed}, so every build on the same data gives the same numbers. Each simulated pack picks a
+      configuration by its weight, then draws cards from each sheet without replacement (a pack never holds the same card
+      twice from one sheet). The same packs are valued at full prices and at every bulk threshold.
+    </p>
+    <p>As a check, the build fails unless each simulated average is within 4 standard errors of the exact one:</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Market</th><th>Values</th><th>Exact</th><th>Simulated</th><th>Std. error</th><th>Difference in SE</th></tr></thead>
+        <tbody>
+          {markets.flatMap(([, m]) => [
+            ['All cards', m.ev_full, m.mc],
+            ...variantsOf(m).map((v: any) => [`Sellable, threshold ${v.threshold}`, v.ev_ex_bulk, v.mc_ex_bulk]),
+          ].map(([label, evv, s]: any) => (
+            <tr><td>{m.label}</td><td>{label}</td><td>{money(evv, m.currency, 4)}</td><td>{money(s.mean, m.currency, 4)}</td>
+              <td>{money(s.stderr, m.currency, 4)}</td><td>{s.z_vs_analytic.toFixed(2)}</td></tr>
+          )))}
+        </tbody>
+      </table>
+    </div>
+    <p>With {a.n_packs.toLocaleString('en-US')} packs, simulated figures carry a little sampling noise (95% range about ±0.3
+      percentage points on a 50% chance); the exact averages carry none.</p>
+
+    <h2 id="typical-pack">Typical pack</h2>
+    <p><strong>What it is.</strong> The median simulated pack: half of packs are worth less, half more. Today:
+      {' '}{both((_, m) => money(m.mc.median, m.currency))}. It's below the average because pack values are very skewed: a few
+      packs with an expensive card pull the average up, while most packs hold only cheap cards.</p>
+    <p><strong>How it's calculated.</strong> The 50th percentile of the {a.n_packs.toLocaleString('en-US')} simulated pack
+      values at full prices (see <a href="#simulation">simulation</a>).</p>
+
+    <h2 id="range">Most packs (range)</h2>
+    <p><strong>What it is.</strong> The range holding the middle 8 out of 10 packs: the 10th to the 90th percentile of
+      simulated values at full prices. Today: {both((_, m) => `${money(m.mc.p10, m.currency)} to ${money(m.mc.p90, m.currency)}`)}.
+      The main page rounds to whole units.</p>
+
+    <h2 id="histogram">The pack value chart</h2>
+    <p><strong>What it is.</strong> A histogram: each bar is the share of simulated packs whose full value falls in its
+      range. The solid line is the typical pack, the dashed line the average pack value.</p>
+    <p><strong>How it's calculated.</strong> 50 bins spaced evenly on a logarithmic scale from the lowest to the highest
+      simulated value, so each bar covers a range a fixed percentage wider than the one before. Without the log scale almost
+      every pack would sit in the first few bars.</p>
+
+    <h2 id="nothing-sellable">Packs with nothing sellable</h2>
+    <p><strong>What it is.</strong> The share of packs where no card reaches the bulk threshold, so nothing is worth selling
+      on its own.</p>
+    <p><strong>How it's calculated.</strong> The share of simulated packs whose sellable value is exactly 0.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Market</th>{choices.map((t) => <th>Threshold {t}</th>)}</tr></thead>
+        <tbody>
+          {markets.map(([, m]) => (
+            <tr><td>{m.label}</td>{choices.map((t) => {
+              const v = variantsOf(m).find((x: any) => x.threshold === t);
+              return <td>{v ? pct(v.nothingSellable) : '–'}</td>;
+            })}</tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="chances">Chance a pack is worth more than…</h2>
+    <p><strong>What it is.</strong> The odds that one pack is worth strictly more than each amount ({a.reference_values.join(', ')}
+      in each market's currency), counting all cards or only sellable ones.</p>
+    <p><strong>How it's calculated.</strong> The share of the {a.n_packs.toLocaleString('en-US')} simulated packs above each
+      amount. The main page rounds to whole percentages.</p>
+
+    <h2 id="chase-weight">Top-10 chase weight</h2>
+    <p><strong>What it is.</strong> How much of the average pack value comes from the 10 cards that contribute most. A high
+      figure means the value rests on rare hits ("chase cards") that most packs don't contain, and that a price change on one
+      of them moves the average noticeably. Today: {both((_, m) => pct(top10Share(m)))}.</p>
+    <p><strong>How it's calculated.</strong> The sum of the 10 largest card contributions (see <a href="#top-cards">top
+      cards</a>) ÷ the average pack value. A card and its foil are separate entries.</p>
+
+    <h2 id="foil-value">Foil value</h2>
+    <p><strong>What it is.</strong> The part of the average pack value from foil cards. Today:
+      {' '}{both((_, m) => `${money(foilEv(m), m.currency)} (${pct(foilEv(m) / m.ev_full)} of the average)`)}.</p>
+    <p><strong>How it's calculated.</strong> The terms of the three foil sheets (foil common or basic land, foil uncommon,
+      foil rare) from the <a href="#average-value">average pack value</a> table, added up. The sellable version uses the
+      sellable terms at the picked threshold.</p>
+
+    <h2 id="changes">Recent changes</h2>
+    <p><strong>What it is.</strong> How the average, sellable and foil values moved over the last 7 and 30 days.</p>
+    <p><strong>How it's calculated.</strong> Change = today's value ÷ the value on the comparison day − 1. The comparison day
+      is the latest day in the history on or before 7 (or 30) days earlier. Each day's values are computed from that day's
+      prices only, exactly like today's (see <a href="#history">value over time</a>). Example, {m0.label} average pack value:
+      {(() => {
+        const ch = changeOf(markets[0][0], (hm: any) => hm.ev_full, 30);
+        return ch ? ` ${money(ch.to, m0.currency, 4)} on ${ch.toDate} ÷ ${money(ch.from, m0.currency, 4)} on ${ch.fromDate} − 1 = ${signedPct(ch.pct)}.` : ' not enough history yet.';
+      })()}</p>
+
+    <h2 id="where-value">Where the value is</h2>
+    <p><strong>What it is.</strong> Which kind of card the average pack value comes from. Today:
+      {' '}{both((_, m) => `${m.label} ${valueSplit(m).map((s) => `${s.label.toLowerCase()} ${pct(s.share, 0)}`).join(', ')}`)}.</p>
+    <p><strong>How it's calculated.</strong> Each part is its sheets' terms from the <a href="#average-value">average pack
+      value</a> table ÷ the total; foils are the three foil sheets together.</p>
+
+    <h2 id="price-check">Price reliability</h2>
+    {cmPa && cmGuide
+      ? (
+        <>
+          <p><strong>What it is.</strong> How much of the Cardmarket value comes from cards whose recent prices disagree with
+            each other, usually a sign of few sales and a shaky price. Today: {pct(cmPa.disagree_share)} of the average pack
+            value, from {cmPa.entries_disagree} of {cmPa.entries_judged} cards. It's a warning only; no figure uses it.</p>
+          <p><strong>How it's calculated.</strong> Cardmarket publishes a daily price guide
+            (<a href={cmGuide.url}><code>price_guide_1.json</code></a>, dated {cmGuide.date}) with, per card and finish, the
+            Price Trend and the average sale price over the last 1, 7 and 30 days. It has no sales counts; we found no free,
+            permitted source of sales counts for any market.</p>
+          <ul>
+            <li><strong>Spread</strong> = (highest − lowest of the four prices) ÷ trend. A card "disagrees" when its spread
+              is above {pct(cmPa.threshold, 0)}: the four prices differ by more than half its price. That cut-off was the
+              median spread on the first day of data. Cards missing any of the four get no verdict. Each card's spread is on
+              the <a href="/cards/">card list</a>.</li>
+            <li><strong>Independent confirmation.</strong> The guide's Price Trend equals the Cardmarket price this site uses
+              for {cmPa.trend_matches_site_price.matches} of {cmPa.trend_matches_site_price.compared} cards, to the cent.</li>
+            <li><strong>Sensitivity.</strong> Valuing every card at the middle (median) of its four prices gives an average
+              pack value of {money(cmPa.ev_median_measure, 'EUR')}, against {money(cm.ev_full, 'EUR')} at the trend price. The
+              closer these are, the less the headline depends on which Cardmarket price is used.</li>
+          </ul>
+          <p>The daily build keeps the guide's rows for CHK cards in
+            {' '}<a href="/data/history/cm_guide_chk.jsonl">cm_guide_chk.jsonl</a>. After a few weeks this may show which days a
+            card actually sold, a real activity measure (so far untested). TCGplayer publishes no comparable data, so there is
+            no check for it.</p>
+        </>
+      )
+      : <p>Cardmarket's price guide could not be read on this build, so the check is unavailable today.</p>}
+
+    <h2 id="top-cards">Top cards: odds and value added</h2>
+    <ul>
+      <li><strong>Found in "1 in N packs"</strong>: expected copies per pack = E[n<sub>s</sub>] ÷ cards on the sheet; N = 1 ÷
+        that. A pack holds about 3 uncommons but about 1 rare, so a given uncommon turns up about 3 times as often as a given
+        rare.</li>
+      <li><strong>Adds</strong> (contribution) = price × expected copies per pack. All contributions add up to the average
+        pack value. <strong>Share</strong> = contribution ÷ average pack value.</li>
+      <li>Example ({m0.label}): {top0.name}{top0.foil ? ' (foil)' : ''} at {money(top0.price, m0.currency)}
+        {top0Sheet && ` on the ${sheetLabel[top0Sheet.sheet].toLowerCase()} sheet: ${f4(top0Sheet.expected_count)} ÷ ${top0Sheet.cards} = ${top0.expected_copies.toFixed(4)} copies per pack (${oneIn(top0.expected_copies)} packs); × ${money(top0.price, m0.currency)}`}
+        {' '}= {money(top0.contribution, m0.currency, 4)} per pack, {pct(top0.share)} of the average.</li>
+      <li>Rarity letters: C common, U uncommon, R rare, M mythic rare (CHK has none). Card names link to Scryfall.</li>
     </ul>
 
-    <h2>Which price is used</h2>
+    <h2 id="history">Value over time</h2>
     <p>
-      MTGJSON does not document which marketplace figure its "retail" price is, so we checked one card by hand on
-      2026-12-10, Sensei's Divining Top (CHK 268), against the marketplaces' own product pages. MTGJSON's values were
-      dated 2026-12-09, a day earlier; the Scryfall API returned exactly the same four values as MTGJSON.
+      One point per price date. The daily build adds a point each day from MTGJSON's daily prices.{nBackfill > 0 &&
+      ` The first ${nBackfill} points (shaded) were reconstructed once from MTGJSON's file of the last 90 days, with exactly
+      the same calculation and each day's own prices.`} A card with no price in one market on a day takes the other market's
+      price that day, converted at that day's European Central Bank rate (the latest published, for weekends and
+      holidays). Each day's figures are in <a href="/data/history/chk.jsonl">chk.jsonl</a> ({history.length} days so far).
+    </p>
+
+    <h2 id="prices">Which prices are used</h2>
+    <p>
+      Prices come from MTGJSON's daily file of the latest paper <em>retail</em> price per card and finish. MTGJSON doesn't
+      document which marketplace figure that is, so we checked one card by hand on 2026-12-10, Sensei's Divining Top (CHK
+      268), against the marketplaces' own pages (MTGJSON's values were dated a day earlier):
     </p>
     <div class="scroll">
       <table>
@@ -85,54 +318,23 @@ const convCounts = Object.values(data.markets).map((m: any) => `${m.label}: ${m.
       </table>
     </div>
     <p>
-      The foil prices match one figure to the cent and no other, which identifies the metric. The normal prices are a day
-      apart and close to it, as expected. This is a single-card check, not a proof for every card, but the same
-      MTGJSON fields are used for all of them.
+      The foil prices match one figure to the cent and no other, which identifies the metric: <strong>Cardmarket's Price
+      Trend</strong> and <strong>TCGplayer's Market Price for Near Mint</strong>. For Cardmarket this is since confirmed
+      for every card (see <a href="#price-check">price reliability</a>). The two markets use different metrics, so a gap
+      between the EUR and USD figures isn't purely a market difference.
     </p>
     <p>
-      Two consequences. First, the two markets use <em>different</em> metrics, so a gap between the EUR and USD figures is
-      not purely a market difference (and apart from filling missing prices, we never convert between them). Second, both are reference prices for buying a
-      card, not what a seller receives after fees or what a store pays.
+      <strong>Missing prices.</strong> A card with no price in one market takes the other market's price for the same
+      finish, converted at the European Central Bank's euro reference rate{fx ? ` (1 EUR = ${fx.usd_per_eur.toFixed(4)} USD on ${fx.date})` : ''}.
+      Today: {both((_, m) => `${m.label} ${m.price_coverage.converted ?? 0} converted`)}; each panel lists them at the
+      bottom. It's approximate, but closer to the truth than counting the card as worthless. This is the only currency
+      conversion on the site. A card with no price in either market counts as 0.
     </p>
 
-    <h2>Cardmarket price check</h2>
-    {cmPa && cmGuide
-      ? (
-        <>
-          <p>
-            Cardmarket publishes a daily price guide file
-            (<a href={cmGuide.url}><code>price_guide_1.json</code></a>, dated {cmGuide.date}) with, per card and finish, the
-            Price Trend and the average sale price over the last 1, 7 and 30 days. It has <strong>no sales or listing
-            counts</strong>; we found no free, permitted source of sales counts for any market. We use the file in two ways:
-          </p>
-          <ul>
-            <li><strong>Independent confirmation of the price.</strong> For every sheet entry the guide's Price Trend equals
-              the Cardmarket price this site uses (from MTGJSON):
-              {cmPa.trend_matches_site_price.matches} of {cmPa.trend_matches_site_price.compared} entries, to the cent.</li>
-            <li><strong>Price agreement.</strong> Spread = (highest − lowest of the four prices) ÷ trend. An entry
-              "disagrees" when its spread is above {pct(cmPa.threshold, 0)}, a sign of few sales and a noisy price. Today
-              {cmPa.entries_disagree} of {cmPa.entries_judged} entries disagree, carrying {pct(cmPa.disagree_share)} of the
-              Cardmarket Full EV. The {pct(cmPa.threshold, 0)} cut-off was the median spread on the first day's data, and
-              means the four prices differ by more than half the card's price. Entries missing any of the four prices get no
-              verdict.</li>
-            <li><strong>Sensitivity.</strong> Valuing every entry at the median of its four prices gives an EV of
-              {money(cmPa.ev_median_measure, 'EUR')}, against {money(cmEvFull, 'EUR')} at the trend price.</li>
-          </ul>
-          <p>
-            None of this changes the headline EV, which always uses the trend price. The daily build also keeps the guide's
-            rows for CHK cards (not the whole file) in <a href="/data/history/cm_guide_chk.jsonl">cm_guide_chk.jsonl</a>. After a
-            few weeks, that lets us test whether day-to-day changes in the 1-day average can show which days a card actually
-            sold. That would be a real activity measure, so far untested. TCGplayer has no comparable public file, so there is
-            no equivalent check for it.
-          </p>
-        </>
-      )
-      : <p>Cardmarket's price guide could not be read on this build, so this check is unavailable today.</p>}
-
-    <h2>Pack structure</h2>
+    <h2 id="pack-structure">Pack structure</h2>
     <p>
       Every CHK booster has 15 cards. MTGJSON describes {b.configs.length} pack configurations with integer weights (total
-      {totalW.toLocaleString('en-US')}). Most packs are 11 commons, 3 uncommons and 1 rare. In the others a foil replaces a
+      {' '}{totalW.toLocaleString('en-US')}). Most packs are 11 commons, 3 uncommons and 1 rare. In the others a foil replaces a
       card of the same rarity, or a foil common or basic land replaces a common.
     </p>
     <div class="scroll">
@@ -140,169 +342,61 @@ const convCounts = Object.values(data.markets).map((m: any) => `${m.label}: ${m.
         <thead><tr><th>Contents</th><th>Weight</th><th>Probability</th></tr></thead>
         <tbody>
           {b.configs.map((c: any) => (
-            <tr>
-              <td>{describe(c.contents)}</td>
-              <td>{c.weight.toLocaleString('en-US')}</td>
-              <td>{pct(c.weight / totalW, 2)}</td>
-            </tr>
+            <tr><td>{describe(c.contents)}</td><td>{c.weight.toLocaleString('en-US')}</td><td>{pct(c.weight / totalW, 2)}</td></tr>
           ))}
         </tbody>
       </table>
     </div>
     <p>
       Sheet sizes: {Object.entries(b.sheet_sizes).sort(([x], [y]) => byOrder(x, y)).map(([s, n]) => `${sheetLabel[s] ?? s} ${n}`).join(', ')}.
-      Flip cards (for example Bushi Tenderfoot // Kenzo the Hardhearted) are stored by MTGJSON as two face records. Each
-      is counted once, as its front face. The pipeline checks this ({b.flip_face_fixes} corrections were needed).
+      Flip cards (for example Bushi Tenderfoot // Kenzo the Hardhearted) are stored by MTGJSON as two face records; each is
+      counted once, as its front face ({b.flip_face_fixes} corrections were needed). Cross-check: the configurations and
+      weights listed by <a href="https://mtg.wtf/pack/chk">mtg.wtf</a> match MTGJSON's (checked 2026-12-10). Both likely
+      derive from the same upstream research, so this shows consistency, not independent proof of the 2004 print runs.
     </p>
 
-    <h2>Formulas</h2>
-    <p>For each sheet <em>s</em> (common, uncommon, rare and the three foil sheets):</p>
+    <h2 id="sources">Sources and versions</h2>
     <ul>
-      <li><strong>Expected cards per pack</strong>: E[n<sub>s</sub>] = Σ<sub>configurations c</sub> P(c) × (cards from
-        <em>s</em> in c). Worked example for commons: ({commonExpr}) ÷ {totalW.toLocaleString('en-US')} =
-        {(commonNum / totalW).toFixed(4)}.</li>
-      <li><strong>Average value on the sheet</strong>: the mean of the card values on <em>s</em> (all cards on a CHK sheet
-        have equal weight).</li>
+      <li>Data built {data.generated_at} from MTGJSON version <code>{data.sources.mtgjson_version}</code> (MTGJSON build date
+        {' '}{data.sources.mtgjson_date}): set file <code>CHK.json</code> (cards and the draft booster definition) and
+        <code>AllPricesToday</code> (prices). {markets.map(([, m]) => `${m.label} prices are dated ${m.prices_as_of}. `)}</li>
+      <li>Cardmarket's public price guide{cmGuide ? `, dated ${cmGuide.date}` : ''}, for the <a href="#price-check">price
+        reliability</a> check.</li>
+      <li>European Central Bank euro reference rates, only to fill missing prices.</li>
+      <li>Rebuilt by a scheduled GitHub Actions job once a day. No ads, no affiliate links, no sponsorship.</li>
     </ul>
-    <p><strong>Full EV</strong> = Σ<sub>s</sub> E[n<sub>s</sub>] × (average price on <em>s</em>). Every card counts at its
-      price, with no threshold.</p>
-    <p><strong>EV excluding bulk</strong> uses the same formula, with a card's value set to 0 when its price is strictly
-      below the market's bulk threshold ({markets.map(([, m]) => `${money(m.bulk_threshold, m.currency)} on ${m.label}`).join(', ')}).
-      The main page lets readers switch the threshold between {(data.assumptions.bulk_threshold_choices ?? []).join(', ')} (in each
-      market's currency); every option is computed in full each day. The worked numbers below use the default.
-      A card priced exactly at the threshold keeps its price.</p>
-    <p><strong>Card contribution</strong> = price × E[n<sub>s</sub>] ÷ (cards on <em>s</em>). Contributions add up to the
-      Full EV. Example ({m0.label}): {top0.name}{top0.foil ? ' (foil)' : ''} at {money(top0.price, m0.currency)}
-      {top0Sheet && ` on the ${sheetLabel[top0Sheet.sheet].toLowerCase()} sheet: ${money(top0.price, m0.currency)} × ${f4(top0Sheet.expected_count)} ÷ ${top0Sheet.cards}`}
-      = {money(top0.contribution, m0.currency, 4)} per pack, {pct(top0.share)} of the Full EV.</p>
-    <p><strong>No price</strong>: a card and finish with no price in a market counts as {a.missing_price_value}, in both EVs.
-      A foil price is never borrowed from the normal price. Each market panel lists its unpriced entries.</p>
 
-    <h2>Worked numbers</h2>
-    <p>The per-sheet terms of both EVs, from the current data. Totals may differ from the sum of the rounded terms in the
-      last digit.</p>
-    {markets.map(([, m]) => (
-      <>
-        <h3>{m.label} ({m.currency}), bulk threshold {money(m.bulk_threshold, m.currency)}</h3>
-        <div class="scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Sheet</th><th>Cards</th><th>≥ threshold</th><th>E[n<sub>s</sub>]</th>
-                <th>Avg price</th><th>Term</th><th>Avg excl. bulk</th><th>Term</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[...m.slots].sort((x: any, y: any) => byOrder(x.sheet, y.sheet)).map((s: any) => (
-                <tr>
-                  <td>{sheetLabel[s.sheet] ?? s.sheet}</td>
-                  <td>{s.cards}</td>
-                  <td>{s.at_or_above_bulk}</td>
-                  <td>{f4(s.expected_count)}</td>
-                  <td>{money(s.avg_value, m.currency, 4)}</td>
-                  <td>{money(s.contribution, m.currency, 4)}</td>
-                  <td>{money(s.avg_value_ex_bulk, m.currency, 4)}</td>
-                  <td>{money(s.contribution_ex_bulk, m.currency, 4)}</td>
-                </tr>
-              ))}
-              <tr>
-                <td><strong>Total</strong></td><td></td><td></td>
-                <td>{f4(m.slots.reduce((t: number, s: any) => t + s.expected_count, 0))}</td><td></td>
-                <td><strong>{money(m.ev_full, m.currency, 4)}</strong></td><td></td>
-                <td><strong>{money(m.ev_ex_bulk, m.currency, 4)}</strong></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </>
-    ))}
-    <p>E[n<sub>s</sub>] adds up to 15, the cards in a pack. "≥ threshold" is how many cards on the sheet are priced at or
-      above the bulk threshold; only those count in the EV excluding bulk.</p>
-
-    <h2>Monte Carlo simulation</h2>
-    <p>
-      The EVs above are exact. The distribution of pack values (median, percentiles, histogram, chances) comes from
-      simulating {a.n_packs.toLocaleString('en-US')} packs per market with NumPy and the fixed seed {a.seed}, so every build
-      on the same data gives the same numbers. Each simulated pack picks a configuration by weight, then draws cards from
-      each sheet without replacement (a pack never holds two copies of a card from the same sheet, e.g. the same common twice). Both values, full and excluding bulk, are
-      computed on the same simulated packs.
-    </p>
-    <p>
-      As a check, the build fails unless the simulated mean is within 4 standard errors of the exact EV. Current results:
-    </p>
-    <div class="scroll">
-      <table>
-        <thead><tr><th>Market</th><th>Values</th><th>Exact EV</th><th>Simulated mean</th><th>Std. error</th><th>Difference in SE</th></tr></thead>
-        <tbody>
-          {markets.flatMap(([, m]) => [
-            ['Full', m.ev_full, m.mc],
-            ['Excl. bulk', m.ev_ex_bulk, m.mc_ex_bulk],
-          ].map(([label, evv, s]: any) => (
-            <tr>
-              <td>{m.label}</td><td>{label}</td>
-              <td>{money(evv, m.currency, 4)}</td><td>{money(s.mean, m.currency, 4)}</td>
-              <td>{money(s.stderr, m.currency, 4)}</td><td>{s.z_vs_analytic.toFixed(2)}</td>
-            </tr>
-          )))}
-        </tbody>
-      </table>
-    </div>
-    <p>
-      The histogram uses 50 logarithmically spaced bins from the lowest to the highest simulated value, because the
-      distribution is strongly right-skewed. Reference values for the chance table: {a.reference_values.join(', ')} in each
-      market's currency.
-    </p>
-
-    <h2>Reproduce the numbers</h2>
+    <h2 id="reproduce">Reproduce the numbers</h2>
     <ul>
-      <li><a href="/cards/">All cards</a>: every sheet entry with its odds, both prices and its contribution, with
-        per-sheet subtotals that add up to the Full EV.</li>
-      <li><a href="/data/chk.json">chk.json</a>: the complete pipeline output the site is built from (pack definition,
-        per-card values, simulation results, unpriced cards). <a href="/data/history/chk.jsonl">chk.jsonl</a>: one line of
-        summary figures per day.</li>
+      <li><a href="/cards/">All cards</a>: every card with its odds, prices and contribution, with per-sheet subtotals that
+        add up to the average pack value.</li>
+      <li><a href="/data/chk.json">chk.json</a>: the complete pipeline output the site is built from.
+        <a href="/data/history/chk.jsonl">chk.jsonl</a>: one line of summary figures per day.</li>
       <li>Source code: <a href={REPO}>github.com/giannicasellaoriginal/mtg-ev</a>. With Python 3.12, run
         <code>pip install -r pipeline/requirements.txt</code>, then <code>python pipeline/build_data.py</code>. On the same
-        MTGJSON version the output is identical, including the simulation (fixed seed).</li>
+        data the output is identical, including the simulation (fixed seed).</li>
     </ul>
 
-    <h2>Cross-check</h2>
-    <p>
-      The pack configurations and weights listed by <a href="https://mtg.wtf/pack/chk">mtg.wtf</a> for the CHK draft
-      booster match MTGJSON's: the same {b.configs.length} configurations with the same weights, out of
-      {totalW.toLocaleString('en-US')} (checked 2026-12-10). Both likely derive from the same upstream research, so this
-      shows consistency, not independent proof of the real 2004 print runs.
-    </p>
-
-    <h2>Independence</h2>
-    <p>No ads, no affiliate links, no sponsorship.</p>
-
-    <h2>Assumptions</h2>
+    <h2 id="assumptions">Assumptions</h2>
     <ul>
-      <li>Card value is Cardmarket's Price Trend or TCGplayer's Near Mint Market Price (see "Which price is used"). What a
-        seller actually receives, or a buylist pays, is usually lower.</li>
-      <li>The bulk thresholds ({markets.map(([, m]) => money(m.bulk_threshold, m.currency)).join(' and ')}) are a simple
-        judgement of what is worth selling as a single, set the same in each market's own currency. They are not converted
-        and are not an exchange-rate equivalence.</li>
-      <li>No marketplace fees, payment fees or shipping costs are deducted from either EV. Earlier versions applied a flat
-        illustrative fee; it was removed, and a realistic fee model may be added later.</li>
-      <li>Missing prices count as {a.missing_price_value} (see above).</li>
+      <li>Card value is Cardmarket's Price Trend or TCGplayer's Near Mint Market Price. What a seller receives, or a buylist
+        pays, is usually lower.</li>
+      <li>No marketplace fees, payment fees or shipping are deducted. A realistic fee model may be added later.</li>
+      <li>The bulk thresholds are a judgement of what's worth selling singly, the same number in each market's own currency.</li>
+      <li>Missing prices: converted from the other market, otherwise {a.missing_price_value} (see <a href="#prices">prices</a>).</li>
     </ul>
 
-    <h2>Limitations</h2>
+    <h2 id="limitations">Limitations</h2>
     <ul>
-      <li><strong>Uniform sampling, not real print sheets.</strong> Cards are drawn uniformly from each rarity sheet.
-        Real 2004 packs came from physical print sheets with collation patterns and possible over- and under-printing,
-        which this model ignores. MTGJSON's common sheet is flagged as colour-balanced. That affects which commons appear
-        together, not each card's average frequency.</li>
+      <li><strong>Uniform sampling, not real print sheets.</strong> Cards are drawn uniformly from each rarity sheet. Real
+        2004 packs came from physical print sheets with collation patterns and possible over- and under-printing, which this
+        model ignores. That affects which commons appear together, not each card's average frequency.</li>
       <li>Foil rates come from MTGJSON's booster weights, which are estimates.</li>
-      <li>Prices are a single daily snapshot. Thinly traded cards, especially old foils, can have noisy or stale prices,
-        and a single card can move the EV noticeably (see each market's top cards). Example from the check above: the foil
-        Sensei's Divining Top had a Cardmarket Price Trend of €78.80 while its 1-day average was €105.45, and TCGplayer
-        showed no sales of it in the previous 3 months, so its $136.76 Market Price rests on an older sale.</li>
-      <li>The simulation uses {a.n_packs.toLocaleString('en-US')} packs, so percentiles and chances carry some sampling
-        noise; the exact EVs do not.</li>
-      <li>EV says what the contents are worth on average. Most packs are worth less than the mean (see the median). The
-        figures say nothing about the price of a sealed pack.</li>
+      <li>Prices are a daily snapshot. Thinly traded cards, especially old foils, can have noisy or stale prices (see
+        <a href="#price-check">price reliability</a>). Example: the foil Sensei's Divining Top had a Cardmarket Price Trend
+        of €78.80 while its 1-day average was €105.45, and TCGplayer showed no sales of it in the previous 3 months.</li>
+      <li>Simulated figures carry a little sampling noise; the exact averages don't.</li>
+      <li>The figures describe the cards' value, not the price of a sealed pack.</li>
     </ul>
   </div>
 </Base>

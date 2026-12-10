@@ -1,228 +1,147 @@
 ---
+// One market's panel on the main page. Plain-language figures with short "what it is / why it matters" tips;
+// every tip links to the methodology section that explains the figure in full.
 import Histogram from './Histogram.astro';
 import Info from './Info.astro';
 import Sparkline from './Sparkline.astro';
 import { data, history, money, pct, rarityLetter, scryfallUrl, sheetLabel } from '../lib/data';
+import { changeOf, foilEv, oneIn, signedPct, top10Share, valueSplit, variantsOf } from '../lib/figures';
 
 interface Props { k: string; m: any }
 const { k, m } = Astro.props;
 const c = m.currency;
-const n = m.mc.n.toLocaleString('en-US');
-// Excl.-bulk figures exist for every threshold the reader can pick (switch at the top of the page, CSS only):
-// each is rendered once, in an element with class "bk bk-<threshold>", and all but the picked one are hidden.
-const vkey = (t: number) => `${t}`;
-const variants = (m.bulk_variants ?? []).map((v: any) => ({
-  ...v,
-  key: vkey(v.threshold),
-  cls: `bk bk-${vkey(v.threshold)}`,
-  bulkTxt: money(v.threshold, c),
-  share: m.ev_full ? 1 - v.ev_ex_bulk / m.ev_full : 0,
-  foil: m.slots.filter((s: any) => s.foil).reduce((t: number, s: any) => t + v.slots[s.sheet].contribution_ex_bulk, 0),
-}));
-const thresholds = Object.keys(m.mc.prob_exceed);
-const edges: number[] = m.mc.histogram.edges;
-const binGrowth = Math.pow(edges[edges.length - 1] / edges[0], 1 / (edges.length - 1)) - 1;
 const id = (s: string) => `${k}-${s}`;
+const variants = variantsOf(m);
+const thresholds = Object.keys(m.mc.prob_exceed);
 const nConverted = m.price_coverage.converted ?? 0;
-const coverageMissing = m.price_coverage.total - m.price_coverage.priced - nConverted;
+const nMissing = m.price_coverage.total - m.price_coverage.priced - nConverted;
 const fx = data.sources.fx;
 const other = Object.entries(data.markets).find(([kk]) => kk !== k)?.[1] as any;
-const fxText = fx ? `1 EUR = ${fx.usd_per_eur.toFixed(4)} USD (European Central Bank reference rate, ${fx.date})` : '';
+const fxText = fx ? `1 EUR = ${fx.usd_per_eur.toFixed(4)} USD (European Central Bank, ${fx.date})` : '';
+const prettyDate = (d: string) =>
+  new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+const foil = foilEv(m);
+const top10 = top10Share(m);
+const split = valueSplit(m);
+const top = m.top_cards.slice(0, 10);
+const slotOf = (sheet: string) => m.slots.find((s: any) => s.sheet === sheet);
+const pa = m.price_agreement;
+
+// Recent changes: rows of [label, now, 7-day change, 30-day change]; sellable rows exist per bulk threshold.
+const changeRows = [
+  { label: 'Average pack value', now: m.ev_full, get: (hm: any) => hm.ev_full, cls: undefined as string | undefined },
+  ...variants.map((v: any) => ({ label: 'Sellable value', now: v.ev_ex_bulk, get: (hm: any) => hm.ev_ex_bulk_by?.[v.key], cls: v.cls })),
+  { label: 'Foil value', now: foil, get: (hm: any) => hm.ev_foil, cls: undefined },
+  ...variants.map((v: any) => ({ label: 'Sellable foil value', now: v.foil, get: (hm: any) => hm.ev_foil_ex_bulk_by?.[v.key], cls: v.cls })),
+].map((r) => ({ ...r, d7: changeOf(k, r.get, 7), d30: changeOf(k, r.get, 30) }));
+// Chances as whole percentages, but never "0%" or "100%" for something that does happen or can fail.
+const chance = (p: number) => (p > 0 && p < 0.005 ? '<1%' : p < 1 && p > 0.995 ? '>99%' : pct(p, 0));
+const changeCell = (ch: any) => (ch ? signedPct(ch.pct) : 'n/a');
+const changeTitle = (ch: any) => (ch ? `${money(ch.from, c)} on ${ch.fromDate} → ${money(ch.to, c)} on ${ch.toDate}` : 'Not enough history yet');
+
 const points = history
   .filter((h) => h.markets?.[k])
   .map((h) => ({ date: h.date, full: h.markets[k].ev_full, exbBy: h.markets[k].ev_ex_bulk_by ?? {}, bf: h.source === 'backfill' }));
-const nBackfill = points.filter((p) => p.bf).length;
-const minCov = history.filter((h) => h.markets?.[k]?.total)
-  .reduce((mn, h) => Math.min(mn, (h.markets[k].priced + (h.markets[k].converted ?? 0)) / h.markets[k].total), 1);
-const convDays = history.filter((h) => (h.markets?.[k]?.converted ?? 0) > 0).length;
-const maxConv = history.reduce((mx, h) => Math.max(mx, h.markets?.[k]?.converted ?? 0), 0);
-const rows = [
-  { label: 'Full prices', ev: m.ev_full, s: m.mc, cls: undefined as string | undefined },
-  ...variants.map((v: any) => ({ label: `Excl. bulk (under ${v.bulkTxt} = 0)`, ev: v.ev_ex_bulk, s: v.mc_ex_bulk, cls: v.cls })),
-];
-// "1 in N packs": N as a whole number below 100, otherwise to 3 significant figures (1 in 89, 1 in 6,160).
-const oneIn = (e: number) => {
-  const nPacks = 1 / e;
-  const r = nPacks < 100 ? Math.round(nPacks) : Number(nPacks.toPrecision(3));
-  return `1 in ${r.toLocaleString('en-US')}`;
-};
-const exact = (e: number) => (e < 0.001 ? e.toPrecision(3) : e.toFixed(4));
-const slotOf = (sheet: string) => m.slots.find((s: any) => s.sheet === sheet);
-const order = Object.keys(sheetLabel);
-const slots = [...m.slots].sort((x: any, y: any) => order.indexOf(x.sheet) - order.indexOf(y.sheet));
-const top10Share = m.top_cards.slice(0, 10).reduce((t: number, r: any) => t + r.share, 0);
-const pa = m.price_agreement;
-// --- Key figures after the histogram -------------------------------------------------------------
-// Foil EV: the part of the EV from the foil sheets (sum of the foil slots' contributions), as in the history file.
-const foilEv = m.slots.filter((s: any) => s.foil).reduce((t: number, s: any) => t + s.contribution, 0);
-const hist = history.filter((h) => h.markets?.[k]);
-const latest = hist[hist.length - 1];
-const DAYMS = 86_400_000;
-// Change over N days: latest history day vs the latest day on or before (latest − N days). null if history is too short.
-// `get` reads the figure from one day's history line.
-const change = (get: (hm: any) => number | undefined, days: number) => {
-  if (!latest) return null;
-  const cutoff = new Date(Date.parse(`${latest.date}T00:00:00Z`) - days * DAYMS).toISOString().slice(0, 10);
-  const ref = [...hist].reverse().find((h) => h.date <= cutoff);
-  const a = ref ? get(ref.markets[k]) : undefined, b = get(latest.markets[k]);
-  if (a == null || b == null || a === 0) return null;
-  return { pct: b / a - 1, from: a, fromDate: ref!.date, to: b, toDate: latest.date };
-};
-const signed = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(v * 100).toFixed(1)}%`;
-const changeTiles = [
-  { key: 'full', name: 'Full EV', get: (hm: any) => hm.ev_full, cls: undefined as string | undefined },
-  ...variants.map((v: any) => ({ key: `exb${v.key}`, name: 'EV excl. bulk', get: (hm: any) => hm.ev_ex_bulk_by?.[v.key], cls: v.cls })),
-  { key: 'foil', name: 'Foil EV', get: (hm: any) => hm.ev_foil, cls: undefined },
-  ...variants.map((v: any) => ({ key: `foilx${v.key}`, name: 'Foil EV excl. bulk', get: (hm: any) => hm.ev_foil_ex_bulk_by?.[v.key], cls: v.cls })),
-].flatMap((f) => [7, 30].map((d) => ({ ...f, days: d, ch: change(f.get, d) })));
-const guide = data.sources.cardmarket_guide;
 ---
-<section class="panel" aria-labelledby={id('h')}>
-  <h2 id={id('h')}>{m.label} ({c})</h2>
+<section class={`panel mk mk-${k}`} aria-labelledby={id('h')}>
+  <h2 id={id('h')}>{m.label} <span class="muted">({c})</span></h2>
   <div class="asof">
-    Prices as of {m.prices_as_of}
-    <Info id={id('asof')} label="prices as of">
-      Date of the newest {m.label} price in MTGJSON's daily price file (one price per card and finish per day, not a live
-      quote). The price used is the {m.price_basis}. {m.prices_oldest === m.prices_as_of
-        ? 'Every price used here has this date.'
-        : `The oldest price used is from ${m.prices_oldest}.`}
+    Prices from {prettyDate(m.prices_as_of)} ·
+    {nMissing === 0 ? 'every card priced' : `${nMissing} of ${m.price_coverage.total} cards unpriced`}
+    <Info id={id('asof')} label="prices" more="prices">
+      Each card is valued at its {m.price_basis}, updated once a day. {nMissing === 0
+        ? `Every card in the pack has a price${nConverted > 0 ? '' : ' of its own'}.`
+        : `${nMissing} cards have no price anywhere and count as worth nothing; they're listed at the bottom.`}
+      {nConverted > 0 && ` ${nConverted} cards have no ${m.label} price, so they use their ${other?.label} price converted at ${fxText}.`}
+      {nConverted > 0 && <> <a class="btn" href={`#${id('convlist')}`}>See the {nConverted} cards</a></>}
     </Info>
-    · {m.price_coverage.priced}/{m.price_coverage.total} sheet entries priced
-    <Info id={id('cov')} label="sheet entries priced">
-      Entries on the {m.slots.length} print sheets that have a {m.label} price, out of all entries. A card that appears on
-      both a normal and a foil sheet counts once per finish. Unpriced entries count as {money(0, c)}
-      {coverageMissing > 0 ? '; they are listed at the bottom of this panel.' : '.'}
-    </Info>
-    {nConverted > 0 && (
-      <>
-        · {nConverted} converted
-        <Info id={id('conv')} label="converted prices">
-          {`${nConverted} ${nConverted === 1 ? 'entry has' : 'entries have'} no ${m.label} price, so ${nConverted === 1 ? 'it uses' : 'they use'}`}
-          the {other?.label} price for the same card and finish, converted at {fxText}. This is an approximation: the two
-          markets' prices differ by more than the exchange rate. It is the only place this site converts currency, and only
-          to avoid counting a card as worth nothing. <a class="btn" href={`#${id('convlist')}`}>See the {nConverted} cards</a>
-        </Info>
-      </>
-    )}
   </div>
+
   <dl class="stats">
     <div>
-      <dt>Full EV <Info id={id('full')} label="Full EV">
-        Average value of the cards in one pack, with every card at its {m.label} price, however cheap. Calculated exactly
-        from the pack odds (not simulated): the sum over sheets of expected cards per pack × average price on the sheet.
+      <dt>Average pack value <Info id={id('full')} label="average pack value" more="average-value">
+        What the cards in one pack are worth on average at {m.label} prices. Compare it with what you pay for a pack: if
+        the pack costs more, the difference is what you pay for the fun of opening it.
       </Info></dt>
-      <dd aria-describedby={id('full')}>{money(m.ev_full, c)}</dd>
+      <dd>{money(m.ev_full, c)}</dd>
     </div>
     {variants.map((v: any) => (
       <div class={v.cls}>
-        <dt>EV excl. bulk <Info id={id(`exb${v.key}`)} label="EV excluding bulk">
-          Same calculation, but every card priced under {v.bulkTxt} (the bulk threshold picked at the top of the page)
-          counts as {money(0, c)}, since cheap single cards are hard to sell. Cards under {v.bulkTxt} make up
-          {' '}{pct(v.share)} of the full EV here.
+        <dt>Sellable value <Info id={id(`exb${v.key}`)} label="sellable value" more="sellable-value">
+          The same average, counting only cards worth at least {v.bulkTxt} (change it at the top of the page). Cheaper
+          cards are hard to sell one by one, so this is closer to what you could actually get. Cards under {v.bulkTxt}
+          make up {pct(v.bulkShare, 0)} of the average pack value.
         </Info></dt>
-        <dd aria-describedby={id(`exb${v.key}`)}>{money(v.ev_ex_bulk, c)}</dd>
+        <dd>{money(v.ev_ex_bulk, c)}</dd>
       </div>
     ))}
     <div>
-      <dt>Median pack <Info id={id('med')} label="Median pack">
-        Half of the {n} simulated packs are worth less than this at full prices, half more. It is below the EV because a
-        few rare, expensive pulls raise the average.
+      <dt>Typical pack <Info id={id('med')} label="typical pack" more="typical-pack">
+        Half of all packs are worth less than this, half more. It's well below the average because a few lucky packs with
+        an expensive card pull the average up. Most packs you open will look like this one.
       </Info></dt>
-      <dd aria-describedby={id('med')}>{money(m.mc.median, c)}</dd>
+      <dd>{money(m.mc.median, c)}</dd>
     </div>
     <div>
-      <dt>P10 – P90 <Info id={id('p1090')} label="P10 – P90">
-        At full prices, 10% of simulated packs are worth less than the first number and 10% more than the second, so 80%
-        fall in between.
+      <dt>Most packs <Info id={id('p1090')} label="most packs" more="range">
+        8 out of 10 packs are worth something in this range. 1 in 10 is worth less, and 1 in 10 more: those are the packs
+        with a good hit.
       </Info></dt>
-      <dd aria-describedby={id('p1090')}>{money(m.mc.p10, c, 0)}–{money(m.mc.p90, c, 0)}</dd>
+      <dd>{money(m.mc.p10, c, 0)}–{money(m.mc.p90, c, 0)}</dd>
     </div>
   </dl>
 
-  <Histogram mc={m.mc} currency={c} label={m.label} />
+  <Histogram mc={{ ...m.mc, mean: m.ev_full }} currency={c} label={m.label} />
   <div class="legend">
-    Bars <Info id={id('bars')} label="histogram bars">
-      Share of the {n} simulated packs whose full value falls in each range. The value axis is logarithmic: each bar
-      covers a range {pct(binGrowth, 0)} wider than the one before, from {money(edges[0], c)} to
-      {money(edges[edges.length - 1], c)}. Without the log scale almost every pack would sit in the first few bars.
+    How many packs are worth how much
+    <Info id={id('bars')} label="the chart" more="histogram">
+      Each bar is the share of packs worth that much. Most packs sit on the left; the long tail to the right is the rare
+      packs with a valuable card. The scale grows by multiples (€1, €2, €5…) so both ends fit.
     </Info>
-    · Solid line: median {money(m.mc.median, c)} <Info id={id('lmed')} label="median line">
-      The value half of the simulated packs fall below.
-    </Info>
-    · Dashed line: mean {money(m.mc.mean, c)} <Info id={id('lmean')} label="mean line">
-      Average of the simulated packs. It should match the Full EV ({money(m.ev_full, c)}) up to simulation noise; the build
-      fails if they differ by more than 4 standard errors (here {m.mc.z_vs_analytic.toFixed(2)}).
-    </Info>
+    · solid line: typical pack {money(m.mc.median, c)} · dashed: average {money(m.ev_full, c)}
   </div>
 
   <h3>Key figures</h3>
   <dl class="stats">
     <div>
-      <dt>Top-10 chase weight <Info id={id('kconc')} label="top-10 chase weight">
-        Share of the Full EV ({money(m.ev_full, c)}) that comes from the 10 sheet entries with the largest EV
-        contribution, out of {m.price_coverage.total}. The higher it is, the more the EV rests on a few cards most packs
-        don't contain, and the more one price change moves it. Those 10 are the first rows of the top-cards table below.
+      <dt>Top-10 chase weight <Info id={id('kconc')} label="top-10 chase weight" more="chase-weight">
+        How much of the average pack value comes from just 10 cards. The higher it is, the more the pack's value depends on
+        rare hits most packs don't contain, and the more one price change moves it. They're the 10 cards in the table below.
       </Info></dt>
-      <dd>{pct(top10Share)}</dd>
+      <dd>{pct(top10)}</dd>
     </div>
     <div>
-      <dt>Foil EV <Info id={id('kfoil')} label="foil EV">
-        The part of the Full EV that comes from foil cards: the contributions of the three foil sheets (foil common or
-        basic land, foil uncommon, foil rare) added up. It is {pct(foilEv / m.ev_full)} of the Full EV. Same figure as the
-        foil rows of "Where the EV comes from".
+      <dt>Foil value <Info id={id('kfoil')} label="foil value" more="foil-value">
+        The part of the average pack value that comes from foil cards: {pct(foil / m.ev_full, 0)} of it. Foils are rare in
+        CHK packs, so this is mostly about the occasional lucky foil.
       </Info></dt>
-      <dd>{money(foilEv, c)}</dd>
+      <dd>{money(foil, c)}</dd>
     </div>
     {variants.map((v: any) => (
       <div class={v.cls}>
-        <dt>Foil EV excl. bulk <Info id={id(`kfoilx${v.key}`)} label="foil EV excluding bulk">
-          As Foil EV, but every foil priced under {v.bulkTxt} counts as {money(0, c)}. Part of the EV excluding bulk
-          ({money(v.ev_ex_bulk, c)}).
+        <dt>Packs with nothing sellable <Info id={id(`knone${v.key}`)} label="packs with nothing sellable" more="nothing-sellable">
+          How often a pack has no card worth at least {v.bulkTxt}, the bulk threshold picked at the top. Those packs
+          have nothing worth selling on its own.
         </Info></dt>
-        <dd>{money(v.foil, c)}</dd>
-      </div>
-    ))}
-    {changeTiles.map((t) => (
-      <div class={t.cls}>
-        <dt>{t.name}, {t.days === 7 ? '7 days' : '30 days'} <Info id={id(`k${t.key}${t.days}`)} label={`${t.name} change over ${t.days} days`}>
-          {t.ch
-            ? `Percentage change of ${t.name} from ${money(t.ch.from, c, 2)} on ${t.ch.fromDate} to ${money(t.ch.to, c, 2)} on ${t.ch.toDate}: new ÷ old − 1. The old day is the latest day in the history on or before ${t.days} days earlier. Each day is computed from that day's prices only, exactly like today's figure.`
-            : `Not enough history yet to compare with ${t.days} days ago.`}
-        </Info></dt>
-        <dd>{t.ch ? signed(t.ch.pct) : 'n/a'}</dd>
+        <dd>{chance(v.nothingSellable)}</dd>
       </div>
     ))}
   </dl>
 
-  <h3>Simulation summary</h3>
+  <h4>Recent changes <Info id={id('chg')} label="recent changes" more="changes">
+    How each value moved over the last 7 and 30 days. Hover over a percentage to see the two values compared.
+  </Info></h4>
   <div class="scroll">
-    <table>
-      <thead>
-        <tr>
-          <th>Card values</th>
-          <th>EV <Info id={id('tev')} label="EV">Exact expected value from the pack odds, as in the tiles above.</Info></th>
-          <th>Sim. mean <Info id={id('tmean')} label="simulated mean">
-            Average of {n} simulated packs, with standard error in brackets. Agreement with the EV checks the simulation.
-          </Info></th>
-          <th>Median</th>
-          <th>P10</th>
-          <th>P90</th>
-          <th>Worth 0 <Info id={id('tzero')} label="worth 0">
-            Share of simulated packs worth exactly {money(0, c)}. Excluding bulk, this means no card in the pack reached
-            the bulk threshold.
-          </Info></th>
-        </tr>
-      </thead>
+    <table class="chg">
+      <thead><tr><th></th><th>Now</th><th>7 days</th><th>30 days</th></tr></thead>
       <tbody>
-        {rows.map((r) => (
+        {changeRows.map((r) => (
           <tr class={r.cls}>
             <td>{r.label}</td>
-            <td>{money(r.ev, c)}</td>
-            <td>{money(r.s.mean, c)} <span class="muted">({money(r.s.stderr, c, 3)})</span></td>
-            <td>{money(r.s.median, c)}</td>
-            <td>{money(r.s.p10, c)}</td>
-            <td>{money(r.s.p90, c)}</td>
-            <td>{pct(r.s.prob_zero)}</td>
+            <td>{money(r.now, c)}</td>
+            <td title={changeTitle(r.d7)}>{changeCell(r.d7)}</td>
+            <td title={changeTitle(r.d30)}>{changeCell(r.d30)}</td>
           </tr>
         ))}
       </tbody>
@@ -234,163 +153,117 @@ const guide = data.sources.cardmarket_guide;
     <table>
       <thead>
         <tr>
-          <th>Card values <Info id={id('pex')} label="chance a pack is worth more than">
-            Share of the {n} simulated packs worth strictly more than each amount (in {c}), once with every card at its
-            price and once with cards under the picked bulk threshold counted as {money(0, c)}.
+          <th>Counting <Info id={id('pex')} label="chance a pack is worth more than" more="chances">
+            Your odds that one pack beats each amount. 25% means about 1 pack in 4. The second row counts only sellable
+            cards.
           </Info></th>
           {thresholds.map((t) => <th>{money(Number(t), c, 0)}</th>)}
         </tr>
       </thead>
       <tbody>
-        {rows.map((r) => (
-          <tr class={r.cls}><td>{r.label}</td>{thresholds.map((t) => <td>{pct(r.s.prob_exceed[t])}</td>)}</tr>
+        <tr><td>All cards</td>{thresholds.map((t) => <td>{chance(m.mc.prob_exceed[t])}</td>)}</tr>
+        {variants.map((v: any) => (
+          <tr class={v.cls}><td>Sellable only</td>{thresholds.map((t) => <td>{chance(v.mc_ex_bulk.prob_exceed[t])}</td>)}</tr>
         ))}
       </tbody>
     </table>
   </div>
 
-  <h3>Where the EV comes from</h3>
-  <div class="scroll">
-    <table>
-      <thead>
-        <tr>
-          <th>Slot <Info id={id('sslot')} label="slot">
-            The cards of one print sheet. Most packs have 11 commons, 3 uncommons and 1 rare; a foil sometimes replaces one
-            of them.
-          </Info></th>
-          <th>Per pack <Info id={id('sper')} label="cards per pack">
-            Expected number of cards from this sheet in one pack, averaged over the pack configurations.
-          </Info></th>
-          <th>Avg value <Info id={id('savg')} label="average value">
-            Average {m.label} price of the cards on this sheet (unpriced cards count as {money(0, c)}).
-          </Info></th>
-          <th>EV <Info id={id('sev')} label="slot EV">Per pack × average value: the part of the Full EV from this sheet.</Info></th>
-          <th>Share <Info id={id('sshare')} label="slot share">Slot EV ÷ Full EV ({money(m.ev_full, c)}).</Info></th>
-        </tr>
-      </thead>
-      <tbody>
-        {slots.map((sl: any) => (
-          <tr>
-            <td>{sheetLabel[sl.sheet] ?? sl.sheet}</td>
-            <td>{sl.expected_count.toFixed(3)}</td>
-            <td>{money(sl.avg_value, c)}</td>
-            <td>{money(sl.contribution, c)}</td>
-            <td>{pct(sl.contribution / m.ev_full)}</td>
-          </tr>
-        ))}
-        <tr><td>Total</td><td>15.000</td><td></td><td>{money(m.ev_full, c)}</td><td>100.0%</td></tr>
-      </tbody>
-    </table>
+  <h3>Where the value is <Info id={id('split')} label="where the value is" more="where-value">
+    Which kind of card the average pack value comes from. A pack has 11 commons, 3 uncommons and 1 rare, and sometimes a
+    foil in place of one of them.
+  </Info></h3>
+  <div class="split" role="img" aria-label={split.map((s) => `${s.label} ${pct(s.share, 0)}`).join(', ')}>
+    {split.map((s) => <span class={`seg seg-${s.key}`} style={`width:${(s.share * 100).toFixed(2)}%`}></span>)}
+  </div>
+  <div class="split-legend">
+    {split.map((s) => <span><i class={`dot seg-${s.key}`}></i>{s.label} {pct(s.share, 0)}</span>)}
   </div>
 
-  <h3>How solid are these prices?</h3>
-  {pa
-    ? (
-      <div class="note">
-        <strong>{pct(pa.disagree_share)}</strong> of the Full EV comes from {pa.entries_disagree} of {pa.entries_judged}
-        sheet entries whose Cardmarket prices disagree by more than {pct(pa.threshold, 0)}.
-        <Info id={id('agree')} label="price disagreement">
-          Cardmarket's own price guide ({guide?.date}) gives four prices per card and finish: the Price Trend used on this
-          site and the average sale price over the last 1, 7 and 30 days. An entry "disagrees" when the highest and lowest
-          of the four differ by more than {pct(pa.threshold, 0)} of its trend price. That usually means few sales and a
-          noisy price. It is a warning only: the EV above still uses the trend price. Cardmarket publishes no sales counts,
-          so this is the closest available sign of a thin market. Each entry's four prices are on the
-          <a href="/cards/">card list</a>.
-        </Info>
-        Valuing every entry at the middle of its four prices instead of the trend would give an EV of
-        <strong>{money(pa.ev_median_measure, c)}</strong> (vs {money(m.ev_full, c)}).
-        <Info id={id('agreemed')} label="EV at the middle price">
-          A sensitivity check: the same EV calculation, with each entry valued at the median of its trend, 1-day, 7-day
-          and 30-day prices. If this is close to the Full EV, the headline figure doesn't hinge on how the price is
-          measured.
-        </Info>
-      </div>
-    )
-    : k === 'cardmarket'
-      ? <p class="note">Cardmarket's price guide could not be read on this build, so this check is unavailable today.</p>
-      : <p class="note">
-          No comparable check for {m.label}: its public prices give one Market Price per card, with no separate sale
-          averages to compare against.
-        </p>}
+  <div class="note reliab">
+    {pa
+      ? <><strong>{pct(pa.disagree_share, 0)}</strong> of this value comes from cards whose recent Cardmarket prices don't
+          agree with each other, usually a sign of few sales.
+          <Info id={id('agree')} label="price reliability" more="price-check">
+            For each card, Cardmarket gives today's trend price and the average sale price over 1, 7 and 30 days. When those
+            differ by more than half the card's price, the price is shaky. This doesn't change any figure; it tells you how
+            much of the value to take with a pinch of salt.
+          </Info></>
+      : k === 'cardmarket'
+        ? <>The price reliability check is unavailable today.</>
+        : <>No price reliability check for {m.label}: it doesn't publish the data needed.
+            <Info id={id('agree')} label="price reliability" more="price-check">
+              The check compares a card's current price with its recent sale averages. {m.label}'s public data has one price
+              per card, so there's nothing to compare with.
+            </Info></>}
+  </div>
 
-  <h3>Top {m.top_cards.length} cards by EV contribution</h3>
-  <p class="note">All {m.price_coverage.total} entries with odds, prices and contributions: <a href="/cards/">full card list</a>.</p>
+  <h3>The 10 cards worth the most to a pack</h3>
   <div class="scroll">
     <table class="top">
       <thead>
         <tr>
-          <th>Card <Info id={id('tcard')} label="card">
-            Card and finish; a foil and a non-foil copy are separate rows. Ranked by contribution to the Full EV.
+          <th>Card</th>
+          <th>Rarity <Info id={id('trar')} label="rarity" more="top-cards">
+            C common, U uncommon, R rare (CHK has no mythics). A pack holds 3 uncommons but 1 rare, so a given uncommon
+            turns up about 3 times as often as a given rare.
           </Info></th>
-          <th>Rarity <Info id={id('trar')} label="rarity">
-            C = common, U = uncommon, R = rare, M = mythic rare (CHK predates mythics). The card's rarity decides its sheet. A pack holds about 3 uncommons but only about 1 rare, so a given
-            uncommon turns up roughly 3 times as often as a given rare, and can contribute more EV despite a lower price.
+          <th>Price</th>
+          <th>Found in <Info id={id('tper')} label="found in" more="top-cards">
+            How often you'd find this card: about once in that many packs.
           </Info></th>
-          <th>Price <Info id={id('tprice')} label="price">Latest {m.price_basis} for this finish, via MTGJSON (see the methodology page for how this was checked).</Info></th>
-          <th>Per pack <Info id={id('tper')} label="per pack">
-            How often this card (in this finish) appears: on average one copy in N packs, where N = 1 ÷ expected copies
-            per pack. Expected copies = expected cards from its sheet per pack ÷ cards on the sheet. Tap ⓘ in a cell for
-            the exact figures.
+          <th>Adds <Info id={id('tcon')} label="adds to pack value" more="top-cards">
+            What this card adds to the average pack value: its price spread over the packs it's found in. The share column
+            is that as a part of the average pack value.
           </Info></th>
-          <th>EV <Info id={id('tcon')} label="EV contribution">Price × per pack: the part of the Full EV this card accounts for.</Info></th>
-          <th>Share <Info id={id('tshare')} label="share">This card's EV contribution ÷ Full EV ({money(m.ev_full, c)}).</Info></th>
+          <th>Share</th>
         </tr>
       </thead>
       <tbody>
-        {m.top_cards.map((t: any, i: number) => {
+        {top.map((t: any) => {
           const sl = slotOf(t.sheet);
           return (
-          <tr>
-            <td><a href={scryfallUrl(t.number)} target="_blank" rel="noopener" title="See this card on Scryfall">{t.name}</a> {t.foil && <span class="foil">FOIL</span>}</td>
-            <td class="rar">{rarityLetter(t.rarity)}</td>
-            <td>{money(t.price, c)}</td>
-            <td class="nw">{oneIn(t.expected_copies)} <Info id={id(`per${i}`)} label={`per pack for ${t.name}`}>
-              {exact(t.expected_copies)} expected copies per pack = {sl.expected_count.toFixed(3)}
-              {' '}{(sheetLabel[t.sheet] ?? t.sheet).toLowerCase()} cards per pack ÷ {sl.cards} cards on that sheet.
-            </Info></td>
-            <td>{money(t.contribution, c, 3)}</td>
-            <td>{pct(t.share)}</td>
-          </tr>
+            <tr>
+              <td><a href={scryfallUrl(t.number)} target="_blank" rel="noopener" title="See this card on Scryfall">{t.name}</a> {t.foil && <span class="foil">FOIL</span>}</td>
+              <td class="rar">{rarityLetter(t.rarity)}</td>
+              <td>{money(t.price, c)}</td>
+              <td class="nw" title={`${t.expected_copies.toPrecision(3)} copies per pack: ${sl.expected_count.toFixed(3)} ${(sheetLabel[t.sheet] ?? t.sheet).toLowerCase()} cards per pack ÷ ${sl.cards} on the sheet`}>{oneIn(t.expected_copies)}</td>
+              <td>{money(t.contribution, c, 3)}</td>
+              <td>{pct(t.share)}</td>
+            </tr>
           );
         })}
       </tbody>
     </table>
   </div>
+  <p class="note"><a href="/cards/">See all {m.price_coverage.total} cards</a> with their odds and prices.</p>
 
-  <h3>EV over time <Info id={id('hist')} label="EV over time">
-    One point per price date, from the newest {m.label} price used that day. Points from the daily build of this site
-    use MTGJSON's daily file; {nBackfill > 0
-      ? `the first ${nBackfill} (shaded) were reconstructed once from MTGJSON's file of the last 90 days, with exactly the same calculation and each day's own prices. `
-      : ''}A card with no {m.label} price on a day takes the {other?.label} price that day, converted at that day's
-    European Central Bank rate (the latest published, for weekends). {convDays > 0
-      ? `This happened on ${convDays} of ${points.length} days, for at most ${maxConv} ${maxConv === 1 ? 'entry' : 'entries'} a day.`
-      : 'So far this has never been needed.'} A card with no price in either market counts as 0; the
-    lowest share of entries with a price (own or converted) on any day is {pct(minCov)}. Each day's figures are in <a href="/data/history/chk.jsonl">chk.jsonl</a>.
+  <h3>Value over time <Info id={id('hist')} label="value over time" more="history">
+    The average pack value (solid) and sellable value (dashed) on each day. Useful to see whether a move is a trend or a
+    one-day blip.
   </Info></h3>
   {points.length >= 2
     ? <Sparkline points={points} currency={c} variants={variants.map((v: any) => ({ key: v.key, cls: v.cls, label: v.bulkTxt }))} />
-    : <p class="note">History starts {points[0]?.date ?? data.generated_at.slice(0, 10)}. The chart appears after the second daily build.</p>}
+    : <p class="note">The chart appears after the second day of data.</p>}
 
-  {coverageMissing > 0
-    ? (
-      <details class="foot">
-        <summary>{coverageMissing} sheet {coverageMissing === 1 ? 'entry has' : 'entries have'} no {m.label} price (counted as {money(0, c)})</summary>
-        <div class="scroll">
-          <table>
-            <thead><tr><th>Card</th><th>No.</th><th>Finish</th><th>Sheet</th></tr></thead>
-            <tbody>
-              {m.missing_prices.map((r: any) => (
-                <tr><td>{r.name}</td><td>{r.number}</td><td>{r.finish}</td><td>{sheetLabel[r.sheet] ?? r.sheet}</td></tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </details>
-    )
-    : <p class="note">Every sheet entry has a {m.label} price{nConverted > 0 ? ' of its own or a converted one' : ''}.</p>}
+  {nMissing > 0 && (
+    <details class="foot">
+      <summary>{nMissing} {nMissing === 1 ? 'card has' : 'cards have'} no price in any market (counted as {money(0, c)})</summary>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Card</th><th>No.</th><th>Finish</th><th>Sheet</th></tr></thead>
+          <tbody>
+            {m.missing_prices.map((r: any) => (
+              <tr><td>{r.name}</td><td>{r.number}</td><td>{r.finish}</td><td>{sheetLabel[r.sheet] ?? r.sheet}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  )}
   {nConverted > 0 && (
     <details class="foot">
-      <summary>{nConverted} sheet {nConverted === 1 ? 'entry uses' : 'entries use'} a converted {other?.label} price</summary>
+      <summary>{nConverted} {nConverted === 1 ? 'card uses' : 'cards use'} a converted {other?.label} price</summary>
       <p class="note">No {m.label} price, so the {other?.label} price is converted at {fxText}.</p>
       <div class="scroll" id={id('convlist')}>
         <table>
