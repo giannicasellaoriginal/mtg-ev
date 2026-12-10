@@ -39,9 +39,6 @@ DECISIONS 62), then looks.
   - Daily job: CHK + pilots into `data/out` on main; `--all` (3.6 min on GitHub's 4-core runner) force-pushed as one
     orphan commit to branch `data` (154 MB on disk, 35 MB packed); main keeps `status_all.json` (DECISIONS 78).
 - **Open issues to carry into v0.7:**
-  - Multi-draw weighted sheets without duplicates: exact k·w/Σw vs sequential draws differ (A=2,B=1,C=1,k=2: 1.0 vs
-    5/6); DECISIONS 72 assumed ≤ 0.02%. iko theme booster held back. Needs exact sequential-draw probabilities
-    (Ada) + Quinn's reference updated independently + a DECISIONS entry.
   - Done on main (DECISIONS 79, Pascal3/4): Windows-safe names (`con_.json`), card table sharded in 256 `cards/<xx>`
     files, `scryfall_id`/`cm_guide` dropped; --all output 127.9 → 89.5 MB disk, 34 → 24 MB packed. `data` branch
     gets the new layout at the next daily run. Unexplained: products/ +10%.
@@ -128,13 +125,9 @@ push to its own branch, never to `main`), and the report (≤ 25 lines, sent to 
 
 ## 6. Next steps, in order (update as you go)
 1. Ask the user for feedback on v0.6 (once per version), briefly; don't wait for it.
-2. **v0.7 prep, in parallel (no shared files):**
-   - **Ada5 done** (`v0.7-multidraw` @58195be, exact successive-draw probabilities; 654 products change, median
-     0.014%, max ~1.5%; iko now OK). **[running] Quinn3** (`v0.7-verify2`): independent reference + golden, then merges
-     Ada's branch, renumbers her DECISIONS 79 → 80. Merge `v0.7-verify2` to main when green. Was: **Ada5** (Opus): exact model for multi-draw weighted sheets without duplicates; DECISIONS entry. Then
-     **Quinn3** updates the reference independently and re-checks iko + the sample.
-   - **Done, merged (Pascal3/4).** Pascal3 (Sonnet): data size cuts + rename `con.json`-style reserved names (Windows-safe ids); site prebuild fetch of
-     `data`.
+2. Done: v0.7 prep merged to main (DECISIONS 79 data layout, 80 exact successive draws verified independently by
+   Quinn3 to 5.6e-15; 33/33 sample). Pilot `data/out` values refresh at the next daily run. Note: local `--all` with 8
+   workers hit MemoryError on this 7.9 GB PC (CI's 4-core/16 GB runner is fine); use ≤ 4 workers locally.
 3. **Iris3: v0.7 whole-site structure** for about 4,000 products.
    - Home page, set pages, product pages, rankings (best and worst return, movers), navigation and search within
      the budgets.
