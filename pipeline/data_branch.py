@@ -1,0 +1,58 @@
+"""Stage the full `build_products.py --all` output for the orphan `data` branch, and write the small run summary
+that main keeps for the site's /status/ page (DECISIONS 78).
+
+    python pipeline/data_branch.py seed  <all_out>     # before --all: copy CHK files and history from data/out
+    python pipeline/data_branch.py slim  <all_out>     # after --all: write data/out/status_all.json
+
+The data branch holds <all_out> as is (index.json, products/, sets/, history/, status.json) plus chk.json and the
+CHK history files, so it is the complete pipeline output in one tree.
+"""
+
+from __future__ import annotations
+
+import json
+import shutil
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+MAIN_OUT = ROOT / "data" / "out"
+STATUS_ALL = MAIN_OUT / "status_all.json"
+KEEP = ("schema", "built", "mtgjson_version", "prices_date", "fx", "counts", "counts_by_reason", "quarantined",
+        "repaired_text_fields", "timings", "peak_memory_mb", "tcgcsv_requests")
+
+
+def seed(all_out: Path, main_out: Path = MAIN_OUT) -> None:
+    """Main's history files are authoritative for CHK and the pilots; the data branch's (already extracted into
+    all_out/history) keep every other product's past days."""
+    (all_out / "history").mkdir(parents=True, exist_ok=True)
+    for f in (main_out / "history").glob("*.jsonl"):
+        shutil.copyfile(f, all_out / "history" / f.name)
+    shutil.copyfile(main_out / "chk.json", all_out / "chk.json")
+
+
+def slim(status: dict) -> dict:
+    """The --all status without the long lists the site doesn't show (skipped products, hidden markets: counts
+    only) and with the 5 slowest products instead of 20."""
+    s = {k: status[k] for k in KEEP if k in status}
+    s["timings"] = {**status["timings"], "slowest": status["timings"].get("slowest", [])[:5]}
+    s["sealed_price_errors"] = len(status.get("sealed_price_errors", []))
+    return s
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) != 2 or argv[0] not in ("seed", "slim"):
+        raise SystemExit(__doc__)
+    all_out = Path(argv[1])
+    if argv[0] == "seed":
+        seed(all_out)
+    else:
+        status = json.loads((all_out / "status.json").read_text(encoding="utf-8"))
+        text = json.dumps(slim(status), separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+        STATUS_ALL.write_text(text, encoding="utf-8", newline="\n")
+        print(f"{STATUS_ALL.relative_to(ROOT)}: {len(text.encode())} bytes")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

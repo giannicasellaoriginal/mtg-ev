@@ -7,6 +7,8 @@ const readJson = (p: string) => JSON.parse(readFileSync(resolve(OUT, p), 'utf-8'
 
 export const index = readJson('index.json');
 export const status = existsSync(resolve(OUT, 'status.json')) ? readJson('status.json') : null;
+// The last `build_products.py --all` run (every sealed product), slimmed for /status/ (DECISIONS 78).
+export const statusAll = existsSync(resolve(OUT, 'status_all.json')) ? readJson('status_all.json') : null;
 
 const cache = new Map<string, any>();
 export const product = (id: string) => {

@@ -1,7 +1,9 @@
-# Daily data refresh: run the tests, rebuild data/out/ from fresh MTGJSON data and commit it to main
-# if anything changed. Cloudflare Pages deploys every push to main, so the site updates by itself.
+# Daily data refresh: run the tests, rebuild data/out/ (CHK + the pilot products) from fresh MTGJSON data and commit
+# it to main if anything changed. Cloudflare Pages deploys every push to main, so the site updates by itself.
+# Then every sealed product (--all) is valued and the full output is force-pushed to the orphan `data` branch as ONE
+# commit (the repo doesn't grow); main keeps only data/out/status_all.json from it, for /status/ (DECISIONS 78).
 #
-# On pull requests that touch the pipeline it runs the same steps as a check, but never commits.
+# On pull requests that touch the pipeline it runs the tests, CHK and the pilots as a check (no --all), never commits.
 name: daily-data
 
 on:
@@ -10,6 +12,11 @@ on:
     # documented, so this leaves a margin. Each panel shows the date of the prices actually used.
     - cron: "30 12 * * *"
   workflow_dispatch:
+    inputs:
+      publish_data:
+        description: "Force-push the --all output to the data branch (always on for main)"
+        type: boolean
+        default: false
   pull_request:
     paths:
       - "pipeline/**"
@@ -25,7 +32,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45   # whole job 4.6 min on a 4-core runner (2026-12-10); --all ~6-8 min on 2 cores (DECISIONS 78)
     steps:
       - uses: actions/checkout@v5
 
@@ -61,6 +68,37 @@ jobs:
             exit 1
           fi
 
+      # v0.6: every sealed product. History is seeded from the data branch (other products' past days) and from
+      # data/out/history (CHK, pilots). Never fails the job; the CHK/pilot commit to main goes ahead regardless.
+      - name: Build all products (v0.6)
+        id: all
+        if: github.event_name != 'pull_request'
+        continue-on-error: true
+        env:
+          ALL: ${{ runner.temp }}/all
+        run: |
+          set -euo pipefail
+          mkdir -p "$ALL"
+          if git fetch -q --depth=1 origin data; then git archive FETCH_HEAD history | tar -x -C "$ALL"; fi
+          python pipeline/data_branch.py seed "$ALL"
+          echo "cores $(nproc); $(free -m | awk '/Mem:/{print "memory " $2 " MB"}')"
+          # system-wide memory in use, sampled every 2 s (status.json has the per-process peaks too)
+          ( base=$(free -m | awk '/Mem:/{print $3}'); peak=$base
+            while sleep 2; do u=$(free -m | awk '/Mem:/{print $3}'); [ "$u" -gt "$peak" ] && peak=$u
+              echo "$base $peak" > "$RUNNER_TEMP/mem"; done ) >/dev/null 2>&1 &
+          mon=$!
+          log="$RUNNER_TEMP/build_all.log"
+          if python pipeline/build_products.py --all --quiet --workers "$(nproc)" --out "$ALL" 2>&1 | tee "$log"; then
+            kill "$mon"; read base peak < "$RUNNER_TEMP/mem" || true
+            echo "system memory in use: ${base:-?} MB before, ${peak:-?} MB peak"
+            python pipeline/data_branch.py slim "$ALL"
+            du -sh "$ALL" "$ALL"/* | sort -h | tail -n 8
+          else
+            kill "$mon" || true
+            echo "::error title=build_products --all failed::$(tail -n 5 "$log" | tr '\n' ' ')"
+            exit 1
+          fi
+
       - name: Show changes
         run: git status --short data/out/
 
@@ -77,3 +115,27 @@ jobs:
           git commit -m "Daily data refresh $(date -u +%F)"
           git pull --rebase origin main
           git push origin HEAD:main
+
+      # One orphan commit holding the whole --all output, force-pushed: yesterday's tree becomes unreachable and is
+      # garbage-collected, so the repo stays the size of one day. [CF-Pages-Skip]: Cloudflare builds no preview of it.
+      - name: Publish to the data branch
+        if: >-
+          steps.all.outcome == 'success' && github.event_name != 'pull_request' &&
+          (github.ref == 'refs/heads/main' || inputs.publish_data)
+        env:
+          ALL: ${{ runner.temp }}/all
+          GIT_INDEX_FILE: ${{ runner.temp }}/data.index
+          GIT_DIR: ${{ github.workspace }}/.git
+          GIT_WORK_TREE: ${{ runner.temp }}/all
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898183+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898183+github-actions[bot]@users.noreply.github.com
+        run: |
+          set -euo pipefail
+          cd "$ALL"
+          git add -A
+          tree=$(git write-tree)
+          commit=$(git commit-tree "$tree" -m "Data $(date -u +%F) from ${GITHUB_SHA::7} [CF-Pages-Skip]")
+          git push --force origin "$commit:refs/heads/data"
+          git count-objects -vH | grep size-pack

@@ -4,17 +4,22 @@
     .venv\\Scripts\\python pipeline\\build_products.py --offline       # reuse pipeline/cache
     .venv\\Scripts\\python pipeline\\build_products.py mkm-play-booster-box <sealed uuid> ...
     .venv\\Scripts\\python pipeline\\build_products.py --fixture       # Quinn's offline fixture (no downloads)
+    .venv\\Scripts\\python pipeline\\build_products.py --all --quiet # every sealed product, all cores
 
 Writes under data/out/: index.json, products/<id>.json, sets/<set>.json, history/<id>.jsonl, status.json.
-Does not touch chk.json or history/chk.jsonl.
+Does not touch chk.json or history/chk.jsonl. With --all, products outside the scope (online products, products
+with nothing that holds cards) get no file; status.json lists them with their reason (DECISIONS 77).
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import multiprocessing as mp
+import os
 import sys
 import time
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -69,23 +74,24 @@ def fetch(url: str, name: str, offline: bool) -> Path:
     return sources.download(url, path, offline or fresh)
 
 
-def load_fx(offline: bool) -> dict | None:
+def load_fx(offline: bool, quiet: bool = False) -> dict | None:
     try:
         path = fetch(sources.ECB_DAILY_URL, "ecb_eurofxref_daily.xml", offline)
         rate, day = sources.parse_ecb_usd(path.read_text(encoding="utf-8"))
         return {"usd_per_eur": rate, "date": day}
     except Exception as e:  # noqa: BLE001
-        print(f"WARNING: ECB rate unavailable ({e}); missing prices are not converted")
+        if not quiet:
+            print(f"WARNING: ECB rate unavailable ({e}); missing prices are not converted")
         return None
 
 
-def load_live(offline: bool):
+def load_live(offline: bool, quiet: bool = False):
     t0 = time.perf_counter()
     ap = fetch(f"{MTGJSON}/AllPrintings.json.xz", "AllPrintings.json.xz", offline)
     pt = fetch(f"{MTGJSON}/AllPricesToday.json.gz", "AllPricesToday.json.gz", offline)
     index = Wd.load_index(ap, CACHE)
     prices, pmeta = Wd.load_prices(pt)
-    W = Wd.make_world(index, prices, pmeta, load_fx(offline))
+    W = Wd.make_world(index, prices, pmeta, load_fx(offline, quiet))
     guide = None
     try:
         guide = cm_guide.load(fetch(cm_guide.GUIDE_URL, "cm_price_guide_1.json", offline))
@@ -170,95 +176,246 @@ def index_row(res: P.Result) -> dict:
             "status": d["status"], "markets": mk}
 
 
-def set_tables(results: list[P.Result], W: dict, guide) -> dict:
-    """sets/<set>.json: the card table of every key products of that set can contain (cross-set cards included)."""
-    tables: dict[str, dict] = {}
-    for res in results:
-        if not res.keys:
-            continue
-        code = res.doc["set"]["code"].lower()
-        t = tables.setdefault(code, {"schema": P.SCHEMA, "set": code.upper(), "cards": {}, "sheets": {}, "decks": {}})
+def product_ids(W: dict, uuids: list[str]) -> dict[str, str]:
+    """uuid -> product id. Ids that two products would share get the uuid's first 8 characters appended (none today)."""
+    ids = {u: P.product_id(W, u) for u in uuids}
+    seen: dict[str, list[str]] = {}
+    for u, i in ids.items():
+        seen.setdefault(i, []).append(u)
+    for i, us in seen.items():
+        if len(us) > 1:
+            print(f"WARNING: {len(us)} products share the id {i}; a uuid suffix is added")
+            for u in us:
+                ids[u] = f"{i}-{u[:8]}"
+    if len(set(ids.values())) != len(ids):
+        raise RuntimeError("duplicate product ids after disambiguation")
+    return ids
+
+
+# --- one product: runs in the main process or in a worker process -------------------------------------------------
+_CTX: dict = {}
+
+
+def _set_context(W, sp, guide, out: Path, n: int, write_history: bool, built: str) -> None:
+    _CTX.update(W=W, sp=sp, guide=guide, out=out, n=n, write_history=write_history, built=built)
+
+
+def _init_worker(source: str, out: Path, n: int, write_history: bool, built: str) -> None:
+    """Spawned worker (Windows): load the same inputs from the cache the main process has just filled."""
+    if source == "fixture":
+        W = Wd.load_fixture(FIXTURE)
+        sp, guide = FixtureSealedPrices(W), None
+    else:
+        W, sp, guide, _ = load_live(offline=True, quiet=True)
+    _set_context(W, sp, guide, out, n, write_history, built)
+
+
+def evaluate_one(task: tuple[str, str]) -> dict:
+    """Evaluate one product, write products/<id>.json (and its history line); return what the main process needs."""
+    uuid, pid = task
+    C = _CTX
+    W, guide = C["W"], C["guide"]
+    t = time.perf_counter()
+    res = P.evaluate(W, uuid, C["sp"], n=C["n"], pid=pid)
+    res.doc["sources"]["guide_date"] = guide[0].get("date") if guide else None
+    res.seconds = time.perf_counter() - t
+    d = res.doc
+    size = dump(C["out"] / "products" / f"{pid}.json", d)
+    hist = None
+    if C["write_history"] and d["status"] == "ok":
+        line = history_line(res, W, C["built"])
+        hist = len(json.dumps(line, separators=(",", ":"))) + 1
+        history.upsert(C["out"] / "history" / f"{pid}.jsonl", line)
+    part = None
+    if res.keys:
         sheets, decks = P.structure(res.tree)
-        t["sheets"].update(sheets)
-        t["decks"].update(decks)
-        for j, k in enumerate(res.keys):
+        part = {"keys": res.keys, "prices": res.prices, "sources": res.sources, "sheets": sheets, "decks": decks}
+    vals = "  ".join(f"{m[:3]} {x['value']:.2f}{'' if x['shown'] else ' (hidden)'}" for m, x in d["markets"].items())
+    return {"uuid": uuid, "id": pid, "name": d["name"], "set": d["set"]["code"], "status": d["status"],
+            "kind": d["kind"], "reasons": d["reasons"], "index_row": index_row(res),
+            "hidden": [{"market": m, "reasons": x["reasons"]} for m, x in d["markets"].items() if not x["shown"]],
+            "line": f"{res.seconds:6.2f}s  {pid:52} {d['kind'] or '-':9} {d['status']:11} {vals} "
+                    f"{'; '.join(x['message'] for x in d['reasons'])}",
+            "seconds": res.seconds, "product_bytes": size, "history_bytes": hist, "part": part,
+            "pid": os.getpid(), "peak_mb": peak_memory_mb()}
+
+
+# --- set card tables ------------------------------------------------------------------------------------------------
+class SetTables:
+    """sets/<set>.json: the card table of every key the products of that set can contain (cross-set cards included),
+    with sheet and deck membership. Lean rows (DECISIONS 77): the finish is in the key, `converted` and `cm_guide`
+    appear only when there is something to say, and nulls are left out."""
+
+    def __init__(self, W: dict, guide):
+        self.W, self.guide = W, guide
+        self.tables: dict[str, dict] = {}
+
+    def add(self, set_code: str, part: dict) -> None:
+        code = set_code.lower()
+        t = self.tables.setdefault(code, {"schema": P.SCHEMA, "set": code.upper(), "cards": {}, "sheets": {},
+                                          "decks": {}})
+        t["sheets"].update(part["sheets"])
+        t["decks"].update(part["decks"])
+        cards = t["cards"]
+        for j, k in enumerate(part["keys"]):
             key = f"{k[0]}:{k[1]}"
-            if key in t["cards"]:
+            if key in cards:
                 continue
-            c = W["cards"][k[0]]
+            c = self.W["cards"][k[0]]
             row = {"name": c.get("name"), "number": c.get("number"), "set": c.get("setCode"),
-                   "rarity": c.get("rarity"), "finish": k[1],
-                   "scryfall_id": (c.get("identifiers") or {}).get("scryfallId"),
-                   "price": {m: (None if np.isnan(res.prices[m][j]) else float(res.prices[m][j])) for m in res.prices},
-                   "converted": {m: res.sources[m][j] == "converted" for m in res.sources}}
+                   "rarity": c.get("rarity"), "scryfall_id": (c.get("identifiers") or {}).get("scryfallId")}
+            row = {f: v for f, v in row.items() if v is not None}
+            pr = part["prices"]
+            row["price"] = {m: (None if np.isnan(pr[m][j]) else float(pr[m][j])) for m in pr}
+            conv = [m for m in part["sources"] if part["sources"][m][j] == "converted"]
+            if conv:
+                row["converted"] = conv
             mid = (c.get("identifiers") or {}).get("mcmId")
-            if guide and mid and k[1] != "etched":
-                g = cm_guide.card_entry(guide[1].get(int(mid)), k[1] == "foil")
+            if self.guide and mid and k[1] != "etched":
+                g = cm_guide.card_entry(self.guide[1].get(int(mid)), k[1] == "foil")
                 if g:
                     row["cm_guide"] = g
-            t["cards"][key] = row
-    return tables
+            cards[key] = row
+
+    def write(self, out: Path) -> dict[str, int]:
+        return {code: dump(out / "sets" / f"{code}.json", t) for code, t in self.tables.items()}
 
 
-def build(uuids: list[str], W: dict, sp, guide, out: Path, n: int, load_s: float, write_history: bool = True) -> dict:
+# --- the build ------------------------------------------------------------------------------------------------------
+HEAVY_FIRST = {"booster_case": 0, "bundle_case": 0, "limited_aid_case": 0, "box_set": 1, "booster_box": 1,
+               "bundle": 2, "prerelease_kit": 2}
+
+
+def _pool(workers: int, source: str, W, sp, guide, out: Path, n: int, write_history: bool, built: str):
+    if sys.platform != "win32" and "fork" in mp.get_all_start_methods():
+        _set_context(W, sp, guide, out, n, write_history, built)   # forked workers share the loaded inputs
+        return mp.get_context("fork").Pool(workers)
+    return mp.get_context("spawn").Pool(workers, initializer=_init_worker,
+                                        initargs=(source, out, n, write_history, built))
+
+
+def build(uuids: list[str], W: dict, sp, guide, out: Path, n: int, load_s: float, write_history: bool = True,
+          workers: int = 1, source: str = "live", verbose: bool = True) -> dict:
+    t_wall = time.perf_counter()
     built = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    results, timings = [], {}
+    skipped, todo = [], []
     for u in uuids:
-        t = time.perf_counter()
-        res = P.evaluate(W, u, sp, n=n)
-        res.doc["sources"]["guide_date"] = guide[0].get("date") if guide else None
-        res.seconds = time.perf_counter() - t
-        timings[res.id] = round(res.seconds, 3)
-        results.append(res)
-        d = res.doc
-        vals = "  ".join(f"{m[:3]} {x['value']:.2f}{'' if x['shown'] else ' (hidden)'}" for m, x in d["markets"].items())
-        why = "; ".join(x["message"] for x in d["reasons"])
-        print(f"{res.seconds:6.2f}s  {d['id']:52} {d['kind'] or '-':9} {d['status']:11} {vals} {why}")
-    ids = [r_.id for r_ in results]
-    if len(set(ids)) != len(ids):
-        raise RuntimeError(f"duplicate product ids: {sorted({i for i in ids if ids.count(i) > 1})}")
-    sizes: dict[str, list[int]] = {"products": [], "sets": [], "history_line": [], "index": [], "status": []}
-    for res in results:
-        sizes["products"].append(dump(out / "products" / f"{res.id}.json", res.doc))
-        if write_history and res.doc["status"] == "ok":
-            line = history_line(res, W, built)
-            sizes["history_line"].append(len(json.dumps(line, separators=(",", ":"))) + 1)
-            history.upsert(out / "history" / f"{res.id}.jsonl", line)
-    for code, t in set_tables(results, W, guide).items():
-        sizes["sets"].append(dump(out / "sets" / f"{code}.json", t))
-    rows = [index_row(r_) for r_ in results]
-    sizes["index"].append(dump(out / "index.json", {"schema": P.SCHEMA, "built": built, "products": rows}))
+        why = P.skip_reason(W, u)
+        if why:
+            p = W["sealed"][u]
+            skipped.append({"uuid": u, "name": p.get("name"), "set": p.get("setCode"), "category": p.get("category"),
+                            "reason": why})
+        else:
+            todo.append(u)
+    ids = product_ids(W, todo)
+    order = {u: i for i, u in enumerate(todo)}
+
+    t = time.perf_counter()
+    groups = sp.prefetch([W["sealed"][u] for u in todo]) if hasattr(sp, "prefetch") else 0
+    prefetch_s = time.perf_counter() - t
+    if groups:
+        print(f"tcgcsv: {groups} groups ready in {prefetch_s:.1f}s ({getattr(sp, 'requests', 0)} requests)")
+
+    tasks = [(u, ids[u]) for u in todo]
+    tables = SetTables(W, guide)
+    rows: list[dict] = []
+    peaks: dict[int, float] = {}
+
+    def take(x: dict) -> None:
+        part = x.pop("part")
+        if part:
+            tables.add(x["set"], part)
+        if x["peak_mb"] and x["pid"] != os.getpid():
+            peaks[x["pid"]] = max(peaks.get(x["pid"], 0.0), x["peak_mb"])
+        rows.append(x)
+        if verbose:
+            print(x["line"], flush=True)
+        elif len(rows) % 250 == 0:
+            print(f"  {len(rows)}/{len(tasks)} products, {time.perf_counter() - t_wall:.0f}s", flush=True)
+
+    if workers > 1 and len(tasks) > 1:
+        tasks.sort(key=lambda tk: HEAVY_FIRST.get(W["sealed"][tk[0]].get("category"), 9))
+        with _pool(workers, source, W, sp, guide, out, n, write_history, built) as pool:
+            for x in pool.imap_unordered(evaluate_one, tasks, chunksize=1):
+                take(x)
+    else:
+        _set_context(W, sp, guide, out, n, write_history, built)
+        for tk in tasks:
+            take(evaluate_one(tk))
+    rows.sort(key=lambda x: order[x["uuid"]])
+
+    sizes: dict[str, dict[str, int]] = {"products": {}, "sets": {}, "history_line": {}, "index": {}, "status": {}}
+    for x in rows:
+        sizes["products"][f"products/{x['id']}.json"] = x["product_bytes"]
+        if x["history_bytes"]:
+            sizes["history_line"][f"history/{x['id']}.jsonl"] = x["history_bytes"]
+    sizes["sets"] = {f"sets/{c}.json": b for c, b in tables.write(out).items()}
+    sizes["index"]["index.json"] = dump(out / "index.json", {"schema": P.SCHEMA, "built": built,
+                                                             "products": [x["index_row"] for x in rows]})
+
+    def by_code(items):
+        c = Counter(items)
+        return dict(sorted(c.items(), key=lambda kv: (-kv[1], kv[0])))
+
+    quarantined = [x for x in rows if x["status"] != "ok"]
+    hidden = [{"id": x["id"], **h} for x in rows for h in x["hidden"]]
+    ev_s = [x["seconds"] for x in rows] or [0.0]
+    main_peak = peak_memory_mb()
     status = {
         "schema": P.SCHEMA, "built": built,
         "mtgjson_version": W["snapshot"].get("mtgjson_version"), "prices_date": W["snapshot"].get("prices_today_date"),
         "fx": {"usd_per_eur": W["snapshot"].get("ecb_usd_per_eur"), "date": W["snapshot"].get("ecb_date")},
-        "counts": {"products": len(results), "ok": sum(r_.doc["status"] == "ok" for r_ in results),
-                   "quarantined": sum(r_.doc["status"] != "ok" for r_ in results),
-                   "hidden_markets": sum(not x["shown"] for r_ in results for x in r_.doc["markets"].values())},
-        "quarantined": [{"id": r_.id, "reasons": r_.doc["reasons"]} for r_ in results if r_.doc["status"] != "ok"],
-        "hidden_markets": [{"id": r_.id, "market": m, "reasons": x["reasons"]}
-                           for r_ in results for m, x in r_.doc["markets"].items() if not x["shown"]],
-        "timings": {"load_s": round(load_s, 2), "products_s": timings},
-        "peak_memory_mb": None, "sealed_price_errors": getattr(sp, "errors", []),
+        "counts": {"requested": len(uuids), "skipped": len(skipped), "evaluated": len(rows),
+                   "ok": len(rows) - len(quarantined), "quarantined": len(quarantined), "hidden_markets": len(hidden)},
+        "counts_by_reason": {
+            "quarantined": by_code(x["reasons"][0]["code"] for x in quarantined),
+            "skipped": by_code(s["reason"]["code"] for s in skipped),
+            "hidden_markets": by_code(h["reasons"][0]["code"] for h in hidden if h["reasons"]),
+        },
+        "quarantined": [{"id": x["id"], "name": x["name"], "set": x["set"], "reasons": x["reasons"]}
+                        for x in quarantined],
+        "hidden_markets": hidden,
+        "skipped": skipped,
+        "repaired_text_fields": W.get("repaired_text", 0),
+        "timings": {"load_s": round(load_s, 2), "tcgcsv_s": round(prefetch_s, 2),
+                    "products_wall_s": round(time.perf_counter() - t_wall, 1), "products_cpu_s": round(sum(ev_s), 1),
+                    "median_s": round(float(np.median(ev_s)), 3), "p95_s": round(float(np.percentile(ev_s, 95)), 3), "max_s": round(max(ev_s), 3), "workers": workers,
+                    "slowest": [{"id": x["id"], "s": round(x["seconds"], 2)}
+                                for x in sorted(rows, key=lambda x: -x["seconds"])[:20]]},
+        "peak_memory_mb": {"main": r(main_peak, 0), "worker_max": r(max(peaks.values()), 0) if peaks else None,
+                           "all_processes": r((main_peak or 0) + sum(peaks.values()), 0)},
+        "sealed_price_errors": getattr(sp, "errors", []), "tcgcsv_requests": getattr(sp, "requests", 0),
     }
-    status["peak_memory_mb"] = r(peak_memory_mb(), 0)
-    sizes["status"].append(dump(out / "status.json", status))
-    ev_s = [r_.seconds for r_ in results]
-    print(f"load {load_s:.1f}s; products {sum(ev_s):.1f}s (max {max(ev_s):.2f}s, median {float(np.median(ev_s)):.2f}s); "
-          f"peak memory {status['peak_memory_mb']} MB; tcgcsv requests {getattr(sp, 'requests', 0)}")
+    sizes["status"]["status.json"] = dump(out / "status.json", status)
+    tm, pm = status["timings"], status["peak_memory_mb"]
+    print(f"load {load_s:.1f}s; tcgcsv {prefetch_s:.1f}s; products {tm['products_wall_s']}s wall, {tm['products_cpu_s']}s "
+          f"in evaluation (median {tm['median_s']}s, p95 {tm['p95_s']}s, max {tm['max_s']}s), {workers} worker(s); peak memory "
+          f"{pm['main']} MB main, {pm['worker_max']} MB per worker, {pm['all_processes']} MB all")
+    print(f"evaluated {len(rows)}: ok {status['counts']['ok']}, quarantined {len(quarantined)} "
+          f"{status['counts_by_reason']['quarantined']}; skipped {len(skipped)} {status['counts_by_reason']['skipped']}; "
+          f"hidden markets {len(hidden)} {status['counts_by_reason']['hidden_markets']}")
+    total = 0
     for k, v in sizes.items():
         if v:
-            print(f"  {k:13} n={len(v):3}  max {max(v) / 1024:7.1f} KB  total {sum(v) / 1024:8.1f} KB")
-    return {"results": results, "status": status, "sizes": sizes}
+            total += sum(v.values())
+            print(f"  {k:13} n={len(v):5}  max {max(v.values()) / 1024:8.1f} KB  total {sum(v.values()) / 2**20:8.2f} MB")
+    print(f"  total written {total / 2**20:.1f} MB (history: one line per product)")
+    flat = [(b, f) for v in sizes.values() for f, b in v.items()]
+    print("  biggest: " + ", ".join(f"{f} {b / 1024:.0f} KB" for b, f in sorted(flat, reverse=True)[:10]))
+    return {"rows": rows, "status": status, "sizes": sizes}
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("products", nargs="*", help="product ids, sealed uuids or golden pilot keys (default: pilots)")
+    ap.add_argument("--all", action="store_true", help="every MTGJSON sealed product (skipped ones go to status.json)")
     ap.add_argument("--offline", action="store_true", help="reuse pipeline/cache, no downloads")
     ap.add_argument("--fixture", action="store_true", help="use pipeline/verify/fixtures/inputs.json")
     ap.add_argument("--out", type=Path, default=OUT)
     ap.add_argument("--n", type=int, default=mc.N)
+    ap.add_argument("--workers", type=int, default=None,
+                    help="worker processes (default: all cores with --all, else 1)")
+    ap.add_argument("--quiet", action="store_true", help="a progress line every 250 products instead of one per product")
     a = ap.parse_args(argv)
     if a.fixture:
         t0 = time.perf_counter()
@@ -266,7 +423,12 @@ def main(argv=None) -> int:
         sp, guide, load_s = FixtureSealedPrices(W), None, time.perf_counter() - t0
     else:
         W, sp, guide, load_s = load_live(a.offline)
-    build(resolve(W, a.products), W, sp, guide, a.out, a.n, load_s, write_history=not a.fixture)
+    if a.all and a.products:
+        raise SystemExit("--all takes no product list")
+    uuids = list(W["sealed"]) if a.all else resolve(W, a.products)
+    workers = a.workers if a.workers is not None else ((os.cpu_count() or 1) if a.all else 1)
+    build(uuids, W, sp, guide, a.out, a.n, load_s, write_history=not a.fixture, workers=max(1, workers),
+          source="fixture" if a.fixture else "live", verbose=not a.quiet)
     return 0
 
 

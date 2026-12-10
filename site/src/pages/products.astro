@@ -91,5 +91,7 @@ const nHidden = rows.reduce((t: number, r: any) => t + marketKeys.filter((k) => 
       yet" when it fails an automatic check (see the methodology). Both are shown rather than guessed.
     </Info>
   </div>
+  <p class="note">These are the pilot products. The pipeline already values every sealed product each day: see the
+    {' '}<a href="/status/">pipeline status</a> for the counts and every product held back.</p>
   {status && <p class="built">Built {status.built} from MTGJSON {status.mtgjson_version}.</p>}
 </Base>

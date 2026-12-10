@@ -196,3 +196,78 @@ Every non-obvious choice, newest last. Item numbers are stable; other docs cite 
     `chk.json`, `share_worth_more_by` in schema 3; keyed by threshold, "0" = all cards). Schema 3 now counts a pack
     as worth more when its value is ≥ price (was >), matching CHK. The top-10 cards tables got a total row (= top-10
     chase weight, accepted redundancy). `index.json` still carries the return on the full value (= threshold 0).
+
+## v0.6 engine at full scale (Ada)
+77. **Set Boosters, encoding, speed, scope.**
+    - **Set Boosters (12.25 vs cardCount 12) are our check, not a data error.** In Set Boosters (ZNR to WOE, CLB,
+      CMM: 18 packs) the token/ad slot holds a card from The List in 25% of packs. MTGJSON lists that card (13 cards in
+      25% of configurations) while cardCount counts only the 12 Magic cards outside that slot. The card is real and
+      valued; the cardCount check now allows exactly the expected `theList` draws of a `*/set` booster and adds the
+      note `list_in_token_slot`. Anything else is quarantined as `cardcount_mismatch`: today only the Unglued booster
+      (MTGJSON gives 9.6 cards: 2 of 5 configurations list 9 cards for a 10-card pack).
+    - **Mis-encoded text:** card names and numbers that are UTF-8 read as Windows-1252 ("310â€ " → "310†") are
+      repaired when the world is loaded (`world.fix_mojibake`; text that doesn't re-encode to valid UTF-8 is left
+      alone). Today's MTGJSON files contain none (byte scan of AllPrintings and AllPricesToday; the engine's outputs
+      have "310†"): the site's repair most likely met a file read with the wrong encoding. It is now redundant.
+    - **Speed: pooled copies.** A product holding `count` copies of a random part (36 packs in a box, 6 boxes in a
+      case) no longer simulates `count × n` copies. It simulates one pool of n copies and gives every product `count`
+      of them through `count` random permutations of the pool, so every pool row is used exactly `count` times. Why
+      this rather than fewer simulated boxes: every product keeps n = 100,000 draws (histogram, tails and "share
+      worth more" stay as precise as for a pack), and the mean is exactly `count` × the pool's mean, so the
+      4-standard-error check stays exact: each node returns its totals and the variance of their mean (packs:
+      s²/n; pooled: count² × the pool's; variable: within + between options), and z uses it. The spread is that of
+      independent copies except when two copies of a part in one product coincide: with M copies per product
+      (216 packs in a case) the chance is ≈ M²/2n and the variance grows by ≈ (M − 1)/n, so pooling is used only
+      when n ≥ 200 (M − 1) (≤ 0.5%; a case: 0.2%); otherwise copies are simulated directly. Pools nest (a case's 6
+      boxes from a pool of boxes made from a pool of packs). MKM play box 4 s → 0.4 s; MKM play box case ~25 s →
+      0.4 s; p10/median/p90 agree with independent simulation within 0.3%. The mean's standard error is larger
+      (√count × for a box: the pool of packs is the real sample size), which the z-check uses.
+    - **Scope:** `build_products.py --all` evaluates every sealed product except online products (`online_product`)
+      and products with nothing inside that holds cards (`no_card_contents`); those get no file, only a line in
+      `status.json` with counts per reason. Worker processes (`--workers`, default all cores with `--all`; forked on
+      Linux, spawned on Windows) write their product files; the main process merges the set tables.
+    - **tcgcsv:** one prices request per group and UTC day (cached), ≥ 100 ms apart, all fetched by the main process
+      before the workers start; User-Agent `mtg-ev-pipeline/0.6`. Offline builds never fetch.
+    - **Lean `sets/<set>.json`:** only keys products can contain (as before); rows drop `finish` (in the key), nulls,
+      and `converted` unless a market's price was converted. Short integer keys were not needed (see sizes below).
+    - The full output is not committed to `main`; the daily job still builds the 14 pilots until the `data` branch
+      exists.
+
+## v0.6 platform (Pascal2)
+78. **Full output on an orphan `data` branch; main keeps CHK, the pilots and a run summary.**
+    - The daily job (12:30 UTC) builds CHK and the 14 pilots into `data/out/` as before, then
+      `build_products.py --all` (workers = runner cores) into a temp folder, and force-pushes that folder as ONE
+      orphan commit to `data` (`git add` with a temporary index, `commit-tree`, `push --force`). Yesterday's commit
+      becomes unreachable and is garbage-collected, so the repo holds one day of full output (~35 MB packed,
+      ~150 MB on disk), plus history growth (below).
+    - The data branch is the complete pipeline output in one tree: `index.json`, `products/`, `sets/`, `status.json`
+      (full: skipped and hidden-market lists), `history/` (every product + CHK) and `chk.json`. History survives
+      because each run first extracts `history/` from the current `data` commit, then copies main's
+      `data/out/history/` over it (main is authoritative for CHK and the pilots); upserts are per price date.
+    - **Why main keeps the pilots instead of the site fetching `data` at build time:** v0.6 shows only the pilots,
+      so nothing else is needed; a fetch in the Cloudflare build adds a network dependency and a second source of
+      truth for no visible gain. v0.7 (pages for every product) needs the fetch: Cloudflare's clone has `origin`, so
+      a prebuild `git fetch --depth=1 origin data` + `git archive` is the cheap route.
+    - Main keeps `data/out/status_all.json` (~5 KB: counts, counts by reason, every quarantined product with its
+      reasons, timings, peak memory; no skipped/hidden lists, 5 slowest), written by `pipeline/data_branch.py slim`.
+      The site's `/status/` page is built from it and it is published at `/data/status_all.json`.
+    - `--all` never fails the job (continue-on-error, like the products step); `data` is published only when it
+      succeeded, on `main` or on a manual run with `publish_data`. PR runs skip `--all` (tests, CHK and pilots only).
+    - The data commit message carries `[CF-Pages-Skip]` so Cloudflare Pages builds no preview of `data` (it has no
+      `site/`). The branch has no `.github/`, so no workflow runs on it.
+    - **Size:** already minified and lean (77). Measured on the 2026-12-10 run: 154 MB on disk (sets 93, products 42,
+      history 6, index 1.8), 35.5 MB as a git pack. No cheap lossless cut was worth a schema change: rounding every
+      float with ≥ 5 decimals saves ≤ 2.5% (3.8 MB of digits). The real levers are structural, for v0.7: (a) one
+      global card table instead of per-set tables (248k rows → 152k unique keys: sets 93 → ~65 MB), (b) dropping
+      fields the site doesn't read (`scryfall_id` 12.5 MB, `cm_guide` 22 MB in set tables), a product decision.
+    - **Runner, measured** (manual run 48647818405 on `v0.6-platform`, 2026-12-10; GitHub's public-repo runner has
+      4 cores, 16 GB): whole job 4.6 min; `--all` 3.6 min (tcgcsv 33 s, valuing 212 s wall / 693 s CPU, median
+      0.111 s, p95 0.475 s, max 4.2 s); system memory in use 0.9 GB before, 2.9 GB peak (the per-process sum of
+      4.7 GB in `status.json` double-counts pages shared by fork); publish 15 s. A 2-core runner: ~6-8 min, ~2 GB
+      (estimate). Job timeout 45 min.
+    - **History growth:** ~490 B per product per day, ~2 MB/day for 4,100 products: ~0.7 GB/year on disk, ~0.15 GB
+      packed. Fine for v0.7; revisit (monthly roll-ups) before it passes ~1 GB.
+    - **Windows:** `sets/con.json` (Conflux) is a reserved device name: Python on Windows 11 writes and reads it, but
+      Git for Windows refuses to index or check it out, so the `data` branch can't be checked out whole on Windows
+      (`git archive`/sparse checkout work). CI (Linux) is unaffected. Fix before v0.7 local work on all products
+      (e.g. a `_` suffix for reserved names).

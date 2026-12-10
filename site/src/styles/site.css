@@ -219,5 +219,6 @@ ul.key strong{color:var(--fg)}
 .plist .ty{color:var(--muted);text-align:left;white-space:nowrap}
 .plist th:nth-child(2){text-align:left}
 .plist .ret{font-weight:600}
+.stat .l{text-align:left}
 .na{color:var(--faint);text-decoration:none}
 abbr.na{cursor:help;border-bottom:1px dotted var(--faint)}
