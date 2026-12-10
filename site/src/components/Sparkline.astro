@@ -69,7 +69,6 @@ const desc = `EV on ${points.length} days from ${first.date} to ${last.date}` +
     </g>
   ))}
   <line class="axis" x1={L} x2={W - R} y1={H - B} y2={H - B} />
-  <line class="axis" x1={L} x2={L} y1={T} y2={H - B} />
   {months.map((d) => (
     <g>
       <line class="axis" x1={x(d).toFixed(1)} x2={x(d).toFixed(1)} y1={H - B} y2={H - B + 4} />

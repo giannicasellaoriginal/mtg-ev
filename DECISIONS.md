@@ -271,3 +271,13 @@ where they replace an earlier item, that item says so.
     bars (price in grey, pack value in the accent), and a plain caveat that the price is a collector's premium on few
     sales, with an ⓘ (measure, date, lowest offer, source link) pointing to the new methodology section `#pack-price`.
     Shown only when `m.pack_price` exists. Return = (average pack value − price) ÷ price, rounded to a whole percent.
+65. **Design round 2 (Iris): charts, tables, value bar.** Charts stay inline SVG themed by CSS variables. The accent is
+    the main series; the second series (mean line, sellable value line) is a dashed ink line, so the orange accent is
+    retired (kept only as `--warn` for the /cards/ spread "!"). Histogram: no y-axis line or ticks, faint horizontal
+    gridlines, and direct labels "Typical €x" / "Average €y" above the two lines (the legend stays). Pack value over
+    time: no plot box or y-axis line, faint gridlines. Tables: no boxes; small uppercase headers over a stronger rule,
+    hairlines between rows, card names in ink (accent on hover). The top-10 "Share" column gets a small inline bar
+    scaled to the largest share (10 `<i>` elements). FOIL tag becomes a small accent pill. "Where the value is" bar:
+    accent tints from commons (light) to rares (full), foils in ink, 2 px gaps. `text-rendering:optimizeLegibility`
+    now only on `.big, h1, h2` (Pascal: costly on /cards/). /cards/ rows measure 35.3 px, so the `.sheet` size estimate
+    goes from 33 to 36 px per row.

@@ -267,7 +267,7 @@ const points = history
               <td>{money(t.price, c)}</td>
               <td class="nw" title={`${t.expected_copies.toPrecision(3)} copies per pack: ${sl.expected_count.toFixed(3)} ${(sheetLabel[t.sheet] ?? t.sheet).toLowerCase()} cards per pack ÷ ${sl.cards} on the sheet`}>{oneIn(t.expected_copies)}</td>
               <td>{money(t.contribution, c, 3)}</td>
-              <td>{pct(t.share)}</td>
+              <td class="shr nw"><i style={`width:${((t.share / top[0].share) * 3.5).toFixed(2)}rem`}></i>{pct(t.share)}</td>
             </tr>
           );
         })}

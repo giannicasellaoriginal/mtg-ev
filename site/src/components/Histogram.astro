@@ -5,7 +5,7 @@ import { money } from '../lib/data';
 interface Props { mc: any; currency: string; label: string }
 const { mc, currency, label } = Astro.props;
 
-const W = 460, H = 220, L = 40, R = 10, T = 10, B = 38;
+const W = 460, H = 236, L = 34, R = 10, T = 26, B = 38;
 const edges: number[] = mc.histogram.edges;
 const counts: number[] = mc.histogram.counts;
 const n: number = mc.n;
@@ -35,16 +35,13 @@ const desc = `Histogram of ${n.toLocaleString('en-US')} simulated ${label} packs
   `10th percentile ${money(mc.p10, currency)}, 90th percentile ${money(mc.p90, currency)}.`;
 ---
 <svg class="hist" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={desc}>
+  {yTicks.filter((t) => t > 0).map((t) => <line class="grid" x1={L} x2={W - R} y1={y(t).toFixed(1)} y2={y(t).toFixed(1)} />)}
   {bars.filter((b) => b.c > 0).map((b) => (
     <rect class="bar" x={b.x.toFixed(1)} y={b.y.toFixed(1)} width={b.w.toFixed(1)} height={b.h.toFixed(1)} />
   ))}
   <line class="axis" x1={L} x2={W - R} y1={H - B} y2={H - B} />
-  <line class="axis" x1={L} x2={L} y1={T} y2={H - B} />
   {yTicks.map((t) => (
-    <g>
-      <line class="tick" x1={L - 4} x2={L} y1={y(t)} y2={y(t)} />
-      <text x={L - 6} y={y(t) + 4} text-anchor="end">{`${Math.round(t * 100)}%`}</text>
-    </g>
+    <text x={L - 6} y={(y(t) + 4).toFixed(1)} text-anchor="end">{`${Math.round(t * 100)}%`}</text>
   ))}
   {xTicks.map((t) => (
     <g>
@@ -52,7 +49,9 @@ const desc = `Histogram of ${n.toLocaleString('en-US')} simulated ${label} packs
       <text x={x(t)} y={H - B + 16} text-anchor="middle">{money(t, currency, t < 1 ? 2 : 0)}</text>
     </g>
   ))}
-  <line class="median" x1={x(mc.median)} x2={x(mc.median)} y1={T} y2={H - B} stroke-width="1.5" />
-  <line class="mean" x1={x(mc.mean)} x2={x(mc.mean)} y1={T} y2={H - B} stroke-width="1.5" />
+  <line class="median" x1={x(mc.median).toFixed(1)} x2={x(mc.median).toFixed(1)} y1={T - 12} y2={H - B} />
+  <line class="mean" x1={x(mc.mean).toFixed(1)} x2={x(mc.mean).toFixed(1)} y1={T - 12} y2={H - B} />
+  <text class="lbl" x={(x(mc.median) - 5).toFixed(1)} y={T - 6} text-anchor="end">{`Typical ${money(mc.median, currency)}`}</text>
+  <text class="lbl" x={(x(mc.mean) + 5).toFixed(1)} y={T - 6}>{`Average ${money(mc.mean, currency)}`}</text>
   <text x={(L + W - R) / 2} y={H - 4} text-anchor="middle">{`Pack value, ${currency} (log scale)`}</text>
 </svg>

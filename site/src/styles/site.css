@@ -1,17 +1,18 @@
 /* ---- Design tokens (v0.4, direction "clean data"): neutral greys, one accent, numbers as heroes ---- */
 :root{color-scheme:light dark;
   --bg:#fbfbfa;--surface:#f2f2ef;--raised:#fff;--fg:#15171a;--muted:#5c626c;--faint:#80868f;--line:#e3e3df;--line2:#cbccc6;
-  --accent:#2a4fc4;--accent-soft:#e7ecfa;--accent2:#c2410c;
+  --accent:#2a4fc4;--accent-soft:#e7ecfa;--accent2:#3d4148;--warn:#c2410c;
   --plot:#fff;--grid:#e8e8e4;--grid2:#cbccc6;
   --t-xs:.75rem;--t-sm:.875rem;--t-md:1.125rem;--t-lg:1.375rem;--t-xl:1.75rem;--t-2xl:clamp(2rem,4.5vw,2.75rem);--t-hero:clamp(3.25rem,9vw,5rem);
   --s1:.25rem;--s2:.5rem;--s3:.75rem;--s4:1rem;--s5:1.5rem;--s6:2rem;--s7:3rem;--s8:4.5rem;
   --w:960px;--r:6px}
 @media (prefers-color-scheme:dark){:root{
   --bg:#101114;--surface:#191b1f;--raised:#1f2227;--fg:#ecedef;--muted:#a3a9b2;--faint:#7c838d;--line:#26292f;--line2:#3a3e46;
-  --accent:#93abff;--accent-soft:#1c2442;--accent2:#fb923c;
+  --accent:#93abff;--accent-soft:#1c2442;--accent2:#c9ccd2;--warn:#fb923c;
   --plot:#16181c;--grid:#2a2d33;--grid2:#41454e}}
 *{box-sizing:border-box}
-body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--fg);background:var(--bg);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--fg);background:var(--bg);-webkit-font-smoothing:antialiased}
+.big,h1,h2{text-rendering:optimizeLegibility}
 main,header,footer{max-width:var(--w);margin:0 auto;padding:0 1.25rem}
 a{color:var(--accent);text-underline-offset:.18em;text-decoration-thickness:1px}
 a:hover{text-decoration-thickness:2px}
@@ -85,68 +86,80 @@ main,.panel{position:relative}
 footer{margin-top:var(--s8);padding-top:var(--s5);padding-bottom:var(--s7);border-top:1px solid var(--line);color:var(--faint);font-size:var(--t-xs);line-height:1.6}
 footer p{margin:.5rem 0;max-width:80ch}
 footer a{color:var(--muted)}
-/* ---- Charts, tables and the rest (restyled in round 2) ---- */
-svg.hist{width:100%;height:auto;display:block}
+/* ---- Charts (inline SVG, themed by CSS vars). Accent = the main series; ink, dashed = the second. ---- */
+svg.hist,svg.spark{width:100%;max-width:720px;height:auto;display:block;margin:var(--s2) 0 var(--s3);overflow:visible}
+.hist text,.spark text{fill:var(--faint);font-size:11px;font-variant-numeric:tabular-nums}
 .hist .bar{fill:var(--accent)}
-.hist .axis,.hist .tick{stroke:var(--muted)}
-.hist text{fill:var(--muted);font-size:12px}
-.hist .mean{stroke:var(--accent2);stroke-dasharray:4 3}
-.hist .median{stroke:var(--fg)}
-.legend{font-size:.8rem;color:var(--muted);margin:.25rem 0 0}
-main,.panel{position:relative}
-.muted{color:var(--muted);font-size:.85em}
-svg.spark{width:100%;height:auto;display:block}
-.spark text{fill:var(--muted);font-size:12px}
-.spark .axis{stroke:var(--muted)}
-.spark .plot{fill:var(--plot)}
-.spark .grid,.spark .vweek{stroke:var(--grid);stroke-width:.75}
-.spark .vmonth{stroke:var(--grid2);stroke-width:1}
+.hist .grid,.spark .grid{stroke:var(--line);stroke-width:1}
+.hist .axis,.spark .axis{stroke:var(--line2);stroke-width:1}
+.hist .median{stroke:var(--fg);stroke-width:1.5}
+.hist .mean{stroke:var(--accent2);stroke-width:1.5;stroke-dasharray:4 3}
+.hist .lbl{fill:var(--fg);font-size:11.5px;font-weight:600}
+.spark .plot{fill:none}
+.spark .vweek{stroke:var(--line);stroke-width:.75;opacity:.6}
+.spark .vmonth{stroke:var(--line2);stroke-width:1}
+.spark .bf{fill:var(--fg);opacity:.04}
+.spark path{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.spark .full{stroke:var(--accent)}
+.spark .exb{stroke:var(--accent2);stroke-width:1.5;stroke-dasharray:4 3}
 .spark .full-pt{fill:var(--accent)}
 .spark .exb-pt{fill:var(--accent2)}
-.spark path{fill:none;stroke-width:2;stroke-linejoin:round}
-.spark .full{stroke:var(--accent)}
-.spark .exb{stroke:var(--accent2);stroke-dasharray:4 3}
-.foot{margin-top:1rem;font-size:.85rem;color:var(--muted)}
-.foot summary{cursor:pointer}
-.foot table{margin-top:.4rem}
-table{width:100%;border-collapse:collapse;font-size:.88rem;font-variant-numeric:tabular-nums}
-th,td{padding:.3rem .4rem;border-bottom:1px solid var(--line);text-align:right}
-th:first-child,td:first-child{text-align:left}
-th{font-weight:600;color:var(--muted);white-space:nowrap}
+/* Chart legends */
+.slegend{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s5);font-size:var(--t-sm);color:var(--muted);margin:0 0 var(--s2)}
+.slegend span{display:inline-flex;align-items:center;gap:.45rem}
+.slegend strong{color:var(--fg);font-weight:600;font-variant-numeric:tabular-nums}
+.sw{width:22px;height:8px}
+.sw-full{stroke:var(--accent);stroke-width:2.5}
+.sw-exb{stroke:var(--accent2);stroke-width:2;stroke-dasharray:4 3}
+.sw-med{stroke:var(--fg);stroke-width:2}
+.sw-bf{display:inline-block;width:14px;height:10px;background:var(--fg);opacity:.08;border-radius:2px}
+.sw-bar{display:inline-block;width:10px;height:10px;background:var(--accent);border-radius:1px}
+.legend{font-size:var(--t-sm);color:var(--muted);margin:var(--s1) 0 0}
+/* ---- Tables: no boxes, a strong rule under the header, hairlines between rows, tabular numbers ---- */
 .scroll{overflow-x:auto}
-.foil{font-size:.72rem;color:var(--accent2);font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:var(--t-sm);font-variant-numeric:tabular-nums}
+th,td{padding:.5rem .6rem;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+th:last-child,td:last-child{padding-right:.2rem}
+th{font-size:var(--t-xs);font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--faint);white-space:nowrap;vertical-align:bottom;border-bottom-color:var(--line2)}
+tbody tr:last-child td{border-bottom:0}
+caption{text-align:left;font-weight:600;padding:.25rem 0}
+.top td:first-child{min-width:9.5rem}
+.top td:first-child a,.cards td a{color:var(--fg);text-decoration:none}
+.top td:first-child a:hover,.cards td a:hover{color:var(--accent);text-decoration:underline}
+.shr i{display:inline-block;height:.5rem;background:var(--accent);border-radius:1px;margin-right:.5rem;vertical-align:.05em}
+.foil{display:inline-block;font-size:.625rem;font-weight:700;letter-spacing:.06em;color:var(--accent);background:var(--accent-soft);padding:.1rem .35rem;border-radius:3px;vertical-align:.12em;margin-left:.2rem}
+.cards th:nth-child(2),.cards td:nth-child(2),.cards th:nth-child(3),.cards td:nth-child(3){text-align:left}
+.cards td{padding-block:.4rem}
+.cards td:nth-child(2){min-width:9rem}
+.sub td{font-weight:600;border-top:1px solid var(--line2)}
+.foot{margin-top:var(--s5);font-size:var(--t-sm);color:var(--muted)}
+.foot summary{cursor:pointer}
+.foot summary:hover{color:var(--fg)}
+.foot table{margin-top:var(--s2)}
+/* ---- Where the value is: one stacked bar, accent tints from commons (light) to rares (full); foils in ink ---- */
+.split{display:flex;height:1rem;margin:0 0 var(--s3);max-width:44rem}
+.split .seg+.seg{border-left:2px solid var(--bg)}
+.seg-c{background:color-mix(in srgb,var(--accent) 28%,var(--bg))}
+.seg-u{background:color-mix(in srgb,var(--accent) 58%,var(--bg))}
+.seg-r{background:var(--accent)}
+.seg-f{background:var(--accent2)}
+.split-legend{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s5);font-size:var(--t-sm);color:var(--muted)}
+.split-legend .dot{display:inline-block;width:.625rem;height:.625rem;border-radius:2px;margin-right:.4rem;vertical-align:-.03rem}
+.reliab{margin-top:var(--s5)}
+/* ---- Misc ---- */
+.muted{color:var(--muted);font-size:.85em;font-weight:400}
+.nw{white-space:nowrap}
+.warn{color:var(--warn);font-weight:600}
+.btn{display:inline-block;margin-top:.5rem;padding:.25rem .6rem;border:1px solid var(--accent);border-radius:var(--r);text-decoration:none}
+.panel h3[id]{scroll-margin-top:1rem}
+/* ---- Prose pages (restyled in round 3) ---- */
 .prose{max-width:75ch}
 .prose code{font-size:.9em}
-.nw{white-space:nowrap}
-.top td:first-child{min-width:9.5rem}
-.cards th:nth-child(2),.cards td:nth-child(2),.cards th:nth-child(3),.cards td:nth-child(3){text-align:left}
-.sheet h2{margin-top:1.75rem}
-.sub td{font-weight:600}
-ul.note{padding-left:1.2rem}
-.cards td:nth-child(2){min-width:9rem}
-.spark .bf{fill:var(--muted);opacity:.07}
-.warn{color:var(--accent2);font-weight:600}
-.btn{display:inline-block;margin-top:.4rem;padding:.2rem .55rem;border:1px solid var(--accent);border-radius:4px;text-decoration:none}
-.split{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:.4rem 0 .4rem;background:var(--line)}
-.seg-c{background:#9fb6dd}.seg-u{background:#5b85cf}.seg-r{background:var(--accent)}.seg-f{background:var(--accent2)}
-@media (prefers-color-scheme:dark){.seg-c{background:#3d5378}.seg-u{background:#5577b5}}
-.split-legend{display:flex;flex-wrap:wrap;gap:.25rem 1rem;font-size:.85rem;color:var(--muted)}
-.split-legend .dot{display:inline-block;width:.65rem;height:.65rem;border-radius:50%;margin-right:.35rem;vertical-align:-.05rem}
-.reliab{margin-top:1rem}
-.toc ol{columns:2 16rem;margin:.5rem 0 1.5rem;padding-left:1.2rem;font-size:.92rem}
 .prose h2[id]{scroll-margin-top:1rem}
-caption{text-align:left;font-weight:600;padding:.25rem 0}
+.toc ol{columns:2 16rem;margin:.5rem 0 1.5rem;padding-left:1.2rem;font-size:.92rem}
 .toc li{padding:.3rem 0}
-svg.hist,svg.spark{max-width:720px}
-.panel h3[id]{scroll-margin-top:1rem}
-.slegend{display:flex;flex-wrap:wrap;gap:.3rem 1.2rem;font-size:.85rem;margin:.4rem 0 0}
-.slegend span{display:inline-flex;align-items:center;gap:.4rem}
-.slegend strong{font-variant-numeric:tabular-nums}
-.sw{width:24px;height:8px}
-.sw-full{stroke:var(--accent);stroke-width:2.5}
-.sw-exb{stroke:var(--accent2);stroke-width:2.5;stroke-dasharray:4 3}
-.sw-bf{display:inline-block;width:14px;height:10px;background:var(--muted);opacity:.25;border-radius:2px}
-.sw-bar{display:inline-block;width:10px;height:12px;background:var(--accent);border-radius:1px}
-.sw-med{stroke:var(--fg);stroke-width:2.5}
+.sheet h2{margin-top:1.75rem}
+ul.note{padding-left:1.2rem}
 /* Perf: skip style/layout/paint of off-screen card tables (≈600 rows) until scrolled near; size estimate avoids scrollbar jumps. */
-.sheet{content-visibility:auto;contain-intrinsic-size:auto calc(var(--rows,20)*33px + 160px)}
+.sheet{content-visibility:auto;contain-intrinsic-size:auto calc(var(--rows,20)*36px + 160px)}
