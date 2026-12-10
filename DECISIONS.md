@@ -232,3 +232,37 @@ Every non-obvious choice, newest last. Item numbers are stable; other docs cite 
       and `converted` unless a market's price was converted. Short integer keys were not needed (see sizes below).
     - The full output is not committed to `main`; the daily job still builds the 14 pilots until the `data` branch
       exists.
+
+## v0.6 platform (Pascal2)
+78. **Full output on an orphan `data` branch; main keeps CHK, the pilots and a run summary.**
+    - The daily job (12:30 UTC) builds CHK and the 14 pilots into `data/out/` as before, then
+      `build_products.py --all` (workers = runner cores) into a temp folder, and force-pushes that folder as ONE
+      orphan commit to `data` (`git add` with a temporary index, `commit-tree`, `push --force`). Yesterday's commit
+      becomes unreachable and is garbage-collected, so the repo holds one day of full output (~35 MB packed,
+      ~150 MB on disk), plus history growth (below).
+    - The data branch is the complete pipeline output in one tree: `index.json`, `products/`, `sets/`, `status.json`
+      (full: skipped and hidden-market lists), `history/` (every product + CHK) and `chk.json`. History survives
+      because each run first extracts `history/` from the current `data` commit, then copies main's
+      `data/out/history/` over it (main is authoritative for CHK and the pilots); upserts are per price date.
+    - **Why main keeps the pilots instead of the site fetching `data` at build time:** v0.6 shows only the pilots,
+      so nothing else is needed; a fetch in the Cloudflare build adds a network dependency and a second source of
+      truth for no visible gain. v0.7 (pages for every product) needs the fetch: Cloudflare's clone has `origin`, so
+      a prebuild `git fetch --depth=1 origin data` + `git archive` is the cheap route.
+    - Main keeps `data/out/status_all.json` (~5 KB: counts, counts by reason, every quarantined product with its
+      reasons, timings, peak memory; no skipped/hidden lists, 5 slowest), written by `pipeline/data_branch.py slim`.
+      The site's `/status/` page is built from it and it is published at `/data/status_all.json`.
+    - `--all` never fails the job (continue-on-error, like the products step); `data` is published only when it
+      succeeded, on `main` or on a manual run with `publish_data`. PR runs skip `--all` (tests, CHK and pilots only).
+    - The data commit message carries `[CF-Pages-Skip]` so Cloudflare Pages builds no preview of `data` (it has no
+      `site/`). The branch has no `.github/`, so no workflow runs on it.
+    - **Size:** already minified and lean (77). Measured on the 2026-12-10 run: 154 MB on disk (sets 93, products 42,
+      history 6, index 1.8), 35.5 MB as a git pack. No cheap lossless cut was worth a schema change: rounding every
+      float with ≥ 5 decimals saves ≤ 2.5% (3.8 MB of digits). The real levers are structural, for v0.7: (a) one
+      global card table instead of per-set tables (248k rows → 152k unique keys: sets 93 → ~65 MB), (b) dropping
+      fields the site doesn't read (`scryfall_id` 12.5 MB, `cm_guide` 22 MB in set tables), a product decision.
+    - **History growth:** ~490 B per product per day, ~2 MB/day for 4,100 products: ~0.7 GB/year on disk, ~0.15 GB
+      packed. Fine for v0.7; revisit (monthly roll-ups) before it passes ~1 GB.
+    - **Windows:** `sets/con.json` (Conflux) is a reserved device name: Python on Windows 11 writes and reads it, but
+      Git for Windows refuses to index or check it out, so the `data` branch can't be checked out whole on Windows
+      (`git archive`/sparse checkout work). CI (Linux) is unaffected. Fix before v0.7 local work on all products
+      (e.g. a `_` suffix for reserved names).
