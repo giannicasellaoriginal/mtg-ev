@@ -7,7 +7,7 @@ import Sparkline from './Sparkline.astro';
 import { chance, money, oneIn, pct, prettyDate, rarityLetter } from '../lib/format';
 import { BULK_CHOICES, MARKET_LABEL, fixText, partLabel, slotLabel } from '../lib/products';
 
-interface Props { p: any; k: string; cards: Record<string, any>; history: any[]; noun: { one: string; many: string } }
+interface Props { p: any; k: string; cards: (key: string) => any; history: any[]; noun: { one: string; many: string } }
 const { p, k, cards, history, noun } = Astro.props;
 const m = p.markets[k];
 const c = m.currency;
@@ -43,8 +43,8 @@ const deals = pp ? variants.map((v: any) => {
   };
 }) : [];
 
-// Card details from the set's card table (name, number, rarity) for links and the rarity column.
-const card = (key: string) => cards[key] ?? null;
+// Card details from the card table (name, number, rarity) for links and the rarity column.
+const card = (key: string) => cards(key);
 const cardUrl = (key: string) => {
   const r = card(key);
   return r ? `https://scryfall.com/card/${String(r.set).toLowerCase()}/${encodeURIComponent(fixText(String(r.number)))}` : null;
