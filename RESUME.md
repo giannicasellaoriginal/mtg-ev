@@ -41,10 +41,12 @@ DECISIONS 62), then looks.
 - **In progress (PM2, 2026-12-10):**
   - Step 1 done: bulk threshold 0 default + headline per threshold + top-10 total row, live and tagged **v0.5.1**
     (DECISIONS 76). Ada3 told to merge `main`. Home is 107 KB of its 110 KB budget: Pascal2 should look at it.
-  - Step 2 (v0.6 engine): Ada3 analysed 55c2dfa read-only (a hook blocked her writes in the old worktree); findings
-    in `agent-ada.md`: Set Boosters fine (List slot, 18 products), MTGJSON encoding is fine, --all 552 s / median
-    0.148 s, 4092 ok / 20 quarantined, data/out 154 MB (set tables 93 MB: Pascal2 must handle). Ada4 (Sonnet, own
-    worktree) now merges main, fixes the equal-histogram-edges bug, adds p95, pushes `v0.6-engine`.
+  - v0.6 step 1 (engine) done: Ada4 pushed `v0.6-engine` @a65f502 (includes main; 119 tests green; --all: 4096 ok,
+    16 quarantined, 0 engine errors, wall 586 s at 8 workers, median 0.69 s / p95 2.87 s under contention; Ada3 saw
+    0.148 s median at 2 workers). DECISIONS 77 = engine at scale. Not merged to main yet (merge at step 5).
+  - Running now: **Pascal2** (Opus, branch `v0.6-platform`: data branch, daily --all, `/status/`) and **Quinn2**
+    (Sonnet, branch `v0.6-verify`: 30-product sample vs reference). Scope ruling: v0.6 site keeps only pilot pages +
+    `/status/`; all-product IA is v0.7.
   - **Open ruling for v0.6/v0.7:** multi-draw weighted sheets without duplicates: exact k·w/Σw vs sequential draws
     differ (A=2,B=1,C=1,k=2: 1.0 vs 5/6). DECISIONS 72 assumed ≤ 0.02% error; iko theme booster shows it's not always
     so. Quarantined for now; needs a model fix (exact sequential-draw probabilities) and a DECISIONS entry.
@@ -127,19 +129,19 @@ push to its own branch, never to `main`), and the report (≤ 25 lines, sent to 
 
 ## 6. Next steps, in order (update as you go)
 1. Done (v0.5.1).
-2. **[running] Ada3** (fresh session, from branch `v0.6-engine`): finish v0.6 step 1.
+2. Done (Ada3/Ada4). **Ada3** (fresh session, from branch `v0.6-engine`): finish v0.6 step 1.
    - First run `git diff 868b13e..55c2dfa` and `pytest -q` to see what's done; there's no note.
    - Tasks: the Set Booster bug (12.25 vs 12 cards); the mis-encoded card numbers (e.g. "310â€ "); the box
      simulation speed (median ≤ 0.3 s per product, all products ≤ 30 min on a GitHub runner); `build_products.py
      --all` plus `status.json` reasons; pytest green and golden matching.
    - Push to `v0.6-engine` and report.
-3. **Pascal2:** v0.6 step 2.
+3. **[running] Pascal2:** v0.6 step 2.
    - An orphan `data` branch, force-pushed daily as one commit (so the repo doesn't grow); the Cloudflare site
      build fetches it.
    - The daily workflow builds `--all`.
    - A `/status/` page listing quarantined products and reasons.
    - Budgets kept.
-4. **Quinn2** (cheaper model is fine): compare a random sample of about 30 products from `--all` with
+4. **[running] Quinn2** (cheaper model is fine): compare a random sample of about 30 products from `--all` with
    `pipeline/verify/` and report any mismatch.
 5. Review, merge, deploy, verify live, tag **v0.6**, then update this file and ROADMAP.
 6. **Iris3: v0.7 whole-site structure** for about 4,000 products.
