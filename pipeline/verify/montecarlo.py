@@ -5,6 +5,7 @@ lookup, and draws whole packs. Shared only: the fixture and the documented rules
 
     python pipeline/verify/montecarlo.py [N]
 """
+import bisect
 import json
 import math
 import os
@@ -55,10 +56,14 @@ def booster_of(F, pid):
 
 
 def simulate(F, key, market, n, seed):
-    """Return per-pack totals for n simulated packs (draws with replacement within a sheet; fixed sheets whole)."""
+    """Return per-pack totals for n simulated packs. Fixed sheets whole; allowDuplicates (or k = 1, or k > number of
+    cards) with replacement; otherwise k distinct cards by literal successive weighted draws: each draw is
+    proportional to weight among the cards not yet drawn (implemented as redraw-until-new, which has exactly that
+    conditional law). Deliberately not the exponential-clock/keys construction reference.py uses."""
     rng = random.Random(seed)
     b = F["boosters"][key]
     sheets = {}
+    sh_dup = {s: bool(sh.get("allowDuplicates")) for s, sh in b["sheets"].items()}
     for s, sh in b["sheets"].items():
         uu = list(sh["cards"])
         pr = [_price(F, u, _finish(s, sh.get("foil"), F["cards"][u].get("finishes", [])), market) for u in uu]
@@ -86,9 +91,16 @@ def simulate(F, key, market, n, seed):
                 for i in range(m):
                     tot[i] += fixed_val
                 continue
-            draws = rng.choices(pr, cum_weights=cw, k=m * k)
-            for i in range(m):
-                tot[i] += sum(draws[i * k:(i + 1) * k])
+            if k == 1 or sh_dup[s] or k > len(pr):
+                draws = rng.choices(pr, cum_weights=cw, k=m * k)
+                for i in range(m):
+                    tot[i] += sum(draws[i * k:(i + 1) * k])
+            else:
+                for i in range(m):
+                    seen = set()
+                    while len(seen) < k:
+                        seen.add(min(bisect.bisect(cw, rng.random() * cw[-1]), len(pr) - 1))
+                    tot[i] += sum(pr[j] for j in seen)
         totals += tot
     return totals
 

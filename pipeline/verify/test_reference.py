@@ -1,6 +1,9 @@
 """Tests for the independent reference implementation. Offline: everything comes from fixtures/inputs.json."""
+import itertools
 import json
 import os
+import random
+from fractions import Fraction
 import sys
 
 import pytest
@@ -153,6 +156,73 @@ def test_golden_values(F):
             assert now[pid][m]["shown"] == row[m]["shown"], (pid, m)
 
 
+# --- successive weighted draws without replacement (PM ruling 2026-12-10) -------------------------
+def brute_inclusion(ws, k):
+    """Exact inclusion probability of each card, by enumerating every ordered draw (probabilities multiplied)."""
+    inc = [Fraction(0)] * len(ws)
+    for perm in itertools.permutations(range(len(ws)), k):
+        p, rem = Fraction(1), sum(ws)
+        for i in perm:
+            p *= Fraction(ws[i], rem)
+            rem -= ws[i]
+        for i in perm:
+            inc[i] += p
+    return inc
+
+
+def test_successive_hand_example():
+    inc = R.inclusion_probabilities([2, 1, 1], 2)
+    assert inc == {2: Fraction(5, 6), 1: Fraction(7, 12)}          # by hand: P(A) = 1 - P(B,C first two) = 1 - 1/4*1/3 - 1/4*1/3
+    assert inc[2] != Fraction(2 * 2, 4)                            # NOT k*w/W = 1
+    assert inc[2] + 2 * inc[1] == 2                                # always exactly k cards
+
+
+def test_successive_matches_brute_force():
+    rng = random.Random(20261210)
+    for _ in range(300):
+        n = rng.randint(1, 6)
+        ws = [rng.randint(1, 5) for _ in range(n)]
+        k = rng.randint(1, n)
+        b, r = brute_inclusion(ws, k), R.inclusion_probabilities(ws, k)
+        assert all(r[w] == b[i] for i, w in enumerate(ws)), (ws, k)
+        assert sum(r[w] for w in ws) == k
+
+
+def test_successive_reduces_to_linear():
+    assert R.inclusion_probabilities([3, 3, 3, 3], 2) == {3: Fraction(1, 2)}      # equal weights
+    ws = [1, 2, 5, 5, 9]
+    assert R.inclusion_probabilities(ws, 1) == {w: Fraction(w, 22) for w in set(ws)}   # k = 1
+    assert set(R.inclusion_probabilities(ws, 5).values()) == {Fraction(1)}            # k = n
+
+
+def test_expected_copies_toy_sheet():
+    T = toy()["boosters"]["TOY/x"]
+    ec = R.expected_copies(T)
+    # main: a=1, b=3. 3/4 of packs draw k=2: P(a)=1/4*... both distinct -> a and b each 1 copy; 1/4 draw k=1: a 1/4, b 3/4
+    assert ec[("main", "a")] == Fraction(3, 4) * 1 + Fraction(1, 4) * Fraction(1, 4)
+    assert ec[("main", "b")] == Fraction(3, 4) * 1 + Fraction(1, 4) * Fraction(3, 4)
+    R.SUCCESSIVE = False
+    try:
+        assert R.expected_copies(T)[("main", "a")] == Fraction(3, 4) * Fraction(1, 2) + Fraction(1, 16)
+    finally:
+        R.SUCCESSIVE = True
+    T["sheets"]["main"]["allowDuplicates"] = True       # independent draws: linear mean again
+    assert R.expected_copies(T)[("main", "a")] == Fraction(3, 4) * Fraction(1, 2) + Fraction(1, 16)
+
+
+def test_monte_carlo_successive_matches_exact_on_small_sheet():
+    """Own MC (redraw-until-new) vs exact fractions on weights 5,1,1,1,1,1 with k=3 (not a pilot; a toy fixture)."""
+    ws = {f"c{i}": w for i, w in enumerate([5, 1, 1, 1, 1, 1])}
+    F = {"boosters": {"T/x": {"boostersTotalWeight": 1, "boosters": [{"weight": 1, "contents": {"s": 3}}],
+                              "sheets": {"s": {"foil": False, "totalWeight": 10, "cards": ws}}}},
+         "cards": {u: {"finishes": ["nonfoil"]} for u in ws},
+         "prices": {u: {"cardmarket": {"normal": 100.0 if u == "c0" else 0.0}} for u in ws},
+         "snapshot": {"ecb_usd_per_eur": 1.0855}}
+    exact = float(R.expected_copies(F["boosters"]["T/x"])[("s", "c0")]) * 100.0
+    mu, se = MC.mean_se(MC.simulate(F, "T/x", "cardmarket", 40_000, seed=5))
+    assert abs(mu - exact) <= 4 * se, (exact, mu, se)
+
+
 # --- rules on toy data ---------------------------------------------------------------------------
 def toy():
     cards = {"a": {"finishes": ["nonfoil", "foil"]}, "b": {"finishes": ["nonfoil", "foil"]},
@@ -177,14 +247,14 @@ def toy():
 
 def test_toy_rules():
     T = toy()
-    # E[main] = (3*2 + 1*1)/4 = 1.75 draws, mean price (1*1 + 3*3)/4 = 2.5 -> 4.375
-    # foilMixed: 0.25 draws, c etched 10 (etched-only card), a foil 4 -> mean 7 -> 1.75
+    # main (a=1 EUR w1, b=3 EUR w3): 3/4 of packs draw 2 distinct cards (= both, 4 EUR); 1/4 draw 1 (mean 2.5)
+    # -> 3 + 0.625 = 3.625. foilMixed: 0.25 draws, c etched 10 (etched-only card), a foil 4 -> mean 7 -> 1.75
     r = R.pack_ev(T, "TOY/x", "cardmarket")
-    assert r.ev == pytest.approx(4.375 + 1.75)
+    assert r.ev == pytest.approx(3.625 + 1.75)
     assert r.unpriced == set()
     # composite: pack + card d (face fallback to d2 = 7) + variable 1/4*4 + 3/4*3 + other 0
     s = R.sealed_ev(T, "P", "cardmarket")
-    assert s.ev == pytest.approx(6.125 + 7 + 1 + 2.25)
+    assert s.ev == pytest.approx(5.375 + 7 + 1 + 2.25)
     assert "other contents valued 0" in s.flags
 
 
@@ -194,13 +264,13 @@ def test_toy_missing_and_finish():
     del T["prices"]["c"]["cardmarket"]["etched"]
     r = R.pack_ev(T, "TOY/x", "cardmarket")
     assert r.unpriced == {("c", "etched")}           # no silent borrowing of the foil price
-    assert r.ev == pytest.approx(4.375 + 0.25 * 4.0 / 2)
+    assert r.ev == pytest.approx(3.625 + 0.25 * 4.0 / 2)
     T["prices"]["c"]["tcgplayer"] = {"etched": 11.0}  # other market x ECB, to the cent: 11 / 1.0855 = 10.13
     pr = R.Pricer(T, "cardmarket")
     r = R.pack_ev(T, "TOY/x", "cardmarket", pr)
     assert pr.filled == {("c", "etched"): 10.13} and r.unpriced == {("c", "etched")}
     assert r.filled_value == pytest.approx(0.25 * 10.13 / 2)
-    assert r.ev == pytest.approx(4.375 + 0.25 * (10.13 + 4.0) / 2)
+    assert r.ev == pytest.approx(3.625 + 0.25 * (10.13 + 4.0) / 2)
     assert R.sheet_finish("foilCommon", {"foil": True}, {"finishes": ["etched", "foil"]}) == "foil"
     assert R.sheet_finish("etchedRare", {"foil": True}, {"finishes": ["etched", "foil"]}) == "etched"
     assert R.sheet_finish("x", {"foil": True}, {"finishes": ["etched"]}) == "etched"
