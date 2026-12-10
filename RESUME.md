@@ -141,7 +141,7 @@ push to its own branch, never to `main`), and the report (≤ 25 lines, sent to 
    - The daily workflow builds `--all`.
    - A `/status/` page listing quarantined products and reasons.
    - Budgets kept.
-4. **[running] Quinn2** (cheaper model is fine): compare a random sample of about 30 products from `--all` with
+4. **Done: 33/33 match, branch `v0.6-verify` @73fd85a.** Quinn2 (cheaper model is fine): compare a random sample of about 30 products from `--all` with
    `pipeline/verify/` and report any mismatch.
 5. Review, merge, deploy, verify live, tag **v0.6**, then update this file and ROADMAP.
 6. **Iris3: v0.7 whole-site structure** for about 4,000 products.
