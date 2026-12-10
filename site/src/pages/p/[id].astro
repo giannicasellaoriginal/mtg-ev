@@ -7,8 +7,9 @@ import Info from '../../components/Info.astro';
 import ProductPanel from '../../components/ProductPanel.astro';
 import Switches from '../../components/Switches.astro';
 import { prettyDate } from '../../lib/format';
+import { safeStem } from '../../lib/safename.js';
 import {
-  BULK_CHOICES, BULK_DEFAULT, MARKET_LABEL, historyOf, index, insideList, nounOf, product, setTable, typeLabel,
+  BULK_CHOICES, BULK_DEFAULT, MARKET_LABEL, cardRow, historyOf, index, insideList, nounOf, product, typeLabel,
 } from '../../lib/products';
 
 export function getStaticPaths() {
@@ -24,7 +25,7 @@ const year = p.set.released?.slice(0, 4);
 const marketKeys = Object.keys(p.markets ?? {});
 const markets = marketKeys.map((k) => ({ k, label: MARKET_LABEL[k] ?? k, currency: p.markets[k].currency }));
 const defaultK = marketKeys.find((k) => p.markets[k].shown) ?? marketKeys[0];
-const cards = quarantined ? {} : setTable(p.set.code).cards ?? {};
+const cards = quarantined ? () => null : cardRow;
 const history = historyOf(id);
 const inside = p.kind === 'pack' ? [] : insideList(p);
 const notes = (p.notes ?? []).map((n: any) =>
@@ -32,9 +33,9 @@ const notes = (p.notes ?? []).map((n: any) =>
 const reasons = (p.reasons ?? []).map((r: any) => r.message.replace(/^not available( yet)?:\s*/i, ''));
 const anyMc = marketKeys.some((k) => p.markets[k].mc?.n);
 const files: [string, string][] = [
-  [`${id}.json`, `/data/products/${id}.json`],
-  ['daily history', `/data/history/${id}.jsonl`],
-  [`${p.set.code.toLowerCase()} card prices`, `/data/sets/${p.set.code.toLowerCase()}.json`],
+  [`${id}.json`, `/data/products/${safeStem(id)}.json`],
+  ['daily history', `/data/history/${safeStem(id)}.jsonl`],
+  [`${p.set.code.toLowerCase()} sheets and decks`, `/data/sets/${safeStem(p.set.code.toLowerCase())}.json`],
 ];
 const desc = quarantined
   ? `${p.name}: not available yet on mtg-ev.`

@@ -7,3 +7,6 @@ site/dist/
 site/.astro/
 .claude/
 humancontribution/
+data/full/
+data/full.tmp/
+data/*.tmp/

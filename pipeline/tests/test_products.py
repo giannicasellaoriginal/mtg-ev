@@ -370,7 +370,7 @@ def test_build_with_workers_equals_sequential(tmp_path):
         B.build(uuids, W, FixtureSealedPrices(W), None, out, 2_000, 0.0, write_history=False, workers=workers,
                 source="fixture", verbose=False)
         outs.append(out)
-    for sub in ("products", "sets"):
+    for sub in ("products", "sets", "cards"):
         a = sorted(p.name for p in (outs[0] / sub).iterdir())
         assert a == sorted(p.name for p in (outs[1] / sub).iterdir()) and a
         for name in a:

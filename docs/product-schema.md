@@ -13,7 +13,8 @@ only with the PM's agreement, and record the change in DECISIONS.md.
 |---|---|---|
 | `index.json` | one row per product: id, name, set, category, kind, status, per market {value, sellable@2, median, pack_price, return, share_worth_more} | ≤ 1 KB per product |
 | `products/<id>.json` | everything one product page shows (below) | ≤ 30 KB |
-| `sets/<set>.json` | card table for the cards that products of this set can contain (including cross-set cards): per card key: name, number, set, rarity, finish, scryfall id, price per market, `converted` flags, Cardmarket guide measures | shared by products of the set |
+| `cards/<xx>.json` | the ONE card table (v0.7 prep, DECISIONS 79), 256 files by the first two characters of the card key `<uuid>:<finish>`: name, number, set, rarity, price per market, `converted` flags | ~0.1 MB each |
+| `sets/<set>.json` | the sheets (key, weight) and decks (slot, key, count) of this set's products; keys point into `cards/` | per set |
 | `history/<id>.jsonl` | one line per price date: per market {value, sellable_by{1,2,5}, foil, median, p10, p90, pack_price, priced, converted, total} + usd_per_eur | ≤ 400 B per line |
 | `status.json` | build date, counts, quarantined products with reasons | small |
 
@@ -60,8 +61,11 @@ markets.<cardmarket|tcgplayer>:
   {quarantined, skipped, hidden_markets: {code: n}}, `quarantined` [{id, name, set, reasons}], `hidden_markets`,
   `skipped` [{uuid, name, set, category, reason}], `timings` (a summary and the 20 slowest products, not every
   product), `peak_memory_mb` {main, worker_max, all_processes}, `tcgcsv_requests`, `repaired_text_fields`.
-- `sets/<set>.json` card rows are leaner: no `finish` (it's in the key), `converted` is the list of markets whose
+- Card rows are leaner: no `finish` (it's in the key), `converted` is the list of markets whose
   price was converted and appears only when there is one, and null fields are left out.
 - New quarantine code `cardcount_mismatch`; new note `list_in_token_slot` (Set Boosters).
 - `mc.stderr` is the standard error of the simulated mean as the simulator built it (pooled copies), not the rows'
   own s / sqrt(n); `mc.z` uses it.
+
+## File names (v0.7 prep)
+Names Windows reserves (`con`, `prn`, `aux`, `nul`, `com1-9`, `lpt1-9`, any case, any extension) get a `_` after the stem: `sets/con_.json` (Conflux). Applies to `products/`, `sets/`, `history/` and the published `/data/` URLs; page routes and ids inside the JSON are unchanged. `pipeline/safe_name.py` and `site/src/lib/safename.js` implement it. Dropped from card rows because nothing reads them: `scryfall_id`, `cm_guide`.

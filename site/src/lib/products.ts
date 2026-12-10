@@ -1,6 +1,7 @@
 // Schema 3 product data (docs/product-schema.md), read at build time from data/out/.
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { safeStem } from './safename.js';
 
 const OUT = resolve(process.cwd(), '../data/out');
 const readJson = (p: string) => JSON.parse(readFileSync(resolve(OUT, p), 'utf-8'));
@@ -12,20 +13,21 @@ export const statusAll = existsSync(resolve(OUT, 'status_all.json')) ? readJson(
 
 const cache = new Map<string, any>();
 export const product = (id: string) => {
-  if (!cache.has(id)) cache.set(id, readJson(`products/${id}.json`));
+  if (!cache.has(id)) cache.set(id, readJson(`products/${safeStem(id)}.json`));
   return cache.get(id);
 };
 
-const sets = new Map<string, any>();
-// Card table shared by the products of one set (name, number, rarity, finish, Scryfall id, prices).
-export const setTable = (code: string) => {
-  const c = code.toLowerCase();
-  if (!sets.has(c)) sets.set(c, existsSync(resolve(OUT, `sets/${c}.json`)) ? readJson(`sets/${c}.json`) : { cards: {} });
-  return sets.get(c);
+// One card table for every product (data/out/cards/<xx>.json, xx = first two characters of the card key; DECISIONS 79).
+// Row: name, number, set, rarity, price per market, `converted`. A shard loads on first use.
+const shards = new Map<string, any>();
+export const cardRow = (key: string) => {
+  const sh = key.slice(0, 2);
+  if (!shards.has(sh)) shards.set(sh, existsSync(resolve(OUT, `cards/${sh}.json`)) ? readJson(`cards/${sh}.json`).cards : {});
+  return shards.get(sh)[key] ?? null;
 };
 
 export const historyOf = (id: string): any[] => {
-  const p = resolve(OUT, `history/${id}.jsonl`);
+  const p = resolve(OUT, `history/${safeStem(id)}.jsonl`);
   return existsSync(p) ? readFileSync(p, 'utf-8').split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l)) : [];
 };
 

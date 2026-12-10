@@ -6,7 +6,8 @@
     .venv\\Scripts\\python pipeline\\build_products.py --fixture       # Quinn's offline fixture (no downloads)
     .venv\\Scripts\\python pipeline\\build_products.py --all --quiet # every sealed product, all cores
 
-Writes under data/out/: index.json, products/<id>.json, sets/<set>.json, history/<id>.jsonl, status.json.
+Writes under data/out/: index.json, products/<id>.json, sets/<set>.json (sheets, decks), cards/<xx>.json (the card
+table), history/<id>.jsonl, status.json. File names that Windows reserves (con, aux, ...) get a `_` (safe_name.py).
 Does not touch chk.json or history/chk.jsonl. With --all, products outside the scope (online products, products
 with nothing that holds cards) get no file; status.json lists them with their reason (DECISIONS 77).
 """
@@ -28,6 +29,7 @@ import numpy as np
 import cm_guide
 import history
 import sources
+from safe_name import safe_stem
 from products import montecarlo as mc
 from products import product as P
 from products import world as Wd
@@ -220,12 +222,12 @@ def evaluate_one(task: tuple[str, str]) -> dict:
     res.doc["sources"]["guide_date"] = guide[0].get("date") if guide else None
     res.seconds = time.perf_counter() - t
     d = res.doc
-    size = dump(C["out"] / "products" / f"{pid}.json", d)
+    size = dump(C["out"] / "products" / f"{safe_stem(pid)}.json", d)
     hist = None
     if C["write_history"] and d["status"] == "ok":
         line = history_line(res, W, C["built"])
         hist = len(json.dumps(line, separators=(",", ":"))) + 1
-        history.upsert(C["out"] / "history" / f"{pid}.jsonl", line)
+        history.upsert(C["out"] / "history" / f"{safe_stem(pid)}.jsonl", line)
     part = None
     if res.keys:
         sheets, decks = P.structure(res.tree)
@@ -240,45 +242,65 @@ def evaluate_one(task: tuple[str, str]) -> dict:
             "pid": os.getpid(), "peak_mb": peak_memory_mb()}
 
 
-# --- set card tables ------------------------------------------------------------------------------------------------
-class SetTables:
-    """sets/<set>.json: the card table of every key the products of that set can contain (cross-set cards included),
-    with sheet and deck membership. Lean rows (DECISIONS 77): the finish is in the key, `converted` and `cm_guide`
-    appear only when there is something to say, and nulls are left out."""
+# --- card table and set structure -----------------------------------------------------------------------------------
+SHARD = 2   # leading characters of the card key (a lowercase uuid) that name its shard
 
-    def __init__(self, W: dict, guide):
-        self.W, self.guide = W, guide
-        self.tables: dict[str, dict] = {}
+
+def shard_of(key: str) -> str:
+    return key[:SHARD]
+
+
+class SetTables:
+    """cards/<xx>.json: ONE card table for every card any product can contain, split into 256 files by the first two
+    characters of the card key (`<uuid>:<finish>`) so each file stays small enough to publish (DECISIONS 79).
+    sets/<set>.json: the sheets and decks of that set's products, whose entries are card keys into the table.
+    Lean rows: the finish is in the key, `converted` appears only when there is something to say, nulls are left out.
+    Dropped in v0.7 prep because nothing reads them: `scryfall_id` (links use set + number) and `cm_guide` (the
+    price check on the site uses chk.json)."""
+
+    def __init__(self, W: dict, guide=None):
+        self.W = W
+        self.cards: dict[str, dict] = {}
+        self.sets: dict[str, dict] = {}
 
     def add(self, set_code: str, part: dict) -> None:
         code = set_code.lower()
-        t = self.tables.setdefault(code, {"schema": P.SCHEMA, "set": code.upper(), "cards": {}, "sheets": {},
-                                          "decks": {}})
+        t = self.sets.setdefault(code, {"schema": P.SCHEMA, "set": code.upper(), "sheets": {}, "decks": {}})
         t["sheets"].update(part["sheets"])
         t["decks"].update(part["decks"])
-        cards = t["cards"]
+        cards = self.cards
+        pr = part["prices"]
         for j, k in enumerate(part["keys"]):
             key = f"{k[0]}:{k[1]}"
             if key in cards:
                 continue
             c = self.W["cards"][k[0]]
             row = {"name": c.get("name"), "number": c.get("number"), "set": c.get("setCode"),
-                   "rarity": c.get("rarity"), "scryfall_id": (c.get("identifiers") or {}).get("scryfallId")}
+                   "rarity": c.get("rarity")}
             row = {f: v for f, v in row.items() if v is not None}
-            pr = part["prices"]
             row["price"] = {m: (None if np.isnan(pr[m][j]) else float(pr[m][j])) for m in pr}
             conv = [m for m in part["sources"] if part["sources"][m][j] == "converted"]
             if conv:
                 row["converted"] = conv
-            mid = (c.get("identifiers") or {}).get("mcmId")
-            if self.guide and mid and k[1] != "etched":
-                g = cm_guide.card_entry(self.guide[1].get(int(mid)), k[1] == "foil")
-                if g:
-                    row["cm_guide"] = g
             cards[key] = row
 
-    def write(self, out: Path) -> dict[str, int]:
-        return {code: dump(out / "sets" / f"{code}.json", t) for code, t in self.tables.items()}
+    def write(self, out: Path) -> tuple[dict[str, int], dict[str, int]]:
+        sizes = {f"sets/{safe_stem(c)}.json": dump(out / "sets" / f"{safe_stem(c)}.json", t)
+                 for c, t in sorted(self.sets.items())}
+        shards: dict[str, dict] = {}
+        for key in sorted(self.cards):
+            shards.setdefault(shard_of(key), {})[key] = self.cards[key]
+        card_sizes = {f"cards/{sh}.json": dump(out / "cards" / f"{sh}.json", {"schema": P.SCHEMA, "cards": rows})
+                      for sh, rows in sorted(shards.items())}
+        return sizes, card_sizes
+
+
+def read_card_table(out: Path) -> dict[str, dict]:
+    """All card rows of an output folder as one dict (the shards put back together)."""
+    rows: dict[str, dict] = {}
+    for f in sorted((out / "cards").glob("*.json")):
+        rows.update(json.loads(f.read_text(encoding="utf-8"))["cards"])
+    return rows
 
 
 # --- the build ------------------------------------------------------------------------------------------------------
@@ -344,12 +366,12 @@ def build(uuids: list[str], W: dict, sp, guide, out: Path, n: int, load_s: float
             take(evaluate_one(tk))
     rows.sort(key=lambda x: order[x["uuid"]])
 
-    sizes: dict[str, dict[str, int]] = {"products": {}, "sets": {}, "history_line": {}, "index": {}, "status": {}}
+    sizes: dict[str, dict[str, int]] = {"products": {}, "sets": {}, "cards": {}, "history_line": {}, "index": {}, "status": {}}
     for x in rows:
-        sizes["products"][f"products/{x['id']}.json"] = x["product_bytes"]
+        sizes["products"][f"products/{safe_stem(x['id'])}.json"] = x["product_bytes"]
         if x["history_bytes"]:
-            sizes["history_line"][f"history/{x['id']}.jsonl"] = x["history_bytes"]
-    sizes["sets"] = {f"sets/{c}.json": b for c, b in tables.write(out).items()}
+            sizes["history_line"][f"history/{safe_stem(x['id'])}.jsonl"] = x["history_bytes"]
+    sizes["sets"], sizes["cards"] = tables.write(out)
     sizes["index"]["index.json"] = dump(out / "index.json", {"schema": P.SCHEMA, "built": built,
                                                              "products": [x["index_row"] for x in rows]})
 
