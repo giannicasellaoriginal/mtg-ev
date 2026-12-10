@@ -82,6 +82,11 @@ No sale or listing counts. Results on CHK, joined through MTGJSON `identifiers.m
   empty `avg1`/`avg7` does NOT mark "no sale". Cardmarket evidently fills these fields some other way, and from one
   file we can't tell how. Across the whole file `avg1 == avg` happens slightly more often than `avg7 == avg` (17.6% vs
   12.0% non-foil; 21.4% vs 6.1% foil), which hints at a fallback but proves nothing.
+- **The file downloads without a browser** (checked 2026-12-10): `https://downloads.s3.cardmarket.com/productCatalog/priceGuide/price_guide_1.json`
+  is served from Amazon S3/CloudFront with no bot check, ~26.8 MB, about 0.7 s, `Last-Modified` ~00:36 UTC daily
+  (MTG is `price_guide_1`; the 1 is presumably the game id). A GitHub Actions job can fetch it. Before automating,
+  check Cardmarket's terms for this download. If allowed, keep only the CHK rows (594 entries, a few KB) per day in the repo,
+  never the full file.
 - Next step if pursued: save the file daily for 1–2 weeks and see whether `avg1` changes on days a card plausibly
   didn't sell, or find Cardmarket's own definitions of these fields (the download page may state them).
 - Usable now as a **price agreement** indicator, needing no volume data: per card, how far apart `trend`, `avg1`,
