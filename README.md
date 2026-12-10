@@ -33,5 +33,7 @@ npm run preview
 Deployed on Cloudflare Pages: root directory `site`, build command `npm run build`, output `dist`.
 
 Constants (bulk thresholds, simulation size, seed) are at the top of `pipeline/build_data.py`. See `DECISIONS.md`
-for all assumptions and the methodology page for formulas and worked numbers. Data: MTGJSON (MIT). mtg-ev is unofficial Fan Content permitted under the Fan
+for all assumptions and the methodology page for formulas and worked numbers. Planned features: `ROADMAP.md`.
+
+The site also publishes the raw data at `/data/chk.json` and `/data/history/chk.jsonl`, and every card's numbers at `/cards/`. Data: MTGJSON (MIT). mtg-ev is unofficial Fan Content permitted under the Fan
 Content Policy. Not approved/endorsed by Wizards.

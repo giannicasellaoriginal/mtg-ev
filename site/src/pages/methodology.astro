@@ -40,7 +40,7 @@ const top0Sheet = m0.slots.find((s: any) => s.sheet === top0.sheet);
       Everything on this site can be re-derived from public data. This page gives the sources, the formulas, the actual
       numbers that go into them, and what the model does not capture. The full pipeline is open source:
       <a href={REPO}>github.com/giannicasellaoriginal/mtg-ev</a> (maths in <code>pipeline/ev.py</code>, constants at the top of
-      <code>pipeline/build_data.py</code>, every assumption in <code>DECISIONS.md</code>).
+      <code>pipeline/build_data.py</code>, every assumption in <code>DECISIONS.md</code>). Every card's numbers are on the <a href="/cards/">card list</a>.
     </p>
 
     <h2>Sources and versions</h2>
@@ -177,6 +177,29 @@ const top0Sheet = m0.slots.find((s: any) => s.sheet === top0.sheet);
       distribution is strongly right-skewed. Reference values for the chance table: {a.reference_values.join(', ')} in each
       market's currency.
     </p>
+
+    <h2>Reproduce the numbers</h2>
+    <ul>
+      <li><a href="/cards/">All cards</a>: every sheet entry with its odds, both prices and its contribution, with
+        per-sheet subtotals that add up to the Full EV.</li>
+      <li><a href="/data/chk.json">chk.json</a>: the complete pipeline output the site is built from (pack definition,
+        per-card values, simulation results, unpriced cards). <a href="/data/history/chk.jsonl">chk.jsonl</a>: one line of
+        summary figures per day.</li>
+      <li>Source code: <a href={REPO}>github.com/giannicasellaoriginal/mtg-ev</a>. With Python 3.12, run
+        <code>pip install -r pipeline/requirements.txt</code>, then <code>python pipeline/build_data.py</code>. On the same
+        MTGJSON version the output is identical, including the simulation (fixed seed).</li>
+    </ul>
+
+    <h2>Cross-check</h2>
+    <p>
+      The pack configurations and weights listed by <a href="https://mtg.wtf/pack/chk">mtg.wtf</a> for the CHK draft
+      booster match MTGJSON's: the same {b.configs.length} configurations with the same weights, out of
+      {totalW.toLocaleString('en-US')} (checked 2026-12-10). Both likely derive from the same upstream research, so this
+      shows consistency, not independent proof of the real 2004 print runs.
+    </p>
+
+    <h2>Independence</h2>
+    <p>No ads, no affiliate links, no sponsorship.</p>
 
     <h2>Assumptions</h2>
     <ul>

@@ -63,6 +63,40 @@ def missing_price_list(booster: ev.Booster, values: dict[str, ev.SheetValues], c
     return sorted(rows, key=lambda r: (r["sheet"], r["name"], r["number"]))
 
 
+def full_card_list(
+    booster: ev.Booster, market_values: dict[str, dict[str, ev.SheetValues]], cards: dict[str, dict]
+) -> list[dict]:
+    """Every sheet entry with its odds and, per market, price (None if missing) and full-EV contribution.
+
+    Lets anyone re-add the contributions: per market they sum to the full EV.
+    """
+    counts = ev.expected_sheet_counts(booster)
+    rows = []
+    for s, sh in booster.sheets.items():
+        if counts[s] <= 0:
+            continue
+        for cid in sh.cards:
+            row = {
+                "sheet": s,
+                "name": cards[cid]["name"],
+                "number": cards[cid]["number"],
+                "rarity": cards[cid]["rarity"],
+                "finish": "foil" if sh.foil else "normal",
+                "expected_copies": None,
+                "prices": {},
+                "contributions": {},
+            }
+            for mkey, values in market_values.items():
+                sv = values[s]
+                i = sv.ids.index(cid)
+                exp_copies = counts[s] * float(sv.probs[i])
+                row["expected_copies"] = exp_copies
+                row["prices"][mkey] = None if cid in sv.missing else float(sv.values[i])
+                row["contributions"][mkey] = exp_copies * float(sv.values[i])
+            rows.append(row)
+    return rows
+
+
 def build(offline: bool) -> dict:
     set_path = sources.download(f"{sources.MTGJSON_BASE}/{SET_CODE}.json", CACHE / f"{SET_CODE}.json", offline)
     price_path = sources.download(
@@ -81,6 +115,7 @@ def build(offline: bool) -> dict:
     prices = sources.load_prices(price_path, needed)
 
     out_markets = {}
+    market_values: dict[str, dict[str, ev.SheetValues]] = {}
     for mkey, minfo in MARKETS.items():
         currency = sources.provider_currency(prices, mkey)
         if currency != minfo["expect_currency"]:
@@ -128,6 +163,7 @@ def build(offline: bool) -> dict:
             for s in booster.sheets
             if counts[s] > 0
         ]
+        market_values[mkey] = full
         contrib = sorted(ev.card_contributions(booster, full), key=lambda r: -r["contribution"])
         top = []
         for r in contrib[:TOP_N]:
@@ -165,6 +201,7 @@ def build(offline: bool) -> dict:
         }
 
     sheet_sizes = {s: len(sh.cards) for s, sh in booster.sheets.items()}
+    card_list = full_card_list(booster, market_values, cards)
     return {
         "schema": 2,
         "product": {"set_code": SET_CODE, "name": PRODUCT_NAME, "booster_type": BOOSTER_TYPE, "cards_per_pack": 15},
@@ -186,6 +223,7 @@ def build(offline: bool) -> dict:
             "flip_face_fixes": flip_fixes,
         },
         "markets": out_markets,
+        "cards": card_list,
     }
 
 

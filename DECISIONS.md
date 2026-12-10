@@ -112,3 +112,26 @@ where they replace an earlier item, that item says so.
 32. **Top-cards table has a Rarity column** (full word), so it is visible why e.g. Sensei's Divining Top (uncommon,
     about 2.96 uncommons per pack over 89 cards) contributes more EV than a pricier rare (about 0.99 rares per pack
     over 88 cards). Foil rows keep the FOIL marker. On narrow screens the table scrolls horizontally, as before.
+33. **"Where the EV comes from" table** per market: for each print sheet, expected cards per pack × average value =
+    that sheet's part of the Full EV, plus its share. It uses the existing `slots` data.
+34. **Top-10 concentration line**: the summed share of the 10 cards with the largest Full-EV contributions (38.5% on
+    Cardmarket in this build). It is computed on the site from `top_cards`, and explained as a measure of how
+    chase-driven the pack is. Full EV only.
+35. **Full card list at `/cards/`**, built from a new `cards` array in `chk.json`. It has one row per sheet entry: name,
+    collector number, rarity, finish, expected copies, and per market the price (`null` = no price) and Full-EV
+    contribution. Per market the contributions add up to the Full EV (tested). The page is grouped by sheet and
+    sorted by collector number. Odds are shown once per sheet, above its table, because they are identical for every
+    card on a sheet; this keeps about 600 rows lean (86 KB HTML, 17 KB gzipped). Each sheet has a subtotal row that
+    matches the slot table. Column meanings are explained once in a list at the top instead of 600 ⓘs.
+36. **Downloadable data**: `/data/chk.json` and `/data/history/chk.jsonl` are produced at build time by two Astro
+    static endpoints that copy the pipeline files unchanged. They are linked from the footer, the methodology page
+    ("Reproduce the numbers") and the card list, together with the GitHub repo and `pipeline/`.
+37. **"No ads, no affiliate links, no sponsorship."** is stated in the footer and on the methodology page. It is true
+    for v0.2.
+38. **Cross-check on the methodology page**: mtg.wtf lists the same 8 CHK draft-booster configurations and weights
+    (total 343,000) as MTGJSON (fetched 2026-12-10). It is described as consistency, not independent proof, since both
+    probably share upstream research. A competitor review also reported PackSim's CHK EV ($12.35, median $7.51)
+    close to ours ($12.37 / $7.40). packsim.com did not resolve when I tried to re-check it, so that figure is
+    **not** quoted on the site.
+39. Ideas approved for later (sealed price vs EV, cross-market price sanity flag, exact distribution by convolution)
+    are recorded in `ROADMAP.md`, not built.

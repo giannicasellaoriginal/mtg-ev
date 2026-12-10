@@ -146,3 +146,15 @@ def test_flip_card_faces_not_double_counted():
     assert norm == {"A": 1, "C": 1} and fixes == 1
     norm, fixes = sources.normalize_flip_faces({"B": 1}, cards)
     assert norm == {"A": 1} and fixes == 1
+
+
+def test_full_card_list_sums_to_ev():
+    vals = toy_values({"a": 1.0, "b": None, "r": 10.0})
+    cards = {"a": {"name": "A", "number": "1", "rarity": "common"}, "b": {"name": "B", "number": "2", "rarity": "common"},
+             "r": {"name": "R", "number": "3", "rarity": "rare"}}
+    rows = build_data.full_card_list(TOY, {"m": vals}, cards)
+    by = {r["name"]: r for r in rows}
+    assert by["B"]["prices"]["m"] is None and by["B"]["contributions"]["m"] == 0.0
+    assert by["A"]["expected_copies"] == pytest.approx(0.5) and by["R"]["expected_copies"] == pytest.approx(0.75)
+    # EV = 1 * (1 + 0) / 2 + 0.75 * 10 = 8.0, and the list's contributions add up to it.
+    assert sum(r["contributions"]["m"] for r in rows) == pytest.approx(ev.pack_ev(TOY, vals)) == pytest.approx(8.0)

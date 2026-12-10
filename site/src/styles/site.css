@@ -55,3 +55,8 @@ footer{margin-top:2.5rem;padding-top:1rem;padding-bottom:2rem;border-top:1px sol
 footer p{margin:.4rem 0}
 .nw{white-space:nowrap}
 .top td:first-child{min-width:9.5rem}
+.cards th:nth-child(2),.cards td:nth-child(2),.cards th:nth-child(3),.cards td:nth-child(3){text-align:left}
+.sheet h2{margin-top:1.75rem}
+.sub td{font-weight:600}
+ul.note{padding-left:1.2rem}
+.cards td:nth-child(2){min-width:9rem}

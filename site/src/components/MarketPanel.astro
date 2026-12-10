@@ -31,6 +31,9 @@ const oneIn = (e: number) => {
 const exact = (e: number) => (e < 0.001 ? e.toPrecision(3) : e.toFixed(4));
 const slotOf = (sheet: string) => m.slots.find((s: any) => s.sheet === sheet);
 const rarityWord = (r: string) => r.charAt(0).toUpperCase() + r.slice(1);
+const order = Object.keys(sheetLabel);
+const slots = [...m.slots].sort((x: any, y: any) => order.indexOf(x.sheet) - order.indexOf(y.sheet));
+const top10Share = m.top_cards.slice(0, 10).reduce((t: number, r: any) => t + r.share, 0);
 ---
 <section class="panel" aria-labelledby={id('h')}>
   <h2 id={id('h')}>{m.label} ({c})</h2>
@@ -151,7 +154,51 @@ const rarityWord = (r: string) => r.charAt(0).toUpperCase() + r.slice(1);
     </table>
   </div>
 
+  <h3>Where the EV comes from</h3>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Slot <Info id={id('sslot')} label="slot">
+            The cards of one print sheet. Most packs have 11 commons, 3 uncommons and 1 rare; a foil sometimes replaces one
+            of them.
+          </Info></th>
+          <th>Per pack <Info id={id('sper')} label="cards per pack">
+            Expected number of cards from this sheet in one pack, averaged over the pack configurations.
+          </Info></th>
+          <th>Avg value <Info id={id('savg')} label="average value">
+            Average {m.label} price of the cards on this sheet (unpriced cards count as {money(0, c)}).
+          </Info></th>
+          <th>EV <Info id={id('sev')} label="slot EV">Per pack × average value: the part of the Full EV from this sheet.</Info></th>
+          <th>Share <Info id={id('sshare')} label="slot share">Slot EV ÷ Full EV ({money(m.ev_full, c)}).</Info></th>
+        </tr>
+      </thead>
+      <tbody>
+        {slots.map((sl: any) => (
+          <tr>
+            <td>{sheetLabel[sl.sheet] ?? sl.sheet}</td>
+            <td>{sl.expected_count.toFixed(3)}</td>
+            <td>{money(sl.avg_value, c)}</td>
+            <td>{money(sl.contribution, c)}</td>
+            <td>{pct(sl.contribution / m.ev_full)}</td>
+          </tr>
+        ))}
+        <tr><td>Total</td><td>15.000</td><td></td><td>{money(m.ev_full, c)}</td><td>100.0%</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="note conc">
+    The 10 cards with the largest EV contribution make up <strong>{pct(top10Share)}</strong> of the Full EV, out of
+    {m.price_coverage.total} sheet entries.
+    <Info id={id('conc')} label="top-10 concentration">
+      A measure of how chase-driven the pack is. The higher it is, the more the EV depends on a few cards that most
+      packs don't contain. That is why the median pack is worth less than the EV, and why a price change on one of
+      these cards moves the EV noticeably.
+    </Info>
+  </div>
+
   <h3>Top {m.top_cards.length} cards by EV contribution</h3>
+  <p class="note">All {m.price_coverage.total} entries with odds, prices and contributions: <a href="/cards/">full card list</a>.</p>
   <div class="scroll">
     <table class="top">
       <thead>
