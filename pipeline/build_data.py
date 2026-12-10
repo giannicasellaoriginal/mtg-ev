@@ -15,6 +15,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+import cm_guide
 import ev
 import history
 import sources
@@ -23,6 +24,8 @@ ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / "pipeline" / "cache"
 OUT = ROOT / "data" / "out" / "chk.json"
 HISTORY = ROOT / "data" / "out" / "history" / "chk.jsonl"
+# Daily Cardmarket price guide rows for CHK products only (see cm_guide.py; never the whole file).
+CM_GUIDE_HISTORY = ROOT / "data" / "out" / "history" / "cm_guide_chk.jsonl"
 
 SET_CODE = "CHK"
 PRODUCT_NAME = "Champions of Kamigawa Booster Pack"
@@ -93,6 +96,7 @@ def full_card_list(
                 "name": cards[cid]["name"],
                 "number": cards[cid]["number"],
                 "rarity": cards[cid]["rarity"],
+                "mcm_id": cards[cid].get("identifiers", {}).get("mcmId"),
                 "finish": "foil" if sh.foil else "normal",
                 "expected_copies": None,
                 "prices": {},
@@ -215,6 +219,38 @@ def compute_market(booster: ev.Booster, cards: dict, prices: dict, mkey: str, on
     return market, full
 
 
+def add_cardmarket_guide(card_list: list[dict], cm_market: dict, offline: bool) -> dict | None:
+    """Attach Cardmarket price-guide measures to each card row and an agreement summary to the Cardmarket market.
+
+    Optional: if the guide can't be downloaded or read, the site is built without it (and says so).
+    Returns source metadata for chk.json, or None.
+    """
+    global _guide_snapshot
+    try:
+        path = sources.download(cm_guide.GUIDE_URL, CACHE / "cm_price_guide_1.json", offline)
+        meta, rows = cm_guide.load(path)
+    except Exception as e:  # noqa: BLE001 - any failure here must not stop the EV build
+        print(f"WARNING: Cardmarket price guide unavailable ({e}); building without it")
+        cm_market["price_agreement"] = None
+        return None
+    matches = judged = 0
+    for r in card_list:
+        row = rows.get(int(r["mcm_id"])) if r.get("mcm_id") else None
+        r["cm_guide"] = cm_guide.card_entry(row, r["finish"] == "foil")
+        site_price = r["prices"].get("cardmarket")
+        if r["cm_guide"] and site_price is not None:
+            judged += 1
+            matches += abs(r["cm_guide"]["trend"] - site_price) < 0.005
+    cm_market["price_agreement"] = cm_guide.summarize(card_list, "cardmarket", cm_market["ev_full"])
+    cm_market["price_agreement"]["trend_matches_site_price"] = {"matches": matches, "compared": judged}
+    ids = {int(r["mcm_id"]) for r in card_list if r.get("mcm_id")}
+    _guide_snapshot = cm_guide.snapshot(meta, rows, ids)
+    return {"url": cm_guide.GUIDE_URL, "created_at": meta["created_at"], "date": meta["date"], "version": meta["version"]}
+
+
+_guide_snapshot: dict | None = None
+
+
 def build(offline: bool) -> dict:
     set_path = sources.download(f"{sources.MTGJSON_BASE}/{SET_CODE}.json", CACHE / f"{SET_CODE}.json", offline)
     price_path = sources.download(
@@ -230,6 +266,7 @@ def build(offline: bool) -> dict:
 
     sheet_sizes = {s: len(sh.cards) for s, sh in booster.sheets.items()}
     card_list = full_card_list(booster, market_values, cards)
+    guide = add_cardmarket_guide(card_list, out_markets["cardmarket"], offline)
     return {
         "schema": 2,
         "product": {"set_code": SET_CODE, "name": PRODUCT_NAME, "booster_type": BOOSTER_TYPE, "cards_per_pack": 15},
@@ -237,6 +274,7 @@ def build(offline: bool) -> dict:
         "sources": {
             "mtgjson_version": set_data["meta"]["version"],
             "mtgjson_date": set_data["meta"]["date"],
+            "cardmarket_guide": guide,
         },
         "assumptions": {
             "bulk_thresholds": {k: v["bulk_threshold"] for k, v in MARKETS.items()},
@@ -263,6 +301,9 @@ def main() -> int:
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(data, indent=1), encoding="utf-8", newline="\n")
     rows = history.upsert(HISTORY, history.snapshot(data))
+    if _guide_snapshot and _guide_snapshot["date"]:
+        g_rows = history.upsert(CM_GUIDE_HISTORY, {**_guide_snapshot, "source": "daily"})
+        print(f"wrote {CM_GUIDE_HISTORY.relative_to(ROOT)} ({len(g_rows)} days)")
     for m in data["markets"].values():
         c = m["currency"]
         print(
@@ -270,6 +311,11 @@ def main() -> int:
             f"MC mean {m['mc']['mean']:.2f} median {m['mc']['median']:.2f} | "
             f"prices {m['price_coverage']['priced']}/{m['price_coverage']['total']} as of {m['prices_as_of']}"
         )
+    pa = data["markets"]["cardmarket"].get("price_agreement")
+    if pa:
+        print(f"Cardmarket price agreement: {pa['entries_disagree']}/{pa['entries_judged']} entries disagree "
+              f"(>{pa['threshold']:.0%}), {pa['disagree_share']:.1%} of full EV; EV at median measure "
+              f"{pa['ev_median_measure']:.2f}; trend == site price {pa['trend_matches_site_price']}")
     print(f"wrote {OUT.relative_to(ROOT)} and {HISTORY.relative_to(ROOT)} ({len(rows)} days)")
     return 0
 

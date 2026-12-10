@@ -37,6 +37,8 @@ const rarityWord = (r: string) => r.charAt(0).toUpperCase() + r.slice(1);
 const order = Object.keys(sheetLabel);
 const slots = [...m.slots].sort((x: any, y: any) => order.indexOf(x.sheet) - order.indexOf(y.sheet));
 const top10Share = m.top_cards.slice(0, 10).reduce((t: number, r: any) => t + r.share, 0);
+const pa = m.price_agreement;
+const guide = data.sources.cardmarket_guide;
 ---
 <section class="panel" aria-labelledby={id('h')}>
   <h2 id={id('h')}>{m.label} ({c})</h2>
@@ -199,6 +201,36 @@ const top10Share = m.top_cards.slice(0, 10).reduce((t: number, r: any) => t + r.
       these cards moves the EV noticeably.
     </Info>
   </div>
+
+  <h3>How solid are these prices?</h3>
+  {pa
+    ? (
+      <div class="note">
+        <strong>{pct(pa.disagree_share)}</strong> of the Full EV comes from {pa.entries_disagree} of {pa.entries_judged}
+        sheet entries whose Cardmarket prices disagree by more than {pct(pa.threshold, 0)}.
+        <Info id={id('agree')} label="price disagreement">
+          Cardmarket's own price guide ({guide?.date}) gives four prices per card and finish: the Price Trend used on this
+          site and the average sale price over the last 1, 7 and 30 days. An entry "disagrees" when the highest and lowest
+          of the four differ by more than {pct(pa.threshold, 0)} of its trend price. That usually means few sales and a
+          noisy price. It is a warning only: the EV above still uses the trend price. Cardmarket publishes no sales counts,
+          so this is the closest available sign of a thin market. Each entry's four prices are on the
+          <a href="/cards/">card list</a>.
+        </Info>
+        Valuing every entry at the middle of its four prices instead of the trend would give an EV of
+        <strong>{money(pa.ev_median_measure, c)}</strong> (vs {money(m.ev_full, c)}).
+        <Info id={id('agreemed')} label="EV at the middle price">
+          A sensitivity check: the same EV calculation, with each entry valued at the median of its trend, 1-day, 7-day
+          and 30-day prices. If this is close to the Full EV, the headline figure doesn't hinge on how the price is
+          measured.
+        </Info>
+      </div>
+    )
+    : k === 'cardmarket'
+      ? <p class="note">Cardmarket's price guide could not be read on this build, so this check is unavailable today.</p>
+      : <p class="note">
+          No comparable check for {m.label}: its public prices give one Market Price per card, with no separate sale
+          averages to compare against.
+        </p>}
 
   <h3>Top {m.top_cards.length} cards by EV contribution</h3>
   <p class="note">All {m.price_coverage.total} entries with odds, prices and contributions: <a href="/cards/">full card list</a>.</p>

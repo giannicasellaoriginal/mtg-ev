@@ -194,3 +194,58 @@ def test_full_card_list_sums_to_ev():
     assert by["A"]["expected_copies"] == pytest.approx(0.5) and by["R"]["expected_copies"] == pytest.approx(0.75)
     # EV = 1 * (1 + 0) / 2 + 0.75 * 10 = 8.0, and the list's contributions add up to it.
     assert sum(r["contributions"]["m"] for r in rows) == pytest.approx(ev.pack_ev(TOY, vals)) == pytest.approx(8.0)
+
+
+# --- Cardmarket price guide: price agreement -------------------------------------------------------------------
+
+import cm_guide
+
+
+def _guide_row(trend, avg1, avg7, avg30, foil=None):
+    row = {"trend": trend, "avg1": avg1, "avg7": avg7, "avg30": avg30}
+    if foil:
+        row.update({k + "-foil": v for k, v in zip(cm_guide.MEASURES, foil)})
+    return row
+
+
+def test_cm_spread_by_hand():
+    # measures 10, 12, 8, 9 -> (12 - 8) / 10 = 0.40 -> below the 0.50 threshold
+    e = cm_guide.card_entry(_guide_row(10, 12, 8, 9), foil=False)
+    assert e["spread"] == pytest.approx(0.40) and e["disagree"] is False
+    # measures 20, 11.5, 20.8, 19.98 (Shizo, 2026-12-09) -> (20.8 - 11.5) / 20 = 0.465 -> agree
+    assert cm_guide.card_entry(_guide_row(20, 11.5, 20.8, 19.98), foil=False)["spread"] == pytest.approx(0.465)
+    # exactly at the threshold is NOT a disagreement; just above is
+    assert cm_guide.card_entry(_guide_row(10, 15, 10, 10), foil=False)["disagree"] is False
+    assert cm_guide.card_entry(_guide_row(10, 15.01, 10, 10), foil=False)["disagree"] is True
+
+
+def test_cm_foil_fields_and_missing_measures():
+    row = _guide_row(1, 1, 1, 1, foil=(4, 2, 4, 4))
+    assert cm_guide.card_entry(row, foil=True)["spread"] == pytest.approx(0.5)
+    # any missing or zero measure -> no verdict (None), never a guess
+    assert cm_guide.card_entry(_guide_row(10, None, 10, 10), foil=False) is None
+    assert cm_guide.card_entry(_guide_row(10, 0, 10, 10), foil=False) is None
+    assert cm_guide.card_entry(None, foil=False) is None
+
+
+def test_cm_summary_shares_and_median_ev():
+    rows = [
+        {"expected_copies": 0.5, "contributions": {"cardmarket": 5.0},
+         "cm_guide": cm_guide.card_entry(_guide_row(10, 20, 10, 10), foil=False)},   # spread 1.0 -> disagree
+        {"expected_copies": 1.0, "contributions": {"cardmarket": 3.0},
+         "cm_guide": cm_guide.card_entry(_guide_row(3, 3, 3, 3), foil=False)},       # spread 0 -> agree
+        {"expected_copies": 1.0, "contributions": {"cardmarket": 2.0}, "cm_guide": None},  # no verdict
+    ]
+    s = cm_guide.summarize(rows, "cardmarket", ev_full=10.0)
+    assert (s["entries_judged"], s["entries_disagree"], s["entries_total"]) == (2, 1, 3)
+    assert s["disagree_share"] == pytest.approx(0.5)  # 5.0 of 10.0
+    # median of (10, 20, 10, 10) = 10 -> 0.5 * 10 = 5; median of 3s = 3 -> 3; no verdict keeps its own 2.0
+    assert s["ev_median_measure"] == pytest.approx(10.0)
+
+
+def test_cm_snapshot_keeps_only_our_products():
+    meta = {"date": "2026-12-09", "created_at": "2026-12-09T01:35:52+0100", "version": 1}
+    rows = {1: {"trend": 1.0, "avg": 0.9}, 2: {"trend": 2.0}, 3: {"trend": 3.0}}
+    snap = cm_guide.snapshot(meta, rows, {1, 3, 99})
+    assert set(snap["products"]) == {"1", "3"}
+    assert snap["products"]["1"][snap["fields"].index("trend")] == 1.0

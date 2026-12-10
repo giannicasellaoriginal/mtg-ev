@@ -28,6 +28,9 @@ const commonExpr = [...groups.entries()].sort((x, y) => y[0] - x[0])
 const [k0, m0] = markets[0];
 const top0 = m0.top_cards[0];
 const top0Sheet = m0.slots.find((s: any) => s.sheet === top0.sheet);
+const cmPa = data.markets.cardmarket?.price_agreement;
+const cmGuide = data.sources.cardmarket_guide;
+const cmEvFull = data.markets.cardmarket?.ev_full;
 ---
 <Base
   title="Methodology – mtg-ev"
@@ -85,6 +88,40 @@ const top0Sheet = m0.slots.find((s: any) => s.sheet === top0.sheet);
       not purely a market difference (and we never convert between them). Second, both are reference prices for buying a
       card, not what a seller receives after fees or what a store pays.
     </p>
+
+    <h2>Cardmarket price check</h2>
+    {cmPa && cmGuide
+      ? (
+        <>
+          <p>
+            Cardmarket publishes a daily price guide file
+            (<a href={cmGuide.url}><code>price_guide_1.json</code></a>, dated {cmGuide.date}) with, per card and finish, the
+            Price Trend and the average sale price over the last 1, 7 and 30 days. It has <strong>no sales or listing
+            counts</strong>; we found no free, permitted source of sales counts for any market. We use the file in two ways:
+          </p>
+          <ul>
+            <li><strong>Independent confirmation of the price.</strong> For every sheet entry the guide's Price Trend equals
+              the Cardmarket price this site uses (from MTGJSON):
+              {cmPa.trend_matches_site_price.matches} of {cmPa.trend_matches_site_price.compared} entries, to the cent.</li>
+            <li><strong>Price agreement.</strong> Spread = (highest − lowest of the four prices) ÷ trend. An entry
+              "disagrees" when its spread is above {pct(cmPa.threshold, 0)}, a sign of few sales and a noisy price. Today
+              {cmPa.entries_disagree} of {cmPa.entries_judged} entries disagree, carrying {pct(cmPa.disagree_share)} of the
+              Cardmarket Full EV. The {pct(cmPa.threshold, 0)} cut-off was the median spread on the first day's data, and
+              means the four prices differ by more than half the card's price. Entries missing any of the four prices get no
+              verdict.</li>
+            <li><strong>Sensitivity.</strong> Valuing every entry at the median of its four prices gives an EV of
+              {money(cmPa.ev_median_measure, 'EUR')}, against {money(cmEvFull, 'EUR')} at the trend price.</li>
+          </ul>
+          <p>
+            None of this changes the headline EV, which always uses the trend price. The daily build also keeps the guide's
+            rows for CHK cards (not the whole file) in <a href="/data/history/cm_guide_chk.jsonl">cm_guide_chk.jsonl</a>. After a
+            few weeks, that lets us test whether day-to-day changes in the 1-day average can show which days a card actually
+            sold. That would be a real activity measure, so far untested. TCGplayer has no comparable public file, so there is
+            no equivalent check for it.
+          </p>
+        </>
+      )
+      : <p>Cardmarket's price guide could not be read on this build, so this check is unavailable today.</p>}
 
     <h2>Pack structure</h2>
     <p>

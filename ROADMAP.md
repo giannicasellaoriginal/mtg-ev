@@ -87,15 +87,11 @@ No sale or listing counts. Results on CHK, joined through MTGJSON `identifiers.m
   (MTG is `price_guide_1`; the 1 is presumably the game id). A GitHub Actions job can fetch it. Before automating,
   check Cardmarket's terms for this download. If allowed, keep only the CHK rows (594 entries, a few KB) per day in the repo,
   never the full file.
-- **On hold pending Cardmarket's written permission** (decided 2026-12-10). Cardmarket's General Terms and Conditions
-  (26.11.2026; English translation, German version binding) say nothing specific about the price guide download, but
-  §9.1 (API use) states: "The presentation of the trading cards and their respective prices on external websites
-  require our prior written agreement", and §10.2 bars registered users from publicly reproducing platform contents
-  without permission. Plan: the user emails contact@cardmarket.com asking for written agreement covering (1) the
-  Cardmarket Price Trend values the site already shows via MTGJSON and (2) daily download of the price guide with
-  publication of derived figures (not the file). Build nothing from the price guide until a written yes arrives;
-  record the answer in DECISIONS.md.
-- Next step if pursued: save the file daily for 1–2 weeks and see whether `avg1` changes on days a card plausibly
+- **Built on 2026-12-10, without waiting for permission (the user's decision; see DECISIONS 45–51).** The daily build
+  downloads the guide, shows a price agreement indicator and a median-price sensitivity EV in the Cardmarket panel,
+  adds a "CM spread" column (orange "!" when above the threshold) to `/cards/`, and keeps a daily CHK-only snapshot in
+  `data/out/history/cm_guide_chk.jsonl`. Still to do: email Cardmarket (draft in the conversation of 2026-12-10).
+- **Next (after ~2–4 weeks of snapshots):** check daily snapshots for 1–2 weeks and see whether `avg1` changes on days a card plausibly
   didn't sell, or find Cardmarket's own definitions of these fields (the download page may state them).
 - Usable now as a **price agreement** indicator, needing no volume data: per card, how far apart `trend`, `avg1`,
   `avg7` and `avg30` are. For example Shizo, Death's Storehouse: trend 19.93 but avg1 11.50. A large spread means a
@@ -124,3 +120,17 @@ rely on proxies we can compute and explain:
 
 The flags must never silently change the headline EV. They are shown next to it, and the rules and cut-offs go in
 the methodology page and `DECISIONS.md`.
+
+### Paid sources of real sales volume (checked 2026-12-10, not verified in depth)
+
+No free, permitted source of sales counts exists for MTG singles. Paid third-party options, all for **TCGplayer**
+(none found for Cardmarket). Vendor claims below are from their marketing pages:
+- **TCGAPIs** (tcgapis.com): TCGplayer sales history in 3-day buckets with `quantitySold` and `transactionCount`, 90+
+  days of archive. One plan was listed at £199/month for 50,000 calls.
+- **TCG API** (tcgapi.dev): a `sales_volume` field per card, refreshed daily for MTG. The page may be outdated.
+- A pay-per-call "x402" endpoint listed on 402index.io offering daily TCGplayer sales volume per card.
+- **eBay Marketplace Insights API**: sold items up to 90 days back, but a limited release that needs eBay's
+  approval. eBay sales are a different market anyway.
+Caveat before paying: TCGplayer's official API is closed to new developers and its terms forbid scraping, so these
+vendors' data provenance is unclear. Ask each one how they obtain the data and what their licence lets a public site
+show, before buying.

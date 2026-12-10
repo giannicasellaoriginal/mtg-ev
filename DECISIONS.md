@@ -170,3 +170,33 @@ where they replace an earlier item, that item says so.
 44. A backfilled line **never replaces a daily line**, and a daily line replaces a backfilled one. On the site the
     backfilled stretch is shaded in the sparkline, and its ⓘ says how many days were reconstructed and the lowest
     daily coverage. The sparkline's x axis is proportional to the date, so gaps in the data are visible.
+
+## Cardmarket price guide (added 2026-12-10)
+
+45. **Source.** Cardmarket's public daily price guide for MTG,
+    `https://downloads.s3.cardmarket.com/productCatalog/priceGuide/price_guide_1.json` (downloads without login or bot
+    check). Per product: `trend`, `avg1`/`avg7`/`avg30` (average sale price over the last 1/7/30 days, per Cardmarket's
+    API docs), `avg`, `low`, and the same with `-foil`. **No sale or listing counts.** CHK cards are joined to it through
+    MTGJSON `identifiers.mcmId`. The guide's `trend` equals the Cardmarket price we already use (MTGJSON) for 594/594
+    entries on 2026-12-09, which independently confirms DECISIONS item 40 for every card, not just one.
+46. **Terms: a deliberate choice by the user.** Cardmarket's General Terms and Conditions (26.11.2026) §9.1 say "The
+    presentation of the trading cards and their respective prices on external websites require our prior written
+    agreement" (in the API section; the download is offered "without access to the API"). §10.2 bars registered users
+    from publicly reproducing platform contents without permission. The user decided to go ahead without asking first,
+    given the site has no traffic yet. A permission email to contact@cardmarket.com is drafted in the conversation
+    history and still to be sent. If Cardmarket objects, remove `cm_guide.py`'s output and the snapshot file.
+47. **Price agreement.** Spread = (max − min of trend, avg1, avg7, avg30) ÷ trend, per sheet entry and finish. "Disagrees" =
+    spread > `DISAGREE_THRESHOLD = 0.50`, i.e. the four prices differ by more than half the card's price. That was
+    also the median spread on the first day (2026-12-09: 298/594 entries, 19.4% of Cardmarket full EV). Entries missing
+    any of the four get no verdict rather than a guess. The indicator is a **warning only**: it never changes any EV.
+48. **Sensitivity EV**: every entry valued at the median of its four prices (€5.67 vs €5.81 on 2026-12-09). Shown next
+    to the Full EV so readers see whether the headline depends on which Cardmarket price is used.
+49. **Daily snapshot** of the guide's rows for CHK products only (about 300 products, 12 fields, ~21 KB/day, ~8 MB/year)
+    in `data/out/history/cm_guide_chk.jsonl`, keyed by the guide's own date and published at
+    `/data/history/cm_guide_chk.jsonl`. Purpose: after a few weeks, test whether day-to-day changes in `avg1` reveal on
+    which days a card sold. That would give an estimate of sale days, the closest legitimate thing to sales volume
+    we found. Untested; see ROADMAP item 4.
+50. **Optional source.** If the guide can't be downloaded or read, the build continues without it and the site says
+    the check is unavailable that day. It is never a reason for the EV build to fail.
+51. **TCGplayer has no equivalent check**: its public price is one Market Price per card, with no separate sale
+    averages to compare against. The TCGplayer panel says so.

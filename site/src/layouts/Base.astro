@@ -36,6 +36,7 @@ const { title, description, path } = Astro.props;
     <p>
       Card data, booster definitions and prices from <a href="https://mtgjson.com/">MTGJSON</a>
       (MIT License, version {data.sources.mtgjson_version}), which aggregates prices from Cardmarket and TCGplayer.
+      Cardmarket price check from Cardmarket's public price guide file{data.sources.cardmarket_guide ? ` (${data.sources.cardmarket_guide.date})` : ''}.
     </p>
     <p>
       mtg-ev is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards.
