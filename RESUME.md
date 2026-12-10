@@ -129,7 +129,9 @@ push to its own branch, never to `main`), and the report (≤ 25 lines, sent to 
    Quinn3 to 5.6e-15; 33/33 sample). Pilot `data/out` values refresh at the next daily run. Note: local `--all` with 8
    workers hit MemoryError on this 7.9 GB PC (CI's 4-core/16 GB runner is fine); use ≤ 4 workers locally.
 3. **[Iris3 proposal done: `docs/v0.7-proposal.md` @69d7ddd on `v0.7-design` (home = whole-market headline, `/sets/`,
-   `/s/<set>/`, all `/p/<id>/`, rankings, movers; ~13,350 files, ~325 MB). PM rulings: CHK → `/chk/`; ranking needs
+   `/s/<set>/`, all `/p/<id>/`, rankings, movers; ~13,350 files, ~325 MB). USER FEEDBACK 2026-12-10: no separate CHK page (CHK = `/p/chk-booster-pack/`);
+   drop `/cards/` unless a strong trust reason; every product list must label its order, let the reader choose it,
+   and have a search bar (products + sets). Other PM rulings: ranking needs
    own-market sealed price, shown market, value ≥ 1 (movers ≥ 5); headline pack play > draft > set > other, no
    collector; data files per Pascal's measurement; home headline = booster packs only. Running: Pascal5 review on
    the same branch. Next: approve, then Iris4 builds in Pascal's rounds.] Iris3: v0.7 whole-site structure** for about 4,000 products.
