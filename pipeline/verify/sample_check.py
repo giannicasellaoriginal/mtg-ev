@@ -599,8 +599,7 @@ def main():
            "- Card and price data are read from the same `pipeline/cache` files the engine reads (a data-fetch bug would not show).",
            "- Pack prices (for the share check) are taken from the engine output; the sealed-price lookup itself is not verified here.",
            "- Our Monte Carlo draws distinct cards on sheets without `allowDuplicates` (successive weighted sampling), the "
-           "reference exact is the with-replacement mean: the known open multi-draw issue shows up only as a small, "
-           "flagged difference.",
+           "reference exact uses the same rule (DECISIONS 80), by exact inclusion probabilities.",
            "- Products inside a case or with more than ~700 packs use a smaller simulation (sample size is in the table)."]
     with open(a.md, "w", encoding="utf-8") as f:
         f.write("\n".join(md) + "\n")

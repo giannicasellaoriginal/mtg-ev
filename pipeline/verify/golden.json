@@ -21,6 +21,7 @@
   "INCLUDE_DISPLAY_COMMANDER": true,
   "INCLUDE_DECK_TOKENS": false,
   "CROSS_MARKET_FILL": true,
+  "SUCCESSIVE": true,
   "HIDE_SHARE": 0.1,
   "ecb_usd_per_eur": 1.0855,
   "missing_price": "this market's price, else the other market's x ECB rounded to the cent, else 0",
@@ -28,7 +29,7 @@
   "unpriced_value_share": "value of this market's unpriced cards at the other market's converted price / EV",
   "shown": "unpriced_value_share <= HIDE_SHARE",
   "finish": "etched if sheet name contains 'etched' or card finishes have etched but not foil; else foil/normal",
-  "sheet_draws": "expected copies = P(config)*n*w/W (with-replacement mean)"
+  "sheet_draws": "k draws from a sheet without allowDuplicates = successive weighted draws without replacement (exact inclusion probabilities); allowDuplicates, equal weights, fixed: k*w/W"
  },
  "products": {
   "2X2-collector-pack": {
@@ -36,7 +37,7 @@
    "sealed_uuid": "a095d6b7-ab51-59c2-a2c2-363cf85147cd",
    "cardmarket": {
     "currency": "EUR",
-    "ev_full": 73.397367,
+    "ev_full": 73.412338,
     "unpriced": 0,
     "reachable": 656,
     "expected_unpriced_copies": 0.0,
@@ -50,7 +51,7 @@
    ],
    "tcgplayer": {
     "currency": "USD",
-    "ev_full": 82.050534,
+    "ev_full": 82.06949,
     "unpriced": 0,
     "reachable": 656,
     "expected_unpriced_copies": 0.0,
@@ -179,13 +180,13 @@
    "sealed_uuid": "16d143d9-e957-54bc-8344-87a7ed85666d",
    "cardmarket": {
     "currency": "EUR",
-    "ev_full": 36.17021,
+    "ev_full": 36.171433,
     "unpriced": 194,
     "reachable": 687,
-    "expected_unpriced_copies": 3.937401,
+    "expected_unpriced_copies": 3.936421,
     "face_fallbacks": 0,
     "sealed_price": 49.39,
-    "unpriced_value_share": 0.249151,
+    "unpriced_value_share": 0.24914,
     "shown": false
    },
    "flags": [
@@ -193,7 +194,7 @@
    ],
    "tcgplayer": {
     "currency": "USD",
-    "ev_full": 41.085313,
+    "ev_full": 41.089408,
     "unpriced": 0,
     "reachable": 687,
     "expected_unpriced_copies": 0.0,
@@ -208,7 +209,7 @@
    "sealed_uuid": "ad26d972-c187-5109-ba88-301a89762c34",
    "cardmarket": {
     "currency": "EUR",
-    "ev_full": 8.571175,
+    "ev_full": 8.571413,
     "unpriced": 103,
     "reachable": 882,
     "expected_unpriced_copies": 0.043547,
@@ -223,7 +224,7 @@
    ],
    "tcgplayer": {
     "currency": "USD",
-    "ev_full": 10.668049,
+    "ev_full": 10.668693,
     "unpriced": 0,
     "reachable": 882,
     "expected_unpriced_copies": 0.0,
@@ -268,10 +269,10 @@
    "sealed_uuid": "85b30c3e-1378-5143-8fc3-ad4d55faa19e",
    "cardmarket": {
     "currency": "EUR",
-    "ev_full": 56.019531,
+    "ev_full": 56.024419,
     "unpriced": 2,
     "reachable": 805,
-    "expected_unpriced_copies": 0.281219,
+    "expected_unpriced_copies": 0.287035,
     "face_fallbacks": 0,
     "sealed_price": 45.09,
     "unpriced_value_share": 0.0,
@@ -283,10 +284,10 @@
    ],
    "tcgplayer": {
     "currency": "USD",
-    "ev_full": 70.537767,
+    "ev_full": 70.542051,
     "unpriced": 2,
     "reachable": 805,
-    "expected_unpriced_copies": 0.281219,
+    "expected_unpriced_copies": 0.287035,
     "face_fallbacks": 0,
     "sealed_price": 61.79,
     "unpriced_value_share": 0.0,
@@ -325,10 +326,10 @@
    "sealed_uuid": "5e5fe69e-56ee-55cc-a2b2-19f903a72aa6",
    "cardmarket": {
     "currency": "EUR",
-    "ev_full": 201.198125,
+    "ev_full": 201.217675,
     "unpriced": 2,
     "reachable": 804,
-    "expected_unpriced_copies": 1.124877,
+    "expected_unpriced_copies": 1.148141,
     "face_fallbacks": 0,
     "sealed_price": 151.9,
     "unpriced_value_share": 0.0,
@@ -339,10 +340,10 @@
    ],
    "tcgplayer": {
     "currency": "USD",
-    "ev_full": 248.27107,
+    "ev_full": 248.288202,
     "unpriced": 2,
     "reachable": 804,
-    "expected_unpriced_copies": 1.124877,
+    "expected_unpriced_copies": 1.148141,
     "face_fallbacks": 0,
     "sealed_price": 140.3,
     "unpriced_value_share": 0.0,
@@ -354,10 +355,10 @@
    "sealed_uuid": "c9b74555-134e-5865-b8f7-0d0cd26c8f58",
    "cardmarket": {
     "currency": "EUR",
-    "ev_full": 5.588837,
+    "ev_full": 5.58938,
     "unpriced": 2,
     "reachable": 804,
-    "expected_unpriced_copies": 0.031247,
+    "expected_unpriced_copies": 0.031893,
     "face_fallbacks": 0,
     "sealed_price": 4.35,
     "unpriced_value_share": 0.0,
@@ -368,10 +369,10 @@
    ],
    "tcgplayer": {
     "currency": "USD",
-    "ev_full": 6.896419,
+    "ev_full": 6.896895,
     "unpriced": 2,
     "reachable": 804,
-    "expected_unpriced_copies": 0.031247,
+    "expected_unpriced_copies": 0.031893,
     "face_fallbacks": 0,
     "sealed_price": 5.57,
     "unpriced_value_share": 0.0,

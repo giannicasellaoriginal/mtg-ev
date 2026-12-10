@@ -27,25 +27,19 @@ reference's choice is given.
 - Check that's cheap and strong: Σ expected copies = `cardCount` of the `sealedProduct`. This holds for the pilot packs that have
   a `cardCount` (`test_expected_cards_per_pack_match_cardcount`).
 
-## Q-dupes. Several draws from a sheet with unequal weights and no `allowDuplicates` (Open, low impact)
+## Q-dupes. Several draws from a sheet with unequal weights and no `allowDuplicates` (Decided, DECISIONS 80)
 
 - Data: 231 sheets are drawn more than once per pack, have unequal card weights and are not `allowDuplicates`. Pilot
-  example: MH2 `draft` `commonWithShowcase`, 10 draws, weights 1/2/3. MTGJSON's flag implies no duplicates in a pack,
-  but it doesn't say how the draws are made without replacement.
-- The linear formula above is exact if draws are made **with** replacement. Drawn **without** replacement
-  (successive weighted draws), the mean changes. I measured it with 200k simulated sheets each:
-
-  | sheet | draws | with replacement (EUR) | no-duplicates Δ EUR | Δ USD |
-  |---|---:|---:|---:|---:|
-  | 2X2 collector `foilCommonUncommonShowcase` | 2 | 3.357 | +0.011 ± 0.004 | +0.012 ± 0.004 |
-  | 2X2 collector `commonUncommonShowcase` | 2 | 1.777 | +0.006 ± 0.002 | +0.009 ± 0.003 |
-  | MH2 draft `commonWithShowcase` | 10 | 1.300 | −0.000 ± 0.001 | +0.001 ± 0.001 |
-  | MKM play `commonWithShowcase` | 7 | 0.608 | +0.001 ± 0.001 | +0.001 ± 0.001 |
-
-  The largest effect is about 0.02% of a pack's EV.
-- **Recommend:** keep the linear (with-replacement) mean for the EV, and say so in the methodology. For the
-  distribution (Monte Carlo), draw without replacement, by successive weighted draws (Efraimidis–Spirakis keys).
-  For equal-weight sheets the mean is the same either way.
+  example: MH2 `draft` `commonWithShowcase`, 10 draws, weights 1/2/3.
+- **Ruling (PM, 2026-12-10):** cards are drawn one at a time, each draw proportional to weight among the cards not yet
+  drawn (successive weighted sampling without replacement). A card's chance of being in the pack is NOT k x w / W.
+  Hand example: weights A=2, B=1, C=1, k=2: P(A) = 1 - P(first two are B, C) = 1 - 1/12 - 1/12 = 5/6; P(B) = P(C) = 7/12.
+- `reference.py` computes the inclusion probabilities exactly (`inclusion_probabilities`): order cards by independent
+  Exp(w) clocks, x = e^-t turns "fewer than k others earlier" into a polynomial in x, integrated term by term. Tests
+  compare it with a brute force over all ordered draws (exact fractions). `montecarlo.py` draws literally (redraw until a
+  new card), so the two methods share nothing.
+- Effect on the 14 pilots: 6 change, all upward and at most +0.023% (see DECISIONS 80). The earlier simulation table
+  (with replacement vs without) is superseded.
 
 ## Q-allowDuplicates (Decided)
 

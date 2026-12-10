@@ -11,7 +11,9 @@ EV at full price: every card at its MTGJSON retail price, a missing price counts
 import json
 import os
 import sys
+from collections import Counter
 from fractions import Fraction
+from math import comb
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIXTURE = os.path.join(HERE, "fixtures", "inputs.json")
@@ -25,6 +27,8 @@ ETCHED_FALLBACK = False    # Q-finish: an etched card with no etched price is NO
 INCLUDE_DISPLAY_COMMANDER = True   # Q-deck: displayCommander is a physical card in the box
 INCLUDE_DECK_TOKENS = False        # Q-deck: deck token lists are not counted (none in the pilot)
 CROSS_MARKET_FILL = True   # DECISIONS 52/70: missing price -> other market's price x ECB, rounded to the cent
+SUCCESSIVE = True          # PM ruling 2026-12-10: k draws from one sheet without allowDuplicates are successive weighted
+                           # draws without replacement (each draw proportional to weight among cards not yet drawn)
 HIDE_SHARE = 0.10          # DECISIONS 70: a market is not shown when its unpriced value share exceeds 10%
 
 
@@ -154,33 +158,96 @@ class Result:
         return self.filled_value / self.ev if self.ev > 0 else 0.0
 
 
+def inclusion_probabilities(weights, k):
+    """P(card is among the k cards) for successive weighted sampling without replacement, exact Fractions.
+
+    weights: positive integers, one per card. Returns {weight: inclusion probability of a card of that weight}.
+    Method (exponential clocks): successive sampling = ordering cards by independent Exp(w_i) arrival times T_i.
+    Card i is in the sample iff fewer than k others arrive before T_i. With x = e^-t every P(T_j < t) = 1 - x^w_j is
+    a polynomial, and P(i in) = integral_0^1 w_i x^(w_i - 1) * P(#others before < k | x) dx, a finite sum of
+    w_i / (w_i + degree). Cards with equal weight are grouped, so the cost depends on the number of distinct weights.
+    Hand check (weights 2,1,1, k=2): P(w=2) = 5/6, P(w=1) = 7/12.
+    """
+    n = len(weights)
+    assert 1 <= k <= n and all(isinstance(w, int) and w > 0 for w in weights)
+    cnt = Counter(weights)
+    out = {}
+    for wt in cnt:
+        # poly[r] = {degree: coefficient}: coefficient of y^r (r others already arrived), as a polynomial in x
+        poly = [dict() for _ in range(k)]
+        poly[0] = {0: 1}
+        for w, m in cnt.items():
+            m = m - 1 if w == wt else m
+            if m == 0:
+                continue
+            terms = []                           # r' of this class arrived: C(m,r') x^(w(m-r')) (1-x^w)^r'
+            for r2 in range(0, min(m, k - 1) + 1):
+                t = {}
+                for j in range(r2 + 1):
+                    t[w * (m - r2 + j)] = t.get(w * (m - r2 + j), 0) + comb(m, r2) * (-1) ** j * comb(r2, j)
+                terms.append(t)
+            new = [dict() for _ in range(k)]
+            for r, pr in enumerate(poly):
+                if not pr:
+                    continue
+                for r2, t in enumerate(terms):
+                    if r + r2 >= k:
+                        break
+                    tgt = new[r + r2]
+                    for d1, c1 in pr.items():
+                        for d2, c2 in t.items():
+                            tgt[d1 + d2] = tgt.get(d1 + d2, 0) + c1 * c2
+            poly = new
+        total = {}
+        for pr in poly:
+            for d, c in pr.items():
+                total[d] = total.get(d, 0) + c
+        out[wt] = sum(Fraction(c * wt, wt + d) for d, c in total.items())
+    return out
+
+
+def sheet_expected_draw_copies(sheet, k):
+    """{uuid: expected copies} when k cards are drawn from `sheet` in one pack."""
+    cards = sheet["cards"]
+    ws = list(cards.values())
+    sw = sum(ws)
+    linear = SUCCESSIVE is False or sheet.get("allowDuplicates") or len(set(ws)) == 1 or k <= 1
+    if not linear and k > len(ws):
+        linear = True                            # cannot draw k distinct cards: with-replacement mean (flagged by caller)
+    if linear:
+        return {u: Fraction(k * w, sw) for u, w in cards.items()}
+    inc = inclusion_probabilities(ws, k)
+    return {u: inc[w] for u, w in cards.items()}
+
+
 def expected_copies(booster):
     """{(sheet, uuid): expected copies per pack}, exact Fractions.
 
-    E[copies] = sum_config P(config) * n(config, sheet) * w(card) / W(sheet)   (draws treated as independent;
-    the mean is the same with or without replacement only when all weights in a sheet are equal - see Q-dupes).
-    A `fixed` sheet yields exactly w(card) copies when n == W.
+    E[copies of c from sheet s] = sum_config P(config) * E_k(c), with E_k(c) = k * w(c) / W(s) when the draws are
+    independent (allowDuplicates, equal weights, or k = 1) and the successive-sampling inclusion probability
+    otherwise (SUCCESSIVE; `inclusion_probabilities`). A `fixed` sheet yields exactly w(card) copies when n == W.
     """
     W = sum(c["weight"] for c in booster["boosters"])
     assert W == booster["boostersTotalWeight"], "config weights do not sum to boostersTotalWeight"
-    n_exp = {}
+    k_prob = {}                                   # sheet -> {k: P(config draws k from it)}
     for cf in booster["boosters"]:
         for s, n in cf["contents"].items():
-            n_exp[s] = n_exp.get(s, 0) + Fraction(cf["weight"], W) * n
+            k_prob.setdefault(s, {})
+            k_prob[s][n] = k_prob[s].get(n, 0) + Fraction(cf["weight"], W)
     out = {}
-    for s, en in n_exp.items():
+    for s, kp in k_prob.items():
         sh = booster["sheets"][s]
         sw = sum(sh["cards"].values())
         assert sw == sh["totalWeight"], f"sheet {s}: card weights {sw} != totalWeight {sh['totalWeight']}"
-        for u, w in sh["cards"].items():
-            if sh.get("fixed"):
-                # every config that uses a fixed sheet must draw exactly its totalWeight
-                for cf in booster["boosters"]:
-                    if s in cf["contents"]:
-                        assert cf["contents"][s] == sw, f"fixed sheet {s} drawn {cf['contents'][s]} != {sw}"
-                out[(s, u)] = en * Fraction(w, sw)   # = P(sheet used) * w
-            else:
-                out[(s, u)] = en * Fraction(w, sw)
+        if sh.get("fixed"):
+            for k in kp:
+                assert k == sw, f"fixed sheet {s} drawn {k} != {sw}"
+            for u, w in sh["cards"].items():
+                out[(s, u)] = sum(kp.values()) * w
+            continue
+        for k, pk in kp.items():
+            for u, e in sheet_expected_draw_copies(sh, k).items():
+                out[(s, u)] = out.get((s, u), 0) + pk * e
     return out
 
 
@@ -308,14 +375,14 @@ def main():
         golden = {"snapshot": F["snapshot"], "rules": {
             "FACE_FALLBACK": FACE_FALLBACK, "ETCHED_FALLBACK": ETCHED_FALLBACK,
             "INCLUDE_DISPLAY_COMMANDER": INCLUDE_DISPLAY_COMMANDER, "INCLUDE_DECK_TOKENS": INCLUDE_DECK_TOKENS,
-            "CROSS_MARKET_FILL": CROSS_MARKET_FILL, "HIDE_SHARE": HIDE_SHARE,
+            "CROSS_MARKET_FILL": CROSS_MARKET_FILL, "SUCCESSIVE": SUCCESSIVE, "HIDE_SHARE": HIDE_SHARE,
             "ecb_usd_per_eur": F["snapshot"].get("ecb_usd_per_eur"),
             "missing_price": "this market's price, else the other market's x ECB rounded to the cent, else 0",
             "unpriced": "count of reachable (card, finish) with no price in this market",
             "unpriced_value_share": "value of this market's unpriced cards at the other market's converted price / EV",
             "shown": "unpriced_value_share <= HIDE_SHARE",
             "finish": "etched if sheet name contains 'etched' or card finishes have etched but not foil; else foil/normal",
-            "sheet_draws": "expected copies = P(config)*n*w/W (with-replacement mean)"},
+            "sheet_draws": "k draws from a sheet without allowDuplicates = successive weighted draws without replacement (exact inclusion probabilities); allowDuplicates, equal weights, fixed: k*w/W"},
             "products": res}
         with open(GOLDEN, "w", encoding="utf-8") as f:
             json.dump(golden, f, indent=1, ensure_ascii=False)

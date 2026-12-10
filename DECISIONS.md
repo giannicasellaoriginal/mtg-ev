@@ -164,7 +164,8 @@ Every non-obvious choice, newest last. Item numbers are stable; other docs cite 
 71. **Decks:** every card MTGJSON lists in the product counts, including `displayCommander`. Tokens and non-card
     items (`other`) count 0, and the page says so.
 72. Multi-draw sheets with unequal weights and no `allowDuplicates`: the exact value uses the linear mean (error
-    ≤ 0.02%); the Monte Carlo draws without replacement.
+    ≤ 0.02%); the Monte Carlo draws without replacement. **Superseded by 80** (exact successive-draw probabilities). **Superseded by 79 (v0.7):** the error bound was wrong
+    (up to 1.5% per product); the exact value now uses exact inclusion probabilities for draws without replacement.
 73. `variable` contents: P = chance ÷ total weight; without weights, equal chances, flagged on the page ("assumed
     equal chances"). Booster types never referenced by a sold product (arena, mtgo, samples) are skipped. Box toppers
     come only through `contents`.
@@ -292,3 +293,39 @@ Every non-obvious choice, newest last. Item numbers are stable; other docs cite 
     - Product pages link "<set> sheets and decks" for now; card-price links are a v0.7 design decision.
     - `/p/` pages checked against the previous build: identical except that link text; rank order, Scryfall links
       (20 per page, 17 for MKM collector as before) and page budgets unchanged.
+## v0.7 exact multi-draw sheets (Ada5)
+80. **A sheet drawn k > 1 times without duplicates and with unequal weights: exact inclusion probabilities.**
+    - **Problem:** 72 valued each card at k × weight ÷ total weight, while the pack (and the Monte Carlo) draws k
+      *different* cards: each draw picks a remaining card with chance weight ÷ remaining weight (successive sampling,
+      = Efraimidis-Spirakis keys). A=2, B=1, C=1, k=2: 72 gives A 1.0, the truth is 5/6 (A missed only by B,C or C,B);
+      k × w ÷ Σw can even exceed 1. Heavy cards are over-counted, light (rarer) ones under-counted.
+    - **Scope, measured** (offline `--all`, 2026-12-10 MTGJSON): 230 sheets in 169 boosters, 654 valued products
+      (theme rare/mythic sheets drawn 1-2 times, Set Booster wildcards, Collector foil sheets, old commons/uncommons;
+      N ≤ 1,195 cards, k ≤ 13, ≤ 14 distinct weights per sheet). Change per product (larger of the two markets):
+      < 0.01% 271, 0.01-0.1% 298, 0.1-0.5% 63, ≥ 0.5% 22, max +1.49% (Chronicles packs/boxes/case, Japanese
+      Chronicles +1.38%); IKO theme boosters +0.35% to +0.83% (set of 6: +0.50%); 1,113 of 1,308 market values go up.
+      Largest absolute: Alpha box case (Cardmarket) −0.93%, 812,554 → 805,002 EUR.
+    - **Method (exact):** cards of equal weight are exchangeable, so after j draws the state is how many cards of each
+      weight class were drawn; its distribution is propagated draw by draw (a Markov chain, `model.class_draw_means`,
+      cached). A card of class g is in a k-card draw with chance E[drawn from g after k] ÷ cards in g; a pack's
+      expected copies = Σ over configs P(config) × inclusion(k of that config). Largest case today 1,365 states. No
+      approximation: only floating-point rounding (relative ~1e-15, tests match exact fractions to 1e-13). Over
+      200,000 states → quarantined (`unsupported`), never approximated (none today).
+    - **Unchanged bit-for-bit:** k ≤ 1, equal weights (inclusion k ÷ N is already exact), `allowDuplicates` and
+      `fixed` sheets keep the old code path; expected cards per pack are unchanged (inclusions sum to k).
+    - **Invariants at compile time:** every inclusion in [0, 1] and summing to k (else `invariant` quarantine).
+      Tests: hand-checked cases (5/6, 7/12; [10, 1, 1] where 72 gave 1.67), brute force over all ordered draws with
+      exact fractions, the two-draw closed form, the sampler within 4 SE, configs mixing k = 1 and 2.
+    - **Effect on the z-check:** IKO theme booster set of 6 was quarantined (z beyond 4); now z +0.97 (EUR), +0.78
+      (USD). Chronicles pack: z +3.68 → −0.85. All 654 affected products valued with simulation: 654 ok (UGL
+      booster stays `cardcount_mismatch`), max |z| 3.70, none > 4; the few > 3 are seed noise (other seeds: |z| < 3.1).
+      Note code `linear_mean` → `successive_draws`.
+    - **Speed:** compile +0.6 ms median per affected product (0.8 → 1.4 ms, max 17 ms, cold cache); simulation
+      unchanged. Other products don't run the new code.
+    - **golden.json (Quinn3, verified independently):** the reference (exact inclusion probabilities by an
+      exponential-clock polynomial integral, a different method from the Markov chain above; brute force over ordered
+      draws on small cases) and its Monte Carlo (literal redraw-until-new) follow this rule. Engine and golden agree
+      to float rounding on all 14 pilots, both markets; the golden test now runs the engine on its default rule
+      (`model.SUCCESSIVE_EXACT` stays only to show which pilots the rule changes). Golden changes (EUR / USD): 2X2
+      collector +0.015 / +0.019, MH2 collector +0.0012 / +0.0041, MH2 draft +0.0002 / +0.0006, MKM bundle +0.0049 /
+      +0.0043, MKM play box +0.0196 / +0.0171, MKM play pack +0.0005 / +0.0005; others unchanged.
