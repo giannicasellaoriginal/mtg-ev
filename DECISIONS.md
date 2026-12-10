@@ -61,3 +61,6 @@ Every non-obvious choice made while building mtg-ev v0.1. Newest at the bottom.
 
 19. `data/out/chk.json` is committed (the site builds from it, and Cloudflare doesn't run Python). Downloads go to
     `pipeline/cache/` (git-ignored). v0.2 will add a daily job and price history.
+
+20. Added `robots.txt` (allow all) and a real `404.html`. Without them Cloudflare Pages serves the homepage for unknown paths, which made Lighthouse flag robots.txt as invalid.
+
