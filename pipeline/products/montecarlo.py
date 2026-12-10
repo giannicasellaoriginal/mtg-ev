@@ -240,7 +240,7 @@ def summarize(x: np.ndarray, exact: float, refs: list[float], bins: int = 50, hi
     n = len(x)
     mean = float(x.mean())
     if se is None:
-        se = float(x.std(ddof=1) / np.sqrt(n)) if n > 1 else 0.0
+        se = float(x.std(ddof=1) / np.sqrt(n)) if n > 1 and x.min() != x.max() else 0.0
     se = float(se)
     if se > 0:
         z = (mean - exact) / se
