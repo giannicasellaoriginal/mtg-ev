@@ -1,0 +1,12 @@
+---
+// Search box for products and sets. Place once per page (the script in Base.astro wires it up; ids are fixed).
+// With JS: type to search /data/search.txt (fetched on the first keystroke), up to 8 results, Enter opens the first.
+// Without JS: the box stays hidden and a plain link to the A-Z list shows instead (browser find works there).
+interface Props { azHref?: string }
+const { azHref = '/products/' } = Astro.props;
+---
+<form class="srch" role="search" action={azHref}>
+  <a id="az" href={azHref}>A–Z list</a>
+  <input id="sq" type="search" name="q" hidden autocomplete="off" placeholder="Search products and sets" aria-label="Search products and sets" />
+  <ul id="sr" hidden></ul>
+</form>

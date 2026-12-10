@@ -54,7 +54,7 @@ const nHidden = rows.reduce((t: number, r: any) => t + marketKeys.filter((k) => 
       </thead>
       {[...bySet].map(([code, list]) => (
         <tbody>
-          <tr class="sub"><th colspan="5" scope="colgroup">{list[0].setName} <span class="muted">{code} · {list[0].released.slice(0, 4)}</span></th></tr>
+          <tr class="sub" id={`set-${code.toLowerCase()}`}><th colspan="5" scope="colgroup">{list[0].setName} <span class="muted">{code} · {list[0].released.slice(0, 4)}</span></th></tr>
           {list.map((r: any) => (
             <tr>
               <td><a href={`/p/${r.id}/`}>{r.name}</a></td>
