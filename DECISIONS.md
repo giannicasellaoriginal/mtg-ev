@@ -281,3 +281,13 @@ where they replace an earlier item, that item says so.
     accent tints from commons (light) to rares (full), foils in ink, 2 px gaps. `text-rendering:optimizeLegibility`
     now only on `.big, h1, h2` (Pascal: costly on /cards/). /cards/ rows measure 35.3 px, so the `.sheet` size estimate
     goes from 33 to 36 px per row.
+66. **Design round 3 (Iris): All cards, methodology, mobile.** /cards/: the explanation list becomes a two-column key
+    under a rule, and a row of pill links jumps to each print sheet (6 links, with card counts). Methodology: 70-character
+    measure, 1.7 line height, each section opened by a hairline (accent when it is the linked target), code in a quiet
+    monospace chip, and a two-column numbered contents list. Mobile (≤ 600 px): nav on its own row, switch labels above
+    their buttons, figure tiles in a 2 × 2 grid, 14 px chart text. The ⓘ and "See chase cards" are now ≥ 24 px tap
+    targets. No page scrolls sideways at 375 px; wide tables scroll inside `.scroll`. On phones /cards/ rows average
+    ~42 px (names wrap), so the `.sheet` size estimate is 44 px per row there. Fixes: the booster note was a `<p>`
+    holding an ⓘ `<details>`, which the HTML parser splits (it can't nest in `<p>`), so it is now a `<div>`. Value-bar tints
+    got hex fallbacks for browsers without `color-mix()`. The header `nav` rules are scoped to `header nav` so they
+    don't style other `<nav>` elements.

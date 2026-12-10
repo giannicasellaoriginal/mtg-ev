@@ -72,7 +72,7 @@ const points = history
         <span class="cmp-l">Booster price</span><span class="cmp-t"><i class="cmp-b cmp-price" style={barW(pr.price)}></i></span><span class="cmp-v">{money(pr.price, c)}</span>
         <span class="cmp-l">Cards inside</span><span class="cmp-t"><i class="cmp-b cmp-ev" style={barW(m.ev_full)}></i></span><span class="cmp-v">{money(m.ev_full, c)}</span>
       </div>
-      <p class="note deal-note">
+      <div class="note deal-note">
         The booster price is a collector's premium: CHK is from 2004, and sealed packs sell rarely.
         {pr.measure} on {m.label}, <span class="nw">{prettyDate(pr.date)}.
         <Info id={id('pack')} label="booster price" more="pack-price">
@@ -81,7 +81,7 @@ const points = history
           Unopened packs of an old set are bought by collectors, so their price says little about the cards inside and
           rests on few sales. The return is (average pack value − booster price) ÷ booster price.
         </Info></span>
-      </p>
+      </div>
     </div>
   )}
 

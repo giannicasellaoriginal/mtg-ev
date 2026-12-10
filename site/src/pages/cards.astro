@@ -35,7 +35,7 @@ const spreadTitle = (g: any) => (g ? `Cardmarket trend ${g.trend} · 1-day ${g.a
     as of {markets.map(([, m]) => `${m.prices_as_of} (${m.label})`).join(', ')}. <a href="/methodology/">Methodology</a> ·
     <a href="/data/chk.json">download as JSON</a>.
   </p>
-  <ul class="note">
+  <ul class="note key">
     <li><strong>Odds</strong> are the same for every card on a sheet and are given above each table: expected copies per
       pack = expected cards from the sheet per pack ÷ cards on the sheet, shown as "1 in N packs" (N = 1 ÷ expected copies).</li>
     <li><strong>Price</strong>: latest {markets.map(([, m]) => `${m.label} (${m.currency})`).join(' / ')} retail price for
@@ -53,6 +53,9 @@ const spreadTitle = (g: any) => (g ? `Cardmarket trend ${g.trend} · 1-day ${g.a
       Cardmarket average pack value). The four prices are in <a href="/data/chk.json">chk.json</a> (field <code>cm_guide</code>).
       A warning only: the EV always uses the trend price.</li>}
   </ul>
+  <nav class="jump" aria-label="Print sheets">
+    {groups.map((g) => <a href={`#${g.sheet}`}>{sheetLabel[g.sheet] ?? g.sheet} <span>{g.rows.length}</span></a>)}
+  </nav>
   {groups.map((g) => (
     <section class="sheet" style={`--rows:${g.rows.length}`}>
       <h2 id={g.sheet}>{sheetLabel[g.sheet] ?? g.sheet} <span class="muted">({g.rows.length} cards, {g.rows[0].finish})</span></h2>
