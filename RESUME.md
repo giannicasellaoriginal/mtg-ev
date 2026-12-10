@@ -32,24 +32,22 @@ Top values: **trust and transparency** (every number explained, never a guessed 
 DECISIONS 62), then looks.
 
 ## 2. Current state (update this section)
-- **Live: v0.5** (tag `v0.5`):
-  - the CHK booster home page
-  - 14 pilot products at `/p/<id>/` and `/products/`
-  - an engine for any sealed product (`pipeline/products/`), matching an independent reference
-    (`pipeline/verify/golden.json`)
-  - the daily job builds CHK and the pilots
-- **In progress (PM2, 2026-12-10):**
-  - Step 1 done: bulk threshold 0 default + headline per threshold + top-10 total row, live and tagged **v0.5.1**
-    (DECISIONS 76). Ada3 told to merge `main`. Home is 107 KB of its 110 KB budget: Pascal2 should look at it.
-  - v0.6 step 1 (engine) done: Ada4 pushed `v0.6-engine` @a65f502 (includes main; 119 tests green; --all: 4096 ok,
-    16 quarantined, 0 engine errors, wall 586 s at 8 workers, median 0.69 s / p95 2.87 s under contention; Ada3 saw
-    0.148 s median at 2 workers). DECISIONS 77 = engine at scale. Not merged to main yet (merge at step 5).
-  - Running now: **Pascal2** (Opus, branch `v0.6-platform`: data branch, daily --all, `/status/`) and **Quinn2**
-    (Sonnet, branch `v0.6-verify`: 30-product sample vs reference). Scope ruling: v0.6 site keeps only pilot pages +
-    `/status/`; all-product IA is v0.7.
-  - **Open ruling for v0.6/v0.7:** multi-draw weighted sheets without duplicates: exact k·w/Σw vs sequential draws
-    differ (A=2,B=1,C=1,k=2: 1.0 vs 5/6). DECISIONS 72 assumed ≤ 0.02% error; iko theme booster shows it's not always
-    so. Quarantined for now; needs a model fix (exact sequential-draw probabilities) and a DECISIONS entry.
+- **Live: v0.6** (tag `v0.6`, 2026-12-10):
+  - CHK home page (bulk threshold 0 default since v0.5.1), 14 pilot pages `/p/<id>/`, `/products/`, `/status/`.
+  - Engine values every MTGJSON sealed product: 4,112 valued, 4,096 shown, 16 held back with reasons, 259 markets
+    hidden (DECISIONS 77). Sample check 33/33 vs the independent reference (`pipeline/verify/sample_check.py`).
+  - Daily job: CHK + pilots into `data/out` on main; `--all` (3.6 min on GitHub's 4-core runner) force-pushed as one
+    orphan commit to branch `data` (154 MB on disk, 35 MB packed); main keeps `status_all.json` (DECISIONS 78).
+- **Open issues to carry into v0.7:**
+  - Multi-draw weighted sheets without duplicates: exact k·w/Σw vs sequential draws differ (A=2,B=1,C=1,k=2: 1.0 vs
+    5/6); DECISIONS 72 assumed ≤ 0.02%. iko theme booster held back. Needs exact sequential-draw probabilities
+    (Ada) + Quinn's reference updated independently + a DECISIONS entry.
+  - `sets/con.json` (Conflux) is a reserved Windows name: the `data` branch can't be checked out whole on Windows.
+  - Data size cuts (schema decisions): one global card table (sets 93 → ~65 MB); drop `scryfall_id`, `cm_guide`
+    from set tables if the site doesn't need them.
+  - Home page 107 KB of its 110 KB budget.
+  - Site must fetch `data` at build time in v0.7 (Pascal2: prebuild `git fetch --depth=1 origin data` + `git archive`).
+- Agent notes: `agent-ada.md`, `agent-pascal.md`, `agent-iris.md`; roster `agents.md` (memory folder).
 
 ## 3. The user and the rules
 - The user is a programmer who doesn't want to learn web development, works on Windows, and is often away.
@@ -128,33 +126,24 @@ push to its own branch, never to `main`), and the report (≤ 25 lines, sent to 
 - She never removes numbers or explanations for looks (trust first).
 
 ## 6. Next steps, in order (update as you go)
-1. Done (v0.5.1).
-2. Done (Ada3/Ada4). **Ada3** (fresh session, from branch `v0.6-engine`): finish v0.6 step 1.
-   - First run `git diff 868b13e..55c2dfa` and `pytest -q` to see what's done; there's no note.
-   - Tasks: the Set Booster bug (12.25 vs 12 cards); the mis-encoded card numbers (e.g. "310â€ "); the box
-     simulation speed (median ≤ 0.3 s per product, all products ≤ 30 min on a GitHub runner); `build_products.py
-     --all` plus `status.json` reasons; pytest green and golden matching.
-   - Push to `v0.6-engine` and report.
-3. **[running] Pascal2:** v0.6 step 2.
-   - An orphan `data` branch, force-pushed daily as one commit (so the repo doesn't grow); the Cloudflare site
-     build fetches it.
-   - The daily workflow builds `--all`.
-   - A `/status/` page listing quarantined products and reasons.
-   - Budgets kept.
-4. **Done: 33/33 match, branch `v0.6-verify` @73fd85a.** Quinn2 (cheaper model is fine): compare a random sample of about 30 products from `--all` with
-   `pipeline/verify/` and report any mismatch.
-5. Review, merge, deploy, verify live, tag **v0.6**, then update this file and ROADMAP.
-6. **Iris3: v0.7 whole-site structure** for about 4,000 products.
+1. Ask the user for feedback on v0.6 (once per version), briefly; don't wait for it.
+2. **v0.7 prep, in parallel (no shared files):**
+   - **Ada5** (Opus): exact model for multi-draw weighted sheets without duplicates; DECISIONS entry. Then
+     **Quinn3** updates the reference independently and re-checks iko + the sample.
+   - **Pascal3**: data size cuts + rename `con.json`-style reserved names (Windows-safe ids); site prebuild fetch of
+     `data`.
+3. **Iris3: v0.7 whole-site structure** for about 4,000 products.
    - Home page, set pages, product pages, rankings (best and worst return, movers), navigation and search within
      the budgets.
    - Her one-row-per-set summary page sketch (saved as `agent-iris.md`, see §7) becomes part of it.
    - Proposal first: Pascal reviews it, you approve. Then build in rounds with Pascal.
-7. Later: ROADMAP Part A phases v0.8 (every sealed product) and v1.0 (trust extras), Part B items.
+4. Later: ROADMAP Part A phases v0.8 (every sealed product) and v1.0 (trust extras), Part B items.
 
 ## 7. Housekeeping notes
 - Done by PM2 (2026-12-10): `CLAUDE.md`, `scripts/check_all.sh` (all green in ~15 s), `agents.md` in memory.
 - **Open, needs the user:** the old PM session "MTG-EV CHK booster site" could not be archived (Remote Control still
-  attached). Archive it from the sidebar.
+  attached). Archive it from the sidebar. Agent worktrees under `.claude/worktrees/agent-*` with junctions
+  (Bolt, Ada4, Pascal2, Quinn2): rmdir the junctions before removing a worktree.
 - Bolt's worktree `.claude/worktrees/agent-acda638a40317e800` has junctions to `.venv`, `site/node_modules`,
   `pipeline/cache`: remove those junctions (rmdir) BEFORE deleting that worktree, or the real folders get wiped.
 - PM2 runs agents as Agent subagents (start_session is refused on turns the user didn't begin). Ada3 works in the

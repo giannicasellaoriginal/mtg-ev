@@ -1,7 +1,7 @@
 # Roadmap
 
-Status: v0.5 live (2026-12-10): engine for any sealed product, 14 pilot products at /p/<id>/ and /products/; CHK on the home page.
-Next: **v0.6 data platform at scale** (Part A2.2). Smaller items in Part B.
+Status: v0.6 live (2026-12-10): every sealed product valued daily (4,096 shown, 16 held back, see /status/), full output on the `data` branch; 14 pilot pages; CHK home.
+Next: **v0.7 whole-site structure** for ~4,000 products (Part A2.3), after the multi-draw model fix and data size cuts. Smaller items in Part B.
 
 ## Part A. All MTG products
 
