@@ -1,0 +1,71 @@
+---
+// Every sheet entry with odds, price and full-EV contribution per market, so anyone can re-add the numbers.
+import Base from '../layouts/Base.astro';
+import { data, money, sheetLabel } from '../lib/data';
+
+const markets = Object.entries(data.markets) as [string, any][];
+const order = Object.keys(sheetLabel);
+const num = (n: string) => parseInt(n, 10) || 0;
+const groups = order
+  .map((s) => ({
+    sheet: s,
+    slot: markets[0][1].slots.find((x: any) => x.sheet === s),
+    rows: data.cards.filter((r: any) => r.sheet === s).sort((a: any, b: any) => num(a.number) - num(b.number) || a.number.localeCompare(b.number)),
+  }))
+  .filter((g) => g.rows.length);
+const oneIn = (e: number) => {
+  const n = 1 / e;
+  return `1 in ${(n < 100 ? Math.round(n) : Number(n.toPrecision(3))).toLocaleString('en-US')}`;
+};
+const exact = (e: number) => (e < 0.001 ? e.toPrecision(3) : e.toFixed(4));
+const cap = (r: string) => r.charAt(0).toUpperCase() + r.slice(1);
+---
+<Base
+  title="All cards – mtg-ev"
+  description="Every card on the Champions of Kamigawa booster print sheets with its odds, Cardmarket and TCGplayer price and contribution to the pack's expected value."
+  path="/cards/"
+>
+  <h1>All {data.cards.length} sheet entries</h1>
+  <p class="lead">
+    Every card the model can put in a CHK booster, grouped by print sheet, with the exact numbers behind the EV. Prices
+    as of {markets.map(([, m]) => `${m.prices_as_of} (${m.label})`).join(', ')}. <a href="/methodology/">Methodology</a> ·
+    <a href="/data/chk.json">download as JSON</a>.
+  </p>
+  <ul class="note">
+    <li><strong>Odds</strong> are the same for every card on a sheet and are given above each table: expected copies per
+      pack = expected cards from the sheet per pack ÷ cards on the sheet, shown as "1 in N packs" (N = 1 ÷ expected copies).</li>
+    <li><strong>Price</strong>: latest {markets.map(([, m]) => `${m.label} (${m.currency})`).join(' / ')} retail price for
+      the sheet's finish, from MTGJSON. "no price" counts as 0. Currencies are never converted.</li>
+    <li><strong>EV</strong>: price × expected copies per pack, the card's contribution to the Full EV. Each sheet's subtotal
+      matches the "Where the EV comes from" table on the main page, and all subtotals add up to the Full EV
+      ({markets.map(([, m]) => money(m.ev_full, m.currency, 4)).join(' / ')}).</li>
+  </ul>
+  {groups.map((g) => (
+    <section class="sheet">
+      <h2 id={g.sheet}>{sheetLabel[g.sheet] ?? g.sheet} <span class="muted">({g.rows.length} cards, {g.rows[0].finish})</span></h2>
+      <p class="note">
+        Each card: {oneIn(g.rows[0].expected_copies)} packs = {exact(g.rows[0].expected_copies)} expected copies per pack
+        ({g.slot.expected_count.toFixed(4)} cards from this sheet per pack ÷ {g.rows.length}).
+      </p>
+      <div class="scroll">
+        <table class="cards">
+          <thead>
+            <tr>
+              <th>No.</th><th>Card</th><th>Rarity</th>
+              {markets.map(([, m]) => <><th>{m.label}</th><th>EV</th></>)}
+            </tr>
+          </thead>
+          <tbody>
+            {g.rows.map((r: any) => (
+              <tr><td>{r.number}</td><td>{r.name}</td><td>{cap(r.rarity)}</td>{markets.map(([k, m]) => <><td>{r.prices[k] === null ? 'no price' : money(r.prices[k], m.currency)}</td><td>{money(r.contributions[k], m.currency, 4)}</td></>)}</tr>
+            ))}
+            <tr class="sub">
+              <td></td><td>Subtotal</td><td></td>
+              {markets.map(([k, m]) => <><td></td><td>{money(g.rows.reduce((t: number, r: any) => t + r.contributions[k], 0), m.currency, 4)}</td></>)}
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  ))}
+</Base>

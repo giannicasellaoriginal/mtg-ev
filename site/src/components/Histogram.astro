@@ -56,4 +56,3 @@ const desc = `Histogram of ${n.toLocaleString('en-US')} simulated ${label} packs
   <line class="mean" x1={x(mc.mean)} x2={x(mc.mean)} y1={T} y2={H - B} stroke-width="1.5" />
   <text x={(L + W - R) / 2} y={H - 4} text-anchor="middle">{`Pack value, ${currency} (log scale)`}</text>
 </svg>
-<p class="legend">Solid line: median {money(mc.median, currency)} · Dashed line: mean {money(mc.mean, currency)}</p>
