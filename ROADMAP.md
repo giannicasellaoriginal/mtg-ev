@@ -71,6 +71,24 @@ automated reading:
 - **Card Kingdom**: third-party code reads `qty_retail` / `qty_buying` from a Card Kingdom price list, but no
   official public endpoint was found.
 
+**Cardmarket price guide test (2026-12-10).** The user downloaded `price_guide_1.json` (version 1, created
+2026-12-09, 130,794 products; kept locally in `humancontribution/`, which git ignores because the redistribution terms
+are unknown). Fields per product: `avg`, `low`, `trend`, `avg1`, `avg7`, `avg30`, plus the same with `-foil`.
+No sale or listing counts. Results on CHK, joined through MTGJSON `identifiers.mcmId`:
+- All 594 sheet entries are in the guide, and MTGJSON's Cardmarket price equals the guide's `trend` (or
+  `trend-foil`) for 594/594. This confirms our Cardmarket price is Cardmarket's Price Trend, and is worth stating on
+  the methodology page.
+- `avg1`, `avg7` and `avg30` are filled for every CHK entry, including all 307 foil entries of this 2004 set. So an
+  empty `avg1`/`avg7` does NOT mark "no sale". Cardmarket evidently fills these fields some other way, and from one
+  file we can't tell how. Across the whole file `avg1 == avg` happens slightly more often than `avg7 == avg` (17.6% vs
+  12.0% non-foil; 21.4% vs 6.1% foil), which hints at a fallback but proves nothing.
+- Next step if pursued: save the file daily for 1–2 weeks and see whether `avg1` changes on days a card plausibly
+  didn't sell, or find Cardmarket's own definitions of these fields (the download page may state them).
+- Usable now as a **price agreement** indicator, needing no volume data: per card, how far apart `trend`, `avg1`,
+  `avg7` and `avg30` are. For example Shizo, Death's Storehouse: trend 19.93 but avg1 11.50. A large spread means a
+  noisy price. EV share from cards whose four measures differ by more than X% is simple to explain. `low` is less
+  useful: the median low/trend ratio is 0.21, likely because `low` includes any condition and language.
+
 If the Cardmarket download checks out, prefer it to the proxies below for Cardmarket. Otherwise the metric has to
 rely on proxies we can compute and explain:
 - **Flat price streak.** Using MTGJSON `AllPrices` (about 90 days of daily prices), count the days since each
