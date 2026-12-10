@@ -43,3 +43,11 @@ markets.<cardmarket|tcgplayer>:
   value share < 90%, or a contents reference that can't be resolved. The page then says "not available yet: <reason>".
 - Missing price → other market converted (ECB), else 0, as for CHK (DECISIONS 52).
 - Every number on a page must be traceable to these files; the methodology explains every field.
+
+## Additions accepted in v0.5 (from the engine)
+- Per market: `shown` (false when DECISIONS 70 hides it), `reasons`, `unpriced_top` (largest unpriced cards),
+  `expected_cards`. Per product: `notes` (e.g. "assumed equal chances", "tokens count 0").
+- `sets/<set>.json` rows also carry sheet and deck membership.
+- History line target raised to ≤ 600 B (it's about 470 B).
+- Product ids strip the set's name from the MTGJSON product name, so a few ids are clumsy (e.g.
+  `m10-2010-core-set-booster-pack`). They're accepted: an id is stable once published, not pretty.

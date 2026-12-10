@@ -168,3 +168,14 @@ Every non-obvious choice, newest last. Item numbers are stable; other docs cite 
 73. `variable` contents: P = chance ÷ total weight; without weights, equal chances, flagged on the page ("assumed
     equal chances"). Booster types never referenced by a sold product (arena, mtgo, samples) are skipped. Box toppers
     come only through `contents`.
+
+## v0.5 engine (Ada; PM review 2026-12-10)
+74. `pipeline/products/` + `build_products.py` value any MTGJSON sealed product.
+    - Reproduces Quinn's independent `golden.json` to 1e-6 for the 14 pilots, both markets.
+    - An exact pass over all 4,380 MTGJSON products runs without errors: 4,079 can be valued; 198 MTGO redemptions
+      and 71 accessory-only products are skipped; 10 reference missing decks; 3 have too many unpriced cards.
+    - **Open before scaling (v0.6):** 19 Set Booster packs model 12.25 expected cards vs cardCount 12, so they'd be
+      quarantined until it's understood.
+    - Runs in the daily job after CHK with `continue-on-error`, so it never blocks CHK.
+    - Speed: index load 3.7 s; median 0.17 s per product; a 36-pack box takes 4 s (3.6M simulated packs), which
+      v0.6 must solve (fewer simulated boxes, or build box sums from pack samples). Peak memory about 1 GB.

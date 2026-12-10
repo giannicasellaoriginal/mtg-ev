@@ -75,7 +75,7 @@ def main():
             md += [f"| **total** | | | | | | | **{total:.6f}** |", ""]
     md += ["CHK on the live site, 2026-12-10: €5.81 (5.808395) and $12.33 (12.327940). Both hand totals equal it "
            "(TCGplayer: 4 unpriced foil commons filled from Cardmarket × ECB 1.0855).", ""]
-    with open(os.path.join(HERE, "HANDCHECK.md"), "w", encoding="utf-8") as f:
+    with open(os.path.join(HERE, "HANDCHECK.md"), "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(md))
     return totals
 
