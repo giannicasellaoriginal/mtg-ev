@@ -22,7 +22,15 @@ const rows = [
   { label: 'Full prices', ev: m.ev_full, s: m.mc },
   { label: 'Excluding bulk', ev: m.ev_ex_bulk, s: m.mc_ex_bulk },
 ];
-const perPack = (e: number) => (e < 0.001 ? e.toExponential(1) : e.toFixed(4));
+// "1 in N packs": N as a whole number below 100, otherwise to 3 significant figures (1 in 89, 1 in 6,160).
+const oneIn = (e: number) => {
+  const nPacks = 1 / e;
+  const r = nPacks < 100 ? Math.round(nPacks) : Number(nPacks.toPrecision(3));
+  return `1 in ${r.toLocaleString('en-US')}`;
+};
+const exact = (e: number) => (e < 0.001 ? e.toPrecision(3) : e.toFixed(4));
+const slotOf = (sheet: string) => m.slots.find((s: any) => s.sheet === sheet);
+const rarityWord = (r: string) => r.charAt(0).toUpperCase() + r.slice(1);
 ---
 <section class="panel" aria-labelledby={id('h')}>
   <h2 id={id('h')}>{m.label} ({c})</h2>
@@ -145,31 +153,43 @@ const perPack = (e: number) => (e < 0.001 ? e.toExponential(1) : e.toFixed(4));
 
   <h3>Top {m.top_cards.length} cards by EV contribution</h3>
   <div class="scroll">
-    <table>
+    <table class="top">
       <thead>
         <tr>
           <th>Card <Info id={id('tcard')} label="card">
             Card and finish; a foil and a non-foil copy are separate rows. Ranked by contribution to the Full EV.
           </Info></th>
+          <th>Rarity <Info id={id('trar')} label="rarity">
+            The card's rarity, which decides its sheet. A pack holds about 3 uncommons but only about 1 rare, so a given
+            uncommon turns up roughly 3 times as often as a given rare, and can contribute more EV despite a lower price.
+          </Info></th>
           <th>Price <Info id={id('tprice')} label="price">Latest {m.label} retail price for this finish, from MTGJSON.</Info></th>
           <th>Per pack <Info id={id('tper')} label="per pack">
-            Expected copies of this card in one pack: expected cards from its sheet ÷ cards on the sheet. 0.0112 means
-            about one copy per 89 packs.
+            How often this card (in this finish) appears: on average one copy in N packs, where N = 1 ÷ expected copies
+            per pack. Expected copies = expected cards from its sheet per pack ÷ cards on the sheet. Tap ⓘ in a cell for
+            the exact figures.
           </Info></th>
           <th>EV <Info id={id('tcon')} label="EV contribution">Price × per pack: the part of the Full EV this card accounts for.</Info></th>
           <th>Share <Info id={id('tshare')} label="share">This card's EV contribution ÷ Full EV ({money(m.ev_full, c)}).</Info></th>
         </tr>
       </thead>
       <tbody>
-        {m.top_cards.map((t: any) => (
+        {m.top_cards.map((t: any, i: number) => {
+          const sl = slotOf(t.sheet);
+          return (
           <tr>
             <td>{t.name} {t.foil && <span class="foil">FOIL</span>}</td>
+            <td class="rar">{rarityWord(t.rarity)}</td>
             <td>{money(t.price, c)}</td>
-            <td>{perPack(t.expected_copies)}</td>
+            <td class="nw">{oneIn(t.expected_copies)} <Info id={id(`per${i}`)} label={`per pack for ${t.name}`}>
+              {exact(t.expected_copies)} expected copies per pack = {sl.expected_count.toFixed(3)}
+              {' '}{(sheetLabel[t.sheet] ?? t.sheet).toLowerCase()} cards per pack ÷ {sl.cards} cards on that sheet.
+            </Info></td>
             <td>{money(t.contribution, c, 3)}</td>
             <td>{pct(t.share)}</td>
           </tr>
-        ))}
+          );
+        })}
       </tbody>
     </table>
   </div>

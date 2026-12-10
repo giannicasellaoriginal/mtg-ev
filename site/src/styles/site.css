@@ -53,3 +53,5 @@ th{font-weight:600;color:var(--muted);white-space:nowrap}
 .prose code{font-size:.9em}
 footer{margin-top:2.5rem;padding-top:1rem;padding-bottom:2rem;border-top:1px solid var(--line);color:var(--muted);font-size:.8rem}
 footer p{margin:.4rem 0}
+.nw{white-space:nowrap}
+.top td:first-child{min-width:9.5rem}

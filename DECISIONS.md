@@ -105,3 +105,10 @@ where they replace an earlier item, that item says so.
 30. The methodology page renders worked numbers from the live data (per-sheet terms that sum to both EVs, the
     E[commons per pack] calculation, a card-contribution example, the simulation check table) and links the public
     source repository.
+31. **Top-cards table, "Per pack" as "1 in N packs"** (N = 1 ÷ expected copies; whole number below 100, otherwise 3
+    significant figures, e.g. "1 in 89", "1 in 6,160"). Each cell's ⓘ gives the exact expected copies and how it
+    is derived (expected cards from the sheet per pack ÷ cards on the sheet). Readers found raw decimals like 0.0332
+    vs 0.0112 hard to interpret.
+32. **Top-cards table has a Rarity column** (full word), so it is visible why e.g. Sensei's Divining Top (uncommon,
+    about 2.96 uncommons per pack over 89 cards) contributes more EV than a pricier rare (about 0.99 rares per pack
+    over 88 cards). Foil rows keep the FOIL marker. On narrow screens the table scrolls horizontally, as before.
