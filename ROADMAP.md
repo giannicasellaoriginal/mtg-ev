@@ -1,7 +1,7 @@
 # Roadmap
 
-Status: v0.3 live (CHK booster, both markets). v0.4 = design pass + sealed pack price (in progress).
-Next: **every MTG product** (Part A). Smaller items in Part B.
+Status: v0.5 live (2026-12-10): engine for any sealed product, 14 pilot products at /p/<id>/ and /products/; CHK on the home page.
+Next: **v0.6 data platform at scale** (Part A2.2). Smaller items in Part B.
 
 ## Part A. All MTG products
 
