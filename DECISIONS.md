@@ -260,6 +260,11 @@ Every non-obvious choice, newest last. Item numbers are stable; other docs cite 
       float with ≥ 5 decimals saves ≤ 2.5% (3.8 MB of digits). The real levers are structural, for v0.7: (a) one
       global card table instead of per-set tables (248k rows → 152k unique keys: sets 93 → ~65 MB), (b) dropping
       fields the site doesn't read (`scryfall_id` 12.5 MB, `cm_guide` 22 MB in set tables), a product decision.
+    - **Runner, measured** (manual run 48647818405 on `v0.6-platform`, 2026-12-10; GitHub's public-repo runner has
+      4 cores, 16 GB): whole job 4.6 min; `--all` 3.6 min (tcgcsv 33 s, valuing 212 s wall / 693 s CPU, median
+      0.111 s, p95 0.475 s, max 4.2 s); system memory in use 0.9 GB before, 2.9 GB peak (the per-process sum of
+      4.7 GB in `status.json` double-counts pages shared by fork); publish 15 s. A 2-core runner: ~6-8 min, ~2 GB
+      (estimate). Job timeout 45 min.
     - **History growth:** ~490 B per product per day, ~2 MB/day for 4,100 products: ~0.7 GB/year on disk, ~0.15 GB
       packed. Fine for v0.7; revisit (monthly roll-ups) before it passes ~1 GB.
     - **Windows:** `sets/con.json` (Conflux) is a reserved device name: Python on Windows 11 writes and reads it, but

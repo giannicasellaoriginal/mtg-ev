@@ -32,7 +32,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 75   # --all: ~10-20 min on a standard runner (DECISIONS 78)
+    timeout-minutes: 45   # whole job 4.6 min on a 4-core runner (2026-12-10); --all ~6-8 min on 2 cores (DECISIONS 78)
     steps:
       - uses: actions/checkout@v5
 
