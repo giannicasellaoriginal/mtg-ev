@@ -57,6 +57,11 @@ for (const [r, p] of pages) {
       fail(r, `broken anchor ${href} (no id="${frag}" on ${target})`);
   }
 
+  // A block element inside <p> makes the parser close the <p> early: tips and layout silently break.
+  for (const [para] of html.matchAll(/<p\b[^>]*>[\s\S]*?<\/p>/g))
+    if (/<(details|div|ul|ol|table|section|fieldset|figure|h[1-6]|p)\b/.test(para.slice(2)))
+      fail(r, `block element inside <p>: "${text(para).trim().slice(0, 60)}…"`);
+
   // Every ⓘ tip explains itself with a methodology link, except the allow-listed ones.
   for (const [tip] of html.matchAll(/<details class="info"[\s\S]*?<\/details>/g)) {
     const label = (tip.match(/aria-label="What is “([^”]*)”\?"/) || [])[1] ?? '?';

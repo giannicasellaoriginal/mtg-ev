@@ -291,3 +291,7 @@ where they replace an earlier item, that item says so.
     holding an ⓘ `<details>`, which the HTML parser splits (it can't nest in `<p>`), so it is now a `<div>`. Value-bar tints
     got hex fallbacks for browsers without `color-mix()`. The header `nav` rules are scoped to `header nav` so they
     don't style other `<nav>` elements.
+67. **Design pass verified (Pascal).** Lighthouse mobile, median of 3: home 100, /cards/ 99, methodology 100 (before
+    the pass: 100 / 89 / 100); Accessibility, Best practices, SEO 100 and CLS 0 on all three. HTML raw: home 84.7 → 95.3
+    KB, cards 190.3 → 197.3 KB, methodology 37.6 → 45.9 KB; still one 300-byte script, no fonts, no images. `check.mjs`
+    now also fails on a block element inside `<p>` (the parser closes the `<p>` early; this broke the booster note in R3).
