@@ -11,6 +11,7 @@ import gzip
 import json
 import lzma
 import os
+import re
 import sys
 import time
 import urllib.request
@@ -161,8 +162,13 @@ def main(cache):
                 row["tcgplayer"] = rows
         sealed_prices[u] = row
 
+    ecb = open(os.path.join(cache, "ecb_eurofxref_daily.xml"), encoding="utf-8").read()
+    ecb_rate = float(re.search(r"currency='USD' rate='([0-9.]+)'", ecb).group(1))
+    ecb_date = re.search(r"time='([0-9-]+)'", ecb).group(1)
+
     out = {
         "snapshot": {
+            "ecb_usd_per_eur": ecb_rate, "ecb_date": ecb_date,
             "mtgjson_version": meta["version"], "mtgjson_date": meta["date"],
             "prices_today_date": pt["meta"]["date"], "price_dates_seen": sorted(dates),
             "cardmarket_guide_created_at": cm.get("createdAt"),

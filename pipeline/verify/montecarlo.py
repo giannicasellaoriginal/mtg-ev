@@ -22,23 +22,28 @@ def _load():
 
 
 def _finish(sheet_name, foil_sheet, finishes):
-    if not foil_sheet:
-        return "normal"
-    if "etched" in sheet_name.lower() and "etched" in finishes:
+    if "etched" in sheet_name.lower() or ("etched" in finishes and "foil" not in finishes and foil_sheet):
         return "etched"
-    return "foil" if "foil" in finishes else ("etched" if "etched" in finishes else "foil")
+    return "foil" if foil_sheet else "normal"
 
 
 def _price(F, uuid, finish, market):
-    def look(u):
-        v = F["prices"].get(u, {}).get(market, {}).get(finish)
+    def look(u, mk):
+        v = F["prices"].get(u, {}).get(mk, {}).get(finish)
         return v if (v is not None and v > 0) else None
-    v = look(uuid)
-    if v is None:
-        for o in F["cards"][uuid].get("otherFaceIds", []):
-            v = look(o)
+
+    def faces(mk):
+        for u in [uuid] + F["cards"][uuid].get("otherFaceIds", []):
+            v = look(u, mk)
             if v is not None:
-                break
+                return v
+        return None
+    v = faces(market)
+    if v is None:                                   # DECISIONS 52: other market x ECB, to the cent
+        rate = F["snapshot"]["ecb_usd_per_eur"]
+        o = faces("cardmarket" if market == "tcgplayer" else "tcgplayer")
+        if o is not None:
+            v = round(o * rate if market == "tcgplayer" else o / rate, 2)
     return v or 0.0
 
 

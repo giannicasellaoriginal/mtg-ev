@@ -24,6 +24,8 @@ FACE_FALLBACK = True       # Q-faces: a face with no price takes the price of an
 ETCHED_FALLBACK = False    # Q-finish: an etched card with no etched price is NOT given its foil price
 INCLUDE_DISPLAY_COMMANDER = True   # Q-deck: displayCommander is a physical card in the box
 INCLUDE_DECK_TOKENS = False        # Q-deck: deck token lists are not counted (none in the pilot)
+CROSS_MARKET_FILL = True   # DECISIONS 52/70: missing price -> other market's price x ECB, rounded to the cent
+HIDE_SHARE = 0.10          # DECISIONS 70: a market is not shown when its unpriced value share exceeds 10%
 
 
 def load(path=FIXTURE):
@@ -32,23 +34,31 @@ def load(path=FIXTURE):
 
 
 class Pricer:
-    """Card price lookup with the face rule; records which (uuid, finish) were unpriced."""
+    """Card price lookup (DECISIONS 52/70).
+
+    1. this market's price for the exact finish (face rule: another face of the same card may supply it);
+    2. else the other market's price for the same card and finish, converted at the ECB rate (USD per EUR) and
+       rounded to the cent - recorded in `filled` with its value;
+    3. else None (= 0, recorded by the caller as unpriced).
+    """
 
     def __init__(self, F, market):
         self.F, self.market = F, market
         self.face_fallbacks = set()
+        self.filled = {}          # (uuid, finish) -> converted price used
+        self.rate = F.get("snapshot", {}).get("ecb_usd_per_eur")
 
-    def raw(self, uuid, finish):
-        return self.F["prices"].get(uuid, {}).get(self.market, {}).get(finish)
+    def raw(self, uuid, finish, market=None):
+        return self.F["prices"].get(uuid, {}).get(market or self.market, {}).get(finish)
 
-    def price(self, uuid, finish):
-        """Return (price or None)."""
-        p = self.raw(uuid, finish)
+    def own(self, uuid, finish, market=None):
+        """Price in one market only (face rule applied), or None."""
+        p = self.raw(uuid, finish, market)
         if p is None and ETCHED_FALLBACK and finish == "etched":
-            p = self.raw(uuid, "foil")
+            p = self.raw(uuid, "foil", market)
         if p is None and FACE_FALLBACK:
             for other in self.F["cards"].get(uuid, {}).get("otherFaceIds", []):
-                q = self.raw(other, finish)
+                q = self.raw(other, finish, market)
                 if q is not None:
                     self.face_fallbacks.add((uuid, finish))
                     p = q
@@ -57,21 +67,34 @@ class Pricer:
             p = None
         return p
 
+    def price(self, uuid, finish):
+        """Return (price or None), with the cross-market fill."""
+        p = self.own(uuid, finish)
+        if p is None and CROSS_MARKET_FILL and self.rate:
+            other = "tcgplayer" if self.market == "cardmarket" else "cardmarket"
+            q = self.own(uuid, finish, other)
+            if q is not None:
+                conv = q * self.rate if self.market == "tcgplayer" else q / self.rate
+                p = round(conv, 2)
+                if not p > 0:
+                    p = None
+                else:
+                    self.filled[(uuid, finish)] = p
+        return p
+
 
 def sheet_finish(sheet_name, sheet, card):
     """Which price finish a card drawn from this sheet has.
 
-    Non-foil sheet -> normal. Foil sheet: 'etched' in the sheet name -> etched (if the card has it);
-    otherwise foil if the card has a foil finish, else etched if that is its only foil-like finish.
+    DECISIONS 69: etched when the sheet name contains "etched", or when the card's finishes have etched but not
+    foil; otherwise foil for a foil sheet and normal for a non-foil sheet.
     """
     fins = card.get("finishes", [])
+    if "etched" in sheet_name.lower():
+        return "etched"
     if not sheet.get("foil"):
         return "normal"
-    if "etched" in sheet_name.lower() and "etched" in fins:
-        return "etched"
-    if "foil" in fins:
-        return "foil"
-    if "etched" in fins:
+    if "etched" in fins and "foil" not in fins:
         return "etched"
     return "foil"
 
@@ -94,10 +117,15 @@ def card_item_finish(it):
 
 
 class Result:
-    """EV plus bookkeeping. `unpriced` is the set of reachable (uuid, finish) with no price."""
+    """EV plus bookkeeping.
+
+    `unpriced`: reachable (uuid, finish) with no price in THIS market (they are filled from the other market when
+    possible, else 0). `filled_value`: expected value contributed by those fills = the estimate of the unpriced value.
+    """
 
     def __init__(self):
         self.ev = 0.0
+        self.filled_value = 0.0
         self.unpriced = set()
         self.reachable = set()
         self.exp_unpriced_copies = 0.0
@@ -105,10 +133,25 @@ class Result:
 
     def add(self, other, k):
         self.ev += k * other.ev
+        self.filled_value += k * other.filled_value
         self.exp_unpriced_copies += k * other.exp_unpriced_copies
         self.unpriced |= other.unpriced
         self.reachable |= other.reachable
         self.flags += [f for f in other.flags if f not in self.flags]
+
+    def take(self, pricer, uuid, finish, k):
+        """Add k expected copies of (uuid, finish)."""
+        self.reachable.add((uuid, finish))
+        p = pricer.price(uuid, finish)
+        if pricer.own(uuid, finish) is None:
+            self.unpriced.add((uuid, finish))
+            self.exp_unpriced_copies += k
+            self.filled_value += k * (p or 0.0)
+        self.ev += k * (p or 0.0)
+
+    @property
+    def unpriced_value_share(self):
+        return self.filled_value / self.ev if self.ev > 0 else 0.0
 
 
 def expected_copies(booster):
@@ -148,13 +191,7 @@ def pack_ev(F, key, market, pricer=None):
     for (s, u), ec in expected_copies(booster).items():
         sh = booster["sheets"][s]
         fin = sheet_finish(s, sh, F["cards"][u])
-        r.reachable.add((u, fin))
-        p = pricer.price(u, fin)
-        if p is None:
-            r.unpriced.add((u, fin))
-            r.exp_unpriced_copies += float(ec)
-        else:
-            r.ev += float(ec) * p
+        r.take(pricer, u, fin, float(ec))
     if any(sh.get("balanceColors") for sh in booster["sheets"].values()):
         r.flags.append("balanceColors ignored (mean unaffected)")
     if any(sh.get("allowDuplicates") for sh in booster["sheets"].values()):
@@ -176,15 +213,11 @@ def deck_ev(F, key, market, pricer):
     for b in boards:
         for e in dk.get(b, []):
             fin = deck_entry_finish(e)
-            r.reachable.add((e["uuid"], fin))
-            p = pricer.price(e["uuid"], fin)
-            if p is None:
-                r.unpriced.add((e["uuid"], fin))
-                r.exp_unpriced_copies += e["count"]
-            else:
-                r.ev += e["count"] * p
+            r.take(pricer, e["uuid"], fin, e["count"])
     if dk.get("displayCommander"):
         r.flags.append("deck has displayCommander (%s)" % ("counted" if INCLUDE_DISPLAY_COMMANDER else "not counted"))
+    if dk.get("tokens") and not INCLUDE_DECK_TOKENS:
+        r.flags.append("deck tokens valued 0")
     return r
 
 
@@ -201,15 +234,7 @@ def contents_ev(F, contents, market, pricer, depth=0):
                 r.add(deck_ev(F, f"{it['set'].upper()}/{it['name']}", market, pricer), it.get("count", 1))
             elif kind == "card":
                 fin = card_item_finish(it)
-                sub = Result()
-                sub.reachable.add((it["uuid"], fin))
-                p = pricer.price(it["uuid"], fin)
-                if p is None:
-                    sub.unpriced.add((it["uuid"], fin))
-                    sub.exp_unpriced_copies = 1
-                else:
-                    sub.ev = p
-                r.add(sub, it.get("count", 1))
+                r.take(pricer, it["uuid"], fin, it.get("count", 1))
             elif kind == "variable":
                 cfgs = it["configs"]
                 ps = []
@@ -218,7 +243,7 @@ def contents_ev(F, contents, market, pricer, depth=0):
                     ps.append(Fraction(vc[0]["chance"], vc[0]["weight"]) if vc else None)
                 if None in ps:
                     ps = [Fraction(1, len(cfgs))] * len(cfgs)
-                    r.flags.append("variable without variable_config: uniform")
+                    r.flags.append("variable: assumed equal chances")
                 if sum(ps) != 1:
                     r.flags.append(f"variable probabilities sum to {float(sum(ps))}")
                 for cf, p in zip(cfgs, ps):
@@ -262,6 +287,8 @@ def compute_all(F=None):
                 "expected_unpriced_copies": round(r.exp_unpriced_copies, 6),
                 "face_fallbacks": len(pr.face_fallbacks),
                 "sealed_price": sealed_price(F, uuid, m),
+                "unpriced_value_share": round(r.unpriced_value_share, 6),
+                "shown": r.unpriced_value_share <= HIDE_SHARE,
             }
             row["flags"] = sorted(set(r.flags))
         out[pid] = row
@@ -275,12 +302,20 @@ def main():
     for pid, row in res.items():
         c, t = row["cardmarket"], row["tcgplayer"]
         print(f"{pid:22} {c['ev_full']:9.2f} {c['unpriced']:4d} {t['ev_full']:9.2f} {t['unpriced']:4d}  "
-              f"{c['sealed_price']}/{t['sealed_price']}")
+              f"{c['sealed_price']}/{t['sealed_price']}  share {c['unpriced_value_share']:.3f}/"
+              f"{t['unpriced_value_share']:.3f}" + ("" if c["shown"] and t["shown"] else "  HIDDEN"))
     if "--write" in sys.argv:
         golden = {"snapshot": F["snapshot"], "rules": {
             "FACE_FALLBACK": FACE_FALLBACK, "ETCHED_FALLBACK": ETCHED_FALLBACK,
             "INCLUDE_DISPLAY_COMMANDER": INCLUDE_DISPLAY_COMMANDER, "INCLUDE_DECK_TOKENS": INCLUDE_DECK_TOKENS,
-            "missing_price": 0, "sheet_draws": "expected copies = P(config)*n*w/W (with-replacement mean)"},
+            "CROSS_MARKET_FILL": CROSS_MARKET_FILL, "HIDE_SHARE": HIDE_SHARE,
+            "ecb_usd_per_eur": F["snapshot"].get("ecb_usd_per_eur"),
+            "missing_price": "this market's price, else the other market's x ECB rounded to the cent, else 0",
+            "unpriced": "count of reachable (card, finish) with no price in this market",
+            "unpriced_value_share": "value of this market's unpriced cards at the other market's converted price / EV",
+            "shown": "unpriced_value_share <= HIDE_SHARE",
+            "finish": "etched if sheet name contains 'etched' or card finishes have etched but not foil; else foil/normal",
+            "sheet_draws": "expected copies = P(config)*n*w/W (with-replacement mean)"},
             "products": res}
         with open(GOLDEN, "w", encoding="utf-8") as f:
             json.dump(golden, f, indent=1, ensure_ascii=False)

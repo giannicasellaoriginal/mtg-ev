@@ -54,19 +54,34 @@ def test_chk_cardmarket_matches_live_exactly(F):
     assert ev(F, "CHK-draft-pack", "cardmarket").ev == pytest.approx(LIVE_CHK["cardmarket"], abs=1e-9)
 
 
-def test_chk_tcgplayer_matches_live_after_documented_fill(F):
-    r = ev(F, "CHK-draft-pack", "tcgplayer")
-    assert len(r.unpriced) == 4
-    assert round(r.ev, 2) == round(LIVE_CHK["tcgplayer"], 2) == 12.33
-    # the 0.0020 gap is exactly the live site's FX fill of the 4 unpriced foil commons
-    b = F["boosters"]["CHK/draft"]
-    ec = R.expected_copies(b)
-    fill = 0.0
-    for (s, u), e in ec.items():
-        fin = R.sheet_finish(s, b["sheets"][s], F["cards"][u])
-        if (u, fin) in r.unpriced:
-            fill += float(e) * round(F["prices"][u]["cardmarket"][fin] * ECB_USD_PER_EUR, 2)
-    assert r.ev + fill == pytest.approx(LIVE_CHK["tcgplayer"], abs=1e-9)
+def test_chk_tcgplayer_matches_live_with_fx_fill(F):
+    """DECISIONS 52/70: the 4 foil commons with no TCGplayer price take Cardmarket x ECB 1.0855, to the cent."""
+    assert F["snapshot"]["ecb_usd_per_eur"] == ECB_USD_PER_EUR
+    pr = R.Pricer(F, "tcgplayer")
+    r = R.sealed_ev(F, F["pilots"]["CHK-draft-pack"], "tcgplayer", pr)
+    assert len(r.unpriced) == 4 and len(pr.filled) == 4
+    assert r.ev == pytest.approx(LIVE_CHK["tcgplayer"], abs=1e-9)
+    for (u, fin), p in pr.filled.items():
+        assert p == round(F["prices"][u]["cardmarket"][fin] * ECB_USD_PER_EUR, 2)
+    assert 0 < r.unpriced_value_share < 0.001
+
+
+def test_fill_off_gives_strict_zero_rule(F):
+    R.CROSS_MARKET_FILL = False
+    try:
+        assert ev(F, "CHK-draft-pack", "tcgplayer").ev == pytest.approx(12.325933566152969, abs=1e-9)
+    finally:
+        R.CROSS_MARKET_FILL = True
+
+
+def test_hidden_markets(F):
+    """DECISIONS 70: hide a market whose unpriced value share is over 10%."""
+    res = R.compute_all(F)
+    hidden = sorted((pid, m) for pid, row in res.items() for m in R.MARKETS if not row[m]["shown"])
+    assert hidden == [("MH2-collector-pack", "cardmarket"), ("MKM-collector-pack", "tcgplayer")]
+    for pid, row in res.items():
+        for m in R.MARKETS:
+            assert row[m]["shown"] == (row[m]["unpriced_value_share"] <= R.HIDE_SHARE)
 
 
 def test_handcheck_equals_reference(F):
@@ -134,20 +149,22 @@ def test_golden_values(F):
         for m in R.MARKETS:
             assert now[pid][m]["ev_full"] == pytest.approx(row[m]["ev_full"], abs=1e-6), (pid, m)
             assert now[pid][m]["unpriced"] == row[m]["unpriced"], (pid, m)
+            assert now[pid][m]["unpriced_value_share"] == pytest.approx(row[m]["unpriced_value_share"], abs=1e-6)
+            assert now[pid][m]["shown"] == row[m]["shown"], (pid, m)
 
 
 # --- rules on toy data ---------------------------------------------------------------------------
 def toy():
     cards = {"a": {"finishes": ["nonfoil", "foil"]}, "b": {"finishes": ["nonfoil", "foil"]},
-             "c": {"finishes": ["etched", "foil", "nonfoil"]}, "d": {"finishes": ["nonfoil"], "otherFaceIds": ["d2"]},
+             "c": {"finishes": ["etched"]}, "d": {"finishes": ["nonfoil"], "otherFaceIds": ["d2"]},
              "d2": {"finishes": ["nonfoil"]}}
     prices = {"a": {"cardmarket": {"normal": 1.0, "foil": 4.0}}, "b": {"cardmarket": {"normal": 3.0}},
               "c": {"cardmarket": {"normal": 0.5, "foil": 2.0, "etched": 10.0}}, "d2": {"cardmarket": {"normal": 7.0}}}
     booster = {"boostersTotalWeight": 4, "boosters": [
         {"weight": 3, "contents": {"main": 2}},
-        {"weight": 1, "contents": {"main": 1, "foilEtched": 1}}],
+        {"weight": 1, "contents": {"main": 1, "foilMixed": 1}}],
         "sheets": {"main": {"foil": False, "totalWeight": 4, "cards": {"a": 1, "b": 3}},
-                   "foilEtched": {"foil": True, "totalWeight": 2, "cards": {"c": 1, "a": 1}}}}
+                   "foilMixed": {"foil": True, "totalWeight": 2, "cards": {"c": 1, "a": 1}}}}
     sealed = {"P": {"name": "toy", "contents": {"pack": [{"set": "toy", "code": "x"}], "other": [{"name": "box"}],
                                                  "card": [{"uuid": "d", "finishes": ["nonfoil"]}],
                                                  "variable": [{"configs": [
@@ -161,7 +178,7 @@ def toy():
 def test_toy_rules():
     T = toy()
     # E[main] = (3*2 + 1*1)/4 = 1.75 draws, mean price (1*1 + 3*3)/4 = 2.5 -> 4.375
-    # foilEtched: 0.25 draws, c etched 10 (sheet name says etched), a foil 4 -> mean 7 -> 1.75
+    # foilMixed: 0.25 draws, c etched 10 (etched-only card), a foil 4 -> mean 7 -> 1.75
     r = R.pack_ev(T, "TOY/x", "cardmarket")
     assert r.ev == pytest.approx(4.375 + 1.75)
     assert r.unpriced == set()
@@ -173,11 +190,19 @@ def test_toy_rules():
 
 def test_toy_missing_and_finish():
     T = toy()
+    T["snapshot"] = {"ecb_usd_per_eur": 1.0855}
     del T["prices"]["c"]["cardmarket"]["etched"]
     r = R.pack_ev(T, "TOY/x", "cardmarket")
     assert r.unpriced == {("c", "etched")}           # no silent borrowing of the foil price
     assert r.ev == pytest.approx(4.375 + 0.25 * 4.0 / 2)
+    T["prices"]["c"]["tcgplayer"] = {"etched": 11.0}  # other market x ECB, to the cent: 11 / 1.0855 = 10.13
+    pr = R.Pricer(T, "cardmarket")
+    r = R.pack_ev(T, "TOY/x", "cardmarket", pr)
+    assert pr.filled == {("c", "etched"): 10.13} and r.unpriced == {("c", "etched")}
+    assert r.filled_value == pytest.approx(0.25 * 10.13 / 2)
+    assert r.ev == pytest.approx(4.375 + 0.25 * (10.13 + 4.0) / 2)
     assert R.sheet_finish("foilCommon", {"foil": True}, {"finishes": ["etched", "foil"]}) == "foil"
     assert R.sheet_finish("etchedRare", {"foil": True}, {"finishes": ["etched", "foil"]}) == "etched"
     assert R.sheet_finish("x", {"foil": True}, {"finishes": ["etched"]}) == "etched"
     assert R.sheet_finish("x", {"foil": False}, {"finishes": ["etched"]}) == "normal"
+    assert R.sheet_finish("etchedBasic", {"foil": True}, {"finishes": ["foil", "nonfoil"]}) == "etched"   # DECISIONS 69

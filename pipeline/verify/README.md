@@ -17,18 +17,18 @@ tcgcsv fetched 2026-12-10.
 Run the tests: `.venv/Scripts/python.exe -m pytest pipeline/verify -q` (the repo's `pytest.ini` points at `pipeline/tests`,
 so give the path).
 
-## Golden values (EV at full price, missing price = 0)
+## Golden values (EV at full price; missing price = other market × ECB 1.0855 to the cent, else 0 — DECISIONS 52/70)
 
 | product | Cardmarket EUR | unpriced | TCGplayer USD | unpriced | sealed EUR / USD |
 |---|---:|---:|---:|---:|---:|
 | CHK draft pack | 5.81 | 0 | 12.33 | 4 | 25.21 / 42.01 |
 | ONS draft pack | 10.66 | 1 | 16.92 | 1 | 55.33 / 65.53 |
-| M10 draft pack | 5.22 | 0 | 8.59 | 13 | 15.79 / 23.00 |
+| M10 draft pack | 5.22 | 0 | 8.60 | 13 | 15.79 / 23.00 |
 | KLD draft pack | 4.46 | 0 | 5.80 | 12 | 9.61 / 16.37 |
-| MH2 draft pack | 8.46 ⚠ | 103 | 10.67 | 0 | 9.12 / 12.44 |
-| MH2 collector pack | 27.16 ⚠ | 194 | 41.09 | 0 | 49.39 / 75.16 |
+| MH2 draft pack | 8.57 | 103 | 10.67 | 0 | 9.12 / 12.44 |
+| MH2 collector pack | 36.17 ✗ | 194 | 41.09 | 0 | 49.39 / 75.16 |
 | MKM play pack | 5.59 | 2 | 6.90 | 2 | 4.35 / 5.57 |
-| MKM collector pack | 25.30 | 2 | 23.40 ⚠ | 7 | 21.70 / 37.97 |
+| MKM collector pack | 25.30 | 2 | 27.90 ✗ | 7 | 21.70 / 37.97 |
 | MKM play box (36) | 201.20 | 2 | 248.27 | 2 | 151.90 / 140.30 |
 | MKM bundle | 56.02 | 2 | 70.54 | 2 | 45.09 / 61.79 |
 | JMP pack | 6.99 | 0 | 9.96 | 0 | 5.10 / 7.44 |
@@ -36,4 +36,4 @@ so give the path).
 | MKC Deep Clue Sea | 96.86 | 1 | 140.18 | 1 | 60.78 / 86.34 |
 | SLD Sol Ring promo | 5.75 | 0 | 4.93 | 0 | – / 11.94 |
 
-⚠ = materially understated by missing prices (QUESTIONS.md Q-finish, Q-missing). Full precision and flags: `golden.json`.
+✗ = not shown: unpriced value share over 10% (MH2 collector Cardmarket 24.9%, MKM collector TCGplayer 16.1%). `unpriced` = no price in that market. Full precision, `unpriced_value_share`, `shown` and flags: `golden.json`.

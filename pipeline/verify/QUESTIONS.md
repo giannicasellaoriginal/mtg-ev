@@ -7,6 +7,12 @@ example, what `reference.py` does now, and the rule recommended for the engine. 
 **Recommended golden rule for the engine:** whenever a rule below says *flag*, the product page shows the flag. A
 product is never valued by a silent guess.
 
+**Rulings (2026-12-10):** the PM decided these questions in DECISIONS 69–73 on `main`; `reference.py` and
+`golden.json` follow them (finish rule 69, FX fill + 10% hide rule 70, displayCommander counted / tokens 0 (71),
+linear mean (72), variable = chance ÷ weight, else equal chances, flagged (73)). Rule 69 edge case: 4 sheet entries
+globally sit on an "etched"-named sheet but the card has no etched finish (CMR `collector` `etchedRareMythic` ×2, CMR
+`draft` `etchedFoil` ×2); under rule 69 they are priced as etched. Not in the pilot.
+
 Status key: **Decided** = the reference uses it and I recommend keeping it. **Open** = needs a PM decision; the
 reference's choice is given.
 

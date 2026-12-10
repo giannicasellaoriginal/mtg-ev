@@ -1,6 +1,8 @@
 {
  "snapshot": {
   "cardmarket_guide_created_at": "2026-12-09T01:35:52+0100",
+  "ecb_date": "2026-12-10",
+  "ecb_usd_per_eur": 1.0855,
   "mtgjson_date": "2026-12-10",
   "mtgjson_version": "5.3.0+20261210",
   "price_basis": {
@@ -18,7 +20,14 @@
   "ETCHED_FALLBACK": false,
   "INCLUDE_DISPLAY_COMMANDER": true,
   "INCLUDE_DECK_TOKENS": false,
-  "missing_price": 0,
+  "CROSS_MARKET_FILL": true,
+  "HIDE_SHARE": 0.1,
+  "ecb_usd_per_eur": 1.0855,
+  "missing_price": "this market's price, else the other market's x ECB rounded to the cent, else 0",
+  "unpriced": "count of reachable (card, finish) with no price in this market",
+  "unpriced_value_share": "value of this market's unpriced cards at the other market's converted price / EV",
+  "shown": "unpriced_value_share <= HIDE_SHARE",
+  "finish": "etched if sheet name contains 'etched' or card finishes have etched but not foil; else foil/normal",
   "sheet_draws": "expected copies = P(config)*n*w/W (with-replacement mean)"
  },
  "products": {
@@ -32,7 +41,9 @@
     "reachable": 656,
     "expected_unpriced_copies": 0.0,
     "face_fallbacks": 0,
-    "sealed_price": 110.62
+    "sealed_price": 110.62,
+    "unpriced_value_share": 0.0,
+    "shown": true
    },
    "flags": [
     "unequal weights drawn >1 without allowDuplicates (Q-dupes)"
@@ -44,7 +55,9 @@
     "reachable": 656,
     "expected_unpriced_copies": 0.0,
     "face_fallbacks": 0,
-    "sealed_price": 125.15
+    "sealed_price": 125.15,
+    "unpriced_value_share": 0.0,
+    "shown": true
    }
   },
   "CHK-draft-pack": {
@@ -57,19 +70,23 @@
     "reachable": 594,
     "expected_unpriced_copies": 0.0,
     "face_fallbacks": 0,
-    "sealed_price": 25.21
+    "sealed_price": 25.21,
+    "unpriced_value_share": 0.0,
+    "shown": true
    },
    "flags": [
     "balanceColors ignored (mean unaffected)"
    ],
    "tcgplayer": {
     "currency": "USD",
-    "ev_full": 12.325934,
+    "ev_full": 12.32794,
     "unpriced": 4,
     "reachable": 594,
     "expected_unpriced_copies": 0.004835,
     "face_fallbacks": 0,
-    "sealed_price": 42.01
+    "sealed_price": 42.01,
+    "unpriced_value_share": 0.000163,
+    "shown": true
    }
   },
   "JMP-pack": {
@@ -82,7 +99,9 @@
     "reachable": 665,
     "expected_unpriced_copies": 0.0,
     "face_fallbacks": 0,
-    "sealed_price": 5.1
+    "sealed_price": 5.1,
+    "unpriced_value_share": 0.0,
+    "shown": true
    },
    "flags": [],
    "tcgplayer": {
@@ -92,7 +111,9 @@
     "reachable": 665,
     "expected_unpriced_copies": 0.0,
     "face_fallbacks": 0,
-    "sealed_price": 7.44
+    "sealed_price": 7.44,
+    "unpriced_value_share": 0.0,
+    "shown": true
    }
   },
   "KLD-draft-pack": {
@@ -105,19 +126,23 @@
     "reachable": 558,
     "expected_unpriced_copies": 0.0,
     "face_fallbacks": 0,
-    "sealed_price": 9.61
+    "sealed_price": 9.61,
+    "unpriced_value_share": 0.0,
+    "shown": true
    },
    "flags": [
     "balanceColors ignored (mean unaffected)"
    ],
    "tcgplayer": {
     "currency": "USD",
-    "ev_full": 5.797995,
+    "ev_full": 5.799576,
     "unpriced": 12,
     "reachable": 558,
     "expected_unpriced_copies": 0.011709,
     "face_fallbacks": 0,
-    "sealed_price": 16.37
+    "sealed_price": 16.37,
+    "unpriced_value_share": 0.000273,
+    "shown": true
    }
   },
   "M10-draft-pack": {
@@ -130,19 +155,23 @@
     "reachable": 498,
     "expected_unpriced_copies": 0.0,
     "face_fallbacks": 0,
-    "sealed_price": 15.79
+    "sealed_price": 15.79,
+    "unpriced_value_share": 0.0,
+    "shown": true
    },
    "flags": [
     "balanceColors ignored (mean unaffected)"
    ],
    "tcgplayer": {
     "currency": "USD",
-    "ev_full": 8.587184,
+    "ev_full": 8.595576,
     "unpriced": 13,
     "reachable": 498,
     "expected_unpriced_copies": 0.01397,
     "face_fallbacks": 0,
-    "sealed_price": 23.0
+    "sealed_price": 23.0,
+    "unpriced_value_share": 0.000976,
+    "shown": true
    }
   },
   "MH2-collector-pack": {
@@ -150,12 +179,14 @@
    "sealed_uuid": "16d143d9-e957-54bc-8344-87a7ed85666d",
    "cardmarket": {
     "currency": "EUR",
-    "ev_full": 27.15835,
+    "ev_full": 36.17021,
     "unpriced": 194,
     "reachable": 687,
     "expected_unpriced_copies": 3.937401,
     "face_fallbacks": 0,
-    "sealed_price": 49.39
+    "sealed_price": 49.39,
+    "unpriced_value_share": 0.249151,
+    "shown": false
    },
    "flags": [
     "unequal weights drawn >1 without allowDuplicates (Q-dupes)"
@@ -167,7 +198,9 @@
     "reachable": 687,
     "expected_unpriced_copies": 0.0,
     "face_fallbacks": 0,
-    "sealed_price": 75.16
+    "sealed_price": 75.16,
+    "unpriced_value_share": 0.0,
+    "shown": true
    }
   },
   "MH2-draft-pack": {
@@ -175,12 +208,14 @@
    "sealed_uuid": "ad26d972-c187-5109-ba88-301a89762c34",
    "cardmarket": {
     "currency": "EUR",
-    "ev_full": 8.45728,
+    "ev_full": 8.571175,
     "unpriced": 103,
     "reachable": 882,
     "expected_unpriced_copies": 0.043547,
     "face_fallbacks": 0,
-    "sealed_price": 9.12
+    "sealed_price": 9.12,
+    "unpriced_value_share": 0.013288,
+    "shown": true
    },
    "flags": [
     "balanceColors ignored (mean unaffected)",
@@ -193,7 +228,9 @@
     "reachable": 882,
     "expected_unpriced_copies": 0.0,
     "face_fallbacks": 0,
-    "sealed_price": 12.44
+    "sealed_price": 12.44,
+    "unpriced_value_share": 0.0,
+    "shown": true
    }
   },
   "MKC-deep-clue-sea": {
@@ -206,7 +243,9 @@
     "reachable": 323,
     "expected_unpriced_copies": 0.045455,
     "face_fallbacks": 0,
-    "sealed_price": 60.78
+    "sealed_price": 60.78,
+    "unpriced_value_share": 0.0,
+    "shown": true
    },
    "flags": [
     "deck has displayCommander (counted)",
@@ -219,7 +258,9 @@
     "reachable": 323,
     "expected_unpriced_copies": 0.045455,
     "face_fallbacks": 0,
-    "sealed_price": 86.34
+    "sealed_price": 86.34,
+    "unpriced_value_share": 0.0,
+    "shown": true
    }
   },
   "MKM-bundle": {
@@ -232,7 +273,9 @@
     "reachable": 805,
     "expected_unpriced_copies": 0.281219,
     "face_fallbacks": 0,
-    "sealed_price": 45.09
+    "sealed_price": 45.09,
+    "unpriced_value_share": 0.0,
+    "shown": true
    },
    "flags": [
     "other contents valued 0",
@@ -245,7 +288,9 @@
     "reachable": 805,
     "expected_unpriced_copies": 0.281219,
     "face_fallbacks": 0,
-    "sealed_price": 61.79
+    "sealed_price": 61.79,
+    "unpriced_value_share": 0.0,
+    "shown": true
    }
   },
   "MKM-collector-pack": {
@@ -258,17 +303,21 @@
     "reachable": 610,
     "expected_unpriced_copies": 0.090909,
     "face_fallbacks": 0,
-    "sealed_price": 21.7
+    "sealed_price": 21.7,
+    "unpriced_value_share": 0.0,
+    "shown": true
    },
    "flags": [],
    "tcgplayer": {
     "currency": "USD",
-    "ev_full": 23.402351,
+    "ev_full": 27.902908,
     "unpriced": 7,
     "reachable": 610,
     "expected_unpriced_copies": 0.098052,
     "face_fallbacks": 0,
-    "sealed_price": 37.97
+    "sealed_price": 37.97,
+    "unpriced_value_share": 0.161293,
+    "shown": false
    }
   },
   "MKM-play-box": {
@@ -281,7 +330,9 @@
     "reachable": 804,
     "expected_unpriced_copies": 1.124877,
     "face_fallbacks": 0,
-    "sealed_price": 151.9
+    "sealed_price": 151.9,
+    "unpriced_value_share": 0.0,
+    "shown": true
    },
    "flags": [
     "unequal weights drawn >1 without allowDuplicates (Q-dupes)"
@@ -293,7 +344,9 @@
     "reachable": 804,
     "expected_unpriced_copies": 1.124877,
     "face_fallbacks": 0,
-    "sealed_price": 140.3
+    "sealed_price": 140.3,
+    "unpriced_value_share": 0.0,
+    "shown": true
    }
   },
   "MKM-play-pack": {
@@ -306,7 +359,9 @@
     "reachable": 804,
     "expected_unpriced_copies": 0.031247,
     "face_fallbacks": 0,
-    "sealed_price": 4.35
+    "sealed_price": 4.35,
+    "unpriced_value_share": 0.0,
+    "shown": true
    },
    "flags": [
     "unequal weights drawn >1 without allowDuplicates (Q-dupes)"
@@ -318,7 +373,9 @@
     "reachable": 804,
     "expected_unpriced_copies": 0.031247,
     "face_fallbacks": 0,
-    "sealed_price": 5.57
+    "sealed_price": 5.57,
+    "unpriced_value_share": 0.0,
+    "shown": true
    }
   },
   "ONS-draft-pack": {
@@ -331,7 +388,9 @@
     "reachable": 680,
     "expected_unpriced_copies": 0.00039,
     "face_fallbacks": 0,
-    "sealed_price": 55.33
+    "sealed_price": 55.33,
+    "unpriced_value_share": 0.0,
+    "shown": true
    },
    "flags": [
     "balanceColors ignored (mean unaffected)"
@@ -343,7 +402,9 @@
     "reachable": 680,
     "expected_unpriced_copies": 0.00039,
     "face_fallbacks": 0,
-    "sealed_price": 65.53
+    "sealed_price": 65.53,
+    "unpriced_value_share": 0.0,
+    "shown": true
    }
   },
   "SLD-sol-ring-promo": {
@@ -356,7 +417,9 @@
     "reachable": 1,
     "expected_unpriced_copies": 0.0,
     "face_fallbacks": 0,
-    "sealed_price": null
+    "sealed_price": null,
+    "unpriced_value_share": 0.0,
+    "shown": true
    },
    "flags": [],
    "tcgplayer": {
@@ -366,7 +429,9 @@
     "reachable": 1,
     "expected_unpriced_copies": 0.0,
     "face_fallbacks": 0,
-    "sealed_price": 11.94
+    "sealed_price": 11.94,
+    "unpriced_value_share": 0.0,
+    "shown": true
    }
   }
  }
