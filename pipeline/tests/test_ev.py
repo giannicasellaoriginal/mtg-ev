@@ -257,3 +257,14 @@ def test_ecb_usd_rate_parsing():
     xml = ("<gesmes:Envelope><Cube><Cube time='2026-12-09'><Cube currency='USD' rate='1.0880'/>"
            "<Cube currency='JPY' rate='160.1'/></Cube></Cube></gesmes:Envelope>")
     assert sources.parse_ecb_usd(xml) == (1.088, "2026-12-09")
+
+
+def test_ecb_history_and_rate_on_weekend():
+    import sources
+
+    csv_text = "Date,USD,JPY,\n2026-12-04,1.0850,160.0,\n2026-12-07,1.0870,N/A,\n2026-12-08,N/A,1,\n"
+    rates = sources.parse_ecb_hist_usd(csv_text)
+    assert rates == {"2026-12-04": 1.085, "2026-12-07": 1.087}
+    assert sources.rate_on(rates, "2026-12-06") == (1.085, "2026-12-04")  # Sunday -> Friday's rate
+    assert sources.rate_on(rates, "2026-12-08") == (1.087, "2026-12-07")  # holiday N/A -> previous day
+    assert sources.rate_on(rates, "2026-12-01") is None

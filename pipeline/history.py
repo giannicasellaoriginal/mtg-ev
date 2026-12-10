@@ -23,6 +23,7 @@ def market_snapshot(m: dict) -> dict:
         "p90": round(m["mc"]["p90"], 4),
         "prices_as_of": m["prices_as_of"],
         "priced": m["price_coverage"]["priced"],
+        "converted": m["price_coverage"].get("converted", 0),
         "total": m["price_coverage"]["total"],
     }
 
@@ -36,6 +37,7 @@ def snapshot(data: dict, source: str = "daily", date: str | None = None) -> dict
         "source": source,
         "built": data["generated_at"][:10],
         "mtgjson_version": data["sources"]["mtgjson_version"],
+        "usd_per_eur": (data["sources"].get("fx") or {}).get("usd_per_eur"),
         "markets": markets,
     }
 

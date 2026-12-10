@@ -211,7 +211,10 @@ where they replace an earlier item, that item says so.
 53. Converted entries are not counted as "priced": coverage reads e.g. "590/594 priced · 4 converted", with an ⓘ and a
     link to the list at the bottom of the panel; `/cards/` marks them with `*`. In chk.json: `markets.*.converted_prices`,
     `cards[].converted`, `sources.fx`. If neither market has a price the entry still counts as 0 and is listed as missing.
-54. If the ECB file can't be fetched, nothing is converted that day (warning in the log). The 90-day backfill never
-    converts (no historical rates kept), so history lines before 2026-12-10 count those entries as 0; on 2026-12-09
-    that was 4 TCGplayer foil commons worth $0.002 of EV per pack together.
+54. If the ECB file can't be fetched, nothing is converted that day (warning in the log). The 90-day backfill applies
+    the same fill with each day's own prices and that day's ECB rate from the full history file
+    (`eurofxref-hist.zip`); weekends and holidays have no rate, so the latest earlier one is used. Rerun on 2026-12-10:
+    every one of the 90 days now has a price (own or converted) for every entry; up to 6 TCGplayer entries were
+    converted on a day, changing that day's full EV by at most $0.003. History lines record `converted` per market
+    and the day's `usd_per_eur`.
 55. HTTPS downloads use `certifi`'s CA bundle: Windows Python could not verify ecb.europa.eu's chain without it.

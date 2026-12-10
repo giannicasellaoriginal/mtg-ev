@@ -24,7 +24,9 @@ const points = history
   .map((h) => ({ date: h.date, full: h.markets[k].ev_full, exb: h.markets[k].ev_ex_bulk, bf: h.source === 'backfill' }));
 const nBackfill = points.filter((p) => p.bf).length;
 const minCov = history.filter((h) => h.markets?.[k]?.total)
-  .reduce((mn, h) => Math.min(mn, h.markets[k].priced / h.markets[k].total), 1);
+  .reduce((mn, h) => Math.min(mn, (h.markets[k].priced + (h.markets[k].converted ?? 0)) / h.markets[k].total), 1);
+const convDays = history.filter((h) => (h.markets?.[k]?.converted ?? 0) > 0).length;
+const maxConv = history.reduce((mx, h) => Math.max(mx, h.markets?.[k]?.converted ?? 0), 0);
 const rows = [
   { label: 'Full prices', ev: m.ev_full, s: m.mc },
   { label: 'Excluding bulk', ev: m.ev_ex_bulk, s: m.mc_ex_bulk },
@@ -294,8 +296,11 @@ const guide = data.sources.cardmarket_guide;
     One point per price date, from the newest {m.label} price used that day. Points from the daily build of this site
     use MTGJSON's daily file; {nBackfill > 0
       ? `the first ${nBackfill} (shaded) were reconstructed once from MTGJSON's file of the last 90 days, with exactly the same calculation and each day's own prices. `
-      : ''}A card with no price on a day counts as 0 that day; the lowest coverage on any day is {pct(minCov)} of sheet
-    entries. Each day's figures are in <a href="/data/history/chk.jsonl">chk.jsonl</a>.
+      : ''}A card with no {m.label} price on a day takes the {other?.label} price that day, converted at that day's
+    European Central Bank rate (the latest published, for weekends). {convDays > 0
+      ? `This happened on ${convDays} of ${points.length} days, for at most ${maxConv} ${maxConv === 1 ? 'entry' : 'entries'} a day.`
+      : 'So far this has never been needed.'} A card with no price in either market counts as 0; the
+    lowest share of entries with a price (own or converted) on any day is {pct(minCov)}. Each day's figures are in <a href="/data/history/chk.jsonl">chk.jsonl</a>.
   </Info></h3>
   {points.length >= 2
     ? <Sparkline points={points} currency={c} />

@@ -154,3 +154,38 @@ def parse_ecb_usd(xml_text: str) -> tuple[float, str]:
     if not rate or not day:
         raise ValueError("USD rate not found in ECB file")
     return float(rate.group(1)), day.group(1)
+
+
+ECB_HIST_URL = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.zip"
+
+
+def parse_ecb_hist_usd(csv_text: str) -> dict[str, float]:
+    """{date: USD per 1 EUR} from the ECB's full reference-rate history CSV (columns Date, USD, JPY, ...)."""
+    import csv
+    import io
+
+    out = {}
+    for row in csv.DictReader(io.StringIO(csv_text)):
+        row = {k.strip(): (v or "").strip() for k, v in row.items() if k}
+        try:
+            out[row["Date"]] = float(row["USD"])
+        except (KeyError, ValueError):
+            continue  # holidays are "N/A"
+    return out
+
+
+def load_ecb_hist_usd(path: Path) -> dict[str, float]:
+    import zipfile
+
+    with zipfile.ZipFile(path) as z:
+        name = next(n for n in z.namelist() if n.endswith(".csv"))
+        return parse_ecb_hist_usd(z.read(name).decode("utf-8"))
+
+
+def rate_on(rates: dict[str, float], day: str) -> tuple[float, str] | None:
+    """The latest rate published on or before `day` (the ECB publishes none on weekends and holidays)."""
+    earlier = [d for d in rates if d <= day]
+    if not earlier:
+        return None
+    d = max(earlier)
+    return rates[d], d
