@@ -21,6 +21,7 @@ import gzip
 import json
 import lzma
 import pickle
+import re
 import time
 from pathlib import Path
 
@@ -33,6 +34,49 @@ SEALED_FIELDS = ("uuid", "name", "setCode", "category", "subtype", "contents", "
                  "releaseDate")
 DECK_BOARDS = ("commander", "displayCommander", "mainBoard", "sideBoard", "planes", "schemes", "tokens")
 INDEX_FORMAT = 1
+
+
+# UTF-8 text decoded as Windows-1252 ("310â€ " for "310†"): byte values of the cp1252 characters above 0x7F
+_CP1252 = {ch: b for b in range(0x80, 0xA0) for ch in [bytes([b]).decode("cp1252", errors="ignore")] if ch}
+_MOJIBAKE = re.compile("[Â-ô][\u0080-¿Œ-™]")
+
+
+def fix_mojibake(s):
+    """Repair text that was UTF-8 encoded, then decoded as Windows-1252 (once or more). Text that isn't such a
+    mis-decoding (it doesn't re-encode to valid UTF-8) is returned unchanged."""
+    if not isinstance(s, str):
+        return s
+    for _ in range(3):
+        if not _MOJIBAKE.search(s):
+            return s
+        out = bytearray()
+        for ch in s:
+            o = ord(ch)
+            if o < 0x100:
+                out.append(o)
+            elif ch in _CP1252:
+                out.append(_CP1252[ch])
+            else:
+                return s
+        try:
+            s = out.decode("utf-8")
+        except UnicodeDecodeError:
+            return s
+    return s
+
+
+def repair_cards(cards: dict) -> int:
+    """Repair mis-encoded card names and numbers in place (DECISIONS 76); -> how many fields were repaired."""
+    n = 0
+    for c in cards.values():
+        for k in ("name", "number"):
+            v = c.get(k)
+            if isinstance(v, str) and _MOJIBAKE.search(v):
+                f = fix_mojibake(v)
+                if f != v:
+                    c[k] = f
+                    n += 1
+    return n
 
 
 def _card(c: dict) -> dict:
@@ -126,6 +170,7 @@ def load_prices(path: Path) -> tuple[dict, dict]:
 
 
 def make_world(index: dict, prices: dict, prices_meta: dict, fx: dict | None) -> dict:
+    repaired = repair_cards(index["cards"])
     return {
         "cards": index["cards"], "boosters": index["boosters"], "decks": index["decks"],
         "deck_dupes": set(index.get("deck_dupes", [])), "sealed": index["sealed"], "sets": index["sets"],
@@ -135,12 +180,14 @@ def make_world(index: dict, prices: dict, prices_meta: dict, fx: dict | None) ->
             "prices_today_date": prices_meta.get("date"), "price_dates_seen": prices_meta.get("dates", []),
             "ecb_usd_per_eur": (fx or {}).get("usd_per_eur"), "ecb_date": (fx or {}).get("date"),
         },
+        "repaired_text": repaired,
     }
 
 
 def load_fixture(path: Path) -> dict:
     """Quinn's offline fixture as a world (sets get only their code and tcgplayer group)."""
     F = json.loads(Path(path).read_text(encoding="utf-8"))
+    F["repaired_text"] = repair_cards(F.get("cards", {}))
     F.setdefault("deck_dupes", set())
     F.setdefault("sets", {s: {"name": None, "releaseDate": None, "parentCode": None, "tcgplayerGroupId": g}
                           for s, g in F.get("set_tcgplayer_group", {}).items()})

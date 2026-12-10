@@ -188,3 +188,39 @@ Every non-obvious choice, newest last. Item numbers are stable; other docs cite 
     - Lighthouse 98–100 on all checked pages.
     - **Known gaps for v0.6:** some MTGJSON card numbers are mis-encoded ("310â€ "; repaired on the site, but must
       be fixed in the engine); no per-threshold chances in schema 3; `/` still reads `chk.json`.
+
+## v0.6 engine at full scale (Ada)
+76. **Set Boosters, encoding, speed, scope.**
+    - **Set Boosters (12.25 vs cardCount 12) are our check, not a data error.** In Set Boosters (ZNR to WOE, CLB,
+      CMM: 18 packs) the token/ad slot holds a card from The List in 25% of packs. MTGJSON lists that card (13 cards in
+      25% of configurations) while cardCount counts only the 12 Magic cards outside that slot. The card is real and
+      valued; the cardCount check now allows exactly the expected `theList` draws of a `*/set` booster and adds the
+      note `list_in_token_slot`. Anything else is quarantined as `cardcount_mismatch`: today only the Unglued booster
+      (MTGJSON gives 9.6 cards: 2 of 5 configurations list 9 cards for a 10-card pack).
+    - **Mis-encoded text:** card names and numbers that are UTF-8 read as Windows-1252 ("310â€ " → "310†") are
+      repaired when the world is loaded (`world.fix_mojibake`; text that doesn't re-encode to valid UTF-8 is left
+      alone). Today's MTGJSON files contain none (byte scan of AllPrintings and AllPricesToday; the engine's outputs
+      have "310†"): the site's repair most likely met a file read with the wrong encoding. It is now redundant.
+    - **Speed: pooled copies.** A product holding `count` copies of a random part (36 packs in a box, 6 boxes in a
+      case) no longer simulates `count × n` copies. It simulates one pool of n copies and gives every product `count`
+      of them through `count` random permutations of the pool, so every pool row is used exactly `count` times. Why
+      this rather than fewer simulated boxes: every product keeps n = 100,000 draws (histogram, tails and "share
+      worth more" stay as precise as for a pack), and the mean is exactly `count` × the pool's mean, so the
+      4-standard-error check stays exact: each node returns its totals and the variance of their mean (packs:
+      s²/n; pooled: count² × the pool's; variable: within + between options), and z uses it. The spread is that of
+      independent copies except when two copies of a part in one product coincide: with M copies per product
+      (216 packs in a case) the chance is ≈ M²/2n and the variance grows by ≈ (M − 1)/n, so pooling is used only
+      when n ≥ 200 (M − 1) (≤ 0.5%; a case: 0.2%); otherwise copies are simulated directly. Pools nest (a case's 6
+      boxes from a pool of boxes made from a pool of packs). MKM play box 4 s → 0.4 s; MKM play box case ~25 s →
+      0.4 s; p10/median/p90 agree with independent simulation within 0.3%. The mean's standard error is larger
+      (√count × for a box: the pool of packs is the real sample size), which the z-check uses.
+    - **Scope:** `build_products.py --all` evaluates every sealed product except online products (`online_product`)
+      and products with nothing inside that holds cards (`no_card_contents`); those get no file, only a line in
+      `status.json` with counts per reason. Worker processes (`--workers`, default all cores with `--all`; forked on
+      Linux, spawned on Windows) write their product files; the main process merges the set tables.
+    - **tcgcsv:** one prices request per group and UTC day (cached), ≥ 100 ms apart, all fetched by the main process
+      before the workers start; User-Agent `mtg-ev-pipeline/0.6`. Offline builds never fetch.
+    - **Lean `sets/<set>.json`:** only keys products can contain (as before); rows drop `finish` (in the key), nulls,
+      and `converted` unless a market's price was converted. Short integer keys were not needed (see sizes below).
+    - The full output is not committed to `main`; the daily job still builds the 14 pilots until the `data` branch
+      exists.

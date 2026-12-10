@@ -51,3 +51,17 @@ markets.<cardmarket|tcgplayer>:
 - History line target raised to ≤ 600 B (it's about 470 B).
 - Product ids strip the set's name from the MTGJSON product name, so a few ids are clumsy (e.g.
   `m10-2010-core-set-booster-pack`). They're accepted: an id is stable once published, not pretty.
+
+## Changes in v0.6 (engine at full scale; DECISIONS 76)
+- `build_products.py --all` evaluates every MTGJSON sealed product except the skipped ones: online products
+  (`online_product`) and products with nothing inside that holds cards (`no_card_contents`). Skipped products get
+  no file. If two products would share an id, both get the first 8 characters of their uuid appended (none today).
+- `status.json`: `counts` {requested, skipped, evaluated, ok, quarantined, hidden_markets}, `counts_by_reason`
+  {quarantined, skipped, hidden_markets: {code: n}}, `quarantined` [{id, name, set, reasons}], `hidden_markets`,
+  `skipped` [{uuid, name, set, category, reason}], `timings` (a summary and the 20 slowest products, not every
+  product), `peak_memory_mb` {main, worker_max, all_processes}, `tcgcsv_requests`, `repaired_text_fields`.
+- `sets/<set>.json` card rows are leaner: no `finish` (it's in the key), `converted` is the list of markets whose
+  price was converted and appears only when there is one, and null fields are left out.
+- New quarantine code `cardcount_mismatch`; new note `list_in_token_slot` (Set Boosters).
+- `mc.stderr` is the standard error of the simulated mean as the simulator built it (pooled copies), not the rows'
+  own s / sqrt(n); `mc.z` uses it.

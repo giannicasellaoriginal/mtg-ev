@@ -199,11 +199,40 @@ def test_toy_cross_market_fill():
     assert mk["value"] == pytest.approx(4.375 + 0.25 * 4.0 / 2) and mk["coverage"]["missing"] == 1
 
 
-def test_toy_monte_carlo():
+def mc_toy():
+    """The toy with independent draws on `main`: 2 draws without replacement from its 2 cards would always give both,
+    far from the linear mean of rule 72, which assumes sheets much larger than the draws."""
     T = toy()
-    d = ev(T, simulate=True, n=50_000)
-    for x in d["markets"].values():
-        assert abs(x["mc"]["z"]) <= 4
+    T["boosters"]["TOY/x"]["sheets"]["main"]["allowDuplicates"] = True
+    return T
+
+
+def test_toy_monte_carlo():
+    for u in ("P", "K"):
+        d = ev(mc_toy(), u, simulate=True, n=50_000)
+        assert d["status"] == "ok", d["reasons"]
+        for x in d["markets"].values():
+            assert abs(x["mc"]["z"]) <= 4
+
+
+def test_pooled_copies_keep_the_z_check_exact():
+    """DECISIONS 76: a box of 36 packs takes its packs from one pool; its mean is exactly 36 x the pool's mean."""
+    T = mc_toy()
+    T["sealed"]["B"] = {"uuid": "B", "name": "Toy Booster Box", "setCode": "TOY", "category": "booster_box",
+                        "contents": {"pack": [{"set": "toy", "code": "x", "count": 36}]}}
+    tree, _ = M.compile_product(T, "B")
+    assert tree.items[0][0] == 36
+    pack = P.evaluate(T, "K", None, n=40_000).doc["markets"]["cardmarket"]["mc"]
+    box = P.evaluate(T, "B", None, n=40_000).doc["markets"]["cardmarket"]["mc"]
+    assert box["mean"] == pytest.approx(36 * pack["mean"], rel=1e-12)
+    assert box["stderr"] == pytest.approx(36 * pack["stderr"], rel=1e-9)
+    assert box["z"] == pytest.approx(pack["z"], rel=1e-9)
+    # the spread is that of 36 independent packs: sd(box) = 6 sd(pack) (within sampling error)
+    kidx = {k: i for i, k in enumerate([("a", "normal"), ("b", "normal"), ("a", "foil"), ("c", "etched")])}
+    V = np.array([[1.0, 3.0, 4.0, 10.0]])
+    xs, _ = mc.simulate(M.compile_product(T, "K")[0], V, kidx, n=40_000)
+    xb, _ = mc.simulate(tree, V, kidx, n=40_000)
+    assert xb[0].std() == pytest.approx(6 * xs[0].std(), rel=0.02)
 
 
 # --- quarantine triggers -------------------------------------------------------------------------------------------
@@ -271,13 +300,77 @@ def test_quarantine_nothing_to_value():
 def test_quarantine_cardcount_mismatch():
     T = toy()
     T["sealed"]["K"]["cardCount"] = 3
-    assert reasons(ev(T, "K")) == ["invariant"]
+    assert reasons(ev(T, "K")) == ["cardcount_mismatch"]
+
+
+def set_booster_toy(sheet="theList", code="set"):
+    """A Set Booster as MTGJSON has it: 2 cards, plus a List card in 1 of 4 packs (the token/ad slot)."""
+    T = toy()
+    b = copy.deepcopy(T["boosters"]["TOY/x"])
+    b["boosters"] = [{"contents": {"main": 2}, "weight": 3}, {"contents": {"main": 2, sheet: 1}, "weight": 1}]
+    b["boostersTotalWeight"] = 4
+    b["sheets"][sheet] = {"cards": {"d": 1}, "totalWeight": 1}
+    T["boosters"][f"TOY/{code}"] = b
+    T["sealed"]["K"]["contents"] = {"pack": [{"set": "toy", "code": code}]}
+    return T
+
+
+def test_set_booster_list_card_in_token_slot():
+    # DECISIONS 76: 2.25 expected cards vs cardCount 2 is accepted for The List in a Set Booster, and the card is valued
+    T = set_booster_toy()
+    T["boosters"]["TOY/set"]["sheets"]["main"]["allowDuplicates"] = True
+    d = ev(T, "K", simulate=True, n=20_000)
+    assert d["status"] == "ok" and d["expected_cards"] == 2.25
+    assert "list_in_token_slot" in {n["code"] for n in d["notes"]}
+    assert d["markets"]["cardmarket"]["value"] == pytest.approx(2 * 2.5 + 0.25 * 7.0)   # d priced via its face
+    assert abs(d["markets"]["cardmarket"]["mc"]["z"]) <= 4
+    assert reasons(ev(set_booster_toy(code="draft"), "K")) == ["cardcount_mismatch"]    # only Set Boosters
+    assert reasons(ev(set_booster_toy(sheet="bonus"), "K")) == ["cardcount_mismatch"]   # only The List
+    T = set_booster_toy()
+    T["sealed"]["K"]["cardCount"] = 3        # fewer cards in the data than in the pack (as UGL): quarantined
+    d = ev(T, "K")
+    assert reasons(d) == ["cardcount_mismatch"] and "miss a card" in d["reasons"][0]["message"]
 
 
 def test_quarantine_online_product():
     T = toy()
     T["sealed"]["K"]["subtype"] = "mtgo_redemption"
     assert reasons(ev(T, "K")) == ["unsupported"]
+
+
+def test_skip_reasons():
+    T = toy()
+    assert P.skip_reason(T, "K") is None and P.skip_reason(T, "P") is None
+    T["sealed"]["K"]["subtype"] = "mtgo_redemption"
+    assert P.skip_reason(T, "K")["code"] == "online_product"
+    T["sealed"]["O"] = {"uuid": "O", "name": "Spindown", "setCode": "TOY", "contents": {"other": [{"name": "x"}]}}
+    T["sealed"]["E"] = {"uuid": "E", "name": "Empty", "setCode": "TOY"}
+    T["sealed"]["S"] = {"uuid": "S", "name": "Case of spindowns", "setCode": "TOY",
+                        "contents": {"sealed": [{"uuid": "O", "count": 6}]}}
+    T["sealed"]["U"] = {"uuid": "U", "name": "Case of something", "setCode": "TOY",
+                        "contents": {"sealed": [{"uuid": "missing"}]}}
+    assert [P.skip_reason(T, u)["code"] for u in "OES"] == ["no_card_contents"] * 3
+    assert P.skip_reason(T, "U") is None    # an unresolved reference is evaluated and quarantined, not skipped
+
+
+def test_build_with_workers_equals_sequential(tmp_path):
+    """The full build in worker processes writes the same files as the sequential one; status.json counts reasons."""
+    import build_products as B
+    W = Wd.load_fixture(FIXTURE)
+    uuids = [GOLDEN["products"][k]["sealed_uuid"] for k in ("CHK-draft-pack", "MKM-play-box", "MKC-deep-clue-sea")]
+    outs = []
+    for workers in (1, 2):
+        out = tmp_path / f"w{workers}"
+        B.build(uuids, W, FixtureSealedPrices(W), None, out, 2_000, 0.0, write_history=False, workers=workers,
+                source="fixture", verbose=False)
+        outs.append(out)
+    for sub in ("products", "sets"):
+        a = sorted(p.name for p in (outs[0] / sub).iterdir())
+        assert a == sorted(p.name for p in (outs[1] / sub).iterdir()) and a
+        for name in a:
+            assert (outs[0] / sub / name).read_bytes() == (outs[1] / sub / name).read_bytes(), name
+    st = json.loads((outs[1] / "status.json").read_text(encoding="utf-8"))
+    assert st["counts"]["evaluated"] == 3 and st["counts"]["ok"] == 3 and st["counts_by_reason"]["skipped"] == {}
 
 
 def test_quarantine_duplicate_deck_name():
@@ -304,9 +397,13 @@ def test_quarantine_too_many_unpriced_in_both_markets():
 
 
 def test_quarantine_z_check(monkeypatch):
-    T = toy()
+    T = mc_toy()
+    assert ev(T, "K", simulate=True, n=20_000)["status"] == "ok"
     real = mc.simulate
-    monkeypatch.setattr(mc, "simulate", lambda *a, **k: real(*a, **k) + 0.5)   # a biased simulator
+    def biased(*a, **k):   # a biased simulator
+        x, se = real(*a, **k)
+        return x + 0.5, se
+    monkeypatch.setattr(mc, "simulate", biased)
     d = ev(T, "K", simulate=True, n=20_000)
     assert reasons(d) == ["z_check"]
 
@@ -320,6 +417,26 @@ def test_product_id():
          "sets": {"MKC": {"name": "Murders at Karlov Manor Commander", "parentCode": "MKM"},
                   "MKM": {"name": "Murders at Karlov Manor"}}}
     assert P.product_id(W, "u") == "mkc-commander-deck-deep-clue-sea"
+
+
+def test_mojibake_card_numbers_are_repaired():
+    """DECISIONS 76: UTF-8 read as Windows-1252 ("310â€ ") is repaired in the engine; real text is left alone."""
+    for good in ("310†", "1★", "633Φ", "Æther Vial", "Lim-Dûl's Vault", "Dandân", "Ifh-Bíff Efreet", "Jötun Grunt",
+                 "Sol Ring", "", "A–B"):
+        bad = good.encode("utf-8").decode("cp1252", errors="replace")
+        assert Wd.fix_mojibake(good) == good
+        if "�" not in bad:
+            assert Wd.fix_mojibake(bad) == good, bad
+            assert Wd.fix_mojibake(bad.encode("utf-8").decode("cp1252")) == good   # mis-decoded twice
+    assert Wd.fix_mojibake("310â€ ") == "310†"
+    assert Wd.fix_mojibake(None) is None
+    cards = {"x": {"name": "Fanatical Strength", "number": "310â€ "},
+             "y": {"name": "Sol Ring", "number": "1"}}
+    assert Wd.repair_cards(cards) == 1 and cards["x"]["number"] == "310†" and cards["y"]["number"] == "1"
+    cards["z"] = {"number": "200â˜…"}
+    world = Wd.make_world({"cards": cards, "boosters": {}, "decks": {}, "sealed": {}, "sets": {}, "meta": {}},
+                          {}, {}, None)
+    assert world["cards"]["z"]["number"] == "200★" and world["repaired_text"] == 1
 
 
 def test_fixture_world_is_not_mutated(W):

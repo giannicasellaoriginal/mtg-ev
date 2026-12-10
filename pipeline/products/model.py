@@ -215,6 +215,19 @@ def compile_pack(W: dict, key: str, notes: list) -> Pack:
     return pk
 
 
+def list_in_token_slot(pack: Pack) -> float:
+    """Expected cards per pack that MTGJSON's cardCount does not count (DECISIONS 76).
+
+    In Set Boosters (ZNR to WOE, CLB, CMM) the 'token or ad card' slot holds a card from The List in 25% of packs
+    (Wizards' 'Collecting ...' articles). MTGJSON's booster data lists that card, so its configurations hold 13 cards
+    (16 in CLB/CMM) 25% of the time, while the product's cardCount counts the 12 (15) Magic cards outside that slot.
+    The model is right: the List card is a real card in the pack and is valued; only the cardCount check allows it.
+    """
+    if not pack.key.endswith("/set"):
+        return 0.0
+    return sum(pack.expected_draws(sh) for sh in pack.sheets if sh.name == "theList")
+
+
 def compile_deck(W: dict, set_code: str, name: str, notes: list) -> Fixed:
     key = f"{set_code.upper()}/{name}"
     if key in W.get("deck_dupes", ()):

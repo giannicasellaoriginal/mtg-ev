@@ -6,7 +6,9 @@ All value tables (both markets x full / sellable at 1, 2, 5) are evaluated on th
 - `allowDuplicates` sheets: independent draws
 - otherwise draws without replacement by successive weighted sampling (= Efraimidis-Spirakis): draw with
   replacement and redraw any position that repeats an earlier card of the same row
-- composites: each of `count` copies is simulated independently; `variable` picks one option per product
+- composites: `count` copies of a random part come from one pool of simulated copies, each pool row used exactly
+  `count` times (DECISIONS 76); `variable` picks one option per product
+- every node returns its totals and the variance of their mean, so the 4-standard-error check stays exact
 """
 
 from __future__ import annotations
@@ -74,6 +76,11 @@ class SheetSampler:
 
 
 BATCH_ROWS = 1_000_000
+# Pooled copies (DECISIONS 76): a product holding cnt copies of a random part takes them from one pool of n simulated
+# copies (nested: a case's 6 boxes from a pool of boxes whose 36 packs come from a pool of packs). With M copies of a
+# part per product (216 packs in a case), two of them coincide with chance about M^2 / 2n, which inflates the
+# product's variance by about (M - 1) / n; pooling is used only when that is <= 0.5% (n >= 200 (M - 1)).
+POOL_MIN_ROWS_PER_COPY = 200
 
 
 def max_cards(node) -> float:
@@ -134,27 +141,52 @@ class Simulator:
             self._sheet_cache[id(sh)] = hit
         return hit
 
-    def run(self, node, n: int) -> np.ndarray:
+    def run(self, node, n: int, copies: int = 1) -> tuple[np.ndarray, np.ndarray]:
+        """-> (totals (n, T), v (T,)): v is the variance of totals.mean(axis=0) as an estimate of the node's exact
+        expected value. Rows of a pack are independent (v = s^2 / n); pooled copies are not, so v is carried up the
+        tree instead of being recomputed from the rows (DECISIONS 76). `copies`: copies of this node in one product."""
+        v = np.zeros(self.T)
         if not has_random(node):
-            return np.repeat(self.const(node)[None, :], n, axis=0)
+            return np.repeat(self.const(node)[None, :], n, axis=0), v
         tot = np.zeros((n, self.T), dtype=self.dtype)
         if isinstance(node, Group):
             for cnt, _, child in node.items:
                 if not has_random(child):
                     tot += cnt * self.const(child)[None, :]
                     continue
+                m = copies * cnt
+                if cnt > 1 and n >= POOL_MIN_ROWS_PER_COPY * (m - 1):
+                    # pooled copies: simulate n copies once and give every product cnt of them, through cnt random
+                    # permutations of the pool. Every pool row is used exactly cnt times, so the item's mean is
+                    # exactly cnt x the pool's mean: v = cnt^2 x v_pool, and the z-check stays exact.
+                    pool, vp = self.run(child, n, m)
+                    rows = _RowGather(np.ascontiguousarray(pool))
+                    for _ in range(cnt):
+                        tot += rows[self.rng.permutation(n)]
+                    v += cnt * cnt * vp
+                    continue
                 left = cnt
-                while left:   # copies are independent: simulate b copies of n products at once
+                while left:   # independent copies: simulate b copies of n products at once
                     b = max(1, min(left, BATCH_ROWS // n))
-                    tot += self.run(child, b * n).reshape(b, n, self.T).sum(axis=0)
+                    a, vb = self.run(child, b * n, m)
+                    tot += a.reshape(b, n, self.T).sum(axis=0)
+                    v += b * b * vb       # item mean = sum over batches of b x (mean of the batch's b*n rows)
                     left -= b
         elif isinstance(node, Variable):
             probs = np.array([p for p, _ in node.options])
             pick = self.rng.choice(len(probs), size=n, p=probs / probs.sum())
+            shares, means = [], []
             for i, (_, child) in enumerate(node.options):
                 rows = np.flatnonzero(pick == i)
                 if len(rows):
-                    tot[rows] = self.run(child, len(rows))
+                    a, vi = self.run(child, len(rows), copies)
+                    tot[rows] = a
+                    s = len(rows) / n
+                    shares.append(s)
+                    means.append(a.mean(axis=0, dtype=np.float64))
+                    v += s * s * vi
+            mu = sum(s * m for s, m in zip(shares, means))
+            v += sum(s * (m - mu) ** 2 for s, m in zip(shares, means)) / n   # which option each row got
         elif isinstance(node, Pack):
             nc = len(node.config_probs)
             cfg = self.rng.choice(nc, size=n, p=node.config_probs) if nc > 1 else np.zeros(n, dtype=np.int64)
@@ -188,20 +220,28 @@ class Simulator:
                         if k > 0:
                             rows = np.flatnonzero(k_row == k)
                             tot[rows] += Vs.a[sampler.draw(self.rng, len(rows), k, sh.allow_dup)].sum(axis=1)
-        return tot
+            if n > 1:   # packs are drawn independently: the usual variance of a mean
+                v = tot.var(axis=0, ddof=1, dtype=np.float64) / n
+        return tot, v
 
 
-def simulate(tree, V: np.ndarray, kidx: dict, n: int = N, seed: int = SEED) -> np.ndarray:
-    """-> (T, n) totals: row t = value table t of each simulated product."""
+def simulate(tree, V: np.ndarray, kidx: dict, n: int = N, seed: int = SEED) -> tuple[np.ndarray, np.ndarray]:
+    """-> ((T, n) totals: row t = value table t of each simulated product, (T,) standard errors of their means)."""
     sim = Simulator(V, kidx, np.random.default_rng(seed), tree)
-    out = sim.run(tree, n).T
-    return out / sim.scale if sim.scale != 1.0 else out
+    tot, v = sim.run(tree, n)
+    out, se = tot.T, np.sqrt(v)
+    return (out / sim.scale, se / sim.scale) if sim.scale != 1.0 else (out, se)
 
 
-def summarize(x: np.ndarray, exact: float, refs: list[float], bins: int = 50, hist: bool = True) -> dict:
+def summarize(x: np.ndarray, exact: float, refs: list[float], bins: int = 50, hist: bool = True,
+              se: float | None = None) -> dict:
+    """`se`: standard error of the mean from the simulator (needed when rows share pooled copies); default: the
+    rows' own s / sqrt(n), valid for independent rows."""
     n = len(x)
     mean = float(x.mean())
-    se = float(x.std(ddof=1) / np.sqrt(n)) if n > 1 else 0.0
+    if se is None:
+        se = float(x.std(ddof=1) / np.sqrt(n)) if n > 1 else 0.0
+    se = float(se)
     if se > 0:
         z = (mean - exact) / se
     else:

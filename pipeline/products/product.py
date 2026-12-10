@@ -8,8 +8,8 @@ from collections import defaultdict
 import numpy as np
 
 from . import montecarlo as mc
-from .model import (MARKETS, Fixed, Group, Pack, Pricer, Quarantine, Variable, compile_product, has_random,
-                    linear_rows, tree_value)
+from .model import (MARKETS, MAX_DEPTH, ONLINE_SUBTYPES, Fixed, Group, Pack, Pricer, Quarantine, Variable, compile_product, has_random,
+                    linear_rows, list_in_token_slot, tree_value)
 
 SCHEMA = 3
 CURRENCY = {"cardmarket": "EUR", "tcgplayer": "USD"}
@@ -41,6 +41,40 @@ def product_id(W: dict, uuid: str) -> str:
             name = name.replace(n, " ", 1)
             break
     return f"{code.lower()}-{slug(name) or slug(p['name'])}"
+
+
+def _has_cards(W: dict, contents: dict, depth: int = 0) -> bool:
+    """True if a contents tree mentions anything that can hold cards (an unresolved reference counts: the product is
+    then evaluated and quarantined with the reason, not skipped)."""
+    if depth >= MAX_DEPTH:
+        return True
+    for kind, lst in (contents or {}).items():
+        if kind in ("pack", "deck", "card"):
+            return True
+        if kind == "sealed":
+            for it in lst:
+                p = W["sealed"].get(it.get("uuid"))
+                if p is None or _has_cards(W, p.get("contents") or {}, depth + 1):
+                    return True
+        elif kind == "variable":
+            for it in lst:
+                for cf in it.get("configs") or []:
+                    if _has_cards(W, {k: x for k, x in cf.items() if k != "variable_config"}, depth + 1):
+                        return True
+        elif kind != "other":
+            return True   # unknown kind: evaluated, then quarantined as unsupported
+    return False
+
+
+def skip_reason(W: dict, uuid: str) -> dict | None:
+    """Products outside the scope of a full build (DECISIONS 76): they get no page, only a line in status.json."""
+    p = W["sealed"][uuid]
+    if p.get("subtype") in ONLINE_SUBTYPES:
+        return {"code": "online_product", "message": "an online (MTGO redemption) product, not a paper one"}
+    if not _has_cards(W, p.get("contents") or {}):
+        what = "accessories only" if p.get("contents") else "no contents in MTGJSON"
+        return {"code": "no_card_contents", "message": f"nothing inside that holds cards ({what})"}
+    return None
 
 
 def kind_of(tree: Group) -> str:
@@ -140,7 +174,17 @@ def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SE
         exp_cards = float(ec_key.sum())
         doc["expected_cards"] = r6(exp_cards)
         if doc["kind"] == "pack" and p.get("cardCount") and abs(exp_cards - p["cardCount"]) > 1e-9:
-            raise Quarantine("invariant", f"expected cards per pack {exp_cards:.6f} != cardCount {p['cardCount']}")
+            extra = list_in_token_slot(tree.items[0][2])
+            if extra > 0 and abs(exp_cards - extra - p["cardCount"]) <= 1e-9:
+                doc["notes"].append({"code": "list_in_token_slot",
+                                     "message": f"a card from The List takes the token/ad slot in {extra:.0%} of "
+                                                f"packs; it is valued, though MTGJSON's card count "
+                                                f"({p['cardCount']}) leaves it out"})
+            else:
+                raise Quarantine("cardcount_mismatch",
+                                 f"MTGJSON's booster data gives {exp_cards:.6g} cards per pack on average, but the "
+                                 f"pack holds {p['cardCount']}"
+                                 + (": some packs miss a card in the data" if exp_cards < p["cardCount"] else ""))
 
         res = Result(pid, doc, keys, tree=tree)
         price_vec, tables = {}, []
@@ -164,9 +208,9 @@ def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SE
             if abs(tv - exact[4 * i]) > 1e-9 * max(1.0, abs(tv)):
                 raise Quarantine("invariant", f"{m}: contributions sum {exact[4 * i]:.9f} != value {tv:.9f}")
 
-        sim = None
+        sim = sim_se = None
         if simulate and has_random(tree):
-            sim = mc.simulate(tree, V, kidx, n, seed)
+            sim, sim_se = mc.simulate(tree, V, kidx, n, seed)
 
         for i, m in enumerate(MARKETS):
             v = price_vec[m]
@@ -205,12 +249,13 @@ def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SE
             mk["pack_price"] = pp
             if sim is not None:
                 refs = [r for r in REFS if r <= max(50.0, 20 * value)]
-                st = mc.summarize(sim[4 * i], value, refs)
+                st = mc.summarize(sim[4 * i], value, refs, se=sim_se[4 * i])
                 st["seed"] = seed
                 st["sellable_by"] = {}
                 st["zero_share_by"] = {}
                 for j, t in enumerate(THRESHOLDS):
-                    sj = mc.summarize(sim[4 * i + 1 + j], float(exact[4 * i + 1 + j]), refs, hist=False)
+                    sj = mc.summarize(sim[4 * i + 1 + j], float(exact[4 * i + 1 + j]), refs, hist=False,
+                                      se=sim_se[4 * i + 1 + j])
                     st["sellable_by"][f"{t:g}"] = {k2: sj[k2] for k2 in ("mean", "stderr", "z", "median", "p10", "p90")}
                     st["zero_share_by"][f"{t:g}"] = float((sim[4 * i + 1 + j] == 0).mean())
                 zs = [("full", st["z"])] + [(f"sellable@{t}", st["sellable_by"][t]["z"]) for t in st["sellable_by"]]
