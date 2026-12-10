@@ -5,7 +5,7 @@ import Histogram from './Histogram.astro';
 import Info from './Info.astro';
 import Sparkline from './Sparkline.astro';
 import { data, history, money, pct, rarityLetter, scryfallUrl, sheetLabel } from '../lib/data';
-import { changeOf, foilEv, oneIn, signedPct, top10Share, valueSplit, variantsOf } from '../lib/figures';
+import { changeOf, foilEv, packReturn, oneIn, signedPct, top10Share, valueSplit, variantsOf } from '../lib/figures';
 
 interface Props { k: string; m: any }
 const { k, m } = Astro.props;
@@ -27,6 +27,10 @@ const split = valueSplit(m);
 const top = m.top_cards.slice(0, 10);
 const slotOf = (sheet: string) => m.slots.find((s: any) => s.sheet === sheet);
 const pa = m.price_agreement;
+const pr = packReturn(m);
+// Comparison bars: the longer of price and pack value fills the track.
+const barMax = pr ? Math.max(pr.price, m.ev_full) : 1;
+const barW = (v: number) => `width:${((v / barMax) * 100).toFixed(1)}%`;
 
 // Recent changes: rows of [label, now, 7-day change, 30-day change]; sellable rows exist per bulk threshold.
 const changeRows = [
@@ -57,6 +61,29 @@ const points = history
       {nConverted > 0 && <> <a class="btn" href={`#${id('convlist')}`}>See the {nConverted} cards</a></>}
     </Info>
   </div>
+
+  {pr && (
+    <div class="deal">
+      <p class="kicker">Opening a booster</p>
+      <p class="deal-ret"><span class="big">{pr.ret < 0 ? "−" : "+"}{Math.abs(Math.round(pr.ret * 100))}%</span>
+        <span class="deal-say">A sealed booster costs <strong>{money(pr.price, c)}</strong>; the cards inside are worth
+          <strong>{money(m.ev_full, c)}</strong> on average. A difference of <strong>{pr.diff < 0 ? '−' : '+'}{money(Math.abs(pr.diff), c)}</strong> per pack.</span></p>
+      <div class="cmp" role="img" aria-label={`Booster price ${money(pr.price, c)}, average pack value ${money(m.ev_full, c)}`}>
+        <span class="cmp-l">Booster price</span><span class="cmp-t"><i class="cmp-b cmp-price" style={barW(pr.price)}></i></span><span class="cmp-v">{money(pr.price, c)}</span>
+        <span class="cmp-l">Cards inside</span><span class="cmp-t"><i class="cmp-b cmp-ev" style={barW(m.ev_full)}></i></span><span class="cmp-v">{money(m.ev_full, c)}</span>
+      </div>
+      <p class="note deal-note">
+        The booster price is a collector's premium: CHK is from 2004, and sealed packs sell rarely.
+        {pr.measure} on {m.label}, <span class="nw">{prettyDate(pr.date)}.
+        <Info id={id('pack')} label="booster price" more="pack-price">
+          What one sealed CHK booster sells for: {m.label}'s {pr.measure} on {prettyDate(pr.date)}
+          {pr.low != null && <>(lowest offer {money(pr.low, c)})</>}, from the <a href={pr.source_url} rel="noopener">{pr.source}</a>.
+          Unopened packs of an old set are bought by collectors, so their price says little about the cards inside and
+          rests on few sales. The return is (average pack value − booster price) ÷ booster price.
+        </Info></span>
+      </p>
+    </div>
+  )}
 
   <dl class="stats">
     <div>

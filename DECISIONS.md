@@ -261,3 +261,13 @@ where they replace an earlier item, that item says so.
     scrollbar doesn't jump. Lighthouse mobile Performance on /cards/ went from a median of 89 (100/89/88, TBT 434 ms) to
     98 (5 runs 96–99, TBT 151 ms); a forced relayout costs ~7 ms instead of ~40 ms. Nothing visible changes; anchors
     and find-in-page still work.
+64. **Design round 1 (Iris): tokens, header, switches, tiles, booster-price headline.** Pure CSS plus a few elements,
+    no new JS, fonts or images. Tokens in `site.css`: neutral off-white / near-black greys, one accent (blue, lighter in
+    dark mode), a type scale (`--t-xs` … `--t-hero`), a spacing scale (`--s1` … `--s8`), content width 960 px. Header:
+    wordmark with an accent square, nav as underlined tabs. The two switches sit on one ruled bar as quiet segmented
+    controls (the picked one in the accent's soft tint). Market panels lose the grey card box. Figure tiles become a
+    hairline-ruled row with large tabular numbers. Each panel now opens with the **booster headline**: the return of
+    opening one in large type (e.g. −77%), a sentence with price, average pack value and difference, two comparison
+    bars (price in grey, pack value in the accent), and a plain caveat that the price is a collector's premium on few
+    sales, with an ⓘ (measure, date, lowest offer, source link) pointing to the new methodology section `#pack-price`.
+    Shown only when `m.pack_price` exists. Return = (average pack value − price) ÷ price, rounded to a whole percent.

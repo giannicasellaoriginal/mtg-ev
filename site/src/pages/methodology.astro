@@ -3,7 +3,7 @@
 // then data sources, pack structure, reproducibility, assumptions and limitations.
 import Base from '../layouts/Base.astro';
 import { data, history, money, pct, sheetLabel } from '../lib/data';
-import { changeOf, crossMarket, foilEv, oneIn, signedPct, top10Share, valueSplit, variantsOf } from '../lib/figures';
+import { changeOf, crossMarket, packReturn, foilEv, oneIn, signedPct, top10Share, valueSplit, variantsOf } from '../lib/figures';
 
 const REPO = 'https://github.com/giannicasellaoriginal/mtg-ev';
 const a = data.assumptions;
@@ -40,6 +40,7 @@ const nBackfill = history.filter((h) => h.source === 'backfill').length;
 const xm = crossMarket();
 
 const toc = [
+  ['pack-price', 'Booster price and what opening one returns'],
   ['average-value', 'Average pack value'],
   ['sellable-value', 'Sellable value and the bulk threshold'],
   ['simulation', 'How packs are simulated'],
@@ -80,6 +81,22 @@ const toc = [
     <nav class="toc" aria-label="On this page">
       <ol>{toc.map(([i, t]) => <li><a href={`#${i}`}>{t}</a></li>)}</ol>
     </nav>
+
+    <h2 id="pack-price">Booster price and what opening one returns</h2>
+    <p><strong>What it is.</strong> What a sealed Champions of Kamigawa booster sells for on each market, compared with the
+      average pack value of the cards inside. <em>Difference</em> = average pack value − booster price; <em>return</em> =
+      difference ÷ booster price. Today: {markets.map(([k, m]) => { const r = packReturn(m); return r
+        ? `${m.label} ${money(r.price, m.currency)} (${r.measure}, ${r.date}) against ${money(m.ev_full, m.currency)}, a return of ${signedPct(r.ret)}`
+        : `${m.label} no booster price today`; }).join('; ')}.</p>
+    <p><strong>Where the price comes from.</strong> Cardmarket: the <em>Price Trend</em> of the sealed booster in
+      Cardmarket's daily public price guide, the same file used for the <a href="#price-check">price check</a>.
+      TCGplayer: the <em>Market Price</em> from <a href="https://tcgcsv.com/">tcgcsv.com</a>, a free daily copy of
+      TCGplayer's catalogue. Both are fetched once a day with the card prices; if either fails, that market shows no
+      booster price that day rather than an old one. Each day's price is kept in the <a href="/data/history/chk.jsonl">daily history</a>.</p>
+    <p><strong>How to read it.</strong> CHK was printed in 2004. Sealed boosters are now collectibles: their price is
+      what collectors pay for an unopened pack, not what the cards are worth, and it rests on few sales, so it can jump
+      from one day to the next. A large negative return is expected: on average you get back far less than you pay.
+      Open one for the fun of it, not for profit.</p>
 
     <h2 id="average-value">Average pack value</h2>
     <p><strong>What it is.</strong> The average worth of the cards in one pack, valuing every card at its market price

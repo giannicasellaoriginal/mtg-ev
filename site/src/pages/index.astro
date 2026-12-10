@@ -25,7 +25,7 @@ const switchCss = [
 >
   <h1>{data.product.name} — expected value</h1>
   <p class="lead">
-    What the cards in a {data.product.cards_per_pack}-card Champions of Kamigawa booster are worth, at today's
+    What the cards in a {data.product.cards_per_pack}-card Champions of Kamigawa booster are worth, and what a sealed one costs, at today's
     Cardmarket and TCGplayer prices. Tap ⓘ next to any number for what it means and why it matters.
     <a href="/methodology/">Full methodology</a>.
   </p>
@@ -37,6 +37,7 @@ const switchCss = [
     </Info>
   </div>
   <style is:inline set:html={switchCss}></style>
+  <div class="controls">
   <fieldset class="bulkpick mkpick">
     <legend>Market <Info id="mkpick" label="market" more="prices">
       Which marketplace's prices to use: Cardmarket (mostly Europe, euros) or TCGplayer (mostly North America, dollars).
@@ -49,12 +50,6 @@ const switchCss = [
       </>
     ))}
   </fieldset>
-  {xm && (
-    <p class="note xm">
-      The two markets differ a lot: TCGplayer values are about {xm.evRatio.toFixed(1)}× Cardmarket's even after converting
-      euros to dollars. <a href="/methodology/#markets-differ">Why?</a>
-    </p>
-  )}
   <fieldset class="bulkpick">
     <legend>Bulk threshold <Info id="bulkpick" label="bulk threshold" more="sellable-value">
       Cards cheaper than this are "bulk": hard to sell one by one, so the sellable figures count them as worth nothing.
@@ -67,6 +62,13 @@ const switchCss = [
       </>
     ))}
   </fieldset>
+  </div>
+  {xm && (
+    <p class="note xm">
+      The two markets differ a lot: TCGplayer values are about {xm.evRatio.toFixed(1)}× Cardmarket's even after converting
+      euros to dollars. <a href="/methodology/#markets-differ">Why?</a>
+    </p>
+  )}
   <div class="panels">
     {markets.map(([k, m]) => <MarketPanel k={k} m={m} />)}
   </div>

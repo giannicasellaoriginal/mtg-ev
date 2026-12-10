@@ -80,3 +80,12 @@ export const crossMarket = () => {
     rareShare: sheetShare((s) => s === 'rare'),
   };
 };
+
+// Sealed booster price vs the average pack value: what opening one returns. null when the market has no price.
+// diff = average pack value − price; ret = diff ÷ price (−0.77 = you get back 23% of what you paid, on average).
+export const packReturn = (m: any) => {
+  const p = m.pack_price;
+  if (!p || !(p.value > 0)) return null;
+  const diff = m.ev_full - p.value;
+  return { ...p, price: p.value, diff, ret: diff / p.value, back: m.ev_full / p.value };
+};
