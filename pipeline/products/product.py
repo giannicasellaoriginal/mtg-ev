@@ -1,0 +1,267 @@
+"""One sealed product -> its schema 3 document (docs/product-schema.md), or a quarantine with reasons."""
+
+from __future__ import annotations
+
+import re
+from collections import defaultdict
+
+import numpy as np
+
+from . import montecarlo as mc
+from .model import (MARKETS, Fixed, Group, Pack, Pricer, Quarantine, Variable, compile_product, has_random,
+                    linear_rows, tree_value)
+
+SCHEMA = 3
+CURRENCY = {"cardmarket": "EUR", "tcgplayer": "USD"}
+PRICE_BASIS = {"cardmarket": "Cardmarket Price Trend", "tcgplayer": "TCGplayer Market Price (Near Mint)"}
+THRESHOLDS = (1.0, 2.0, 5.0)              # sellable value: a card strictly below counts 0 (DECISIONS 21, 57)
+HIDE_SHARE = 0.10                          # DECISIONS 70
+Z_MAX = 4.0                                # DECISIONS 9
+REFS = (1, 2, 5, 10, 20, 50, 100, 200, 500, 1000)
+TOP_N = 10
+MAX_SLOTS = 30
+
+
+def slug(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+
+
+def product_id(W: dict, uuid: str) -> str:
+    """<set code lowercase>-<slug of the name without the set name> (the parent set's name is tried first)."""
+    p = W["sealed"][uuid]
+    code = p["setCode"]
+    st = W["sets"].get(code) or {}
+    name = p["name"]
+    names = []
+    if st.get("parentCode"):
+        names.append((W["sets"].get(st["parentCode"]) or {}).get("name"))
+    names.append(st.get("name"))
+    for n in names:
+        if n and n in name:
+            name = name.replace(n, " ", 1)
+            break
+    return f"{code.lower()}-{slug(name) or slug(p['name'])}"
+
+
+def kind_of(tree: Group) -> str:
+    if len(tree.items) == 1 and tree.items[0][0] == 1 and isinstance(tree.items[0][2], Pack):
+        return "pack"
+    return "composite" if has_random(tree) else "fixed"
+
+
+def _key(k) -> str:
+    return f"{k[0]}:{k[1]}"
+
+
+def contents_doc(W: dict, node, ids: dict) -> dict | list:
+    if isinstance(node, Group):
+        return [{"count": c, "label": lab, "item": contents_doc(W, n, ids)} for c, lab, n in node.items]
+    if isinstance(node, Variable):
+        return {"one_of": [{"probability": round(p, 9), "contents": contents_doc(W, n, ids)} for p, n in node.options]}
+    if isinstance(node, Pack):
+        return {"pack": node.key, "name": node.name, "configs": len(node.config_probs),
+                "sheet_columns": ["sheet", "foil", "cards", "expected_draws", "fixed", "allowDuplicates",
+                                  "balanceColors"],
+                "sheets": [[s.name, s.foil, len(s.keys), round(node.expected_draws(s), 9), s.fixed, s.allow_dup,
+                            s.balance] for s in node.sheets]}
+    if len(node.entries) == 1 and node.entries[0][0] == "card":
+        return {"card": _key(node.entries[0][1])}
+    return {"deck": node.label, "cards": sum(c for _, _, c in node.entries),
+            "boards": sorted({slot for slot, _, _ in node.entries})}   # card list: sets/<set>.json "decks"
+
+
+def structure(node, sheets: dict | None = None, decks: dict | None = None) -> tuple[dict, dict]:
+    """Sheet and deck membership of a compiled tree: {"SET/code:sheet": [[key, weight]]}, {deck: [[slot, key, n]]}."""
+    sheets = {} if sheets is None else sheets
+    decks = {} if decks is None else decks
+    if isinstance(node, Group):
+        for _, label, n in node.items:
+            if isinstance(n, Fixed) and label.startswith("deck "):
+                decks[label[5:]] = [[slot, _key(k), c] for slot, k, c in n.entries]
+            else:
+                structure(n, sheets, decks)
+    elif isinstance(node, Variable):
+        for _, n in node.options:
+            structure(n, sheets, decks)
+    elif isinstance(node, Pack):
+        for sh in node.sheets:
+            sheets[f"{node.key}:{sh.name}"] = [[_key(k), int(w)] for k, w in zip(sh.keys, sh.weights)]
+    return sheets, decks
+
+
+def r6(x):
+    return None if x is None else round(float(x), 6)
+
+
+class Result:
+    """Everything produced for one product: the document plus what index/sets/history need."""
+
+    def __init__(self, pid, doc, keys=None, prices=None, sources=None, tree=None):
+        self.id, self.doc, self.tree = pid, doc, tree
+        self.keys = keys or []
+        self.prices = prices or {}      # market -> np.ndarray aligned with keys (None = missing -> nan)
+        self.sources = sources or {}    # market -> list of "own" | "converted" | "missing"
+        self.seconds = 0.0
+
+
+def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SEED, simulate: bool = True,
+             pid: str | None = None) -> Result:
+    p = W["sealed"].get(uuid)
+    pid = pid or (product_id(W, uuid) if p else uuid)
+    st = (W["sets"].get(p["setCode"]) if p else None) or {}
+    doc = {
+        "schema": SCHEMA, "id": pid, "name": p["name"] if p else None, "uuid": uuid,
+        "set": {"code": p["setCode"] if p else None, "name": st.get("name"), "released": st.get("releaseDate")},
+        "category": p.get("category") if p else None, "subtype": p.get("subtype") if p else None,
+        "kind": None, "status": "ok", "reasons": [], "notes": [],
+        "sources": {"mtgjson_version": W["snapshot"].get("mtgjson_version"),
+                    "prices_date": W["snapshot"].get("prices_today_date"),
+                    "guide_date": None,
+                    "fx": {"usd_per_eur": W["snapshot"].get("ecb_usd_per_eur"), "date": W["snapshot"].get("ecb_date"),
+                           "source": "European Central Bank euro reference rate"}},
+        "markets": {},
+    }
+    try:
+        tree, notes = compile_product(W, uuid)
+        doc["notes"] = [{"code": c, "message": m} for c, m in notes]
+        doc["kind"] = kind_of(tree)
+        ids = {}
+        doc["contents"] = contents_doc(W, tree, ids)
+        rows = linear_rows(tree)
+        if not rows:
+            raise Quarantine("nothing_to_value", "the product contains no cards or packs that can be valued")
+        keys = list(dict.fromkeys(r[2] for r in rows))
+        kidx = {k: i for i, k in enumerate(keys)}
+        ec_row = np.array([r[3] for r in rows])
+        col_row = np.array([kidx[r[2]] for r in rows])
+        ec_key = np.bincount(col_row, weights=ec_row, minlength=len(keys))
+
+        # invariant: expected cards per pack = MTGJSON cardCount
+        exp_cards = float(ec_key.sum())
+        doc["expected_cards"] = r6(exp_cards)
+        if doc["kind"] == "pack" and p.get("cardCount") and abs(exp_cards - p["cardCount"]) > 1e-9:
+            raise Quarantine("invariant", f"expected cards per pack {exp_cards:.6f} != cardCount {p['cardCount']}")
+
+        res = Result(pid, doc, keys, tree=tree)
+        price_vec, tables = {}, []
+        for m in MARKETS:
+            pr = Pricer(W, m)
+            looked = [pr.lookup(k) for k in keys]
+            v = np.array([x[0] if x[0] is not None else 0.0 for x in looked])
+            res.prices[m] = np.array([x[0] if x[0] is not None else np.nan for x in looked])
+            res.sources[m] = [x[1] for x in looked]
+            price_vec[m] = v
+            tables.append(v)
+            for t in THRESHOLDS:
+                tables.append(np.where(v >= t, v, 0.0))
+        V = np.vstack(tables)                       # (2 x 4, K): per market full, sellable@1, @2, @5
+        exact = V @ ec_key
+
+        # invariant: the flat rows (contributions) and an independent recursion give the same value
+        for i, m in enumerate(MARKETS):
+            pmap = dict(zip(keys, price_vec[m]))
+            tv = tree_value(tree, lambda k: pmap[k])
+            if abs(tv - exact[4 * i]) > 1e-9 * max(1.0, abs(tv)):
+                raise Quarantine("invariant", f"{m}: contributions sum {exact[4 * i]:.9f} != value {tv:.9f}")
+
+        sim = None
+        if simulate and has_random(tree):
+            sim = mc.simulate(tree, V, kidx, n, seed)
+
+        for i, m in enumerate(MARKETS):
+            v = price_vec[m]
+            src = res.sources[m]
+            value = float(exact[4 * i])
+            unpriced = np.array([s != "own" for s in src])
+            conv = np.array([s == "converted" for s in src])
+            missing = np.array([s == "missing" for s in src])
+            filled_value = float((ec_key * v)[unpriced].sum())
+            share = filled_value / value if value > 0 else 0.0
+            contrib_key = ec_key * v
+            mk = {
+                "currency": CURRENCY[m], "price_basis": PRICE_BASIS[m],
+                "shown": share <= HIDE_SHARE, "reasons": [],
+                "value": value,
+                "sellable_by": {f"{t:g}": float(exact[4 * i + 1 + j]) for j, t in enumerate(THRESHOLDS)},
+                "coverage": {"priced": int((~unpriced).sum()), "converted": int(conv.sum()),
+                             "missing": int(missing.sum()), "total": len(keys),
+                             "expected_unpriced_copies": float(ec_key[unpriced].sum()),
+                             "value_share_unpriced": share,
+                             "face_fallbacks": None},
+            }
+            if not mk["shown"]:
+                mk["reasons"].append({"code": "too_many_unpriced",
+                                      "message": f"not available: too many cards without a price "
+                                                 f"({share:.1%} of the value is estimated from the other market)"})
+            # pack price and share of products worth more
+            pp = sealed_prices.get(p, m) if sealed_prices else None
+            if pp:
+                pp = dict(pp)
+                if sim is not None:
+                    pp["share_worth_more"] = float((sim[4 * i] > pp["value"]).mean())
+                else:
+                    pp["share_worth_more"] = 1.0 if value > pp["value"] else 0.0
+                pp["return"] = (value - pp["value"]) / pp["value"]
+            mk["pack_price"] = pp
+            if sim is not None:
+                refs = [r for r in REFS if r <= max(50.0, 20 * value)]
+                st = mc.summarize(sim[4 * i], value, refs)
+                st["seed"] = seed
+                st["sellable_by"] = {}
+                st["zero_share_by"] = {}
+                for j, t in enumerate(THRESHOLDS):
+                    sj = mc.summarize(sim[4 * i + 1 + j], float(exact[4 * i + 1 + j]), refs, hist=False)
+                    st["sellable_by"][f"{t:g}"] = {k2: sj[k2] for k2 in ("mean", "stderr", "z", "median", "p10", "p90")}
+                    st["zero_share_by"][f"{t:g}"] = float((sim[4 * i + 1 + j] == 0).mean())
+                zs = [("full", st["z"])] + [(f"sellable@{t}", st["sellable_by"][t]["z"]) for t in st["sellable_by"]]
+                bad = [(lab, z) for lab, z in zs if not abs(z) <= Z_MAX]
+                if bad:
+                    raise Quarantine("z_check", f"{m}: simulated mean disagrees with the exact value "
+                                                f"({', '.join(f'{lab} z={z:.2f}' for lab, z in bad)})")
+                mk["mc"] = st
+            # where the value is
+            slots = defaultdict(lambda: [0.0, 0.0])
+            for (part, slot, k, e), c in zip(rows, col_row):
+                s = slots[(part, slot)]
+                s[0] += e
+                s[1] += e * v[c]
+            sl = [{"part": part, "slot": slot, "expected_cards": r6(a), "avg_value": r6(b / a if a else 0),
+                   "contribution": r6(b)} for (part, slot), (a, b) in slots.items()]
+            if len(sl) > MAX_SLOTS:   # e.g. Jumpstart: 121 decks. Keep the largest, sum the rest in one row
+                sl.sort(key=lambda x: -x["contribution"])
+                rest = sl[MAX_SLOTS - 1:]
+                a, b = sum(x["expected_cards"] for x in rest), sum(x["contribution"] for x in rest)
+                sl = sl[:MAX_SLOTS - 1] + [{"part": None, "slot": f"{len(rest)} other slots", "expected_cards": r6(a),
+                                            "avg_value": r6(b / a if a else 0), "contribution": r6(b)}]
+            mk["slots"] = sl
+            order = np.argsort(-contrib_key, kind="stable")
+            mk["top"] = [{"key": _key(keys[j]), "name": W["cards"][keys[j][0]].get("name"),
+                          "price": r6(v[j]), "converted": bool(conv[j]),
+                          "contribution": r6(contrib_key[j]), "share": r6(contrib_key[j] / value if value else 0),
+                          "expected_copies": r6(ec_key[j])} for j in order[:TOP_N] if contrib_key[j] > 0]
+            fin = np.array([k[1] != "normal" for k in keys])
+            mk["foil_value"] = r6(contrib_key[fin].sum())
+            mk["top10_share"] = r6(contrib_key[order[:TOP_N]].sum() / value if value else 0)
+            # the largest unpriced entries by estimated value (the full list: sets/<set>.json, price null/converted)
+            est = ec_key * v
+            up = sorted(np.flatnonzero(unpriced), key=lambda j: (-est[j], -ec_key[j]))
+            mk["unpriced_top"] = [{"key": _key(keys[j]), "name": W["cards"][keys[j][0]].get("name"),
+                                   "number": W["cards"][keys[j][0]].get("number"), "expected_copies": r6(ec_key[j]),
+                                   "converted_price": r6(v[j]) if conv[j] else None} for j in up[:TOP_N]]
+            doc["markets"][m] = mk
+        if not any(doc["markets"][m]["shown"] for m in MARKETS):
+            doc["status"] = "quarantined"
+            doc["reasons"].append({"code": "too_many_unpriced", "message": "not available yet: too many cards "
+                                                                           "without a price in both markets"})
+        return res
+    except Quarantine as q:
+        doc["status"] = "quarantined"
+        doc["reasons"].append({"code": q.code, "message": f"not available yet: {q.message}"})
+        doc["markets"] = {}
+        return Result(pid, doc)
+    except Exception as e:  # noqa: BLE001 - an engine error never becomes a number; it is reported in status.json
+        doc["status"] = "quarantined"
+        doc["reasons"].append({"code": "engine_error", "message": f"not available yet: engine error "
+                                                                  f"({type(e).__name__}: {e})"})
+        doc["markets"] = {}
+        return Result(pid, doc)

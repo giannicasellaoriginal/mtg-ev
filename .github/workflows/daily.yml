@@ -38,11 +38,28 @@ jobs:
       - name: Install dependencies
         run: python -m pip install -r pipeline/requirements.txt
 
-      - name: Tests
-        run: python -m pytest -q
+      - name: Tests (CHK)
+        # The v0.5 product tests run in the products step below, so they can never block the CHK build.
+        run: python -m pytest -q pipeline/tests --ignore=pipeline/tests/test_products.py
 
       - name: Build data
         run: python pipeline/build_data.py
+
+      # v0.5 products (schema 3: data/out/index.json, products/, sets/, history/<id>.jsonl, status.json).
+      # Never fails the CHK build: on any error the step is marked failed, the error is logged as an annotation,
+      # and the job (and the commit of the CHK data) continues.
+      - name: Build products (v0.5)
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          log="$RUNNER_TEMP/build_products.log"
+          if python -m pytest -q pipeline/tests/test_products.py pipeline/verify 2>&1 | tee "$log" \
+             && python pipeline/build_products.py 2>&1 | tee -a "$log"; then
+            echo "products built"
+          else
+            echo "::error title=build_products failed::$(tail -n 5 "$log" | tr '\n' ' ')"
+            exit 1
+          fi
 
       - name: Show changes
         run: git status --short data/out/
