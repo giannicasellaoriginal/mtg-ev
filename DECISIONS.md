@@ -179,3 +179,12 @@ Every non-obvious choice, newest last. Item numbers are stable; other docs cite 
     - Runs in the daily job after CHK with `continue-on-error`, so it never blocks CHK.
     - Speed: index load 3.7 s; median 0.17 s per product; a 36-pack box takes 4 s (3.6M simulated packs), which
       v0.6 must solve (fewer simulated boxes, or build box sums from pack samples). Peak memory about 1 GB.
+75. **Product pages** (v0.5, Iris): `/p/<id>/` for every product in `index.json` and `/products/` (a static table by
+    set). They share the switches, ⓘ, charts and formatting with the CHK home page.
+    - States: a hidden market (reason, unpriced share, top unpriced cards); quarantined (reason, no numbers);
+      "What's inside"; notes as caveats; fixed-content products have no chart.
+    - Budgets: each product page ≤ 110 KB (41–77 KB today); `/products/` 60 KB (~1 KB per product, so it must be split
+      or paged before ~45 products, in v0.7); methodology 50 → 70 KB (new `#products` section).
+    - Lighthouse 98–100 on all checked pages.
+    - **Known gaps for v0.6:** some MTGJSON card numbers are mis-encoded ("310â€ "; repaired on the site, but must
+      be fixed in the engine); no per-threshold chances in schema 3; `/` still reads `chk.json`.

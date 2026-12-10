@@ -9,7 +9,7 @@ const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
 const KB = 1000;
 // Uncompressed HTML budgets per page (bytes). Home is the PM's hard budget; the others leave ~10-25% headroom.
 // /products/ grows by ~1 KB per product; 60 KB holds ~45 products, past that it must be split (by set or type).
-const HTML_BUDGET = { '/': 110 * KB, '/cards/': 215 * KB, '/methodology/': 50 * KB, '/products/': 60 * KB };
+const HTML_BUDGET = { '/': 110 * KB, '/cards/': 215 * KB, '/methodology/': 70 * KB, '/products/': 60 * KB };
 const HTML_BUDGET_DEFAULT = 30 * KB;
 const PRODUCT_BUDGET = 110 * KB; // every /p/<id>/ page: same hard budget as home
 const budgetOf = (r) => HTML_BUDGET[r] ?? (/^\/p\/[^/]+\/$/.test(r) ? PRODUCT_BUDGET : HTML_BUDGET_DEFAULT);
