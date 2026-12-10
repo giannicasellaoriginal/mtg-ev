@@ -31,6 +31,7 @@ const top0Sheet = m0.slots.find((s: any) => s.sheet === top0.sheet);
 const cmPa = data.markets.cardmarket?.price_agreement;
 const cmGuide = data.sources.cardmarket_guide;
 const cmEvFull = data.markets.cardmarket?.ev_full;
+const convCounts = Object.values(data.markets).map((m: any) => `${m.label}: ${m.price_coverage.converted ?? 0} converted.`).join(' ');
 ---
 <Base
   title="Methodology – mtg-ev"
@@ -56,7 +57,12 @@ const cmEvFull = data.markets.cardmarket?.ev_full;
         As checked below, that is <strong>Cardmarket's "Price Trend"</strong> and <strong>TCGplayer's "Market Price" for
         Near Mint copies</strong>.
         {markets.map(([, m]) => `${m.label} prices are in ${m.currency} and dated ${m.prices_as_of === m.prices_oldest ? m.prices_as_of : `${m.prices_oldest} to ${m.prices_as_of}`}. `)}
-        Each market uses only its own prices. Currencies are never converted.</li>
+        Each market uses its own prices. The one exception: a card with no price in one market takes the other market's
+        price for the same finish, converted at the European Central Bank's euro reference rate
+        {data.sources.fx ? `(1 EUR = ${data.sources.fx.usd_per_eur.toFixed(4)} USD on ${data.sources.fx.date}, from ${data.sources.fx.url})` : '(unavailable on this build, so such cards count as 0)'}.
+        {convCounts} Each panel lists these cards at the bottom. It is approximate, since the two markets differ by more than the
+        exchange rate, but closer to the truth than counting the card as worthless. If neither market has a price, the
+        card counts as 0.</li>
       <li>The data is rebuilt by a scheduled GitHub Actions job once a day. The history file has {history.length}
         {history.length === 1 ? 'day' : 'days'} so far.</li>
     </ul>
@@ -85,7 +91,7 @@ const cmEvFull = data.markets.cardmarket?.ev_full;
     </p>
     <p>
       Two consequences. First, the two markets use <em>different</em> metrics, so a gap between the EUR and USD figures is
-      not purely a market difference (and we never convert between them). Second, both are reference prices for buying a
+      not purely a market difference (and apart from filling missing prices, we never convert between them). Second, both are reference prices for buying a
       card, not what a seller receives after fees or what a store pays.
     </p>
 

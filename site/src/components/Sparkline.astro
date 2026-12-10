@@ -1,19 +1,34 @@
 ---
-// Tiny inline SVG of full EV and EV excluding bulk over time (one point per price date). No JS.
+// Inline SVG line chart of full EV and EV excluding bulk over time (one point per price date), with labelled axes. No JS.
 // x is proportional to the date, so gaps in the data show as longer segments. Backfilled days sit on a shaded band.
 import { money } from '../lib/data';
 
 interface Props { points: { date: string; full: number; exb: number; bf: boolean }[]; currency: string }
 const { points, currency } = Astro.props;
-const W = 460, H = 70, P = 4;
+const W = 460, H = 180, L = 46, R = 10, T = 8, B = 30;
 const vals = points.flatMap((p) => [p.full, p.exb]);
-const lo = Math.min(...vals), hi = Math.max(...vals);
-const span = hi - lo || 1;
+const vMin = Math.min(...vals), vMax = Math.max(...vals);
+
+// Nice y ticks: step of 1, 2 or 5 × 10^k giving about 4–6 ticks.
+const rawStep = (vMax - vMin || 1) / 4;
+const mag = 10 ** Math.floor(Math.log10(rawStep));
+const step = [1, 2, 5, 10].map((m) => m * mag).find((s) => s >= rawStep) ?? 10 * mag;
+const lo = Math.floor(vMin / step) * step, hi = Math.ceil(vMax / step) * step || step;
+const yTicks: number[] = [];
+for (let v = lo; v <= hi + step / 2; v += step) yTicks.push(Number(v.toFixed(10)));
+const dec = step >= 1 ? 0 : step >= 0.1 ? 1 : 2;
+
 const t = (d: string) => Date.parse(`${d}T00:00:00Z`);
 const t0 = t(points[0].date), t1 = t(points[points.length - 1].date);
-const x = (d: string) => P + ((t(d) - t0) / (t1 - t0 || 1)) * (W - 2 * P);
-const y = (v: number) => H - P - ((v - lo) / span) * (H - 2 * P);
+const x = (d: string) => L + ((t(d) - t0) / (t1 - t0 || 1)) * (W - L - R);
+const y = (v: number) => H - B - ((v - lo) / (hi - lo || 1)) * (H - T - B);
 const path = (k: 'full' | 'exb') => points.map((p, i) => `${i ? 'L' : 'M'}${x(p.date).toFixed(1)} ${y(p[k]).toFixed(1)}`).join('');
+
+// x ticks: first, last and up to 3 evenly spaced dates in between (snapped to real data dates).
+const nX = Math.min(5, points.length);
+const xIdx = [...new Set(Array.from({ length: nX }, (_, i) => Math.round((i * (points.length - 1)) / Math.max(nX - 1, 1))))];
+const short = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
 const first = points[0], last = points[points.length - 1];
 const bfPts = points.filter((p) => p.bf);
 const bfEnd = bfPts.length ? x(bfPts[bfPts.length - 1].date) : 0;
@@ -22,9 +37,23 @@ const desc = `EV on ${points.length} days from ${first.date} to ${last.date}` +
   `Full EV went from ${money(first.full, currency)} to ${money(last.full, currency)}; ` +
   `EV excluding bulk from ${money(first.exb, currency)} to ${money(last.exb, currency)}.`;
 ---
-<svg class="spark" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={desc} preserveAspectRatio="none">
-  {bfPts.length > 0 && <rect class="bf" x={P} y="0" width={(bfEnd - P).toFixed(1)} height={H} />}
+<svg class="spark" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={desc}>
+  {bfPts.length > 0 && <rect class="bf" x={L} y={T} width={(bfEnd - L).toFixed(1)} height={H - T - B} />}
+  {yTicks.map((v) => (
+    <g>
+      <line class="grid" x1={L} x2={W - R} y1={y(v).toFixed(1)} y2={y(v).toFixed(1)} />
+      <text x={L - 6} y={(y(v) + 4).toFixed(1)} text-anchor="end">{money(v, currency, dec)}</text>
+    </g>
+  ))}
+  <line class="axis" x1={L} x2={W - R} y1={H - B} y2={H - B} />
+  <line class="axis" x1={L} x2={L} y1={T} y2={H - B} />
+  {xIdx.map((i) => (
+    <g>
+      <line class="axis" x1={x(points[i].date).toFixed(1)} x2={x(points[i].date).toFixed(1)} y1={H - B} y2={H - B + 4} />
+      <text x={x(points[i].date).toFixed(1)} y={H - B + 17} text-anchor={i === 0 ? 'start' : i === points.length - 1 ? 'end' : 'middle'}>{short(points[i].date)}</text>
+    </g>
+  ))}
   <path class="full" d={path('full')} />
   <path class="exb" d={path('exb')} />
 </svg>
-<div class="legend">{first.date} – {last.date} · range {money(lo, currency)}–{money(hi, currency)} · solid: full EV · dashed: EV excluding bulk{bfPts.length > 0 && ` · shaded: reconstructed (to ${bfPts[bfPts.length - 1].date})`}</div>
+<div class="legend">{first.date} – {last.date} · solid: full EV · dashed: EV excluding bulk{bfPts.length > 0 && ` · shaded: reconstructed (to ${bfPts[bfPts.length - 1].date})`} · latest: {money(last.full, currency)} / {money(last.exb, currency)}</div>

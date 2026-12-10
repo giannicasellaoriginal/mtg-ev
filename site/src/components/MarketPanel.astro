@@ -2,7 +2,7 @@
 import Histogram from './Histogram.astro';
 import Info from './Info.astro';
 import Sparkline from './Sparkline.astro';
-import { data, history, money, pct, sheetLabel } from '../lib/data';
+import { data, history, money, pct, rarityLetter, scryfallUrl, sheetLabel } from '../lib/data';
 
 interface Props { k: string; m: any }
 const { k, m } = Astro.props;
@@ -14,7 +14,11 @@ const thresholds = Object.keys(m.mc.prob_exceed);
 const edges: number[] = m.mc.histogram.edges;
 const binGrowth = Math.pow(edges[edges.length - 1] / edges[0], 1 / (edges.length - 1)) - 1;
 const id = (s: string) => `${k}-${s}`;
-const coverageMissing = m.price_coverage.total - m.price_coverage.priced;
+const nConverted = m.price_coverage.converted ?? 0;
+const coverageMissing = m.price_coverage.total - m.price_coverage.priced - nConverted;
+const fx = data.sources.fx;
+const other = Object.entries(data.markets).find(([kk]) => kk !== k)?.[1] as any;
+const fxText = fx ? `1 EUR = ${fx.usd_per_eur.toFixed(4)} USD (European Central Bank reference rate, ${fx.date})` : '';
 const points = history
   .filter((h) => h.markets?.[k])
   .map((h) => ({ date: h.date, full: h.markets[k].ev_full, exb: h.markets[k].ev_ex_bulk, bf: h.source === 'backfill' }));
@@ -33,7 +37,6 @@ const oneIn = (e: number) => {
 };
 const exact = (e: number) => (e < 0.001 ? e.toPrecision(3) : e.toFixed(4));
 const slotOf = (sheet: string) => m.slots.find((s: any) => s.sheet === sheet);
-const rarityWord = (r: string) => r.charAt(0).toUpperCase() + r.slice(1);
 const order = Object.keys(sheetLabel);
 const slots = [...m.slots].sort((x: any, y: any) => order.indexOf(x.sheet) - order.indexOf(y.sheet));
 const top10Share = m.top_cards.slice(0, 10).reduce((t: number, r: any) => t + r.share, 0);
@@ -56,6 +59,17 @@ const guide = data.sources.cardmarket_guide;
       both a normal and a foil sheet counts once per finish. Unpriced entries count as {money(0, c)}
       {coverageMissing > 0 ? '; they are listed at the bottom of this panel.' : '.'}
     </Info>
+    {nConverted > 0 && (
+      <>
+        · {nConverted} converted
+        <Info id={id('conv')} label="converted prices">
+          {`${nConverted} ${nConverted === 1 ? 'entry has' : 'entries have'} no ${m.label} price, so ${nConverted === 1 ? 'it uses' : 'they use'}`}
+          the {other?.label} price for the same card and finish, converted at {fxText}. This is an approximation: the two
+          markets' prices differ by more than the exchange rate. It is the only place this site converts currency, and only
+          to avoid counting a card as worth nothing. <a class="btn" href={`#${id('convlist')}`}>See the {nConverted} cards</a>
+        </Info>
+      </>
+    )}
   </div>
   <dl class="stats">
     <div>
@@ -242,7 +256,7 @@ const guide = data.sources.cardmarket_guide;
             Card and finish; a foil and a non-foil copy are separate rows. Ranked by contribution to the Full EV.
           </Info></th>
           <th>Rarity <Info id={id('trar')} label="rarity">
-            The card's rarity, which decides its sheet. A pack holds about 3 uncommons but only about 1 rare, so a given
+            C = common, U = uncommon, R = rare, M = mythic rare (CHK predates mythics). The card's rarity decides its sheet. A pack holds about 3 uncommons but only about 1 rare, so a given
             uncommon turns up roughly 3 times as often as a given rare, and can contribute more EV despite a lower price.
           </Info></th>
           <th>Price <Info id={id('tprice')} label="price">Latest {m.price_basis} for this finish, via MTGJSON (see the methodology page for how this was checked).</Info></th>
@@ -260,8 +274,8 @@ const guide = data.sources.cardmarket_guide;
           const sl = slotOf(t.sheet);
           return (
           <tr>
-            <td>{t.name} {t.foil && <span class="foil">FOIL</span>}</td>
-            <td class="rar">{rarityWord(t.rarity)}</td>
+            <td><a href={scryfallUrl(t.number)} title="See this card on Scryfall">{t.name}</a> {t.foil && <span class="foil">FOIL</span>}</td>
+            <td class="rar">{rarityLetter(t.rarity)}</td>
             <td>{money(t.price, c)}</td>
             <td class="nw">{oneIn(t.expected_copies)} <Info id={id(`per${i}`)} label={`per pack for ${t.name}`}>
               {exact(t.expected_copies)} expected copies per pack = {sl.expected_count.toFixed(3)}
@@ -303,5 +317,21 @@ const guide = data.sources.cardmarket_guide;
         </div>
       </details>
     )
-    : <p class="note">Every sheet entry has a {m.label} price.</p>}
+    : <p class="note">Every sheet entry has a {m.label} price{nConverted > 0 ? ' of its own or a converted one' : ''}.</p>}
+  {nConverted > 0 && (
+    <details class="foot">
+      <summary>{nConverted} sheet {nConverted === 1 ? 'entry uses' : 'entries use'} a converted {other?.label} price</summary>
+      <p class="note">No {m.label} price, so the {other?.label} price is converted at {fxText}.</p>
+      <div class="scroll" id={id('convlist')}>
+        <table>
+          <thead><tr><th>Card</th><th>No.</th><th>Finish</th><th>Sheet</th><th>{other?.label}</th><th>Used here</th></tr></thead>
+          <tbody>
+            {m.converted_prices.map((r: any) => (
+              <tr><td><a href={scryfallUrl(r.number)}>{r.name}</a></td><td>{r.number}</td><td>{r.finish}</td><td>{sheetLabel[r.sheet] ?? r.sheet}</td><td>{money(r.from_price, other?.currency)}</td><td>{money(r.price, c)}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  )}
 </section>

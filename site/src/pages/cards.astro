@@ -1,7 +1,7 @@
 ---
 // Every sheet entry with odds, price and full-EV contribution per market, so anyone can re-add the numbers.
 import Base from '../layouts/Base.astro';
-import { data, money, sheetLabel } from '../lib/data';
+import { data, money, rarityLetter, scryfallUrl, sheetLabel } from '../lib/data';
 
 const markets = Object.entries(data.markets) as [string, any][];
 const order = Object.keys(sheetLabel);
@@ -18,7 +18,7 @@ const oneIn = (e: number) => {
   return `1 in ${(n < 100 ? Math.round(n) : Number(n.toPrecision(3))).toLocaleString('en-US')}`;
 };
 const exact = (e: number) => (e < 0.001 ? e.toPrecision(3) : e.toFixed(4));
-const cap = (r: string) => r.charAt(0).toUpperCase() + r.slice(1);
+const fx = data.sources.fx;
 const pa = data.markets.cardmarket?.price_agreement;
 const guide = data.sources.cardmarket_guide;
 const spreadCell = (g: any) => (g ? `${Math.round(g.spread * 100)}%${g.disagree ? ' !' : ''}` : '–');
@@ -39,7 +39,10 @@ const spreadTitle = (g: any) => (g ? `Cardmarket trend ${g.trend} · 1-day ${g.a
     <li><strong>Odds</strong> are the same for every card on a sheet and are given above each table: expected copies per
       pack = expected cards from the sheet per pack ÷ cards on the sheet, shown as "1 in N packs" (N = 1 ÷ expected copies).</li>
     <li><strong>Price</strong>: latest {markets.map(([, m]) => `${m.label} (${m.currency})`).join(' / ')} retail price for
-      the sheet's finish, from MTGJSON ({markets.map(([, m]) => m.price_basis).join(' / ')}). "no price" counts as 0. Currencies are never converted.</li>
+      the sheet's finish, from MTGJSON ({markets.map(([, m]) => m.price_basis).join(' / ')}). "no price" counts as 0.
+      {fx && <>A price marked <strong>*</strong> is missing in that market and is the other market's price converted at
+      1 EUR = {fx.usd_per_eur.toFixed(4)} USD (European Central Bank reference rate, {fx.date}); no other price is converted.</>}</li>
+    <li><strong>Rarity</strong>: C = common, U = uncommon, R = rare, M = mythic rare (CHK has none). Card names link to Scryfall.</li>
     <li><strong>EV</strong>: price × expected copies per pack, the card's contribution to the Full EV. Each sheet's subtotal
       matches the "Where the EV comes from" table on the main page, and all subtotals add up to the Full EV
       ({markets.map(([, m]) => money(m.ev_full, m.currency, 4)).join(' / ')}).</li>
@@ -68,7 +71,7 @@ const spreadTitle = (g: any) => (g ? `Cardmarket trend ${g.trend} · 1-day ${g.a
           </thead>
           <tbody>
             {g.rows.map((r: any) => (
-              <tr><td>{r.number}</td><td>{r.name}</td><td>{cap(r.rarity)}</td>{markets.map(([k, m]) => <><td>{r.prices[k] === null ? 'no price' : money(r.prices[k], m.currency)}</td><td>{money(r.contributions[k], m.currency, 4)}</td></>)}{pa && <td class={r.cm_guide?.disagree ? 'warn' : undefined} title={spreadTitle(r.cm_guide)}>{spreadCell(r.cm_guide)}</td>}</tr>
+              <tr><td>{r.number}</td><td><a href={scryfallUrl(r.number)}>{r.name}</a></td><td>{rarityLetter(r.rarity)}</td>{markets.map(([k, m]) => <><td title={r.converted?.[k] ? `No ${m.label} price: converted from ${money(r.converted[k].from_price, data.markets[r.converted[k].from_market].currency)}` : undefined}>{r.prices[k] === null ? 'no price' : money(r.prices[k], m.currency)}{r.converted?.[k] ? '*' : ''}</td><td>{money(r.contributions[k], m.currency, 4)}</td></>)}{pa && <td class={r.cm_guide?.disagree ? 'warn' : undefined} title={spreadTitle(r.cm_guide)}>{spreadCell(r.cm_guide)}</td>}</tr>
             ))}
             <tr class="sub">
               <td></td><td>Subtotal</td><td></td>

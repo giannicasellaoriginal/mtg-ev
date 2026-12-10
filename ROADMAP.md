@@ -134,3 +134,9 @@ No free, permitted source of sales counts exists for MTG singles. Paid third-par
 Caveat before paying: TCGplayer's official API is closed to new developers and its terms forbid scraping, so these
 vendors' data provenance is unclear. Ask each one how they obtain the data and what their licence lets a public site
 show, before buying.
+
+## 5. Show one mean, not two (housekeeping)
+
+The panel shows both the exact EV and the Monte Carlo mean (simulation summary table). Useful while debugging, since
+the build fails if they disagree by more than 4 standard errors, but redundant for readers. Before a later version, keep
+the exact EV on the panel and move the simulated mean (with its z-score) to the methodology page's cross-check section.

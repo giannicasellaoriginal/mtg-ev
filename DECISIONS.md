@@ -200,3 +200,18 @@ where they replace an earlier item, that item says so.
     the check is unavailable that day. It is never a reason for the EV build to fail.
 51. **TCGplayer has no equivalent check**: its public price is one Market Price per card, with no separate sale
     averages to compare against. The TCGplayer panel says so.
+
+## Filling missing prices by conversion (added 2026-12-10, after v0.2.1)
+
+52. **Reverses "currencies are never converted" for one case only.** A sheet entry with no price in one market takes the
+    other market's price for the same card and finish, converted at the ECB euro reference rate
+    (`eurofxref-daily.xml`, USD per EUR; EUR→USD multiplies, USD→EUR divides). User's decision: "not super clean but
+    the best we can do", better than counting the card as 0. Rounded to the cent before use. Bulk threshold applies to
+    the converted price as to any other.
+53. Converted entries are not counted as "priced": coverage reads e.g. "590/594 priced · 4 converted", with an ⓘ and a
+    link to the list at the bottom of the panel; `/cards/` marks them with `*`. In chk.json: `markets.*.converted_prices`,
+    `cards[].converted`, `sources.fx`. If neither market has a price the entry still counts as 0 and is listed as missing.
+54. If the ECB file can't be fetched, nothing is converted that day (warning in the log). The 90-day backfill never
+    converts (no historical rates kept), so history lines before 2026-12-10 count those entries as 0; on 2026-12-09
+    that was 4 TCGplayer foil commons worth $0.002 of EV per pack together.
+55. HTTPS downloads use `certifi`'s CA bundle: Windows Python could not verify ecb.europa.eu's chain without it.

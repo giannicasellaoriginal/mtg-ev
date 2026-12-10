@@ -249,3 +249,11 @@ def test_cm_snapshot_keeps_only_our_products():
     snap = cm_guide.snapshot(meta, rows, {1, 3, 99})
     assert set(snap["products"]) == {"1", "3"}
     assert snap["products"]["1"][snap["fields"].index("trend")] == 1.0
+
+
+def test_ecb_usd_rate_parsing():
+    import sources
+
+    xml = ("<gesmes:Envelope><Cube><Cube time='2026-12-09'><Cube currency='USD' rate='1.0880'/>"
+           "<Cube currency='JPY' rate='160.1'/></Cube></Cube></gesmes:Envelope>")
+    assert sources.parse_ecb_usd(xml) == (1.088, "2026-12-09")

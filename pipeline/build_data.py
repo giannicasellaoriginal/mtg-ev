@@ -33,7 +33,7 @@ BOOSTER_TYPE = "draft"
 
 # --- Assumptions (see DECISIONS.md) -------------------------------------------------
 # Bulk thresholds for "EV excluding bulk": cards priced strictly below the threshold count as 0.
-# Each is in its own market's currency; currencies are never converted.
+# Each is in its own market's currency. The only currency conversion anywhere is the fill below.
 BULK_THRESHOLD_EUR = 2.00  # Cardmarket
 BULK_THRESHOLD_USD = 2.00  # TCGplayer
 # Marketplace fees are deliberately NOT modelled (removed in v0.2, see DECISIONS.md).
@@ -42,6 +42,9 @@ SEED = 20041001  # CHK release date, 1 Oct 2004
 REFERENCE_VALUES = [1, 2, 5, 10, 20, 50]
 TOP_N = 15
 HIST_BINS = 50
+# A card with no price in one market gets the other market's price converted at the ECB euro reference rate
+# (added after v0.2.1, see DECISIONS.md). Every filled card is listed on the site.
+FILL_MISSING_WITH_CONVERTED = True
 
 # What MTGJSON's paper "retail" price is for each market. MTGJSON does not document this; it was checked by hand
 # on 2026-12-10 against the marketplaces' own product pages (see DECISIONS.md item 40).
@@ -79,13 +82,17 @@ def missing_price_list(booster: ev.Booster, values: dict[str, ev.SheetValues], c
 
 
 def full_card_list(
-    booster: ev.Booster, market_values: dict[str, dict[str, ev.SheetValues]], cards: dict[str, dict]
+    booster: ev.Booster,
+    market_values: dict[str, dict[str, ev.SheetValues]],
+    cards: dict[str, dict],
+    converted_ids: dict[str, dict] | None = None,
 ) -> list[dict]:
     """Every sheet entry with its odds and, per market, price (None if missing) and full-EV contribution.
 
     Lets anyone re-add the contributions: per market they sum to the full EV.
     """
     counts = ev.expected_sheet_counts(booster)
+    converted_ids = converted_ids or {}
     rows = []
     for s, sh in booster.sheets.items():
         if counts[s] <= 0:
@@ -108,6 +115,9 @@ def full_card_list(
                 exp_copies = counts[s] * float(sv.probs[i])
                 row["expected_copies"] = exp_copies
                 row["prices"][mkey] = None if cid in sv.missing else float(sv.values[i])
+                conv = converted_ids.get(mkey, {})
+                if (cid, sh.foil) in conv:
+                    row.setdefault("converted", {})[mkey] = conv[(cid, sh.foil)]
                 row["contributions"][mkey] = exp_copies * float(sv.values[i])
             rows.append(row)
     return rows
@@ -127,11 +137,16 @@ def load_set_inputs(set_path: Path):
     return set_data, cards, booster, flip_fixes, needed
 
 
-def compute_market(booster: ev.Booster, cards: dict, prices: dict, mkey: str, on_date: str | None = None):
+def compute_market(
+    booster: ev.Booster, cards: dict, prices: dict, mkey: str, on_date: str | None = None, fx: dict | None = None
+):
     """Everything the site shows for one market. Shared by the daily build and the history backfill.
 
     on_date=None uses each card's latest price (daily build); a date uses exactly that day's price, and a card
     with no price on that day counts as missing (backfill). Returns (market dict, full SheetValues).
+
+    fx = {"usd_per_eur": r, "date": d}: a card with no price here takes the other market's price, converted at r.
+    Such cards are not "missing"; they are listed in market["converted_prices"].
     """
     minfo = MARKETS[mkey]
     currency = sources.provider_currency(prices, mkey)
@@ -139,13 +154,31 @@ def compute_market(booster: ev.Booster, cards: dict, prices: dict, mkey: str, on
         raise RuntimeError(f"{mkey}: expected currency {minfo['expect_currency']}, got {currency}")
     dates: set[str] = set()
 
+    def own_price(uuid: str, finish: str, market: str):
+        for u in [uuid, *cards[uuid].get("otherFaceIds", [])]:
+            p, d = sources.retail_price(prices.get(u), market, finish, on_date)
+            if p is not None and p > 0:
+                return p, d
+        return None, None
+
+    other = next(k for k in MARKETS if k != mkey)
+    converted: dict[tuple[str, bool], dict] = {}
+
     def price_of(uuid: str, foil: bool):
         finish = "foil" if foil else "normal"
-        for u in [uuid, *cards[uuid].get("otherFaceIds", [])]:
-            p, d = sources.retail_price(prices.get(u), mkey, finish, on_date)
-            if p is not None:
-                dates.add(d)
-                return p
+        p, d = own_price(uuid, finish, mkey)
+        if p is not None:
+            dates.add(d)
+            return p
+        if fx:
+            po, do = own_price(uuid, finish, other)
+            if po is not None:
+                r = fx["usd_per_eur"]
+                conv = po * r if currency == "USD" else po / r
+                converted[(uuid, foil)] = {
+                    "from_market": other, "from_price": po, "from_date": do, "price": round(conv, 2),
+                }
+                return round(conv, 2)
         return None
 
     bulk = minfo["bulk_threshold"]
@@ -198,6 +231,18 @@ def compute_market(booster: ev.Booster, cards: dict, prices: dict, mkey: str, on
             }
         )
     missing_list = missing_price_list(booster, full, cards)
+    converted_list = sorted(
+        (
+            {
+                "name": cards[cid]["name"], "number": cards[cid]["number"],
+                "finish": "foil" if foil else "normal", "sheet": s, **info,
+            }
+            for (cid, foil), info in converted.items()
+            for s, sh in booster.sheets.items()
+            if cid in sh.cards and sh.foil == foil and counts[s] > 0
+        ),
+        key=lambda r: (r["sheet"], r["name"], r["number"]),
+    )
     total_slots = sum(len(sv.ids) for s, sv in full.items() if counts[s] > 0)
     stats_keys = ("n", "mean", "std", "stderr", "median", "p10", "p90", "prob_zero", "prob_exceed", "z_vs_analytic")
     market = {
@@ -213,10 +258,29 @@ def compute_market(booster: ev.Booster, cards: dict, prices: dict, mkey: str, on
         "mc_ex_bulk": {k: mc_exb[k] for k in stats_keys},
         "slots": slots,
         "top_cards": top,
-        "price_coverage": {"priced": total_slots - len(missing_list), "total": total_slots},
+        "price_coverage": {
+            "priced": total_slots - len(missing_list) - len(converted_list),
+            "converted": len(converted_list),
+            "total": total_slots,
+        },
         "missing_prices": missing_list,
+        "converted_prices": converted_list,
     }
+    market["_converted_keys"] = converted
     return market, full
+
+
+def load_fx(offline: bool) -> dict | None:
+    """ECB euro reference rate for USD, or None (then missing prices stay missing and the site says so)."""
+    if not FILL_MISSING_WITH_CONVERTED:
+        return None
+    try:
+        path = sources.download(sources.ECB_DAILY_URL, CACHE / "ecb_eurofxref_daily.xml", offline)
+        rate, day = sources.parse_ecb_usd(path.read_text(encoding="utf-8"))
+    except Exception as e:  # noqa: BLE001 - optional input
+        print(f"WARNING: ECB exchange rate unavailable ({e}); missing prices stay unfilled")
+        return None
+    return {"usd_per_eur": rate, "date": day, "source": "European Central Bank euro reference rate", "url": sources.ECB_DAILY_URL}
 
 
 def add_cardmarket_guide(card_list: list[dict], cm_market: dict, offline: bool) -> dict | None:
@@ -259,13 +323,16 @@ def build(offline: bool) -> dict:
     set_data, cards, booster, flip_fixes, needed = load_set_inputs(set_path)
     prices = sources.load_prices(price_path, needed)
 
+    fx = load_fx(offline)
     out_markets = {}
     market_values: dict[str, dict[str, ev.SheetValues]] = {}
+    converted_ids = {}
     for mkey in MARKETS:
-        out_markets[mkey], market_values[mkey] = compute_market(booster, cards, prices, mkey)
+        out_markets[mkey], market_values[mkey] = compute_market(booster, cards, prices, mkey, fx=fx)
+        converted_ids[mkey] = out_markets[mkey].pop("_converted_keys")
 
     sheet_sizes = {s: len(sh.cards) for s, sh in booster.sheets.items()}
-    card_list = full_card_list(booster, market_values, cards)
+    card_list = full_card_list(booster, market_values, cards, converted_ids)
     guide = add_cardmarket_guide(card_list, out_markets["cardmarket"], offline)
     return {
         "schema": 2,
@@ -275,6 +342,7 @@ def build(offline: bool) -> dict:
             "mtgjson_version": set_data["meta"]["version"],
             "mtgjson_date": set_data["meta"]["date"],
             "cardmarket_guide": guide,
+            "fx": fx,
         },
         "assumptions": {
             "bulk_thresholds": {k: v["bulk_threshold"] for k, v in MARKETS.items()},
@@ -309,7 +377,8 @@ def main() -> int:
         print(
             f"{m['label']:<10} full EV {m['ev_full']:.2f} {c} | ex bulk {m['ev_ex_bulk']:.2f} | "
             f"MC mean {m['mc']['mean']:.2f} median {m['mc']['median']:.2f} | "
-            f"prices {m['price_coverage']['priced']}/{m['price_coverage']['total']} as of {m['prices_as_of']}"
+            f"prices {m['price_coverage']['priced']}/{m['price_coverage']['total']} "
+            f"(+{m['price_coverage']['converted']} converted) as of {m['prices_as_of']}"
         )
     pa = data["markets"]["cardmarket"].get("price_agreement")
     if pa:
