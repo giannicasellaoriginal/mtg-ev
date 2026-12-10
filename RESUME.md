@@ -128,7 +128,11 @@ push to its own branch, never to `main`), and the report (≤ 25 lines, sent to 
 2. Done: v0.7 prep merged to main (DECISIONS 79 data layout, 80 exact successive draws verified independently by
    Quinn3 to 5.6e-15; 33/33 sample). Pilot `data/out` values refresh at the next daily run. Note: local `--all` with 8
    workers hit MemoryError on this 7.9 GB PC (CI's 4-core/16 GB runner is fine); use ≤ 4 workers locally.
-3. **[running: Iris3 writing `docs/v0.7-proposal.md` on branch `v0.7-design`; next: Pascal5 reviews it, PM approves] Iris3: v0.7 whole-site structure** for about 4,000 products.
+3. **[Iris3 proposal done: `docs/v0.7-proposal.md` @69d7ddd on `v0.7-design` (home = whole-market headline, `/sets/`,
+   `/s/<set>/`, all `/p/<id>/`, rankings, movers; ~13,350 files, ~325 MB). PM rulings: CHK → `/chk/`; ranking needs
+   own-market sealed price, shown market, value ≥ 1 (movers ≥ 5); headline pack play > draft > set > other, no
+   collector; data files per Pascal's measurement; home headline = booster packs only. Running: Pascal5 review on
+   the same branch. Next: approve, then Iris4 builds in Pascal's rounds.] Iris3: v0.7 whole-site structure** for about 4,000 products.
    - Home page, set pages, product pages, rankings (best and worst return, movers), navigation and search within
      the budgets.
    - Her one-row-per-set summary page sketch (saved as `agent-iris.md`, see §7) becomes part of it.
