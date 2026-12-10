@@ -130,7 +130,7 @@ push to its own branch, never to `main`), and the report (≤ 25 lines, sent to 
 2. **v0.7 prep, in parallel (no shared files):**
    - **[running, branch `v0.7-multidraw`] Ada5** (Opus): exact model for multi-draw weighted sheets without duplicates; DECISIONS entry. Then
      **Quinn3** updates the reference independently and re-checks iko + the sample.
-   - **[running, branch `v0.7-data`] Pascal3** (Sonnet): data size cuts + rename `con.json`-style reserved names (Windows-safe ids); site prebuild fetch of
+   - **[running, branch `v0.7-data`; Pascal3 cut off, WIP e279f59; Pascal4 finishing] Pascal3** (Sonnet): data size cuts + rename `con.json`-style reserved names (Windows-safe ids); site prebuild fetch of
      `data`.
 3. **Iris3: v0.7 whole-site structure** for about 4,000 products.
    - Home page, set pages, product pages, rankings (best and worst return, movers), navigation and search within
