@@ -170,10 +170,13 @@ push to its own branch, never to `main`), and the report (≤ 25 lines, sent to 
      Effective from the next daily run. Site shows "no sealed price" for those until it renders the reason.
    - **Measured (DECISIONS 89, Pascal7):** Lighthouse mobile 96–100, A11y/BP/SEO 100, CLS 0 on 9 pages; all budgets met.
      Re-measure product max once the data has `composition` (est. ~93 KB).
-   - **IN PROGRESS:** Iris8 (Sonnet) renders `pack_price_not_used` reason on product pages + /status/ + methodology
-     `#price-sanity`, branch `v0.7-price-reason`, DECISIONS 90. Then: check live after the daily run (347 sets, sitemap
-     ~4.5k URLs, composition blocks, product max ≤ 100 KB, LEA starter deck shows the reason); tag v0.7; ask the user
-     for v0.7 feedback. R4 movers from ~2026-12-18.
+   - **Price reason MERGED and live (@0ed62ad, DECISIONS 90, Iris8):** product pages say "Cardmarket lists ~~€0.02~~, not
+     used: …", methodology `#price-sanity`, /status/ table. `npm run check` now also runs test-price-not-used.mjs.
+   - **IN PROGRESS:** Pascal8 (Sonnet) fixes daily.yml push order (main was pushed before `data`, so Cloudflare built
+     with yesterday's data), branch `v0.7-daily-order`, DECISIONS 91. MUST be merged before 12:30 UTC 2026-12-11.
+   - **Then:** after the daily run, check live: /sets/ 347 rows, sitemap ~4.5k URLs, composition blocks, product max
+     ≤ 100 KB, /p/lea-…starter deck shows the price reason; then `git tag v0.7` + push tag; ask user for v0.7 feedback.
+     R4 movers from ~2026-12-18.
    - R1 (Iris4): all 4,112 product pages live, default set pages, `/sets/` (return order), search, sitemap; remove
      `/cards/` and CHK home extras (home becomes the market page later in R2).
    - R2 (Iris): other `/sets/` sorts, set-page sorts, 60 KB home. R3: rankings + product rank line. R4: movers
