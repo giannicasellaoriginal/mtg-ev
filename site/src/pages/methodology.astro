@@ -496,7 +496,7 @@ const toc = [
     <p>
       A market's sealed price that is clearly not a real price is kept on the product page, struck through with the
       reason, but not used: no return, no chance of beating it, no ranking and no median. The cards' value is unchanged.
-      Three rules, checked per market in this order:
+      Five rules, checked per market in this order:
     </p>
     <ol>
       <li><strong>Under 1.</strong> The price is under 1 (EUR on Cardmarket, USD on TCGplayer). Every hit is a Cardmarket
@@ -505,9 +505,17 @@ const toc = [
         cheap would be bought and opened, so the price is stale or mislisted. 10x is 4.7 (Cardmarket) and 5.1 (TCGplayer)
         robust standard deviations above the median ratio; TCGplayer's largest ratio is 3.8. The other direction, a price
         far above the cards, is the normal collector premium of old sealed product and is not a rule.</li>
-      <li><strong>The markets disagree.</strong> Both prices passed rules 1 and 2, but Cardmarket's price converted at the
+      <li><strong>Nobody offers it (Cardmarket).</strong> Cardmarket's price guide shows no current offer and no average
+        price for the product, only a price trend. With nothing on sale, that trend is an old figure, not a price you can
+        buy at. (On TCGplayer every product with a Market Price also has a lowest listing.)</li>
+      <li><strong>The markets disagree.</strong> Both prices passed rules 1 to 3, but Cardmarket's price converted at the
         day's ECB rate and TCGplayer's are more than 10 times apart (the median ratio is 0.83 and 99.8% of products lie
-        within 0.2-2.6). We can't tell which is right, so neither is used. Prices that failed 1 or 2 are not cross-checked.</li>
+        within 0.2-2.6). We can't tell which is right, so neither is used. Prices that failed 1 to 3 are not cross-checked.</li>
+      <li><strong>Cheaper than its parts.</strong> The product holds other sealed products (a display of 6 Duel Decks, a
+        set of 5 Intro Packs), each with a price on that market that passed the rules above, and its own price is under
+        half of what those parts cost together and under what its cards are worth. Anyone could buy it and sell the parts
+        for at least twice the money, so the price is most likely that of one part, or stale. Containers usually cost
+        about the same as their parts (median ratio 1.01 on Cardmarket, 0.99 on TCGplayer).</li>
     </ol>
     <h3 id="quarantine">Products held back</h3>
     <p>

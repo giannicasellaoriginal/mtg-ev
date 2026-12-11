@@ -1,4 +1,4 @@
-"""Sealed-price sanity gate (DECISIONS 87): the rules, their use in the engine, and the invariant that no published
+"""Sealed-price sanity gate (DECISIONS 87, 97): the rules, their use in the engine, and the invariant that no published
 return comes from a price that fails them."""
 
 from __future__ import annotations
@@ -106,6 +106,87 @@ def test_engine_markets_disagree(W):
     assert {d["markets"][m]["pack_price_not_used"]["code"] for m in (CM, TC)} == {"markets_disagree"}
 
 
+# --- DECISIONS 97: no offers, price below its parts -----------------------------------------------------------------
+def test_no_offers():
+    # DDT Goblins Deck, 2026-12-11: trend 3.01, no low, no avg (cards worth 27.89) -> +827% before the rule
+    f = {CM: {"low": None, "avg": None}}
+    got = S.check({CM: 3.01, TC: None}, {CM: 27.89}, 1.0855, f)
+    assert got[CM]["code"] == "no_offers" and "€3.01" in got[CM]["message"]
+    assert got[CM]["message"].startswith("not used: ")
+    assert codes({CM: 3.01, TC: None}, {CM: 27.89}) == {}                             # facts unknown: no verdict
+    assert S.check({CM: 3.01}, {CM: 27.89}, 1.1, {CM: {"low": None}}) == {}          # avg unknown: no verdict
+    assert S.check({CM: 2.9}, {CM: 21.24}, 1.1, {CM: {"low": 4.95, "avg": 5}}) == {}   # offers exist (Salvat)
+    assert S.check({CM: 79.95}, {CM: 326.7}, 1.1, {CM: {"low": 289.9, "avg": None}}) == {}  # an offer: not this rule
+    assert S.check({CM: 24.54}, {CM: 86.88}, 1.1, {CM: {"low": None, "avg": 30.0}}) == {}   # an average: not this rule
+    assert S.check({TC: 3.0}, {TC: 11.5}, 1.1, {TC: {"low": None, "avg": None}}) == {}       # Cardmarket only
+    # an earlier rule wins; a price failing no_offers is not cross-checked with the other market
+    assert S.check({CM: 0.02}, {CM: 5.0}, 1.1, {CM: {"low": None, "avg": None}})[CM]["code"] == "price_under_1"
+    got = S.check({CM: 3.0, TC: 300.0}, {CM: 5.0, TC: 5.0}, 1.0, {CM: {"low": None, "avg": None}})
+    assert {m: x["code"] for m, x in got.items()} == {CM: "no_offers"}
+
+
+def parts_items(box, pair, box_value, n=6):
+    return {"ddj-display": {"parts": [(n, "ddj-pair")], "prices": {CM: box}, "values": {CM: box_value}},
+            "ddj-pair": {"parts": [], "prices": {CM: pair}, "values": {CM: 54.0}}}
+
+
+def test_price_below_parts():
+    # DDJ Display, 2026-12-11: 79.95 for 6 Izzet vs. Golgari at 34.15 (204.90), cards worth 326.70 -> +309% before
+    got = S.check_parts(parts_items(79.95, 34.15, 326.7))
+    assert list(got) == ["ddj-display"] and got["ddj-display"][CM]["code"] == "price_below_parts"
+    msg = got["ddj-display"][CM]["message"]
+    assert msg.startswith("not used: ") and "€79.95" in msg and "€204.90" in msg and "€326.70" in msg and "6 sealed" in msg
+    assert S.check_parts(parts_items(102.45, 34.15, 326.7)) == {}            # exactly half: allowed
+    assert S.check_parts(parts_items(102.44, 34.15, 326.7)) != {}
+    assert S.check_parts(parts_items(79.95, 34.15, 79.95)) == {}              # not under its cards' value: allowed
+    assert S.check_parts(parts_items(79.95, None, 326.7)) == {}              # a part without a usable price: no check
+    items = parts_items(79.95, 34.15, 326.7)
+    items["ddj-display"]["parts"].append((1, None))                            # a part that is not evaluated
+    assert S.check_parts(items) == {}
+    one = S.check_parts(parts_items(10.0, 34.15, 50.0, n=1))["ddj-display"][CM]["message"]
+    assert "the 1 sealed product inside sells for" in one
+
+
+def test_parts_rule_in_written_docs(tmp_path):
+    """build_products.apply_parts_rule: the container's file, index row, history line and not-used list change."""
+    import history
+    pp = {"value": 79.95, "measure": "Price Trend", "low": 289.9, "avg": None, "date": "2026-12-11",
+          "source": "Cardmarket price guide", "source_url": "u", "return": 3.09, "share_worth_more": 1.0,
+          "share_worth_more_by": {"0": 1.0}}
+    mk = {"shown": True, "value": 326.7, "sellable_by": {"2": 300.0}, "pack_price": pp}
+    doc = {"id": "ddj-display", "name": "Duel Decks: Izzet vs. Golgari Display", "set": {"code": "DDJ"},
+           "category": "deck_box", "kind": "fixed", "status": "ok", "markets": {CM: mk},
+           "parts": [{"count": 6, "id": "ddj-pair"}]}
+    (tmp_path / "products").mkdir()
+    B.dump(tmp_path / "products" / "ddj-display.json", doc)
+    line = {"date": "2026-12-11", "source": "daily", "markets": {CM: {"value": 326.7, "pack_price": 79.95}}}
+    history.upsert(tmp_path / "history" / "ddj-display.jsonl", line)
+    rows = [{"id": "ddj-display", "prices_not_used": [], "history_line": line, "index_row": None,
+             "parts_check": {"parts": [(6, "ddj-pair")], "prices": {CM: 79.95}, "values": {CM: 326.7}}},
+            {"id": "ddj-pair", "prices_not_used": [], "history_line": None, "index_row": None,
+             "parts_check": {"parts": [], "prices": {CM: 34.15}, "values": {CM: 54.0}}}]
+    assert B.apply_parts_rule(rows, tmp_path) == 1
+    d = json.loads((tmp_path / "products" / "ddj-display.json").read_text(encoding="utf-8"))
+    nu = d["markets"][CM]["pack_price_not_used"]
+    assert d["markets"][CM]["pack_price"] is None and nu["code"] == "price_below_parts" and nu["value"] == 79.95
+    assert not {"return", "share_worth_more", "share_worth_more_by"} & set(nu)
+    assert rows[0]["prices_not_used"] == [{"market": CM, "code": "price_below_parts", "value": 79.95}]
+    r = rows[0]["index_row"]["markets"][CM]
+    assert r["price_not_used"] == "price_below_parts" and r["pack_price"] is None and r["return"] is None
+    assert history.read(tmp_path / "history" / "ddj-display.jsonl")[-1]["markets"][CM]["pack_price"] is None
+    assert rows[1]["index_row"] is None                                        # the part is untouched
+    assert S.check_docs([d, {"id": "ddj-pair", "markets": {CM: {"value": 54.0, "pack_price": {"value": 34.15}}}}]) \
+        == {"ddj-display": {CM: S.check_parts(parts_items(79.95, 34.15, 326.7))["ddj-display"][CM]}}
+
+
+def test_sealed_parts_from_mtgjson_contents():
+    W = {"sealed": {"box": {"contents": {"sealed": [{"uuid": "a", "count": 6}, {"uuid": "zz"}], "pack": [{}]}},
+                    "a": {"contents": {"deck": [{}]}}}}
+    assert B.sealed_parts(W, "box", {"box": "x-box", "a": "x-a"}) == [{"count": 6, "id": "x-a"},
+                                                                     {"count": 1, "id": None}]
+    assert B.sealed_parts(W, "a", {}) == []
+
+
 # --- invariant on the written output --------------------------------------------------------------------------------
 def output_docs():
     for f in sorted(glob.glob(str(OUT / "products" / "*.json"))):
@@ -116,8 +197,9 @@ def test_no_published_return_from_a_failing_price():
     docs = list(output_docs())
     assert docs
     rows = {r["id"]: r for r in json.loads((OUT / "index.json").read_text(encoding="utf-8"))["products"]}
+    every = S.check_docs(docs)
     for d in docs:
-        failing = S.check_doc(d)
+        failing = every.get(d["id"], {})
         for m, x in d["markets"].items():
             assert (m in failing) == bool(x.get("pack_price_not_used")), (d["id"], m)
             if m in failing:

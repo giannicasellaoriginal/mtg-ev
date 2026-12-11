@@ -648,3 +648,54 @@ Every non-obvious choice, newest last. Item numbers are stable; other docs cite 
     agent with no project context tries each preview with task scripts and reports friction before anything ships;
     Ada and Quinn on call for data. No incarnation numbers, roster or per-agent hand-over notes. "Done" means
     visible and checked on the live site; when a change needs fresh data, trigger `daily.yml` by hand.
+
+## v0.8 (Ada): implausible returns from stale or mismapped sealed prices
+97. **Two more sanity rules (87): `no_offers` and `price_below_parts`.**
+    - **Why (user report 2026-12-11):** 15 Cardmarket and 7 TCGplayer sealed prices gave returns above +200%, e.g.
+      DDT Goblins Deck €3.01 vs €27.89 of cards (+827%), DDJ Display €79.95 vs €326.70 (+309%).
+    - **Causes found** (data branch of 2026-12-11; Cardmarket `avg` from the cached guide of 12-09, the other fields
+      match): the user's hypothesis "no available offers" holds for 5 of the 15 Cardmarket cases (DDT Goblins and
+      Merfolk Decks, Game Night, Salvat Hechiceros, PS11 Orejas de los Elfos): the guide gives `low` = null and
+      `avg` = null, only an old `trend`. 34 of 2,674 Cardmarket sealed prices look like that (1.3%), but they hold a
+      third of the returns over +200%; their median return is +23% (−11% for products with offers). Cardmarket's
+      `avg1`/`avg7`/`avg30` are null for every sealed product, so they tell nothing. 4 more (DDJ, DDN, ROE and WWK
+      displays) are a container priced like a fraction of its parts (DDJ: 6 Duel Decks at €34.15 = €204.90 vs
+      €79.95; DDN's lowest offer €24.99 is one deck pair listed as the display; ROE: €48 vs €356 of Intro Packs and
+      a lowest offer of €399.99). The hypothesis does not apply on TCGplayer: every TCGplayer price has a `lowPrice`.
+      MTGJSON's ids were not wrong in any example: the prices belong to the right Cardmarket product, they are stale.
+    - **`no_offers`** (Cardmarket only, after rules 1-2 of 87, before `markets_disagree`): the guide has no `low` and no
+      `avg` for the product. Message: "nobody offers it on Cardmarket today and Cardmarket's price guide gives no
+      average price for it, only a price trend (€x); with nothing on sale that trend is an old figure, not a price you
+      can buy at". Only when both fields are known (a missing key = unknown, no verdict). `pack_price` now carries
+      `avg` so the rule can be re-checked from the output. A price failing it is not cross-checked: KTK Intro Packs
+      (Set of 5) Cardmarket €9.99 now fails `no_offers` and TCGplayer's $299.99 (return −69%) is used again.
+    - **`price_below_parts`** (after all products, `price_sanity.check_parts`, applied by
+      `build_products.apply_parts_rule`): the product contains other sealed products (MTGJSON `contents.sealed`, now
+      written as `parts`), every part has a price on that market that passed the per-product rules, and the price is
+      under **half** of what the parts cost together **and** under the cards' value. Two independent signs that it is
+      underpriced: anyone could buy it and sell the parts (or open it) for at least twice the money. The parts are a
+      lower bound (a container may hold more). Container / parts: median 1.01 (Cardmarket, 1,128 containers), 0.99
+      (TCGplayer, 1,030); under 0.5 and under value: 26 and 1 before `no_offers`. The "under its value" condition
+      protects a container whose *parts* are the wrong prices (RNA Collector Booster Box €720 vs 12 packs at €374
+      each: return −83%, kept). One pass: a verdict never feeds another container's check.
+    - **Evaluated, not adopted:** a part priced far below its share of its parent (DDT decks at 0.19-0.26 of their
+      share, next 0.33 on TCGplayer for a real MKM booster in a tin): adds nothing beyond `no_offers` today. A return
+      cap for "widely sold" products: we have no sales counts. Trend far below the lowest offer (`low` ≥ 3 x trend: 28
+      products): mostly old, thinly traded products with one high listing; not a clear error.
+    - **Counts on today's data (offline, applied to the data branch output):** `no_offers` 35 Cardmarket prices (34
+      new, 1 was `markets_disagree`), `price_below_parts` 22 (21 Cardmarket: 17 old displays of theme decks, Intro
+      Packs, Duel Decks or Battle Packs, 3 Intro Packs sets of 5, the MID Theme Booster box; 1 TCGplayer: VOW Theme
+      Booster box $69.54 vs 12 packs $258.54, lowest listing $225). Returns above +200%: Cardmarket 15 → 6,
+      TCGplayer 7 → 7.
+    - **Kept (above +200%), with the reason:** Salvat Ratas Hambrientas €2.90 / Elfos €8.65 (offers at €4.95 / €26:
+      real prices; the value is the doubt, ~half of it Salvat basic lands at ~€1 each); PTC 1996 Baxter €69.40 (offers
+      €199.99, avg €149.99); HOB Welcome Decks red and green €16.40 / €15.16 (offers at €16-18, avg €17); SLD Slay the Day €30.17
+      (offer €30). TCGplayer: FDN Starter Collection Case $254 and MSH Beginner Box Case $42 are 0.80 and 0.77 of their
+      singles, whose own returns are +196% / +151%: the value comes from many $1-5 cards (sum of singles), not a price
+      error; Hatsune Miku Japanese SLDs (3), GS1 Jiang Yanggu & Mu Yanling: listed at about that price; GPT Izzet
+      Gizmometry $3 (low $3, mid $20): one cheap listing, suspicious but no rule can tell it from a real deal.
+    - **Site:** no change needed for the product pages (the message is shown, 90); the methodology section lists five
+      rules and `/status/` names the two new codes.
+    - **Tests** (`pipeline/tests/test_price_sanity.py`): each rule's boundary and the unknown-field cases, the
+      cross-check skipped after `no_offers`, `apply_parts_rule` on written files (product, index row, history,
+      not-used list), parts from MTGJSON contents; the output invariant now re-applies every rule (`check_docs`).

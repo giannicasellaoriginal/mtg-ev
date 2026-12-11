@@ -37,7 +37,9 @@ const rows: [string, number, Record<string, number> | undefined][] = s ? [
 const NU: Record<string, string> = {
   price_under_1: 'the price is under 1',
   price_far_below_value: 'the cards inside are worth at least 10 times the price',
+  no_offers: 'nobody offers it on Cardmarket; only an old price trend',
   markets_disagree: 'the two markets are more than 10 times apart, so neither is used',
+  price_below_parts: 'under half of what the sealed products inside sell for',
 };
 const MK: Record<string, string> = { cardmarket: 'Cardmarket', tcgplayer: 'TCGplayer' };
 const notUsed: any[] = s?.prices_not_used ?? [];
@@ -100,7 +102,7 @@ const mem = s?.peak_memory_mb ?? {};
       <h2 id="prices-not-used">Sealed prices not used ({notUsed.length})</h2>
       <p class="note">
         A sealed price that is clearly not a real price is not used; the product keeps its card value.
-        <a href="/methodology/#price-sanity">The three rules</a>.
+        <a href="/methodology/#price-sanity">The rules</a>.
       </p>
       <div class="scroll">
         <table class="stat">
