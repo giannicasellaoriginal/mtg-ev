@@ -15,7 +15,7 @@ Read this, then `pipeline/DECISIONS.md` (data rulings). Output format: `docs/pro
 | `products/composition.py` | plain-English pack composition |
 | `products/sealed_prices.py` | sealed price per market (Cardmarket guide, tcgcsv) |
 | `products/price_sanity.py` | sealed-price rules: not used / warning / to check |
-| `products/spikes.py` | Cardmarket card sale spikes replaced |
+| `products/spikes.py` | card prices far from their own market's signals replaced (both markets) |
 | `sources.py`, `cm_guide.py` | downloads (one User-Agent), ECB rate; Cardmarket guide loader |
 | `history.py`, `data_branch.py`, `safe_name.py` | history lines, `data` branch staging, Windows-safe names |
 | `tests/` | pytest, offline, on Quinn's fixture (`verify/fixtures/inputs.json`) |

@@ -1,4 +1,4 @@
-# Decisions history (items 1–112)
+# Decisions history (items 1–113)
 
 The full record, oldest first, as written at the time. Item numbers are stable; code cites them as "DECISIONS N". Current rulings: `pipeline/DECISIONS.md` (data) and `site/DECISIONS.md` (site). Read this file only to learn why a ruling exists.
 Not kept up to date: where this file and a current DECISIONS file disagree, the current one wins.
@@ -850,6 +850,37 @@ Not kept up to date: where this file and a current DECISIONS file disagree, the 
       Foreign Black Border, 4 DSK Welcome Decks, 3 Salvat theme decks, 2 4th Ed. Black Bordered, Rivals Quick Start.
       Examples: FBB Booster Pack (20.3% of cards unpriced; was shown €96.39), Salvat Theme Deck Gatos (45%; €72.50),
       SLD Star Trek KHAAAAAAAAN (100%; was shown at €0).
+113. **One rule: a card price far from its own market's signals (generalizes 109; PM brief from Quinn's audit).**
+    - **Signals per card and finish:** Cardmarket guide (`mcmId`): `low` (cheapest offer), `avg30` (30-day average
+      sale), plus `avg`, `avg1`, `avg7`; the price is `trend`. TCGplayer: MTGJSON carries only the Market Price, but
+      tcgcsv (already used for sealed prices) gives each card product's `lowPrice` (cheapest listing), `midPrice`
+      (median listing), `marketPrice` (our price), `directLowPrice`; read by `tcgplayerProductId` (etched:
+      `tcgplayerEtchedProductId`) and subType Normal / Foil from the group of the card's set. The world now keeps those
+      ids (index format 3; this also fills the `tcg` link ids of 111, which were always empty). A signal row counts only
+      when its price equals ours within 0.01 (same day). TCGplayer has no sale average per card: its reference is the
+      median listing.
+    - **Rule:** outlier = price > 3× (`AWAY_FROM_LOW`) away from `low` AND > 2× (`AWAY_FROM_REF`) away from the
+      reference, either direction. 109's recency test (1- or 7-day average > 2× avg30) is dropped: it missed spikes
+      older than a week. Replacement: the other market's price converted (a `converted` price, as before) when it moves
+      the price toward its signals and is not itself an outlier; if the other market sides with our price, it stands.
+      Without another market: above → the lower of the two signals (109 used `low`); below → no change.
+    - **Collapses are raised (the one exception to "never raised"):** a Cardmarket trend far below both its own
+      cheapest offer and its own month of sales is not a price anyone sells at (Eldrazi Confluence, M3C: trend €0.02,
+      cheapest offer €11.00, 30-day average sale €10.38, TCGplayer $56.79). On 254 Cardmarket collapses with a TCGplayer
+      price, TCGplayer converted is a median 26× the trend; without the raise about 50 products are > 1% too low. A raise
+      needs the other market's agreement; own listings alone never raise a price (TCGplayer listings far above recent
+      sales are common on rare cards).
+    - **Counts (cached inputs: prices 12-10, guide 12-09, 306 of the 384 tcgcsv groups a live run fetches):** 1,179
+      prices replaced (815 worth ≥ 0.50 before or after): Cardmarket above 488 (the 319 of 109 + 169 older spikes;
+      451 by TCGplayer, 37 by its own signal), Cardmarket below 254, TCGplayer above 374 (335 by Cardmarket, 39 by its
+      cheapest listing), TCGplayer below 63. 268 product markets move > 1% (61 up); 465 products carry a note.
+    - **Before → after:** 10E Sample Deck Liliana Vess TCGplayer $15.22 → $6.58 (Swamp: market $3.10 vs listings
+      $0.12 / $0.49 → Cardmarket $0.22); HOB Welcome Deck Green Cardmarket €40.58 → €31.79; M3C Eldrazi Incursion
+      Collector's Edition Cardmarket €313.67 → €378.66 (four collapsed trends); HOB Collector Booster €40.46 → €44.16
+      (Smaug the Magnificent: trend €300 vs offer €22,999.99 and average sale €10,100 → TCGplayer €22,570.24).
+    - **Data:** note code `card_price_replaced` (was `card_price_spike`), naming the market and both signals; card
+      rows `spike: {<market>: {was, low, ref, dir, used, price}}`; status `counts_by_reason.card_price_spikes` by
+      `<market>_<above|below>`.
 
 ## Items 95–111 as written (newest first), moved from DECISIONS.md on 2026-12-11
 

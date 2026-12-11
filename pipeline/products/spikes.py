@@ -1,94 +1,111 @@
-"""Cardmarket sale spikes (DECISIONS 109): a card's Cardmarket price trend blown up by one recent sale is replaced.
+"""Card prices that disagree with their own market (DECISIONS 113, generalizing 109) are replaced before any product
+is valued.
 
-MTGJSON's Cardmarket card price is the price guide's `trend`. One expensive sale can lift it far above anything on
-sale or sold in the month.
+Next to the card price we use, each market gives two signals of its own for the same card and finish:
+- Cardmarket: the price guide row of the card's `mcmId` (`-foil` fields for foil; etched is never judged: its rows
+  cannot be told apart). Price = `trend`; `low` = cheapest current offer; `ref` = `avg30`, the 30-day average sale.
+- TCGplayer: the tcgcsv row of the card's `tcgplayerProductId` (etched: `tcgplayerEtchedProductId`), subType Normal
+  or Foil. Price = `marketPrice`; `low` = `lowPrice`, cheapest listing; `ref` = `midPrice`, the median listing.
+The row must be the one behind our price (equal within SAME_PRICE: same day), else no verdict.
 
-Rule (see DECISIONS 109):
-- A **spike** is trend > SPIKE_PER_LOW x low AND trend > SPIKE_PER_AVG30 x avg30 AND the jump is recent: the 1-day or
-  7-day average sale (`avg1`, `avg7`) > SPIKE_PER_AVG30 x avg30. Read from the guide row of the card's MTGJSON `mcmId`
-  for that finish (`normal` -> the plain fields, `foil` -> the `-foil` fields; `etched` is never judged:
-  Cardmarket's etched foils are separate products whose rows we cannot tell apart). Trend > 3x low alone is common (a
-  junk or foreign listing; about a third of card prices >= EUR 0.50), so the second condition, a trend far above the
-  month's sales, is what makes it a spike.
-- The guide row must belong to the price we use: MTGJSON's price equals the guide's trend (within SAME_PRICE);
-  otherwise (another day's guide) no verdict.
-- Replacement: the TCGplayer price of the same card and finish (Near Mint Market Price, sale-based), converted at the
-  day's ECB rate - the same mechanism as a missing Cardmarket price, so the card is `converted` like those. Only when
-  TCGplayer has no price: the guide's `low` (any condition and language, so a floor, not a near-mint price).
-- A replacement never raises the price: if it is not below the trend, the trend stays and there is no spike.
+An outlier lies more than AWAY_FROM_LOW x low AND more than AWAY_FROM_REF x ref away from them: `above` (a sale
+spike, recent or old) or `below` (a collapse). Replacement, which must move the price toward its signals:
+- the other market's price for the card and finish, converted at the ECB rate (model.Pricer's `converted`), when it
+  has one and it is not itself an outlier; if it sides with our price (not lower for `above`, not higher for
+  `below`), the price stands;
+- else, for `above` only, the lower of the two signals (a floor). A collapse is raised only on the other market's word.
 
-`apply(W, guide_rows)` changes W["prices"] in place (removes the Cardmarket price, so model.Pricer converts the
-TCGplayer one; or sets it to `low`) and records every replaced price in W["spikes"]["<uuid>:<finish>"].
+`apply` changes W["prices"] in place and records W["spikes"][market]["<uuid>:<finish>"].
 """
 
 from __future__ import annotations
 
-SPIKE_PER_LOW = 3.0     # trend above this many times the cheapest current offer ...
-SPIKE_PER_AVG30 = 2.0   # ... and above this many times the 30-day average sale price: a sale spike
-SAME_PRICE = 0.01       # MTGJSON's price and the guide's trend at most this far apart (EUR): same guide day
+from .model import MARKETS, OTHER
+
+AWAY_FROM_LOW = 3.0   # an outlier is more than this many times above (or below) the cheapest offer ...
+AWAY_FROM_REF = 2.0   # ... and this many times above (or below) the market's reference (avg30 / median listing)
+SAME_PRICE = 0.01     # our price and the signal row's price at most this far apart: the same day's row
+TCG_SUBTYPE = {"normal": "Normal", "foil": "Foil", "etched": "Foil"}
+SIGNAL = {"cardmarket": {"low": "cheapest offer", "ref": "30-day average sale"},
+          "tcgplayer": {"low": "cheapest listing", "ref": "median listing"}}
 
 
-def verdict(trend: float | None, low: float | None, avg30: float | None,
-            avg1: float | None = None, avg7: float | None = None) -> bool:
-    """Is this a recent sale spike? Missing or non-positive fields: no verdict (False)."""
-    if not trend or not low or not avg30 or low <= 0 or avg30 <= 0:
-        return False
-    recent = max(avg1 or 0, avg7 or 0) > SPIKE_PER_AVG30 * avg30
-    return trend > SPIKE_PER_LOW * low and trend > SPIKE_PER_AVG30 * avg30 and recent
+def verdict(price: float | None, low: float | None, ref: float | None) -> str | None:
+    """"above" | "below" | None. Missing or non-positive fields: no verdict."""
+    if not price or not low or not ref or price <= 0 or low <= 0 or ref <= 0:
+        return None
+    if price > AWAY_FROM_LOW * low and price > AWAY_FROM_REF * ref:
+        return "above"
+    if price * AWAY_FROM_LOW < low and price * AWAY_FROM_REF < ref:
+        return "below"
+    return None
 
 
-def tcg_price(W: dict, uuid: str, finish: str) -> float | None:
-    """TCGplayer's own price for this card and finish (another face's when the uuid has none, as model.Pricer)."""
-    prices = W["prices"]
-    p = prices.get(uuid, {}).get("tcgplayer", {}).get(finish)
-    if p is None:
-        for other in W["cards"].get(uuid, {}).get("otherFaceIds", []) or []:
-            p = prices.get(other, {}).get("tcgplayer", {}).get(finish)
-            if p is not None:
-                break
-    return p if p is not None and p > 0 else None
-
-
-def find(W: dict, guide_rows: dict) -> dict:
-    """-> {"<uuid>:<finish>": {"trend", "low", "avg30", "used": "tcgplayer" | "low", "price"}} (nothing changed)."""
-    rate = (W.get("snapshot") or {}).get("ecb_usd_per_eur")
-    out: dict = {}
+def cm_signals(W: dict, guide_rows: dict) -> dict:
+    """{(uuid, finish): (price, low, ref)} for Cardmarket prices whose guide row is today's."""
+    out = {}
     for uuid, row in W["prices"].items():
-        cm = row.get("cardmarket")
-        if not cm:
-            continue
         mcm = ((W["cards"].get(uuid) or {}).get("identifiers") or {}).get("mcmId")
         g = guide_rows.get(int(mcm)) if mcm else None
-        if not g:
-            continue
-        for finish, p in cm.items():
-            if finish not in ("normal", "foil"):
-                continue
-            sfx = "-foil" if finish == "foil" else ""
-            trend, low, avg30 = g.get("trend" + sfx), g.get("low" + sfx), g.get("avg30" + sfx)
-            avg1, avg7 = g.get("avg1" + sfx), g.get("avg7" + sfx)
-            if not trend or abs(p - trend) > SAME_PRICE or not verdict(trend, low, avg30, avg1, avg7):
-                continue
-            q = tcg_price(W, uuid, finish)
-            conv = round(q / rate, 2) if q is not None and rate else None
-            used, new = ("tcgplayer", conv) if conv and conv > 0 else ("low", float(low))
-            if new >= p:
-                continue                      # never raise a price
-            out[f"{uuid}:{finish}"] = {"trend": float(trend), "low": float(low), "avg30": float(avg30),
-                                       "avg1": avg1, "avg7": avg7,
-                                       "used": used, "price": new}
+        for finish, p in (row.get("cardmarket") or {}).items() if g else ():
+            sfx = {"normal": "", "foil": "-foil"}.get(finish)
+            if sfx is not None and g.get("trend" + sfx) and abs(p - g["trend" + sfx]) <= SAME_PRICE:
+                out[(uuid, finish)] = (p, g.get("low" + sfx), g.get("avg30" + sfx))
     return out
 
 
-def apply(W: dict, guide_rows: dict) -> dict:
-    """Find the spikes and replace those prices in W (see the module doc). -> W["spikes"]."""
-    spikes = find(W, guide_rows)
-    for key, s in spikes.items():
-        uuid, finish = key.rsplit(":", 1)
-        cm = W["prices"][uuid]["cardmarket"]
-        if s["used"] == "tcgplayer":
-            del cm[finish]                    # Pricer converts TCGplayer's price (source "converted")
-        else:
-            cm[finish] = s["price"]
-    W["spikes"] = spikes
-    return spikes
+def tcg_signals(W: dict, tcg_rows: dict) -> dict:
+    """{(uuid, finish): (price, low, ref)} for TCGplayer prices whose tcgcsv row (by (productId, subType)) is today's."""
+    out = {}
+    for uuid, row in W["prices"].items():
+        ids = (W["cards"].get(uuid) or {}).get("identifiers") or {}
+        for finish, p in (row.get("tcgplayer") or {}).items():
+            tid = (ids.get("tcgplayerEtchedProductId") if finish == "etched" else None) or ids.get("tcgplayerProductId")
+            r = tcg_rows.get((int(tid), TCG_SUBTYPE[finish])) if tid and finish in TCG_SUBTYPE else None
+            if r and r.get("marketPrice") and abs(p - r["marketPrice"]) <= SAME_PRICE:
+                out[(uuid, finish)] = (p, r.get("lowPrice"), r.get("midPrice"))
+    return out
+
+
+def other_price(W: dict, m: str, uuid: str, finish: str) -> float | None:
+    """The other market's own price for this card and finish (another face's when the uuid has none, as model.Pricer)."""
+    prices = W["prices"]
+    for u in [uuid] + list(W["cards"].get(uuid, {}).get("otherFaceIds") or []):
+        p = prices.get(u, {}).get(OTHER[m], {}).get(finish)
+        if p is not None:
+            return p if p > 0 else None
+    return None
+
+
+def find(W: dict, signals: dict) -> dict:
+    """signals: market -> {(uuid, finish): (price, low, ref)}. -> market -> {"<uuid>:<finish>": {"was", "low", "ref",
+    "dir", "used": "<other market>" | "low" | "ref", "price"}} (nothing changed)."""
+    rate = (W.get("snapshot") or {}).get("ecb_usd_per_eur")
+    flagged = {m: {k: (s, verdict(*s)) for k, s in signals.get(m, {}).items() if verdict(*s)} for m in MARKETS}
+    out: dict = {m: {} for m in MARKETS}
+    for m, hits in flagged.items():
+        for (uuid, finish), ((p, low, ref), d) in hits.items():
+            q = None if (uuid, finish) in flagged[OTHER[m]] else other_price(W, m, uuid, finish)
+            if q is not None and rate:
+                used, new = OTHER[m], round(q * rate if m == "tcgplayer" else q / rate, 2)
+            elif d == "above":
+                used, new = min((("low", low), ("ref", ref)), key=lambda x: x[1])
+            else:
+                continue                      # a collapse is raised only on the other market's word
+            if (new < p) if d == "above" else (new > p):
+                out[m][f"{uuid}:{finish}"] = {"was": p, "low": low, "ref": ref, "dir": d, "used": used, "price": new}
+    return out
+
+
+def apply(W: dict, signals: dict) -> dict:
+    """Find the outliers and replace those prices in W (see the module doc). -> W["spikes"]."""
+    found = find(W, signals)
+    for m, hits in found.items():
+        for key, s in hits.items():
+            uuid, finish = key.rsplit(":", 1)
+            if s["used"] == OTHER[m]:
+                del W["prices"][uuid][m][finish]     # Pricer converts the other market's price (source "converted")
+            else:
+                W["prices"][uuid][m][finish] = float(s["price"])
+    W["spikes"] = found
+    return found

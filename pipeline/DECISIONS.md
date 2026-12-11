@@ -9,9 +9,10 @@ and its long form goes to the history file. Never two versions of a rule.
   Mint (USD). Finish looked up exactly: normal / foil / etched (5, 40, 69).
 - **Missing price:** the other market's price for the same card and finish, converted at the day's ECB rate and
   marked `converted`; else 0. Another face's price stands in for a missing face (4, 52–54, 70).
-- **Sale spikes (109):** a Cardmarket trend > 3× the cheapest offer AND > 2× the 30-day average sale AND with the 1-
-  or 7-day average > 2× the 30-day one is replaced by TCGplayer's price converted (else Cardmarket's cheapest offer);
-  never raised. Products name a replaced card worth ≥ 1% of their value. `products/spikes.py`.
+- **Price far from its own market (113, was 109):** a card price > 3× away from the market's cheapest offer AND > 2×
+  from its reference (Cardmarket 30-day average sale; TCGplayer median listing, tcgcsv), same day, above or below, is
+  replaced by the other market's price converted if that moves it toward them; else, above only, the lower signal.
+  Products name a replaced card worth ≥ 1% of their value. `products/spikes.py`.
 - **Hidden market:** a market is not shown when over 10% (`product.HIDE_SHARE`) of its value is estimated from the
   other market, or over 10% of its expected cards have no price in either market, or its value is 0; both hidden =
   held back `too_many_unpriced` (52–54, 70, 112).

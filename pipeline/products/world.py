@@ -3,7 +3,7 @@
 Same shape as Quinn's offline fixture (pipeline/verify/fixtures/inputs.json), so the engine runs unchanged on
 either the full MTGJSON data or the fixture:
 
-    cards   {uuid: {name, number, rarity, finishes, side, otherFaceIds, setCode, identifiers{scryfallId, mcmId},
+    cards   {uuid: {name, number, rarity, finishes, side, otherFaceIds, setCode, identifiers{CARD_IDS},
                     basicLand (only when true)}}
     prices  {uuid: {"cardmarket"|"tcgplayer": {finish: price}}}     latest paper retail price per finish
     boosters {"SET/code": MTGJSON booster definition}
@@ -34,7 +34,8 @@ CARD_FIELDS = ("name", "number", "rarity", "finishes", "side", "otherFaceIds", "
 SEALED_FIELDS = ("uuid", "name", "setCode", "category", "subtype", "contents", "identifiers", "cardCount",
                  "releaseDate")
 DECK_BOARDS = ("commander", "displayCommander", "mainBoard", "sideBoard", "planes", "schemes", "tokens")
-INDEX_FORMAT = 2   # 2: cards carry `basicLand` (DECISIONS 87)
+CARD_IDS = ("scryfallId", "mcmId", "tcgplayerProductId", "tcgplayerEtchedProductId")
+INDEX_FORMAT = 3   # 2: cards carry `basicLand` (DECISIONS 87); 3: TCGplayer ids (113)
 
 
 # UTF-8 text decoded as Windows-1252 ("310â€ " for "310†"): byte values of the cp1252 characters above 0x7F
@@ -90,7 +91,7 @@ def _card(c: dict) -> dict:
     if is_basic_land(c):
         out["basicLand"] = True
     ids = c.get("identifiers") or {}
-    out["identifiers"] = {k: ids[k] for k in ("scryfallId", "mcmId") if k in ids}
+    out["identifiers"] = {k: ids[k] for k in CARD_IDS if k in ids}
     return out
 
 

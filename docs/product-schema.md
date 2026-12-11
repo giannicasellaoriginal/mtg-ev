@@ -139,6 +139,11 @@ No schema bump (additive, like 87/97/104).
 - **`status.json`**: `counts.price_warnings`, `counts_by_reason.price_warnings {code: n}`, `price_warnings: [{id,
   market, code, value}]`; `counts.to_check`, `to_check: [{id, name, set, codes}]` (kept in `status_all.json`).
 
-## Changes in v0.8 data round (Ada): Quinn's audit (DECISIONS 112)
+## Changes in v0.8 data round (Ada): Quinn's audit (DECISIONS 112–113)
 - **`markets.<m>.coverage.missing_card_share`** (112): share of the expected cards with no price in either market.
   A market is also hidden (`shown: false`, reason `too_many_unpriced`) when it is > 0.10 or the value is 0.
+- **Card price far from its own market** (113, replaces 109's Cardmarket-only spike): product note code
+  `card_price_replaced` (was `card_price_spike`); card rows `spike: {<market>: {was, low, ref, dir: "above" | "below",
+  used: <other market> | "low" | "ref", price}}` (was Cardmarket only, `{trend, low, avg30, avg1, avg7, used, price}`);
+  `status.json` `counts.card_price_spikes` (both markets), `counts_by_reason.card_price_spikes` keyed
+  `<market>_<above|below>`.

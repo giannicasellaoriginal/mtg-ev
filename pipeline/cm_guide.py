@@ -2,8 +2,8 @@
 
 Per product it gives `trend` (the Price Trend that MTGJSON also reports), `avg1` / `avg7` / `avg30` (average sale
 price over the last 1 / 7 / 30 days), `avg`, `low`, and the same with a `-foil` suffix; no sale or listing counts.
-The engine reads it for sealed prices (products/sealed_prices.py) and card sale spikes (products/spikes.py,
-DECISIONS 109).
+The engine reads it for sealed prices (products/sealed_prices.py) and card price outliers (products/spikes.py,
+DECISIONS 113).
 """
 
 from __future__ import annotations

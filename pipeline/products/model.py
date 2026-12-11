@@ -82,8 +82,8 @@ class Pricer:
         market = market or self.market
         prices = self.W["prices"]
         p = prices.get(uuid, {}).get(market, {}).get(finish)
-        if p is None and not (market == "cardmarket" and f"{uuid}:{finish}" in self.W.get("spikes", ())):
-            # (a Cardmarket sale spike, DECISIONS 109, is converted from TCGplayer, never taken from another face)
+        if p is None and f"{uuid}:{finish}" not in (self.W.get("spikes") or {}).get(market, ()):
+            # (a replaced outlier, DECISIONS 113, is converted from the other market, never taken from another face)
             for other in self.W["cards"].get(uuid, {}).get("otherFaceIds", []) or []:
                 q = prices.get(other, {}).get(market, {}).get(finish)
                 if q is not None:

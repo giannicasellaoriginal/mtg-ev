@@ -9,9 +9,9 @@ from collections import defaultdict
 import numpy as np
 
 from . import montecarlo as mc
-from . import price_sanity
+from . import price_sanity, spikes
 from .composition import MAX_SIZE, composition
-from .model import (CURRENCY, MARKETS, MAX_DEPTH, ONLINE_SUBTYPES, Fixed, Group, Pack, Pricer, Quarantine, Variable, compile_product, has_random,
+from .model import (CURRENCY, MARKETS, MAX_DEPTH, OTHER, ONLINE_SUBTYPES, Fixed, Group, Pack, Pricer, Quarantine, Variable, compile_product, has_random,
                     linear_rows, list_in_token_slot, tree_value)
 
 SCHEMA = 3
@@ -337,8 +337,7 @@ def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SE
             mk["unpriced_top"] = [{"key": _key(keys[j]), "name": W["cards"][keys[j][0]].get("name"),
                                    "number": W["cards"][keys[j][0]].get("number"), "expected_copies": r6(ec_key[j]),
                                    "converted_price": r6(v[j]) if conv[j] else None} for j in up[:TOP_N]]
-            if m == "cardmarket":   # DECISIONS 109: name each replaced sale spike that mattered (>= 1% at its trend)
-                doc["notes"] += spike_notes(W, keys, ec_key, value)
+            doc["notes"] += spike_notes(W, m, keys, ec_key, value)   # DECISIONS 113
             doc["markets"][m] = mk
         if not any(doc["markets"][m]["shown"] for m in MARKETS):
             doc["status"] = "quarantined"
@@ -358,19 +357,22 @@ def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SE
         return Result(pid, doc)
 
 
-SPIKE_NOTE_SHARE = 0.01   # a replaced Cardmarket spike is named when its trend would have been >= 1% of the value
+SPIKE_NOTE_SHARE = 0.01   # a replaced card price is named when it was (or now is) >= 1% of the market's value
 
 
-def spike_notes(W: dict, keys, ec_key, value: float) -> list[dict]:
-    """Notes for the product's cards whose Cardmarket trend was a sale spike (DECISIONS 109), largest first."""
-    sp_all, out = W.get("spikes") or {}, []
+def spike_notes(W: dict, m: str, keys, ec_key, value: float) -> list[dict]:
+    """Notes for the product's cards whose price on market m disagreed with its own market (DECISIONS 113), largest
+    first."""
+    sp_all, out = (W.get("spikes") or {}).get(m) or {}, []
     for j, k in enumerate(keys):
         s = sp_all.get(_key(k))
-        if s and value and ec_key[j] * s["trend"] >= SPIKE_NOTE_SHARE * value:
-            how = ("TCGplayer's price, converted" if s["used"] == "tcgplayer"
-                   else "the cheapest offer on Cardmarket (TCGplayer has no price for it)")
-            out.append((-ec_key[j] * s["trend"], {"code": "card_price_spike", "card": _key(k), "message": (
-                f"{W['cards'][k[0]].get('name')}: Cardmarket's price trend (€{s['trend']:,.2f}) comes from a sale "
-                f"spike (cheapest offer €{s['low']:,.2f}, 30-day average sale €{s['avg30']:,.2f}), so we use {how}: "
-                f"€{s['price']:,.2f}")}))
+        weight = ec_key[j] * max(s["was"], s["price"]) if s else 0
+        if s and value and weight >= SPIKE_NOTE_SHARE * value:
+            how = (f"{price_sanity.NAME[s['used']]}'s price, converted" if s["used"] in MARKETS
+                   else f"its {spikes.SIGNAL[m][s['used']]} ({price_sanity.NAME[OTHER[m]]} has no price for it)")
+            out.append((-weight, {"code": "card_price_replaced", "card": _key(k), "message": (
+                f"{W['cards'][k[0]].get('name')}: {price_sanity.NAME[m]}'s {price_sanity.MEASURE[m]} "
+                f"({price_sanity.money(m, s['was'])}) is far {s['dir']} its own {spikes.SIGNAL[m]['low']} "
+                f"({price_sanity.money(m, s['low'])}) and {spikes.SIGNAL[m]['ref']} ({price_sanity.money(m, s['ref'])}), "
+                f"so we use {how}: {price_sanity.money(m, s['price'])}")}))
     return [n for _, n in sorted(out, key=lambda x: x[0])]

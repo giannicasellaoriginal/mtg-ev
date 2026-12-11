@@ -70,10 +70,7 @@ class SealedPrices:
                 tmp.write_bytes(data)
                 tmp.replace(path)
             d = json.loads(path.read_text(encoding="utf-8"))
-            rows = {}
-            for r in d.get("results", []):
-                if r.get("subTypeName", "Normal") == "Normal":
-                    rows[int(r["productId"])] = r
+            rows = {(int(r["productId"]), r.get("subTypeName", "Normal")): r for r in d.get("results", [])}
         except Exception as e:  # noqa: BLE001 - optional input
             self.errors.append(f"tcgcsv group {gid}: {e}")
         self.groups[gid] = rows
@@ -90,6 +87,13 @@ class SealedPrices:
         for g in gids:
             self._group(g)
         return len(gids)
+
+    def card_rows(self) -> dict:
+        """Every tcgcsv row, by (productId, subType), of the groups of the sets whose cards have a TCGplayer price
+        (the card signals of DECISIONS 113)."""
+        sets = {(self.W["cards"].get(u) or {}).get("setCode") for u, r in self.W["prices"].items() if r.get("tcgplayer")}
+        gids = sorted({int(g) for s in sets if (g := (self.W["sets"].get(s) or {}).get("tcgplayerGroupId"))})
+        return {k: r for g in gids for k, r in (self._group(g) or {}).items()}
 
     def get(self, product: dict, market: str) -> dict | None:
         ids = product.get("identifiers") or {}
@@ -108,7 +112,7 @@ class SealedPrices:
         if gid is None:
             return None
         rows = self._group(gid)
-        r = (rows or {}).get(int(tid))
+        r = (rows or {}).get((int(tid), "Normal"))
         if not r or not r.get("marketPrice"):
             return None
         return {"value": r["marketPrice"], "measure": "Market Price", "low": r.get("lowPrice"),
