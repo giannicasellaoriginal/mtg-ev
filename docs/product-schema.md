@@ -1,7 +1,7 @@
 # Product data contract (schema 3, v0.5)
 
 The interface between the engine (`pipeline/`), the verifier (`pipeline/verify/`) and the site (`site/`). Change it
-only with the PM's agreement, and record the change in DECISIONS.md.
+only with the PM's agreement, and record the change in `pipeline/DECISIONS.md`.
 
 ## Ids
 - **Product id**: `<set code lowercase>-<slug>`, from the MTGJSON `sealedProduct` name with the set name removed,

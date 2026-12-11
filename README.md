@@ -7,7 +7,8 @@ Live at https://mtg-ev.pages.dev/.
 - `pipeline/`: Python. `build_products.py` values the products (engine in `pipeline/products/`); the independent
   check lives in `pipeline/verify/`. Inputs: MTGJSON, Cardmarket price guide, tcgcsv, ECB rates.
 - `site/`: Astro. Reads the pipeline output at build time.
-- `DECISIONS.md`: the rulings that apply today; `docs/decisions-history.md`: the full record; `RESUME.md`: state and plan.
+- `CLAUDE.md`: where to start and the work rules; `pipeline/DECISIONS.md` and `site/DECISIONS.md`: rulings in force;
+  `docs/decisions-history.md`: their full record; `RESUME.md`: state and plan.
 
 **Updates:** `.github/workflows/daily.yml` (12:30 UTC) values every product and force-pushes the output to the orphan
 `data` branch; Cloudflare Pages builds `main` from it.

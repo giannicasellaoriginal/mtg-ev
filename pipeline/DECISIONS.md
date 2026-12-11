@@ -1,0 +1,52 @@
+# Data rulings in force (pipeline/)
+
+Current rules only, one bullet each, ≤ 4 lines. `(N)` = item N in `docs/decisions-history.md` (why, evidence).
+A change edits the bullet in place; a new rule gets the next free number (the last is in `docs/decisions-history.md`)
+and its long form goes to the history file. Never two versions of a rule.
+
+## Card prices
+- **Source:** MTGJSON `AllPricesToday`, paper retail. Cardmarket = Price Trend (EUR); TCGplayer = Market Price, Near
+  Mint (USD). Finish looked up exactly: normal / foil / etched (5, 40, 69).
+- **Missing price:** the other market's price for the same card and finish, converted at the day's ECB rate and
+  marked `converted`; else 0. Another face's price stands in for a missing face (4, 52–54, 70).
+- **Sale spikes (109):** a Cardmarket trend > 3× the cheapest offer AND > 2× the 30-day average sale AND with the 1-
+  or 7-day average > 2× the 30-day one is replaced by TCGplayer's price converted (else Cardmarket's cheapest offer);
+  never raised. Products name a replaced card worth ≥ 1% of their value. `products/spikes.py`.
+- **Hidden market:** a market whose unpriced share of value is over 10% is not shown (52–54, 70).
+
+## Values
+- **No fees** (23). **Bulk threshold** 0 / 1 / 2 / 5 in the market's currency, all computed daily; return =
+  (sellable value at the threshold − sealed price) ÷ sealed price (57, 76).
+- **Engine** (`products/`): every MTGJSON paper sealed product through its `contents` tree; online products and
+  products without cards are out of scope (74, 77). Exact expected value, draws without duplicates by exact
+  successive-draw inclusion probabilities (80). Monte Carlo 100,000 draws; a product whose simulated mean is > 4
+  standard errors from the exact value fails (8, 9, 77).
+- **Decks** count every listed card incl. the display commander; tokens and non-cards count 0. Unweighted `variable`
+  contents: equal chances, flagged (71, 73).
+- **Held back (quarantine):** a product failing a check is published with its reason and no numbers (74, 77).
+- **Composition text** is generated from the data only (85, 88).
+
+## Sealed prices
+- **Source:** Cardmarket guide trend by `mcmId`; TCGplayer Market Price via tcgcsv (61).
+- **Not used** (struck through, reason shown, no return; card value unchanged), in order: `price_under_1`;
+  `price_far_below_value` (cards ≥ 10× the price); `markets_disagree` (markets > 10× apart: neither used);
+  `price_below_parts` (under half its sealed parts and under its card value) (87, 90, 97).
+- **Warning, price still used:** `illiquid` = no cheapest current offer, or it is > 3× the price
+  (`price_sanity.MAX_LOW_PER_PRICE`). Data: `pack_price.warning`, index `price_warning` (104, 107).
+- **To check (108):** a temporary debug flag for the user, figures unchanged. `price_above_parts`: sealed price > 2×
+  its contents bought separately. Data: product `to_check`, index `to_check`, status `to_check`. New checks go here.
+- Price checks compare a product only with **identical** products inside bundles, never "similar" ones (97).
+
+## Output and platform
+- `data/out/` on main: the 14 pilots, `status_all.json`, `data_sha.txt`. Full output: orphan branch `data`, one commit
+  force-pushed daily; card table in 256 shards, Windows-safe names (78, 79, 91).
+- Card table rows carry shop ids `mcm` (Cardmarket) and `tcg` (TCGplayer; etched product for etched) for links (111).
+- Methodology's worked example = the engine's CHK booster pack files; no second pipeline (110).
+- **Daily job** `daily.yml`, 12:30 UTC: tests, pilots, `--all`, publish `data`, commit main; `--all` failing never
+  blocks main (78, 91).
+- **Independent reference:** `verify/` (written without reading the engine) must agree on the 14 golden pilots (80).
+
+## Sources and terms
+- Cardmarket's terms ask for written agreement; the user chose to proceed while the site has no traffic; remove its
+  output if Cardmarket objects (46). tcgcsv: custom User-Agent, one sync a day, ≥ 100 ms between requests (61, 77).
+  MTGJSON credited (18).
