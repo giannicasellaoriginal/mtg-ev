@@ -4,7 +4,7 @@ New session line (paste into Claude Code opened in `D:\3_CLAUDE\mtgev-website`):
 
 > You are the project manager of mtg-ev. Read `RESUME.md` in the project folder and follow it.
 
-Keep this file short and current (≤ ~80 lines), never a log: history goes to `DECISIONS.md` and git. Update it when a
+Keep this file short and current (≤ ~80 lines), never a log: rulings go to `DECISIONS.md` (current only; full record in `docs/decisions-history.md`), history to git. Update it when a
 version ships or the plan changes. Before your chat gets long, update it and tell the user to open a new session.
 Also read `CLAUDE.md`, `ROADMAP.md` and the memory notes (`C:\Users\Lorenzo\.claude\projects\D--3-CLAUDE-mtgev-website\memory\`).
 
@@ -44,7 +44,8 @@ Values, in order: **trust** (every number explained, never a guessed number), sp
   Runs after every site round; nothing ships without its pass.
 - **Ada** (data/modelling, `pipeline/`) and **Quinn** (independent verifier, `pipeline/verify/`, never reads Ada's
   code first): on call for data bugs and spot checks.
-- At most 3 agents at once; agents sharing files take turns. Agents push to their own branch, never `main`.
+- One agent at a time, on a branch in the main folder (no worktrees unless two must really run at once; DECISIONS 98).
+  Agents push their branch, never `main`; the PM deletes the branch after merging. Refresh live: `bash scripts/refresh_live.sh`.
 - Briefs: role, task, files, done criteria, "stop every background process you started and say so", report
   ≤ 25 lines of finished, tested work. Cheap models for checks and mechanical work.
 

@@ -1,7 +1,7 @@
 # mtg-ev: stable facts for every session
 
 Static site (https://mtg-ev.pages.dev) valuing MTG sealed products. Python pipeline in `pipeline/`, data in
-`data/out/`, Astro site in `site/`. The PM's state and plan live in `RESUME.md`; rulings in `DECISIONS.md`.
+`data/out/`, Astro site in `site/`. The PM's state and plan live in `RESUME.md`; current rulings in `DECISIONS.md` (full record: `docs/decisions-history.md`).
 
 ## Environment (Windows)
 - Python: `.venv/Scripts/python.exe` (plain `python` may not exist).
