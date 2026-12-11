@@ -10,15 +10,13 @@ simple way to find and compare products. Static, fast, trust first, no human in 
   reference (Quinn), 14 pilot pages.
 - **v0.6** Every sealed product valued daily (4,112; decks, Secret Lairs, boxes, bundles included), `data` branch,
   `/status/`.
-- **v0.7** (tag pending) Exact multi-draw model; a page per product with pack composition; set pages, search,
+- **v0.7** Exact multi-draw model; a page per product with pack composition; set pages, search,
   sitemap; rankings; implausible sealed prices not used, with the reason shown.
+- **v0.8** Navigation: landing page, one `/products/` list, site-wide market + bulk setting, price warnings
+  (DECISIONS 92–106).
+- **Data round (2026-12)**: Cardmarket sale spikes replaced (109); data audit and cleanup in progress.
 
 ## Next
-- **v0.8 Navigation** (DECISIONS 92–94). Sketch approved by the user 2026-12-11 ("much better"). Build round:
-  remove `/sets/` sort pages, set sort variants and `/rank/` (redirects); **bulk threshold switch on every page**
-  (lists and landing too, since it changes every value and return; remembered across pages); "Sort and filter" toggle
-  on mobile; fixes from the sketch ("Show 0 more", deck cases under Boxes, no-JS search fallback to /sets/); speed
-  checks rewritten per DECISIONS 92; Reader pass; one full-data build; Lighthouse once.
 - **v0.8b Price checks against identical products only** (user 2026-12-11: compare only with the same product inside
   a bundle, never with "similar" products, which would be guessing). Container vs its parts is done
   (`price_below_parts`, DECISIONS 97). Add the other direction as a warning: a product priced far below its share of

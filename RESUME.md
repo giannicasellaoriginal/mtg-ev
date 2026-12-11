@@ -19,7 +19,7 @@ Values, in order: **trust** (every number explained, never a guessed number), sp
 ## 2. State (2026-12-11)
 - Engine values 4,112 of 4,380 MTGJSON sealed products daily (rest out of scope: online/no cards); 16 held back with
   reasons; independent reference check 33/33; implausible sealed prices not used, with the reason shown.
-- Site v0.7: product pages `/p/<id>/` (value, distribution, composition, price reason), set pages `/s/<set>/`,
+- Site v0.8 (see ROADMAP); v0.7 base: product pages `/p/<id>/` (value, distribution, composition, price reason), set pages `/s/<set>/`,
   `/sets/` with 10 orders, `/rank/`, search, `/methodology/`, `/status/`. Live shows all products once the daily
   run's data is built (first full-data deploy: run of 2026-12-11).
 - User verdict on v0.7: good pages, bad navigation (no landing page; Sets vs Rankings duplicate; too many lists).

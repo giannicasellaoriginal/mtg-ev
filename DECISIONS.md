@@ -1,7 +1,7 @@
 # Decisions: the rulings that apply today
 
 Short and current. Every ruling cites its item in `docs/decisions-history.md` (the full record, with measurements
-and reasons). New rulings: add them here with the next number (98, 99…) and, if long, the detail in the history file.
+and reasons). New rulings: add them here with the next free number and, if long, the detail in the history file.
 When a ruling changes, edit it here; never leave two versions.
 
 ## Values and prices

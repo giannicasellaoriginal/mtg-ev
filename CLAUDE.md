@@ -14,10 +14,10 @@ Static site (https://mtg-ev.pages.dev) valuing MTG sealed products. Python pipel
 - Tests: `.venv/Scripts/python.exe -m pytest -q` (paths in `pytest.ini`; golden reference in `pipeline/verify/`).
 - Site: `cd site && npm run build` then `npm run check` (budget checks, `site/scripts/check.mjs`).
 
-## Budgets (DECISIONS 62)
-Lighthouse mobile ≥ 95 (one page may drop to 90 for a major documented gain), A11y/BP/SEO 100, CLS ≤ 0.02;
-≤ 1 KB inline JS, one `<script>` max, no third-party requests, at most one font (woff2 ≤ 35 KB), no raster images
-except the favicon. Page size budgets are in `check.mjs`.
+## Speed (DECISIONS 92, 103)
+Lighthouse mobile ≥ 90 (95 preferred), A11y/BP/SEO 100, CLS ≤ 0.02, no third-party requests; JS only where it helps
+the reader, deferred, numbers render without it. `check.mjs` keeps correctness checks and fails a page type whose
+largest page is > 2× its baseline.
 
 ## Rules
 - Never push to `main` without PM review. Agents push to their own branch.

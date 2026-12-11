@@ -1,29 +1,22 @@
 # mtg-ev
 
-What a sealed Magic: The Gathering booster is worth: the expected value and the simulated value distribution of a
-**Champions of Kamigawa** booster versus its sealed market price, on Cardmarket (EUR) and TCGplayer (USD). Static
-site, one 300-byte script. Live at https://mtg-ev.pages.dev/. Next: every MTG product (`ROADMAP.md`).
+What Magic: The Gathering sealed products are worth: expected value and value distribution of the cards inside every
+MTGJSON paper sealed product, compared with its sealed price, on Cardmarket (EUR) and TCGplayer (USD).
+Live at https://mtg-ev.pages.dev/.
 
-- `pipeline/`: Python. Downloads MTGJSON, the Cardmarket price guide, tcgcsv and ECB rates, then writes
-  `data/out/chk.json` and `data/out/history/*.jsonl`.
-- `site/`: Astro. Reads `data/out/` at build time.
-- `DECISIONS.md`: the rulings that apply today; `docs/decisions-history.md`: the full record. The methodology page has the formulas and worked numbers.
+- `pipeline/`: Python. `build_products.py` values the products (engine in `pipeline/products/`); the independent
+  check lives in `pipeline/verify/`. Inputs: MTGJSON, Cardmarket price guide, tcgcsv, ECB rates.
+- `site/`: Astro. Reads the pipeline output at build time.
+- `DECISIONS.md`: the rulings that apply today; `docs/decisions-history.md`: the full record; `RESUME.md`: state and plan.
 
-**Updates:** `.github/workflows/daily.yml` runs at 12:30 UTC: tests, build, then a commit of `data/out/` to `main`;
-then every sealed product (`--all`), force-pushed as one commit to the orphan `data` branch (DECISIONS 78).
-Cloudflare Pages deploys every push (root `site`, `npm run build`, output `dist`). `site-check.yml` builds the site
-and runs `npm run check` (links, size and JavaScript budgets, legal text) on every push.
+**Updates:** `.github/workflows/daily.yml` (12:30 UTC) values every product and force-pushes the output to the orphan
+`data` branch; Cloudflare Pages builds `main` from it.
 
 ```powershell
 python -m venv .venv
 .venv\Scripts\python -m pip install -r pipeline\requirements.txt
-.venv\Scripts\python pipeline\build_data.py           # add --offline to reuse pipeline/cache
-.venv\Scripts\python -m pytest -q
+bash scripts/check_all.sh          # tests + site build on a sample + site checks
 ```
 
-```powershell
-cd site; npm install; npm run build; npm run check; npm run preview
-```
-
-Raw data at `/data/chk.json` and `/data/history/`. Data: MTGJSON (MIT), Cardmarket, TCGplayer via tcgcsv.com, ECB.
-mtg-ev is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards.
+Data: MTGJSON (MIT), Cardmarket, TCGplayer via tcgcsv.com, ECB. mtg-ev is unofficial Fan Content permitted under the
+Fan Content Policy. Not approved/endorsed by Wizards.
