@@ -1,0 +1,14 @@
+---
+// Set page orders /s/<code>/<return-eur|return-usd|name>/ for sets with more than 12 products (DECISIONS 84):
+// the default grouped page, sorted differently within each type; rel=canonical to /s/<code>/.
+import SetPage from '../../../components/SetPage.astro';
+import { safeStem } from '../../../lib/safename.js';
+import { SET_SORTS, hasSorts, sets, sortSet } from '../../../lib/sets';
+
+export function getStaticPaths() {
+  return [...sets().values()].filter(hasSorts).flatMap((s) => SET_SORTS.filter((o) => o.key)
+    .map((o) => ({ params: { code: safeStem(s.code.toLowerCase()), sort: o.key }, props: { code: s.code, sort: o.key } })));
+}
+const s = sets().get(Astro.props.code)!;
+---
+<SetPage s={s} list={sortSet(s, Astro.props.sort)} sort={Astro.props.sort} />

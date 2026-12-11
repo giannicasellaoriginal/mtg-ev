@@ -11,14 +11,16 @@ import Switches from './Switches.astro';
 import { DATA_DIR } from '../lib/datadir.js';
 import { money, prettyDate } from '../lib/format';
 import { safeStem } from '../lib/safename.js';
-import { CUR, GROUPS, MARKETS, SHORT, fig, fmtRet, headline, sldHref, type Row, type SetInfo } from '../lib/sets';
+import { CUR, GROUPS, MARKETS, SET_SORTS, SHORT, fig, fmtRet, hasSorts, headline, setSortHref, sldHref, type Row, type SetInfo } from '../lib/sets';
 import { MARKET_LABEL } from '../lib/products';
 
-interface Props { s: SetInfo; list: Row[]; page?: number; pages?: number }
-const { s, list, page = 1, pages = 1 } = Astro.props;
+interface Props { s: SetInfo; list: Row[]; page?: number; pages?: number; sort?: string }
+const { s, list, page = 1, pages = 1, sort = '' } = Astro.props;
 const paged = pages > 1;
 const code = s.code.toLowerCase();
-const href = `/s/${safeStem(code)}/${page > 1 ? `${page}/` : ''}`;
+const href = sort ? setSortHref(s.code, sort) : `/s/${safeStem(code)}/${page > 1 ? `${page}/` : ''}`;
+const sorts = !paged && hasSorts(s);
+const order = SET_SORTS.find((o) => o.key === sort)!;
 const n = s.rows.length;
 const groups = paged ? [{ label: '', rows: list }] : GROUPS.map((g, i) => ({ label: g.label, rows: list.filter((r) => r.group === i) })).filter((g) => g.rows.length);
 const held = s.rows.filter((r) => r.status !== 'ok');
@@ -29,9 +31,9 @@ const heads = MARKETS.map((k) => { const h = headline(s, k); return { k, h, f: h
 const setFile = existsSync(resolve(DATA_DIR, `sets/${safeStem(code)}.json`)) ? `/data/sets/${safeStem(code)}.json` : null;
 const files: [string, string][] = [['index.json', '/data/index.json'], ...(setFile ? [[`${code} sheets and decks`, setFile] as [string, string]] : [])];
 const date = s.released ? prettyDate(s.released) : '';
-const title = `${s.name}${paged ? ` (${page} of ${pages})` : ''} – every product, value vs price – mtg-ev`;
+const title = `${s.name}${paged ? ` (${page} of ${pages})` : ''}${sort ? `, ${order.label.toLowerCase()} order` : ''} – every product, value vs price – mtg-ev`;
 ---
-<Base title={title} description={`The ${n} sealed products of ${s.name} (${s.code}): the value of the cards inside vs the sealed price, on Cardmarket (EUR) and TCGplayer (USD).`} path={href} files={files}>
+<Base title={title} description={`${n === 1 ? 'The sealed product' : `The ${n} sealed products`} of ${s.name} (${s.code}): the value of the cards inside vs the sealed price, on Cardmarket (EUR) and TCGplayer (USD).`} path={href} files={files} canonical={sort ? setSortHref(s.code, '') : undefined}>
   <nav class="crumb" aria-label="Breadcrumb"><a href="/sets/">Sets</a> › {s.name}</nav>
   <h1>{s.name}</h1>
   <p class="lead">{s.code}{date && ` · released ${date}`} · {n} product{n === 1 ? '' : 's'}. What the cards inside each product are worth, what a sealed one costs, and the return. <a href="/methodology/#products">How products are valued</a>.</p>
@@ -47,9 +49,12 @@ const title = `${s.name}${paged ? ` (${page} of ${pages})` : ''} – every produ
     </Info></div>
   )}
   <Switches markets={markets} />
+  {sorts && <p class="mklinks">Sort within each type: {SET_SORTS.map((o) => o.key === sort
+    ? <strong aria-current="page">{o.label}</strong>
+    : <a href={setSortHref(s.code, o.key)}>{o.label}</a>)}</p>}
   <p class="note">{paged
     ? <>Order: A–Z by name, {n} products in pages of 250. Page {[...Array(pages)].map((_, i) => <>{' '}{i + 1 === page ? <strong aria-current="page">{i + 1}</strong> : <a href={sldHref(i + 1)}>{i + 1}</a>}</>)}.</>
-    : <>Order: by type, then by Cardmarket sealed price, cheapest first; products with no Cardmarket price last.</>}
+    : <>Order: {order.order}.</>}
     {' '}Values count every card (bulk threshold 0; product pages let you change it).</p>
   <div class="scroll">
     <table class="plist">

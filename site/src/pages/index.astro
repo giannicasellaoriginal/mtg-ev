@@ -1,34 +1,97 @@
 ---
-// Interim home (v0.7 R1, DECISIONS 83): what the site is, the search, and the way into the lists. R2 replaces it with
-// the market-wide page (booster headline, histogram, newest sets).
+// Home (v0.7 R2, DECISIONS 84): the whole market at a glance. Headline = median return of every priced booster pack,
+// per market (CSS market switch: both markets are in the HTML, one-letter classes .e/.u); the chart of those returns;
+// the search box; the six newest sets; how we value it. Every number links to what it summarises.
+// Slots for later rounds: best/worst booster deals (R3, rankings) go after the chart; movers (R4) after newest sets.
 import Base from '../layouts/Base.astro';
-import { prettyDate } from '../lib/format';
-import { index } from '../lib/products';
-import { sets } from '../lib/sets';
+import Histogram from '../components/Histogram.astro';
+import Info from '../components/Info.astro';
+import Search from '../components/Search.astro';
+import SetRow from '../components/SetRow.astro';
+import Switches from '../components/Switches.astro';
+import '../styles/home.css';
+import { plural, prettyDate } from '../lib/format';
+import { MARKET_LABEL, index } from '../lib/products';
+import { CUR, MARKETS, SHORT, fmtRet, newestFirst, packReturns, sets, setsHref } from '../lib/sets';
 
-const nSets = sets().size;
+const allSets = [...sets().values()];
 const nProducts = index.products.length;
+const newest = [...allSets].sort(newestFirst).slice(0, 6);
+const markets = MARKETS.map((k) => ({ k, label: MARKET_LABEL[k], currency: CUR[k] }));
+// Bands of 10 points from −100% to +100%; a return of +100% or more is counted in the last band.
+const EDGES = Array.from({ length: 21 }, (_, i) => Number((-1 + i * 0.1).toFixed(1)));
+const sign = (v: number) => (v > 0 ? `+${Math.round(v * 100)}%` : v < 0 ? `−${Math.round(-v * 100)}%` : '0%');
+const per = MARKETS.map((k) => {
+  const p = packReturns(k);
+  const counts = new Array(EDGES.length - 1).fill(0);
+  for (const r of p.rets) counts[Math.max(0, Math.min(counts.length - 1, Math.floor((r + 1) * 10 + 1e-9)))]++;
+  const over = p.rets.filter((r) => r >= 1).length;
+  return { k, ...p, counts, over };
+});
 ---
 <Base
-  title="mtg-ev – what Magic: The Gathering sealed products are worth"
+  title="mtg-ev – is opening Magic: The Gathering product worth it?"
   description="What the cards inside Magic: The Gathering booster packs, boxes, bundles and decks are worth, against what a sealed one costs, on Cardmarket (EUR) and TCGplayer (USD)."
   path="/"
+  search={false}
 >
   <h1>Is opening Magic product worth it?</h1>
-  <p class="lead">
-    mtg-ev values Magic: The Gathering sealed products: what the cards inside a booster pack, box, bundle or deck are
-    worth on average, against what a sealed one costs, at today's Cardmarket and TCGplayer prices. Every number is
-    explained where it appears (tap ⓘ) and in the <a href="/methodology/">methodology</a>, and the data behind it is
-    published.
-  </p>
-  <p class="hl">
-    <strong>{nProducts.toLocaleString('en-US')}</strong> products of <strong>{nSets}</strong> sets, prices from {prettyDate(index.built)}.
-  </p>
-  <ul class="inside home-links">
-    <li><a href="/sets/">All sets</a>, compared by their booster pack; each set's page lists every product it sold.</li>
-    <li>Or search a product or set with the box at the top of the page.</li>
-    <li>An example: the <a href="/p/chk-booster-pack/">Champions of Kamigawa booster pack</a>, the product the site
-      started with.</li>
+  <div class="hl home-hl">{per.map(({ k, n, median, pos }) => (
+    <p class={SHORT[k]}>{median == null ? <>No booster pack has a sealed price on {MARKET_LABEL[k]} today.</> : <>
+      Today the typical booster pack returns <a href="#packs"><strong>{fmtRet(median)}</strong></a> on {MARKET_LABEL[k]}:
+      its cards are worth {100 + Math.sign(median) * Math.round(Math.abs(median) * 100)}% of what a sealed pack costs.
+      <a href="#packs"><strong>{pos}</strong> of {plural(n, 'priced booster pack')}</a> are worth more than their price.</>}</p>
+  ))}
+    <div class="note">Median return of every booster pack with a sealed price on the market, prices from {prettyDate(index.built)}.
+      <Info id="hmed" label="typical booster pack" more="typical-booster">
+        Booster packs of every kind (play, draft, set, collector, older ones) that passed the checks and have a sealed
+        price on the chosen market. Return = (value of the cards − sealed price) ÷ sealed price, counting every card. Half
+        the packs return more than this, half less. Boxes, bundles and decks are not included.
+      </Info></div>
+  </div>
+  <Switches markets={markets} />
+  <div class="find">
+    <p>Find a set or product, or browse <a href="/sets/">all {allSets.length} sets</a> ({nProducts.toLocaleString('en-US')} products):</p>
+    <Search azHref="/sets/" />
+  </div>
+
+  <h2 id="packs">Return of every priced booster pack</h2>
+  {per.map(({ k, n, median, pos, counts, over }) => (
+    <div class={SHORT[k]}>{median == null ? <p class="note">No priced booster pack on {MARKET_LABEL[k]}.</p> : <>
+      <Histogram
+        mc={{ n, hist: { edges: EDGES, shares: counts.map((c) => c / n) } }}
+        currency={CUR[k]} label="" linear ticks={[-1, -0.5, 0, 0.5, 1]} fmt={sign}
+        axis={`Return of the pack on ${MARKET_LABEL[k]} (bands of 10 points)`}
+        desc={`Histogram of the returns of ${n} priced booster packs on ${MARKET_LABEL[k]}, in bands of 10 points from −100% to +100%; ${over} returning +100% or more are in the last band. Median ${fmtRet(median)}; ${pos} packs return more than 0%.`}
+        marks={[{ v: median, label: `Typical ${fmtRet(median)}`, cls: 'median', left: median <= 0 }, { v: 0, label: 'Break-even', cls: 'mean', left: median > 0 }]}
+      />
+      <p class="note">Each bar is the share of the {n} packs whose return falls in that band; {pos} of them
+        are worth more than they cost{over > 0 && <>, {over} of them +100% or more (counted in the last bar)</>}.
+        Each set by its headline pack: <a href={setsHref('return', k)}>all sets by return</a>.</p>
+    </>}</div>
+  ))}
+
+  <h2>Newest sets</h2>
+  {MARKETS.map((k) => (
+    <div class={SHORT[k]}>
+      <div class="scroll">
+        <table class="plist">
+          <thead><tr><th>Set</th><th>Year</th><th>Pack</th><th>Sealed</th><th>Value</th><th>Return</th></tr></thead>
+          <tbody>{newest.map((s) => <SetRow s={s} k={k} />)}</tbody>
+        </table>
+      </div>
+      <p class="note">Each set by its headline pack on {MARKET_LABEL[k]}, as on the list of all sets.
+        <a href={setsHref('newest', k)}>All {allSets.length} sets, newest first →</a></p>
+    </div>
+  ))}
+
+  <h2>How we value it</h2>
+  <ul class="inside">
+    <li>For each product we work out what the cards inside are worth on average, from its official contents and
+      booster odds (MTGJSON) and today's price of every card.</li>
+    <li>We compare that with what a sealed one costs on the same market: the return is the difference as a share of
+      the price. Each market uses its own prices.</li>
+    <li>Figures are estimates, rebuilt once a day; every number on the site is explained where it appears (tap ⓘ).
+      <a href="/methodology/">Methodology</a> · <a href="/status/">pipeline status</a>.</li>
   </ul>
-  <p class="note">No ads, no affiliate links. Figures are estimates, rebuilt once a day: see the <a href="/status/">pipeline status</a>.</p>
 </Base>

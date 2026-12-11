@@ -4,10 +4,11 @@ import Search from '../components/Search.astro';
 import { status } from '../lib/products';
 import { pageJs } from '../lib/pagejs';
 
+// `search`: false when the page places the search box itself (home: in the page, not the header).
 // `files`: the data files this page is built from, linked in the footer (default: the product index).
 // `canonical`: the default page of a variant (sort or market), as a path.
-interface Props { title: string; description: string; path: string; files?: [string, string][]; canonical?: string }
-const { title, description, path, files = [['index.json', '/data/index.json']], canonical } = Astro.props;
+interface Props { title: string; description: string; path: string; files?: [string, string][]; canonical?: string; search?: boolean }
+const { title, description, path, files = [["index.json", "/data/index.json"]], canonical, search = true } = Astro.props;
 const navCurrent = (p: string) => (path === p || (p === '/sets/' && /^\/(sets|s|p)\//.test(path)) ? 'page' : undefined);
 ---
 <!doctype html>
@@ -27,7 +28,7 @@ const navCurrent = (p: string) => (path === p || (p === '/sets/' && /^\/(sets|s|
       <a href="/sets/" aria-current={navCurrent('/sets/')}>Sets</a>
       <a href="/methodology/" aria-current={navCurrent('/methodology/')}>Methodology</a>
     </nav>
-    <Search azHref="/sets/" />
+    {search && <Search azHref="/sets/" />}
   </header>
   <main>
     <slot />

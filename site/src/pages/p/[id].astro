@@ -110,12 +110,14 @@ const desc = quarantined
     </div>
   )}
 
-  <h2 class="h-sm sib">Also in {p.set.name}</h2>
+  <h2 class="h-sm sib">{st.rows.length > 1 ? `Also in ${p.set.name}` : p.set.name}</h2>
   {siblings.length > 0 && (
     <div class="scroll">
       <table class="plist"><thead><tr><th>Product</th><th>Value</th><th>Sealed</th><th>Return</th></tr></thead><tbody>{siblings.map((r) => <ProductRow r={r} />)}</tbody></table>
     </div>
   )}
-  <p class="note"><a href={setHref(st.code)}>All {st.rows.length} products of {p.set.name}</a>, by type and price{quarantined ? '; Cardmarket (EUR) figures' : '; the market picked at the top applies'}.</p>
+  {st.rows.length > 1
+    ? <p class="note"><a href={setHref(st.code)}>All {st.rows.length} products of {p.set.name}</a>, by type and price{quarantined ? '; Cardmarket (EUR) figures' : '; the market picked at the top applies'}.</p>
+    : <p class="note">This is the only product of <a href={setHref(st.code)}>{p.set.name}</a> on mtg-ev.</p>}
   {quarantined && siblings.length > 0 && <style is:inline set:html=".u{display:none}"></style>}
 </Base>

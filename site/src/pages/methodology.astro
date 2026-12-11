@@ -441,6 +441,19 @@ const toc = [
       Average value, sellable value and the top cards are exact. Typical value, ranges, chances and the chart come from
       100,000 simulated copies (fixed seed). Sealed prices come from the same sources as the CHK booster's.
     </p>
+    <h3 id="typical-booster">The home page figure: the typical booster pack</h3>
+    <p>
+      The <a href="/">home page</a> answers "is opening packs worth it today?" with one number per market: the
+      <strong>median return of every priced booster pack</strong>. A pack counts when it is a booster pack of any kind
+      (play, draft, set, collector, older boosters), it passed the automatic checks, the market is shown for it, and the
+      market has a sealed price for it: exactly the packs whose return their own pages show. Its return is (average
+      value − sealed price) ÷ sealed price, counting every card (bulk threshold 0). Half of these packs return more than
+      the median, half less; with an even count it is the mean of the two middle returns. "Worth more" counts the packs
+      with a return above zero. Boxes, bundles and decks are left out: they are not what most readers mean by opening
+      packs, and their prices behave differently. The chart under it shows every one of these returns in bands of 10
+      points; packs returning +100% or more are counted in the last band. Each market counts its own packs, so the two
+      figures cover different packs.
+    </p>
     <h3 id="hidden-markets">When a market isn't shown</h3>
     <p>
       Missing prices are filled as for CHK (<a href="#prices">prices</a>). For each market, the share of the value from

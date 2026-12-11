@@ -17,10 +17,8 @@ const MiB = 1024 * 1024;
 // ---- Budgets (DECISIONS 62, 81). Uncompressed HTML bytes per page type; all hard. -------------------------------
 // A page type is named by typeOf(route). Types that don't exist yet are declared here so each build round is checked
 // automatically (v0.7 plan: docs/v0.7-proposal.md, "Pascal review and PM rulings").
-// Home stays at 112 KB until round R2 (new home, target 45 KB): then set it to 60. R1 removed /products/ and /cards/
-// (DECISIONS 83).
 const HTML_BUDGET = {
-  home: 112 * KB, // 110 + the 0.6 KB search script (DECISIONS 81); v0.7 R2: 60 KB
+  home: 60 * KB, // v0.7 R2 home (DECISIONS 84): target ~45 KB
   methodology: 70 * KB, status: 50 * KB, notfound: 30 * KB,
   product: 110 * KB, // /p/<id>/: max 98.1 KB measured, ~101 KB with the v0.7 additions
   sets: 90 * KB, // /sets/ and /sets/<sort>-<eur|usd>/: 347 rows x 230 B
@@ -141,6 +139,7 @@ const linkedProducts = new Set(); // product routes linked from a set page
 const productRoutes = [];
 const SHORT = { cardmarket: 'e', tcgplayer: 'u' }; // two-market row classes (src/lib/sets.ts)
 let hasHome = false, hasSets = false, nRows = 0;
+const setsRoutes = new Set(), setVariants = [], setDefaultsWithSorts = [];
 
 for (const [abs, rel] of htmlFiles) {
   const r = routeOf(rel);
@@ -223,7 +222,7 @@ for (const [abs, rel] of htmlFiles) {
   for (const [, v] of html.matchAll(/\s(?:src|srcset|poster|data)="([^"]+)"/g)) if (/(^|\s|,)(https?:)?\/\//.test(v)) fail(r, `external resource ${v}`);
   for (const [tag] of html.matchAll(/<link\b[^>]*>/g)) {
     const href = (tag.match(/href="([^"]+)"/) || [])[1] || '';
-    if (/^(https?:)?\/\//.test(href)) fail(r, `external <link> ${href}`);
+    if (/^(https?:)?\/\//.test(href) && !(/rel="canonical"/.test(tag) && href.startsWith('https://mtg-ev.pages.dev/'))) fail(r, `external <link> ${href}`);
     if (/rel="[^"]*stylesheet/.test(tag)) fail(r, `render-blocking stylesheet <link> ${href} (styles must be inlined)`);
   }
   for (const [, css] of html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)) {
@@ -246,18 +245,46 @@ for (const [abs, rel] of htmlFiles) {
 
   // Switches: every product page that shows figures (CSS radios), set pages (market only, short classes), and the
   // /sets/ lists (market in the URL: a pair of links, the current one marked).
-  if (r === '/') hasHome = true;
-  else if (type === 'product') {
+  // Sort variants (DECISIONS 84): a variant names its order, carries rel=canonical to its default, and its row of
+  // order links has every order once with the current one marked; a default page has no canonical.
+  const canon = (html.match(/<link rel="canonical" href="https:\/\/mtg-ev\.pages\.dev([^"]*)"/) || [])[1];
+  if (canon && !known.has(canon)) fail(r, `rel=canonical to ${canon}: no such page`);
+  const linkRow = (label) => {
+    const p = html.match(new RegExp(`<p class="mklinks">${label}:[\\s\\S]*?</p>`));
+    return p ? { cur: (p[0].match(/aria-current="page"/g) || []).length, n: (p[0].match(/<a |<strong/g) || []).length } : null;
+  };
+  if (r === '/') {
+    hasHome = true;
+    // Home (R2): CSS market switch with figures per market (.e/.u); the headline names booster packs, links to the
+    // chart it summarises and explains itself (ⓘ to the methodology).
+    checkSwitches(r, html, { panels: false, bulk: false });
+    if (!/typical booster pack returns/.test(text(html))) fail(r, 'headline does not name "booster pack"');
+    if (!/href="#packs"/.test(html) || !idSet.has('packs')) fail(r, 'headline numbers do not link to the chart (#packs)');
+    if (!/href="\/methodology\/#typical-booster"/.test(html)) fail(r, 'headline has no methodology link (#typical-booster)');
+  } else if (type === 'product') {
     productRoutes.push(r);
     if (/name="market"/.test(html)) checkSwitches(r, html);
     else if (!/Not available yet/.test(html)) fail(r, 'no market switch and no "Not available yet" reason');
   } else if (type === 'set' || type === 'sld') {
     checkSwitches(r, html, { panels: false, bulk: false });
     if (!/Order: /.test(text(html))) fail(r, 'list does not name its order ("Order: …")');
+    const m = r.match(/^(\/s\/[^/]+\/)(return-eur|return-usd|name)\/$/);
+    const row = linkRow('Sort within each type');
+    if (m) {
+      setVariants.push(r);
+      if (canon !== m[1]) fail(r, `sort variant without rel=canonical to ${m[1]}`);
+      if (!row) fail(r, 'sort variant without its row of order links');
+    } else if (canon) fail(r, `default page with rel=canonical to ${canon}`);
+    if (row && (row.n !== 4 || row.cur !== 1)) fail(r, `order links: ${row.n} entries, ${row.cur} current (expected 4 and 1)`);
+    if (row && !m) setDefaultsWithSorts.push(r);
   } else if (type === 'sets') {
     if (r === '/sets/') hasSets = true;
-    if (!/<p class="mklinks">[\s\S]*?aria-current="page"[\s\S]*?<\/p>/.test(html)) fail(r, 'no market links with the current one marked');
+    setsRoutes.add(r);
+    const mk = linkRow('Market'), so = linkRow('Sort');
+    if (!mk || mk.cur !== 1 || mk.n !== 2) fail(r, 'no market links (2) with the current one marked');
+    if (!so || so.cur !== 1 || so.n !== 5) fail(r, 'no order links (5) with the current one marked');
     if (!/Order: /.test(text(html))) fail(r, 'list does not name its order ("Order: …")');
+    if (r === '/sets/' ? canon : canon !== '/sets/') fail(r, r === '/sets/' ? 'canonical on the default list' : 'variant without rel=canonical to /sets/');
   }
   if (type === 'home' && !/<header[\s\S]*?<\/header>/.test(html)) fail(r, 'no <header>');
 }
@@ -265,6 +292,12 @@ for (const [abs, rel] of htmlFiles) {
 // ---- 3. Cross-page checks. ---------------------------------------------------------------------------------------
 if (!hasHome) fail('/', 'home page missing');
 if (!hasSets) fail('/sets/', 'sets list missing');
+// The 10 lists: /sets/ plus 9 /sets/<sort>-<mkt>/ (return-eur is /sets/ itself).
+for (const s of ['return', 'value', 'price', 'name', 'newest']) for (const m of ['eur', 'usd'])
+  if (!(s === 'return' && m === 'eur') && !setsRoutes.has(`/sets/${s}-${m}/`)) fail(`/sets/${s}-${m}/`, 'sets list variant missing');
+// Each set page with order links has its 3 variants (the links themselves are checked as internal links above).
+const nSetVariants = setVariants.length;
+if (nSetVariants !== 3 * setDefaultsWithSorts.length) fail('/s/', `${nSetVariants} set sort variants for ${setDefaultsWithSorts.length} sets with orders (expected 3 each)`);
 if (productRoutes.length === 0) fail('/p/', 'no product pages');
 // Every product page is reachable from its set page (v0.7).
 for (const r of productRoutes) if (!linkedProducts.has(r)) fail(r, 'not linked from a set page');

@@ -1,18 +1,25 @@
 ---
-// Inline SVG histogram of simulated values, rendered at build time (no JS).
-// Reads either chk.json's `histogram {edges, counts}` or schema 3's `hist {edges, shares}`.
+// Inline SVG histogram, rendered at build time (no JS).
+// Product pages: simulated values, log scale, money ticks, "Typical" and "Average" lines. Reads either chk.json's
+// `histogram {edges, counts}` or schema 3's `hist {edges, shares}`.
+// Other uses (home, DECISIONS 84) pass `linear`, their own tick values and format, axis title, description and lines.
 import { money } from '../lib/format';
 
-interface Props { mc: any; currency: string; label: string; noun?: { one: string; many: string } }
-const { mc, currency, label, noun = { one: 'pack', many: 'packs' } } = Astro.props;
+interface Mark { v: number; label: string; cls: string; left?: boolean }
+interface Props {
+  mc: any; currency: string; label: string; noun?: { one: string; many: string };
+  linear?: boolean; ticks?: number[]; fmt?: (v: number) => string; axis?: string; desc?: string; marks?: Mark[];
+}
+const { mc, currency, label, noun = { one: 'pack', many: 'packs' }, linear = false } = Astro.props;
 
 const W = 460, H = 236, L = 34, R = 10, T = 26, B = 38;
 const edges: number[] = mc.hist?.edges ?? mc.histogram.edges;
 const n: number = mc.n;
 const shares: number[] = mc.hist?.shares ?? mc.histogram.counts.map((c: number) => c / n);
-const lo = Math.log(edges[0]);
-const hi = Math.log(edges[edges.length - 1]);
-const x = (v: number) => L + ((Math.log(Math.max(v, edges[0])) - lo) / (hi - lo)) * (W - L - R);
+const f = linear ? (v: number) => v : (v: number) => Math.log(Math.max(v, edges[0]));
+const lo = f(edges[0]);
+const hi = f(edges[edges.length - 1]);
+const x = (v: number) => L + ((Math.max(f(v), lo) - lo) / (hi - lo)) * (W - L - R);
 const maxShare = Math.max(...shares);
 // Nice y axis: steps of 2% while that gives at most 6 ticks, else a coarser step.
 const step = [0.02, 0.04, 0.05, 0.1, 0.2, 0.25].find((s) => Math.ceil(maxShare / s) <= 5) ?? 0.5;
@@ -23,10 +30,11 @@ const yTicks = Array.from({ length: Math.round(yMax / step) + 1 }, (_, i) => i *
 const inRange = (v: number) => v >= edges[0] && v <= edges[edges.length - 1];
 const ticksOf = (ms: number[]) =>
   [-1, 0, 1, 2, 3, 4].flatMap((e) => ms.map((m) => Number((m * 10 ** e).toPrecision(3)))).filter(inRange);
-let xTicks = ticksOf([1, 2, 5]);
-if (xTicks.length < 3) xTicks = ticksOf([1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8]);
-if (xTicks.length > 9) xTicks = xTicks.filter((_, i) => i % 2 === 0);
+let xTicks = Astro.props.ticks ?? ticksOf([1, 2, 5]);
+if (!Astro.props.ticks && xTicks.length < 3) xTicks = ticksOf([1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8]);
+if (!Astro.props.ticks && xTicks.length > 9) xTicks = xTicks.filter((_, i) => i % 2 === 0);
 const tickDigits = (t: number) => (t < 1 ? 2 : Number.isInteger(t) ? 0 : 1);
+const fmt = Astro.props.fmt ?? ((t: number) => money(t, currency, tickDigits(t)));
 const bars = shares.map((s, i) => ({
   x: x(edges[i]),
   w: Math.max(x(edges[i + 1]) - x(edges[i]) - 0.6, 0.4),
@@ -34,10 +42,15 @@ const bars = shares.map((s, i) => ({
   h: H - B - y(s),
   s,
 }));
-const desc = `Histogram of ${n.toLocaleString('en-US')} simulated ${label} ${noun.many} on a log scale. ` +
+const desc = Astro.props.desc ?? `Histogram of ${n.toLocaleString('en-US')} simulated ${label} ${noun.many} on a log scale. ` +
   `Median ${money(mc.median, currency)}, mean ${money(mc.mean, currency)}, ` +
   `10th percentile ${money(mc.p10, currency)}, 90th percentile ${money(mc.p90, currency)}.`;
 const cap = noun.one.charAt(0).toUpperCase() + noun.one.slice(1);
+const axis = Astro.props.axis ?? `${cap} value, ${currency} (log scale)`;
+const marks: Mark[] = Astro.props.marks ?? [
+  { v: mc.median, label: `Typical ${money(mc.median, currency)}`, cls: 'median', left: true },
+  { v: mc.mean, label: `Average ${money(mc.mean, currency)}`, cls: 'mean' },
+];
 ---
 <svg class="hist" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={desc}>
   {yTicks.filter((t) => t > 0).map((t) => <line class="grid" x1={L} x2={W - R} y1={y(t).toFixed(1)} y2={y(t).toFixed(1)} />)}
@@ -51,12 +64,12 @@ const cap = noun.one.charAt(0).toUpperCase() + noun.one.slice(1);
   {xTicks.map((t) => (
     <g>
       <line class="tick" x1={x(t).toFixed(1)} x2={x(t).toFixed(1)} y1={H - B} y2={H - B + 4} />
-      <text x={x(t).toFixed(1)} y={H - B + 16} text-anchor="middle">{money(t, currency, tickDigits(t))}</text>
+      <text x={x(t).toFixed(1)} y={H - B + 16} text-anchor="middle">{fmt(t)}</text>
     </g>
   ))}
-  <line class="median" x1={x(mc.median).toFixed(1)} x2={x(mc.median).toFixed(1)} y1={T - 12} y2={H - B} />
-  <line class="mean" x1={x(mc.mean).toFixed(1)} x2={x(mc.mean).toFixed(1)} y1={T - 12} y2={H - B} />
-  <text class="lbl" x={(x(mc.median) - 5).toFixed(1)} y={T - 6} text-anchor="end">{`Typical ${money(mc.median, currency)}`}</text>
-  <text class="lbl" x={(x(mc.mean) + 5).toFixed(1)} y={T - 6}>{`Average ${money(mc.mean, currency)}`}</text>
-  <text x={(L + W - R) / 2} y={H - 4} text-anchor="middle">{`${cap} value, ${currency} (log scale)`}</text>
+  {marks.map((m) => <line class={m.cls} x1={x(m.v).toFixed(1)} x2={x(m.v).toFixed(1)} y1={T - 12} y2={H - B} />)}
+  {marks.map((m) => m.left
+    ? <text class="lbl" x={(x(m.v) - 5).toFixed(1)} y={T - 6} text-anchor="end">{m.label}</text>
+    : <text class="lbl" x={(x(m.v) + 5).toFixed(1)} y={T - 6}>{m.label}</text>)}
+  <text x={(L + W - R) / 2} y={H - 4} text-anchor="middle">{axis}</text>
 </svg>

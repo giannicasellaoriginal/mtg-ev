@@ -118,6 +118,7 @@ nav.crumb a{color:var(--muted)}
 .mklinks{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3);margin:var(--s5) 0 var(--s3);padding:var(--s3) 0;border-block:1px solid var(--line);font-size:var(--t-sm);color:var(--faint)}
 .mklinks a,.mklinks strong{padding:.4rem .85rem;border:1px solid var(--line);border-radius:var(--r);text-decoration:none}
 .mklinks strong{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.mklinks+.mklinks{margin-top:calc(-1 * var(--s3) - 1px);border-top:0}
 .plist i{font-style:normal}
 .plist td:last-child:not(.na){font-weight:600}
 .plist td:last-child [style]::after{content:"";display:inline-block;width:4rem;height:.5rem;margin-left:.6rem;vertical-align:.05em;border-radius:1px;

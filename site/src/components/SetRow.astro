@@ -1,0 +1,16 @@
+---
+// One set as a single-market list row (/sets/ and its orders, "Newest sets" on home): name, year, headline pack,
+// sealed price, value, return with its bar. Sets with no priced headline pack keep their row with their product count.
+import { money } from '../lib/format';
+import { CUR, fig, fmtRet, headline, ratio, setHref, type SetInfo } from '../lib/sets';
+
+interface Props { s: SetInfo; k: string }
+const { s, k } = Astro.props;
+const cur = CUR[k];
+const h = headline(s, k);
+const f = h ? fig(h, k) : null;
+const n = s.rows.length;
+---
+{h && f
+  ? <tr><td><a href={setHref(s.code)}>{s.name}</a></td><td>{s.released.slice(0, 4)}</td><td class="ty">{h.short}</td><td>{money(f.price!, cur)}</td><td>{money(f.value, cur)}</td><td><span style={`--v:${ratio(f.ret!)}`}>{fmtRet(f.ret!)}</span></td></tr>
+  : <tr><td><a href={setHref(s.code)}>{s.name}</a></td><td>{s.released.slice(0, 4)}</td><td colspan="4" class="na">no priced booster · {n} product{n === 1 ? '' : 's'}</td></tr>}

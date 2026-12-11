@@ -1,0 +1,12 @@
+---
+// /sets/<sort>-<eur|usd>/: the other nine orders of the sets list (DECISIONS 84); return-eur is /sets/ itself.
+import SetsList from '../../components/SetsList.astro';
+import { LIST_SORTS, MARKETS, MKT } from '../../lib/sets';
+
+export function getStaticPaths() {
+  return LIST_SORTS.flatMap((o) => MARKETS.map((k) => ({ params: { v: `${o.key}-${MKT[k]}` }, props: { k, sort: o.key } })))
+    .filter((p) => p.params.v !== 'return-eur');
+}
+const { k, sort } = Astro.props;
+---
+<SetsList k={k} sort={sort} />
