@@ -9,10 +9,11 @@ configs in fixtures/inputs.json (config weights, sheet draw counts, sheet foil f
     counts on the item's sheets, p = summed config weight / total weight), its `rarity` (expected cards per pack from
     the item's sheets, by rarity);
   - P(at least one foil/etched card) per pack;
-  - every claim in every text (count, foil / etched foil, rarity words, "any rarity", "from <set>", "some from",
-    "pool of N") against the sheet data: a word is allowed only when the sheet proves it, and a claim the sheet proves
+  - every claim in every text (count, foil / etched foil, rarity words, "any rarity", "from <set>", "basic land",
+    "1 in N of these from <set>" with its share, "pool of N") against the sheet data: a word is allowed only when the sheet proves it, and a claim the sheet proves
     must not be silently missing;
-  - the colour-balance note appears iff a sheet that can be drawn has balanceColors.
+  - the colour-balance note is in the product's notes (code balance_colors) iff a pack's sheet has balanceColors, and
+    never repeated in `composition` (DECISIONS 87).
 Offline, runs on the 14 pilots only.
 """
 import glob
@@ -103,6 +104,11 @@ class Pack:
             "rarities": {c["rarity"] for c in cards},
             "setcodes": Counter(c["setCode"] for c in cards),
             "distinct": len(cards), "balance": bool(sh.get("balanceColors")),
+            # DECISIONS 87 wording: every card a basic land (raw MTGJSON supertypes/types), expected copies by set
+            "basic": all("Basic" in (c.get("supertypes") or []) and "Land" in (c.get("types") or []) for c in cards),
+            "exp_by_code": Counter({c2: sum((v for (s2, u), v in self.exp.items()
+                                             if s2 == s and self.F["cards"][u]["setCode"] == c2), Fraction(0))
+                                    for c2 in {c["setCode"] for c in cards}}),
         }
 
     def p_foil(self):
@@ -124,18 +130,32 @@ class Pack:
 
 
 # ---------------------------------------------------------------------------------------------- text claims
-TERM = re.compile(r"^(\d+) (etched foil |foil )?(.*?)\bcards?\b(.*)$")
+TERM = re.compile(r"^(\d+) (etched foil |foil )?(.*?)\b(cards?|basic lands?)\b(.*)$")
+SHARE = re.compile(r"^(1 in ([\d.]+)|([\d.]+)%) of these from (.+)$")
+
+
+def share_ok(phrase_m, p):
+    """'1 in 4.1' / '80%' against the true share p, within the rounding of the digits shown."""
+    if p <= 0:
+        return False
+    if phrase_m.group(2):
+        txt = phrase_m.group(2)
+        tol = 0.5 if "." not in txt else 0.05
+        return abs(1 / float(p) - float(txt)) <= tol + 1e-9
+    txt = phrase_m.group(3)
+    tol = 0.5 if "." not in txt else 0.05
+    return abs(100 * float(p) - float(txt)) <= tol + 1e-9
 
 
 def parse_term(t):
     m = TERM.match(t.strip())
     assert m, f"unparseable term: {t!r}"
-    n, fin, body, tail = m.groups()
+    n, fin, body, noun, tail = m.groups()
     paren = re.search(r"\((.*)\)", tail)
     tail_np = re.sub(r"\(.*\)", "", tail)
     frm = re.search(r" from (.+?)\s*$", tail_np)
     return {
-        "n": int(n), "fin": (fin or "").strip(),
+        "n": int(n), "fin": (fin or "").strip(), "basic": noun.startswith("basic land"),
         "rar": {w for w in RARITY_WORDS if re.search(rf"\b{w}\b", body)},
         "any": "of any rarity" in tail_np, "from": frm.group(1) if frm else None,
         "paren": paren.group(1) if paren else None,
@@ -156,7 +176,13 @@ def check_term(pk, term, sheets_n):
     elif fin != want:
         errs.append(f"{term!r}: finish word {fin!r}, sheets say {want!r}")
     union = set().union(*[p["rarities"] for p in props])
-    if t["any"]:
+    if t["basic"] or all(p["basic"] for p in props):
+        # "basic land" iff every card of the term's sheets is a basic land; it replaces the rarity words
+        if not (t["basic"] and all(p["basic"] for p in props)):
+            errs.append(f"{term!r}: 'basic land' said={t['basic']}, sheets all basic lands={all(p['basic'] for p in props)}")
+        if t["basic"] and (t["rar"] or t["any"]):
+            errs.append(f"{term!r}: rarity words on a basic land term")
+    elif t["any"]:
         if not STD <= union:
             errs.append(f"{term!r}: 'any rarity' but sheet rarities are {sorted(union)}")
         if t["rar"]:
@@ -179,12 +205,18 @@ def check_term(pk, term, sheets_n):
     own = pk.key.split("/")[0]
     others = {c for c in codes if c != own}
     if t["paren"]:
-        pm = re.match(r"some from (.+)$", t["paren"])
+        pm = SHARE.match(t["paren"])
         pool = re.match(r"from a pool of (\d+)$", t["paren"])
         if pm:
-            parts = set(re.split(r" and ", pm.group(1)))
+            parts = set(re.split(r" and ", pm.group(4)))
             if {SET_NAMES.get(c) for c in others} != parts or not (set(codes) & {own}):
-                errs.append(f"{term!r}: 'some from {pm.group(1)}' vs codes {dict(codes)}")
+                errs.append(f"{term!r}: 'from {pm.group(4)}' vs codes {dict(codes)}")
+            ex = Counter()
+            for p_ in props:
+                ex.update(p_["exp_by_code"])
+            share = sum((v for c2, v in ex.items() if c2 != own), Fraction(0)) / sum(ex.values(), Fraction(0))
+            if not share_ok(pm, share):
+                errs.append(f"{term!r}: share {pm.group(1)} vs {float(share):.5f} of these from other sets")
         elif pool:
             if sum(p["distinct"] for p in props) != int(pool.group(1)):
                 errs.append(f"{term!r}: pool {pool.group(1)} != {sum(p['distinct'] for p in props)}")
@@ -313,11 +345,10 @@ def check_pack(pk, comp, label):
             errs.append(f"{label}: foil {comp.get('foil')} vs {pf}")
     elif "foil" in comp:
         errs.append(f"{label}: foil given but p={pf}")
-    # note
-    bal = any(pk.sheet_props(s)["balance"] for s in sheets_drawn)
+    # note: colour balancing is stated once, in the product's notes (checked in the test below), never here
     notes = comp.get("notes", [])
-    if bal != any("Colours are balanced" in n for n in notes):
-        errs.append(f"{label}: colour-balance note vs data (balanceColors={bal}) notes={notes}")
+    if any("balanced" in n.lower() for n in notes):
+        errs.append(f"{label}: colour-balance note in the composition (it belongs to the product notes) {notes}")
     if set(comp) - {"cards", "items", "foil", "notes", "name"}:
         errs.append(f"{label}: unexpected keys {set(comp)}")
     return errs
@@ -375,6 +406,12 @@ def test_compositions_against_raw_boosters(F, products):
             assert packs[k] == 1
             errors += check_pack(Pack(F, k), comp, f"{pid}/{k}")
             claims += 1 + len(comp["items"])
+        # the colour-balance note (product notes, code balance_colors) appears iff a pack of the product has a sheet
+        # with balanceColors (DECISIONS 87: moved out of `composition`, where it duplicated this note)
+        bal = any(sh.get("balanceColors") for k in packs for sh in F["boosters"][k]["sheets"].values())
+        has = any(n.get("code") == "balance_colors" for n in products[uuid].get("notes", []))
+        if bal != has:
+            errors.append(f"{pid}: balance_colors note {has} vs data balanceColors={bal}")
     assert not errors, "\n".join(errors)
     assert claims > 40
 

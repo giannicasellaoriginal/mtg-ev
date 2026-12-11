@@ -9,6 +9,7 @@ from collections import defaultdict
 import numpy as np
 
 from . import montecarlo as mc
+from . import price_sanity
 from .composition import MAX_SIZE, composition
 from .model import (MARKETS, MAX_DEPTH, ONLINE_SUBTYPES, Fixed, Group, Pack, Pricer, Quarantine, Variable, compile_product, has_random,
                     linear_rows, list_in_token_slot, tree_value)
@@ -223,6 +224,12 @@ def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SE
         if simulate and has_random(tree):
             sim, sim_se = mc.simulate(tree, V, kidx, n, seed)
 
+        # DECISIONS 87: a sealed price that fails the sanity rules is not used (kept, with the reason)
+        raw_pp = {m: (sealed_prices.get(p, m) if sealed_prices else None) for m in MARKETS}
+        not_used = price_sanity.check({m: (x or {}).get("value") for m, x in raw_pp.items()},
+                                      {m: float(exact[STRIDE * i]) for i, m in enumerate(MARKETS)},
+                                      W["snapshot"].get("ecb_usd_per_eur"))
+
         for i, m in enumerate(MARKETS):
             v = price_vec[m]
             src = res.sources[m]
@@ -249,7 +256,10 @@ def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SE
                                       "message": f"not available: too many cards without a price "
                                                  f"({share:.1%} of the value is estimated from the other market)"})
             # pack price and share of products worth more
-            pp = sealed_prices.get(p, m) if sealed_prices else None
+            pp = raw_pp[m]
+            if pp and m in not_used:
+                mk["pack_price_not_used"] = {**pp, **not_used[m]}
+                pp = None
             if pp:
                 pp = dict(pp)
                 if sim is not None:

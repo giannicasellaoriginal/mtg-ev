@@ -40,7 +40,8 @@ PILOTS = {
 }
 
 CARD_FIELDS = ("uuid", "name", "setCode", "number", "rarity", "finishes", "side", "layout",
-               "otherFaceIds", "isPromo", "promoTypes", "frameEffects", "borderColor", "isOversized")
+               "otherFaceIds", "isPromo", "promoTypes", "frameEffects", "borderColor", "isOversized",
+               "supertypes", "types")
 DECK_BOARDS = ("commander", "displayCommander", "mainBoard", "sideBoard", "planes", "schemes", "tokens")
 
 

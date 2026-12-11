@@ -10,8 +10,7 @@
   "- 1 card, one of these mixes",
   "    99%: 1 rare card",
   "    1 in 70: 1 foil rare card",
-  "at least one foil card: 1 in 4.9 packs",
-  "Colours are balanced across a real pack; the model ignores this."
+  "at least one foil card: 1 in 4.9 packs"
  ],
  "MKM-play-pack": [
   "14 cards per pack",
@@ -22,8 +21,8 @@
   "- 1 card of any rarity",
   "    rarity: common 1 in 5.9 packs, uncommon 51% packs, rare 1 in 3.4 packs, mythic 1 in 46 packs",
   "- 1 card, one of these mixes",
-  "    80%: 1 common card",
-  "    1 in 5: 1 foil common card",
+  "    80%: 1 basic land",
+  "    1 in 5: 1 foil basic land",
   "- 1 foil card of any rarity",
   "    rarity: common 58% packs, uncommon 1 in 3.1 packs, rare 1 in 11 packs, mythic 1 in 80 packs",
   "- 1 rare or mythic card",
@@ -31,7 +30,7 @@
  ],
  "MKM-collector-pack": [
   "15 cards per pack",
-  "- 5 foil common cards",
+  "- 4 foil common cards",
   "- 3 foil uncommon cards",
   "- 1 card, one of these mixes",
   "    92%: 1 rare or mythic card from Murders at Karlov Manor Commander",
@@ -39,11 +38,12 @@
   "    rarity: rare 83% packs, mythic 1 in 5.9 packs",
   "- 1 common or uncommon card",
   "    rarity: common 55% packs, uncommon 1 in 2.2 packs",
+  "- 1 foil basic land",
   "- 1 foil common or uncommon card",
   "    rarity: common 55% packs, uncommon 1 in 2.2 packs",
   "- 1 foil rare or mythic card",
   "    rarity: rare 88% packs, mythic 1 in 8 packs",
-  "- 1 foil rare or mythic card (some from Special Guests)",
+  "- 1 foil rare or mythic card (1 in 19 of these from Special Guests)",
   "    rarity: rare 74% packs, mythic 1 in 3.9 packs",
   "- 1 rare or mythic card (from a pool of 33)",
   "    rarity: rare 94% packs, mythic 1 in 16 packs",
@@ -53,17 +53,17 @@
  "MH2-collector-pack": [
   "15 cards per pack",
   "- 4 foil common cards",
-  "- 2 foil common or uncommon cards (some from Modern Horizons 1 Timeshifts)",
+  "- 2 foil common or uncommon cards (1 in 4.1 of these from Modern Horizons 1 Timeshifts)",
   "    rarity: common 98% packs, uncommon 1.02/pack",
   "- 2 foil uncommon cards",
   "- 1 common or uncommon card",
   "    rarity: common 57% packs, uncommon 1 in 2.3 packs",
-  "- 1 etched foil common card",
-  "- 1 etched foil common or uncommon card (some from Modern Horizons 1 Timeshifts)",
+  "- 1 etched foil basic land",
+  "- 1 etched foil common or uncommon card (1 in 3.4 of these from Modern Horizons 1 Timeshifts)",
   "    rarity: common 1 in 3 packs, uncommon 67% packs",
-  "- 1 etched foil rare or mythic card (some from Modern Horizons 1 Timeshifts)",
+  "- 1 etched foil rare or mythic card (1 in 4.8 of these from Modern Horizons 1 Timeshifts)",
   "    rarity: rare 88% packs, mythic 1 in 8.6 packs",
-  "- 1 foil rare or mythic card (some from Modern Horizons 1 Timeshifts)",
+  "- 1 foil rare or mythic card (1 in 8.7 of these from Modern Horizons 1 Timeshifts)",
   "    rarity: rare 85% packs, mythic 1 in 6.5 packs",
   "- 1 rare card",
   "- 1 rare or mythic card",
@@ -92,8 +92,8 @@
   "  - 1 card of any rarity",
   "      rarity: common 1 in 5.9 packs, uncommon 51% packs, rare 1 in 3.4 packs, mythic 1 in 46 packs",
   "  - 1 card, one of these mixes",
-  "      80%: 1 common card",
-  "      1 in 5: 1 foil common card",
+  "      80%: 1 basic land",
+  "      1 in 5: 1 foil basic land",
   "  - 1 foil card of any rarity",
   "      rarity: common 58% packs, uncommon 1 in 3.1 packs, rare 1 in 11 packs, mythic 1 in 80 packs",
   "  - 1 rare or mythic card",
@@ -130,13 +130,12 @@
   "15 cards per pack",
   "- 10 cards, one of these mixes",
   "    78%: 10 common cards",
-  "    1 in 4.4: 9 common cards + 1 foil common, uncommon, rare, mythic or special card (some from Kaladesh Inventions)",
+  "    1 in 4.4: 9 common cards + 1 foil common, uncommon, rare, mythic or special card (1 in 33 of these from Kaladesh Inventions)",
   "- 3 uncommon cards",
-  "- 1 common card",
+  "- 1 basic land",
   "- 1 rare or mythic card",
   "    rarity: rare 88% packs, mythic 1 in 8.1 packs",
-  "at least one foil card: 1 in 4.4 packs",
-  "Colours are balanced across a real pack; the model ignores this."
+  "at least one foil card: 1 in 4.4 packs"
  ],
  "M10-draft-pack": [
   "15 cards per pack",
@@ -144,11 +143,10 @@
   "    78%: 10 common cards",
   "    1 in 4.4: 9 common cards + 1 foil card of any rarity",
   "- 3 uncommon cards",
-  "- 1 common card",
+  "- 1 basic land",
   "- 1 rare or mythic card",
   "    rarity: rare 88% packs, mythic 1 in 8.1 packs",
-  "at least one foil card: 1 in 4.4 packs",
-  "Colours are balanced across a real pack; the model ignores this."
+  "at least one foil card: 1 in 4.4 packs"
  ],
  "MH2-draft-pack": [
   "15 cards per pack",
@@ -160,8 +158,7 @@
   "    rarity: rare 87% packs, mythic 1 in 7.4 packs",
   "- 1 uncommon, rare or mythic card",
   "    rarity: uncommon 70% packs, rare 1 in 3.7 packs, mythic 1 in 33 packs",
-  "at least one foil card: 1 in 3 packs",
-  "Colours are balanced across a real pack; the model ignores this."
+  "at least one foil card: 1 in 3 packs"
  ],
  "MKM-bundle": [
   "157 cards in total",
@@ -176,8 +173,8 @@
   "  - 1 card of any rarity",
   "      rarity: common 1 in 5.9 packs, uncommon 51% packs, rare 1 in 3.4 packs, mythic 1 in 46 packs",
   "  - 1 card, one of these mixes",
-  "      80%: 1 common card",
-  "      1 in 5: 1 foil common card",
+  "      80%: 1 basic land",
+  "      1 in 5: 1 foil basic land",
   "  - 1 foil card of any rarity",
   "      rarity: common 58% packs, uncommon 1 in 3.1 packs, rare 1 in 11 packs, mythic 1 in 80 packs",
   "  - 1 rare or mythic card",
@@ -194,7 +191,6 @@
   "- 1 card, one of these mixes",
   "    99%: 1 rare card",
   "    1 in 70: 1 foil rare card",
-  "at least one foil card: 1 in 4.9 packs",
-  "Colours are balanced across a real pack; the model ignores this."
+  "at least one foil card: 1 in 4.9 packs"
  ]
 }
