@@ -19,10 +19,11 @@ simple way to find and compare products. Static, fast, trust first, no human in 
   (lists and landing too, since it changes every value and return; remembered across pages); "Sort and filter" toggle
   on mobile; fixes from the sketch ("Show 0 more", deck cases under Boxes, no-JS search fallback to /sets/); speed
   checks rewritten per DECISIONS 92; Reader pass; one full-data build; Lighthouse once.
-- **v0.8b Price warnings from twin products** (user idea 2026-12-11). Estimate a product's expected sealed price from
-  similar products (same type and era: other Duel Decks, other Intro Pack displays…) and warn when the price is far
-  below it ("unusually cheap compared with N similar products"); a warning, the price stays unless another rule
-  (87/97) rejects it. Also check single decks of a Duel Deck against the pair. Ada designs, Quinn checks.
+- **v0.8b Price checks against identical products only** (user 2026-12-11: compare only with the same product inside
+  a bundle, never with "similar" products, which would be guessing). Container vs its parts is done
+  (`price_below_parts`, DECISIONS 97). Add the other direction as a warning: a product priced far below its share of
+  a container holding identical copies (one deck vs the Duel Deck pair or display ÷ n; one pack vs box ÷ packs).
+  Ada designs, Quinn checks.
 - **v0.9 Movers** (from ~2026-12-18, needs 7 days of history): biggest return changes, as a sort/tab of `/products/`.
 - **v1.0 Trust extras**: thin-price indicator (B3), cross-market flags (B1), history for every product.
 
