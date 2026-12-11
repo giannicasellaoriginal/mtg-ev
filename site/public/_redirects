@@ -1,6 +1,4 @@
 # Cloudflare Pages redirects (v0.7 R1, DECISIONS 83): the old lists are gone.
-/products/ /sets/ 301
-/products /sets/ 301
 /cards/ /p/chk-booster-pack/ 301
 /cards /p/chk-booster-pack/ 301
 /sets/return-eur/ /sets/ 301

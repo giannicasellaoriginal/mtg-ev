@@ -1,0 +1,94 @@
+---
+// /products/ (v0.8 sketch, DECISIONS 93, 95): the one list of every product. Type tabs with counts, market switch,
+// sort and order, filter; one sentence states what is shown and in what order. Rendered here: booster packs by return
+// in both markets (CSS switch), first 100 rows; public/products.js takes over on the first change (lib/plist.ts).
+import Base from '../../layouts/Base.astro';
+import Info from '../../components/Info.astro';
+import Switches from '../../components/Switches.astro';
+import { MARKET_LABEL } from '../../lib/products';
+import { CUR, MARKETS, SHORT, rows, sets } from '../../lib/sets';
+import { STEP, TYPES, TYPE_TAB, byReturn, rowHtml, sayReturn, typeCount } from '../../lib/plist';
+
+const markets = MARKETS.map((k) => ({ k, label: MARKET_LABEL[k], currency: CUR[k] }));
+const setNames = new Map([...sets().values()].map((s) => [s.code, s.name]));
+const T = 'packs';
+const views = MARKETS.map((k) => {
+  const { ranked, rest, total } = byReturn(T, k);
+  const list = ranked.concat(rest).slice(0, STEP);
+  return { k, html: list.map((r) => rowHtml(r, k, setNames)).join(''), say: sayReturn(T, MARKET_LABEL[k], CUR[k], ranked.length, rest.length, list.length), total };
+});
+const SORTS = [['return', 'Return'], ['value', 'Value'], ['price', 'Price'], ['name', 'Name'], ['newest', 'Newest']];
+---
+<Base
+  title="All Magic: The Gathering sealed products by return, value and price – mtg-ev"
+  description="Every Magic: The Gathering sealed product we value: booster packs, boxes, bundles, decks and collections, by return, value of the cards, sealed price, name or release, on Cardmarket and TCGplayer."
+  path="/products/"
+  files={[['list.json', '/data/list.json'], ['index.json', '/data/index.json']]}
+  script="/products.js"
+>
+  <h1>All products</h1>
+  <p class="lead">Every sealed product we value: {rows().length.toLocaleString('en-US')} products from {setNames.size} sets.
+    Pick a type, then sort or filter.</p>
+  <nav id="tabs" class="tabs" aria-label="Product type">{TYPES.map((t) => (
+    <a href={t === T ? '/products/' : `/products/?type=${t}`} data-t={t} aria-current={t === T ? 'page' : undefined}>{TYPE_TAB[t]} <span>{typeCount(t).toLocaleString('en-US')}</span></a>
+  ))}</nav>
+  <Switches markets={markets} />
+  <div class="pctl">
+    <p class="mklinks" id="sorts">Sort: {SORTS.map(([s, label]) => (
+      <a href={s === 'return' ? '/products/' : `/products/?sort=${s}`} data-s={s} aria-current={s === 'return' ? 'page' : undefined}>{label}</a>
+    ))} <a id="rev" href="/products/?rev=1">Reverse order</a></p>
+    <input id="pq" type="search" hidden autocomplete="off" placeholder="Filter: set name or code, product name" aria-label="Filter by set name or code, or product name" />
+  </div>
+  <p id="say" class="say">{views.map((v) => <span class={SHORT[v.k]}>{v.say}</span>)}</p>
+  <div class="scroll">
+    <table id="pt" class="plist pl">
+      <thead><tr>
+        <th>Product</th>
+        <th>Set</th>
+        <th>Sealed<Info id="t-sealed" label="sealed price" more="pack-price">
+          What one sealed copy sells for on the chosen market, from that market's own price data (never converted).
+          "–" = no sealed price there, or a price not used because it is clearly not a real price.
+        </Info></th>
+        <th>Value<Info id="t-value" label="value" more="average-value">
+          What the cards inside are worth on average at the chosen market's prices, counting every card (bulk threshold 0).
+          "n/a" = not shown on that market (too many unpriced cards); "held back" = it failed a check.
+        </Info></th>
+        <th>Return<Info id="t-ret" label="return" more="rankings">
+          (Value − sealed price) ÷ sealed price. The bar shows the value against the price: the tick marks the price, the
+          bar ends at twice the price. Ranked by return only with a sealed price and a value of at least 1 EUR or USD,
+          as in the rankings; the others follow, A–Z.
+        </Info></th>
+      </tr></thead>
+      {views.map((v, i) => <tbody id={i === 0 ? 'pb' : undefined} class={SHORT[v.k]} set:html={v.html} />)}
+    </table>
+  </div>
+  <button id="more" class="btn more" type="button" hidden data-left={views[0].total - STEP}>Show 100 more</button>
+  <p class="note">Figures from the daily data; each product's page explains its numbers. <a href="/methodology/">How we value products</a>.</p>
+</Base>
+
+<style is:global>
+.tabs{display:flex;flex-wrap:wrap;gap:var(--s2);margin:var(--s5) 0 0}
+.tabs a{padding:.45rem .9rem;border:1px solid var(--line);border-radius:var(--r);color:var(--muted);text-decoration:none;font-size:var(--t-sm);font-weight:500}
+.tabs a span{color:var(--faint);font-variant-numeric:tabular-nums;margin-left:.15rem}
+.tabs a:hover{color:var(--fg)}
+.tabs a[aria-current]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+.tabs a[aria-current] span{color:var(--accent)}
+.pctl{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3) var(--s5);margin:0 0 var(--s3)}
+.pctl .mklinks{margin:0;border:0;padding:0}
+.mklinks a[aria-current]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent);font-weight:600}
+.mklinks #rev{border-style:dashed}
+#pq{flex:1 1 14rem;max-width:22rem;font:inherit;font-size:var(--t-sm);padding:.45rem .6rem;border:1px solid var(--line);border-radius:var(--r);background:var(--bg);color:var(--fg)}
+.say{font-size:var(--t-sm);color:var(--muted);margin:var(--s4) 0 var(--s2)}
+.pl td:nth-child(2){text-align:left;color:var(--muted)}
+.pl abbr{text-decoration:none}
+.pl td:first-child{white-space:normal}
+.pl tbody[aria-busy]{opacity:.5}
+@media (max-width:600px){
+  .tabs{gap:.4rem;margin-top:var(--s4)}
+  .tabs a{padding:.35rem .6rem}
+  .pctl .mklinks{gap:.4rem}
+  .pctl .mklinks a{padding:.3rem .55rem}
+  #pq{max-width:none}
+}
+.more{background:none;font:inherit;font-size:var(--t-sm);color:var(--accent);cursor:pointer;margin:var(--s4) 0}
+</style>

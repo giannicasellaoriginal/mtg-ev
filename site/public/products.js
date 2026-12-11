@@ -1,0 +1,137 @@
+// /products/ (v0.8 sketch, DECISIONS 95): type tabs, market, sort, order and filter over /data/list.json, 100 rows
+// at a time. The data loads on the first change (or at once when the URL asks for a view), so a reader who only
+// reads the first view loads nothing. The rules are those of src/lib/plist.ts, which renders the first view without
+// JS (booster packs by return, both markets, CSS market switch). The URL (?type=&sort=&rev=&mkt=&q=) holds the view.
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const body = $('pb'), say = $('say'), more = $('more'), pq = $('pq');
+  if (!body) return;
+  const TITLE = { packs: 'Booster packs', boxes: 'Boxes and cases', bundles: 'Bundles', decks: 'Decks', collections: 'Collections', all: 'All products' };
+  const SORT = {
+    return: ['best return first', 'worst return first'], value: ['highest value first', 'lowest value first'],
+    price: ['cheapest first', 'most expensive first'], name: ['A–Z', 'Z–A'], newest: ['newest first', 'oldest first'],
+  };
+  const MKT = { eur: ['Cardmarket', 'EUR', '€1', 'cardmarket'], usd: ['TCGplayer', 'USD', '$1', 'tcgplayer'] };
+  const STEP = 100;
+  const P = new URLSearchParams(location.search);
+  const st = {
+    type: TITLE[P.get('type')] ? P.get('type') : 'packs', sort: SORT[P.get('sort')] ? P.get('sort') : 'return',
+    rev: P.get('rev') === '1', mkt: P.get('mkt') === 'usd' ? 'usd' : 'eur', q: (P.get('q') || '').trim().slice(0, 80),
+  };
+  let D = null, loading = null, n = STEP, live = false;
+  const C = new Intl.Collator('en'), nf = {};
+  const money = (v, cur) => {
+    const d = v >= 100 ? 0 : 2;
+    return (nf[cur + d] ||= new Intl.NumberFormat('en-US', { style: 'currency', currency: cur, minimumFractionDigits: d, maximumFractionDigits: d })).format(v);
+  };
+  const num = (v) => v.toLocaleString('en-US');
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const ret = (v) => `${v < 0 ? '−' : '+'}${Math.abs(Math.round(v * 100))}%`;
+  const ratio = (v) => Math.max(0, Math.min(2, 1 + v)).toFixed(2).replace(/^0\./, '.');
+  const byName = (a, b) => C.compare(a[1], b[1]) || a[0].localeCompare(b[0]);
+
+  const urlFor = (s) => {
+    const u = new URLSearchParams();
+    if (s.type !== 'packs') u.set('type', s.type);
+    if (s.sort !== 'return') u.set('sort', s.sort);
+    if (s.rev) u.set('rev', '1');
+    if (s.mkt !== 'eur') u.set('mkt', s.mkt);
+    if (s.q) u.set('q', s.q);
+    const q = u.toString();
+    return '/products/' + (q ? '?' + q : '');
+  };
+
+  // Sort key of a row in the current order, or null when the row has no such figure (listed after, A-Z).
+  const keyOf = (r, mi) => {
+    const m = r[4 + mi];
+    if (st.sort === 'return') return m && m[2] != null && m[1] >= 1 && m[0] >= 1 ? -Math.round(m[2] * 1000) : null;
+    if (st.sort === 'value') return m ? -Math.round(m[0] * 100) : null;
+    if (st.sort === 'price') return m && m[1] > 0 ? Math.round(m[1] * 100) : null;
+    if (st.sort === 'newest') return D.sets[r[2]]?.[1] || null;
+    return 0;
+  };
+  const words = () => st.q.toLowerCase().split(/\s+/).filter(Boolean);
+  const hay = (r) => (r.h ||= `${r[1]} ${D.sets[r[2]]?.[0] ?? ''} ${r[2]}`.toLowerCase());
+
+  const row = (r, mi, cur) => {
+    const m = r[4 + mi];
+    let h = `<tr><td><a href="/p/${esc(r[0])}/">${esc(r[1])}</a><td><abbr title="${esc(D.sets[r[2]]?.[0] ?? r[2])}">${esc(r[2])}</abbr>`;
+    if (r[6]) return h + '<td colspan=3 class=na>held back</tr>';
+    if (!m) return h + '<td colspan=3 class=na title="not shown on this market">n/a</tr>';
+    h += m[1] > 0 ? `<td>${money(m[1], cur)}` : m[1] === 0 ? '<td class=na title="price not used">–' : '<td class=na>–';
+    h += `<td>${money(m[0], cur)}`;
+    return h + (m[2] != null ? `<td><span style=--v:${ratio(m[2])}>${ret(m[2])}</span></tr>` : '<td class=na>–</tr>');
+  };
+
+  const render = () => {
+    const [label, cur, one] = MKT[st.mkt], mi = st.mkt === 'eur' ? 0 : 1, w = words();
+    const hit = w.length ? D.rows.filter((r) => w.every((x) => hay(r).includes(x))) : D.rows;
+    const counts = D.groups.map(() => 0);
+    for (const r of hit) counts[r[3]]++;
+    for (const a of document.querySelectorAll('#tabs a')) {
+      const t = a.dataset.t;
+      a.lastElementChild.textContent = num(t === 'all' ? hit.length : counts[D.groups.indexOf(t)]);
+      a.href = urlFor({ ...st, type: t });
+      if (t === st.type) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    }
+    for (const a of document.querySelectorAll('#sorts a[data-s]')) {
+      a.href = urlFor({ ...st, sort: a.dataset.s, rev: false });
+      if (a.dataset.s === st.sort) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    }
+    $('rev').href = urlFor({ ...st, rev: !st.rev });
+    const gi = D.groups.indexOf(st.type);
+    const list = gi < 0 ? hit : hit.filter((r) => r[3] === gi);
+    const dir = st.rev ? -1 : 1, ranked = [], rest = [];
+    for (const r of list) { const k = keyOf(r, mi); (k == null ? rest : ranked).push([k, r]); }
+    ranked.sort((a, b) => (typeof a[0] === 'string' ? C.compare(b[0], a[0]) : a[0] - b[0]) * dir || byName(a[1], b[1]) * (st.sort === 'name' ? dir : 1));
+    rest.sort((a, b) => byName(a[1], b[1]));
+    const all = ranked.concat(rest), shown = Math.min(n, all.length);
+    body.innerHTML = all.slice(0, shown).map((x) => row(x[1], mi, cur)).join('');
+    const T = TITLE[st.type], a = ranked.length, b = rest.length;
+    const what = { return: 'ranked by return', value: 'with a value there', price: 'with a sealed price there', newest: 'with a release date' }[st.sort];
+    const why = { return: `not ranked (no sealed price there, or price or value under ${one})`, value: 'without one (not shown there, or held back)', price: 'without one', newest: 'without one' }[st.sort];
+    say.textContent = !all.length ? `No ${T.toLowerCase()} match “${st.q}”. Try All, or fewer words.`
+      : `${T} on ${label}${st.q ? ` matching “${st.q}”` : ''}, ${SORT[st.sort][+st.rev]}` + (what ? `: ${num(a)} ${what}` + (b ? `, then ${num(b)} ${why}, A–Z` : '') : '')
+        + `. Showing ${num(shown)} of ${num(all.length)}.`;
+    more.hidden = shown >= all.length;
+    more.textContent = `Show ${Math.min(STEP, all.length - shown)} more`;
+    history.replaceState(null, '', urlFor(st));
+  };
+
+  // First change: load the rows, drop the second market's static rows (the CSS switch no longer applies).
+  const go = async () => {
+    if (!D) {
+      body.setAttribute('aria-busy', 'true');
+      try { D = await (loading ||= fetch('/data/list.json').then((r) => r.json())); } catch { say.textContent = 'The list could not be loaded; reload the page to try again.'; return; }
+      body.removeAttribute('aria-busy');
+    }
+    if (!live) {
+      live = true;
+      for (const x of document.querySelectorAll('#pt tbody:not(#pb)')) x.remove();
+      body.className = '';
+    }
+    render();
+  };
+
+  const radio = $('mk-' + MKT[st.mkt][3]);
+  if (radio) radio.checked = true;
+  document.addEventListener('change', (e) => {
+    if (e.target.name !== 'market') return;
+    st.mkt = e.target.value === 'tcgplayer' ? 'usd' : 'eur';
+    if (live) render(); else history.replaceState(null, '', urlFor(st));
+  });
+  const click = (sel, f) => document.querySelector(sel).addEventListener('click', (e) => {
+    const a = e.target.closest('a');
+    if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault(); f(a); n = STEP; go();
+  });
+  click('#tabs', (a) => { st.type = a.dataset.t; });
+  click('#sorts', (a) => { if (a.id === 'rev') st.rev = !st.rev; else { st.sort = a.dataset.s; st.rev = false; } });
+  more.addEventListener('click', () => { n += STEP; go(); });
+  pq.hidden = false;
+  pq.value = st.q;
+  let t;
+  pq.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { st.q = pq.value.trim().slice(0, 80); n = STEP; go(); }, 150); });
+  more.hidden = !(+more.dataset.left > 0);
+  if (st.type !== 'packs' || st.sort !== 'return' || st.rev || st.q) go();
+})();

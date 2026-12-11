@@ -28,6 +28,7 @@ const HTML_BUDGET = {
   rank: 40 * KB, // /rank/<group>-<eur|usd>/ top and bottom 50
   rankall: 75 * KB, // /rank/<group>-<mkt>/all/, /all/2/ ...: 250 rows x 260 B
   movers: 30 * KB, // /movers/<eur|usd>/
+  products: 120 * KB, // /products/ (v0.8 sketch, DECISIONS 95): 2 x 100 static rows; loose guard (DECISIONS 92)
   other: 30 * KB,
 };
 // Average bytes per list row (<tr> with <td>, per page) and the largest single row (2x the average budget).
@@ -35,6 +36,10 @@ const HTML_BUDGET = {
 const ROW_SINGLE = 230, ROW_TWO = 340;
 const ROW_BUDGET = { sets: ROW_SINGLE, rankhub: ROW_SINGLE, rank: ROW_SINGLE, rankall: ROW_SINGLE, movers: ROW_SINGLE, set: ROW_TWO, sld: ROW_TWO };
 const JS_BUDGET = 1024; // total inline JS per page, bytes
+// External scripts (DECISIONS 92, 95): same-origin, deferred, only these files on these pages.
+const EXT_JS = { '/products.js': ['/products/'] };
+const MAX_EXT_JS = 12 * KB; // per file
+const MAX_LIST = 1 * MiB; // /data/list.json
 const FONT_BUDGET = 35 * 1024; // one woff2, bytes
 const MAX_FILES = 18000, WARN_FILES = 16000; // Cloudflare Pages free plan: 20,000
 const MAX_DIST = 500 * 1e6, WARN_DIST = 450 * 1e6;
@@ -53,6 +58,7 @@ const TIP_NO_LINK_OK = ['data built']; // ⓘ tips allowed without a "How it's c
 
 const typeOf = (r) => {
   if (r === '/') return 'home';
+  if (r === '/products/') return 'products';
   if (r === '/methodology/') return 'methodology';
   if (r === '/status/') return 'status';
   if (r === '/404') return 'notfound';
@@ -75,7 +81,8 @@ const warns = [];
 const known = new Set(); // every path a link may point to: files as written, pages as routes
 const htmlFiles = []; // [absolute path, rel path]
 const fontFiles = [], rasterFiles = [], jsFiles = [], bigData = [];
-let nFiles = 0, distBytes = 0, searchSize = -1;
+let nFiles = 0, distBytes = 0, searchSize = -1, listSize = -1;
+const jsSizes = new Map();
 const walk = (dir, relDir) => {
   const d = opendirSync(dir);
   let e;
@@ -92,7 +99,8 @@ const walk = (dir, relDir) => {
     }
     if (/\.(woff2?|ttf|otf|eot)$/i.test(e.name)) fontFiles.push([rel, size]);
     if (/\.(png|jpe?g|gif|webp|avif|bmp|ico)$/i.test(e.name) && !/favicon/i.test(rel)) rasterFiles.push(rel);
-    if (/\.js$/.test(e.name)) jsFiles.push(rel);
+    if (/\.js$/.test(e.name)) { jsFiles.push(rel); jsSizes.set(rel, size); }
+    if (rel === '/data/list.json') listSize = size;
     if (rel.startsWith('/data/') && size > MAX_DATA_FILE) bigData.push([rel, size]);
     if (rel === '/data/search.txt') searchSize = size;
   }
@@ -139,7 +147,8 @@ const linkedProducts = new Set(); // product routes linked from a set page
 const productRoutes = [];
 let nComp = 0; // product pages with a composition block (DECISIONS 88)
 const SHORT = { cardmarket: 'e', tcgplayer: 'u' }; // two-market row classes (src/lib/sets.ts)
-let hasHome = false, hasSets = false, nRows = 0, hasRankHub = false;
+let hasHome = false, hasSets = false, nRows = 0, hasRankHub = false, hasProducts = false;
+const productsLinked = new Set(); // product routes in the static rows of /products/
 const rankRoutes = new Set(); // /rank/<group>-<mkt>/ and their /all/ pages (DECISIONS 86)
 const RANK_GROUPS = ['packs', 'boxes', 'bundles', 'decks', 'collections'];
 const setsRoutes = new Set(), setVariants = [], setDefaultsWithSorts = [];
@@ -165,7 +174,7 @@ for (const [abs, rel] of htmlFiles) {
   for (const [, href] of html.matchAll(/\shref="([^"]*)"/g)) {
     if (/^(https?:)?\/\//.test(href) || /^(mailto|tel):/.test(href)) continue;
     const h = href.indexOf('#');
-    const path = h < 0 ? href : href.slice(0, h);
+    const path = (h < 0 ? href : href.slice(0, h)).replace(/\?.*$/, ''); // a query (/products/?type=…) is read by the page's script
     const frag = h < 0 ? undefined : href.slice(h + 1);
     const target = path === '' ? r : path;
     if (path && !known.has(path)) { fail(r, `broken internal link ${href}`); continue; }
@@ -212,12 +221,21 @@ for (const [abs, rel] of htmlFiles) {
     }
   }
 
-  // JavaScript: at most one inline <script>, ≤ 1 KB, no src, no inline event handlers / javascript: URLs.
+  // JavaScript: at most one inline <script>, ≤ 1 KB; external scripts only as allowed by EXT_JS (same-origin,
+  // deferred, empty body); no inline event handlers / javascript: URLs.
   const scripts = html.includes('<script') ? [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)] : [];
-  if (scripts.length > 1) fail(r, `${scripts.length} <script> elements (max 1)`);
-  const js = scripts.reduce((t, s) => t + Buffer.byteLength(s[2].trim()), 0);
+  const inline = scripts.filter((s) => !/\ssrc=/.test(s[1]));
+  if (inline.length > 1) fail(r, `${inline.length} inline <script> elements (max 1)`);
+  const js = inline.reduce((t, s) => t + Buffer.byteLength(s[2].trim()), 0);
   if (js > JS_BUDGET) fail(r, `inline JS ${js} B > ${JS_BUDGET} B`);
-  for (const s of scripts) if (/\ssrc=/.test(s[1])) fail(r, 'external <script src>');
+  for (const s of scripts) {
+    const src = (s[1].match(/\ssrc="([^"]*)"/) || [])[1];
+    if (src === undefined) continue;
+    if (!EXT_JS[src]?.includes(r)) fail(r, `external <script src="${src}"> not allowed on this page`);
+    else if (!/\sdefer\b/.test(s[1]) || s[2].trim()) fail(r, `<script src="${src}"> must be deferred and empty`);
+    else if (!known.has(src)) fail(r, `<script src="${src}">: no such file`);
+  }
+  for (const [src, pages] of Object.entries(EXT_JS)) if (pages.includes(r) && !scripts.some((s) => s[1].includes(`src="${src}"`))) fail(r, `missing <script defer src="${src}">`);
   if (/\son[a-z]+="/i.test(scripts.length ? html.replace(/<script[\s\S]*?<\/script>/g, '') : html)) fail(r, 'inline event handler attribute (counts as JS)');
   if (/href="javascript:/i.test(html)) fail(r, 'javascript: URL');
 
@@ -262,9 +280,26 @@ for (const [abs, rel] of htmlFiles) {
     // chart it summarises and explains itself (ⓘ to the methodology).
     checkSwitches(r, html, { panels: false, bulk: false });
     if (!/typical booster pack returns/.test(text(html))) fail(r, 'headline does not name "booster pack"');
-    // R3 (DECISIONS 86): the headline numbers link to the booster-pack ranking they summarise, per market.
-    for (const m of ['eur', 'usd']) if (!html.includes(`href="/rank/packs-${m}/`)) fail(r, `headline numbers do not link to the packs ranking (/rank/packs-${m}/)`);
+    // v0.8 sketch (DECISIONS 95): the headline numbers link to the booster-pack list they summarise, per market; one
+    // tile per product type links to its list.
+    for (const q of ['type=packs"', 'type=packs&amp;mkt=usd"']) if (!html.includes(`href="/products/?${q}`)) fail(r, `headline numbers do not link to the packs list (/products/?${q.replace(/"$/, '')})`);
+    for (const g of RANK_GROUPS) if (!html.includes(`href="/products/?type=${g}"`)) fail(r, `no link to the ${g} list`);
     if (!/href="\/methodology\/#typical-booster"/.test(html)) fail(r, 'headline has no methodology link (#typical-booster)');
+  } else if (type === 'products') {
+    // /products/ (DECISIONS 95): market switch; type tabs (6, counts, one current); sort links (5 + reverse, one
+    // current); the sentence that states type, market and order; static rows that link product pages.
+    hasProducts = true;
+    checkSwitches(r, html, { panels: false, bulk: false });
+    const tabs = html.match(/<nav id="tabs"[\s\S]*?<\/nav>/)?.[0] ?? '';
+    const nt = (tabs.match(/<a /g) || []).length, ct = (tabs.match(/aria-current="page"/g) || []).length;
+    if (nt !== 6 || ct !== 1 || (tabs.match(/<span>[\d,]+<\/span>/g) || []).length !== 6) fail(r, `type tabs: ${nt} tabs, ${ct} current (expected 6 with counts, 1 current)`);
+    const so = html.match(/<p class="mklinks" id="sorts">[\s\S]*?<\/p>/)?.[0] ?? '';
+    if ((so.match(/data-s=/g) || []).length !== 5 || (so.match(/aria-current="page"/g) || []).length !== 1 || !/id="rev"/.test(so)) fail(r, 'sort links: expected 5, one current, and a reverse link');
+    const say = text(html.match(/<p id="say"[\s\S]*?<\/p>/)?.[0] ?? '');
+    for (const m of ['Cardmarket', 'TCGplayer']) if (!new RegExp(`Booster packs on ${m}, best return first: [\\d,]+ ranked by return`).test(say)) fail(r, `sentence does not state type, market (${m}) and order`);
+    if (!/href="\/methodology\/#rankings"/.test(html)) fail(r, 'no link to /methodology/#rankings');
+    for (const [, id] of html.matchAll(/<td><a href="(\/p\/[^"]+\/)"/g)) productsLinked.add(id);
+    if (productsLinked.size === 0) fail(r, 'no product rows');
   } else if (type === 'product') {
     productRoutes.push(r);
     if (/name="market"/.test(html)) checkSwitches(r, html);
@@ -333,12 +368,16 @@ for (const [abs, rel] of htmlFiles) {
       } else if (canon) fail(r, `group page with rel=canonical to ${canon}`);
     }
   }
-  if (!/<nav>[\s\S]*?href="\/sets\/"[\s\S]*?href="\/rank\/"[\s\S]*?href="\/methodology\/"[\s\S]*?<\/nav>/.test(html)) fail(r, 'header nav is not Sets, Rankings, Methodology');
+  const nav = html.match(/<nav>([\s\S]*?)<\/nav>/)?.[1] ?? '';
+  if ([...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1]).join(' ') !== '/products/ /methodology/') fail(r, 'header nav is not Products, Methodology');
+  if (!/<footer[\s\S]*href="\/status\/"/.test(html)) fail(r, 'no link to /status/ in the footer');
   if (type === 'home' && !/<header[\s\S]*?<\/header>/.test(html)) fail(r, 'no <header>');
 }
 
 // ---- 3. Cross-page checks. ---------------------------------------------------------------------------------------
 if (!hasHome) fail('/', 'home page missing');
+if (!hasProducts) fail('/products/', 'products list missing');
+for (const p of productsLinked) if (!productRoutes.includes(p)) fail('/products/', `row links ${p}: no such product page`);
 if (!hasSets) fail('/sets/', 'sets list missing');
 if (!hasRankHub) fail('/rank/', 'rankings hub missing');
 for (const g of RANK_GROUPS) for (const m of ['eur', 'usd']) for (const p of ['', 'all/', 'all/value/', 'all/price/'])
@@ -376,7 +415,29 @@ for (const [f, size] of fontFiles) {
   if (!f.endsWith('.woff2')) fail(f, 'font must be woff2');
   if (size > FONT_BUDGET) fail(f, `font ${size} B > ${FONT_BUDGET} B`);
 }
-for (const f of jsFiles) fail(f, 'external JS file in dist');
+for (const f of jsFiles) {
+  if (!EXT_JS[f]) fail(f, 'external JS file in dist (not in EXT_JS)');
+  else if (jsSizes.get(f) > MAX_EXT_JS) fail(f, `${(jsSizes.get(f) / KB).toFixed(1)} KB > ${MAX_EXT_JS / KB} KB`);
+}
+// /data/list.json (DECISIONS 95): one row per product page, each id a product page, every market cell well formed.
+if (listSize < 0) fail('/data/list.json', 'missing');
+else {
+  if (listSize > MAX_LIST) fail('/data/list.json', `${(listSize / KB).toFixed(0)} KB > ${MAX_LIST / KB} KB`);
+  let L = null;
+  try { L = JSON.parse(readFileSync(join(DIST, 'data', 'list.json'), 'utf8')); } catch { fail('/data/list.json', 'not JSON'); }
+  if (L) {
+    const pr = new Set(productRoutes), ids = new Set();
+    if (JSON.stringify(L.groups) !== JSON.stringify(RANK_GROUPS)) fail('/data/list.json', 'groups differ from the five product types');
+    for (const row of L.rows) {
+      const [id, name, set, g, ...m] = row;
+      ids.add(`/p/${id}/`);
+      if (!pr.has(`/p/${id}/`)) { fail('/data/list.json', `${id}: no product page`); continue; }
+      if (typeof name !== 'string' || !L.sets[set] || !(g >= 0 && g < 5) || row.length !== 7) fail('/data/list.json', `${id}: malformed row`);
+      for (const c of m.slice(0, 2)) if (c !== 0 && !(Array.isArray(c) && c.length === 3 && typeof c[0] === 'number')) fail('/data/list.json', `${id}: malformed market cell`);
+    }
+    for (const p of productRoutes) if (!ids.has(p)) { fail('/data/list.json', `no row for ${p}`); break; }
+  }
+}
 
 // Global guards.
 if (nFiles > MAX_FILES) fail('dist', `${nFiles} files > ${MAX_FILES} (Cloudflare Pages limit 20,000)`);
@@ -416,7 +477,8 @@ const nPages = htmlFiles.length;
 const biggest = [...byType]
   .map(([t, s]) => `${t} ${s.n}p max ${(s.max / KB).toFixed(1)}/${HTML_BUDGET[t] / KB} KB${s.rowAvg ? ` row ${s.rowAvg.toFixed(0)}/${ROW_BUDGET[t]} B` : ''}`)
   .join(' · ');
-const summary = `${nPages} pages (${nComp} composition blocks), ${nFiles} files, ${(distBytes / 1e6).toFixed(0)} MB${searchSize >= 0 ? `, search.txt ${(searchSize / KB).toFixed(0)} KB` : ''}; ${biggest}; ${secs} s, peak ${rss} MB`;
+const ext = [...jsSizes].map(([f, b]) => `${f} ${(b / KB).toFixed(1)} KB`).join(', ');
+const summary = `${nPages} pages (${nComp} composition blocks), ${nFiles} files, ${(distBytes / 1e6).toFixed(0)} MB${searchSize >= 0 ? `, search.txt ${(searchSize / KB).toFixed(0)} KB` : ''}${listSize >= 0 ? `, list.json ${(listSize / KB).toFixed(0)} KB` : ''}${ext ? `, ${ext}` : ''}; ${biggest}; ${secs} s, peak ${rss} MB`;
 for (const w of warns) console.warn(`check: WARN ${w}`);
 if (nErr) {
   console.error(`check: ${nErr} problem(s)\n  ` + errors.join('\n  ') + (nErr > errors.length ? `\n  … ${nErr - errors.length} more` : '') + `\n  (${summary})`);

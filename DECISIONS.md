@@ -648,3 +648,24 @@ Every non-obvious choice, newest last. Item numbers are stable; other docs cite 
     agent with no project context tries each preview with task scripts and reports friction before anything ships;
     Ada and Quinn on call for data. No incarnation numbers, roster or per-agent hand-over notes. "Done" means
     visible and checked on the live site; when a change needs fresh data, trigger `daily.yml` by hand.
+95. **v0.8 navigation sketch (Builder, branch `v08-sketch`, preview only; nothing removed yet).**
+    - **Nav:** `mtg-ev  Products  Methodology`; Status moved to the footer ("Pipeline status"). /sets/, /rank/ and set
+      sort pages still exist (unlinked from the nav) until the user's OK. The old `/products/ -> /sets/` redirects are gone.
+    - **`/`:** one sentence on what mtg-ev is, search, market switch, the typical-booster figure with its ⓘ (links now to
+      the packs list), one tile per product type with its count and its best 3 returns today under the rankings' rule
+      (lib/rank.ts: sealed price and value ≥ 1), each linking to `/products/?type=…`. Histogram, worst 5 and newest sets dropped.
+    - **`/products/`:** type tabs with counts (Packs · Boxes · Bundles · Decks · Collections · All, the groups of
+      lib/sets.ts), market, sort (return / value / price / name / newest) plus "Reverse order", filter (words matched in
+      product name, set name, set code; tab counts follow the filter), and a sentence stating type, market, order and
+      counts. Return order ranks only under the rankings' rule; products without the sorted figure follow, A–Z, and the
+      sentence says how many and why. 100 rows, then "Show 100 more". URL `?type=&sort=&rev=&mkt=&q=` holds the view.
+    - **Implementation:** first view (packs by return, both markets, CSS switch) rendered at build (lib/plist.ts), so it
+      works without JS. `public/products.js` (8.1 KB, deferred, same origin) fetches `/data/list.json` (544 KB, one row per
+      product: id, name, set, group, [value, price (0 = not used), return] per market, held flag) only on the first change
+      or when the URL asks for a view, so the default view loads no data.
+    - **check.mjs:** query strings ignored in link checks; one allow-listed external deferred script (`/products.js` on
+      `/products/`, ≤ 12 KB); `/data/list.json` ≤ 1 MiB with one well-formed row per product page; new page type
+      `products` (loose 120 KB guard); /products/ tabs, sort links, sentence and rows checked; nav and footer status link
+      checked; home links to the packs list and each type's list. Correctness checks unchanged.
+    - **Measured once (local, full data):** Lighthouse mobile `/` 95/96→fixed contrast/100/100, `/products/` 98/100/100/100,
+      CLS 0.000 both. Pages: home 25.4 KB, /products/ 59.0 KB.
