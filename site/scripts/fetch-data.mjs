@@ -39,6 +39,7 @@ const SAMPLE = process.env.MTGEV_SAMPLE ? process.env.MTGEV_SAMPLE === '1'
 function sample(dir) {
   const file = resolve(dir, 'index.json');
   const idx = JSON.parse(readFileSync(file, 'utf-8'));
+  if (!Array.isArray(idx.products)) { console.log('fetch-data: sample mode, index has no product list; keeping it whole'); return; }
   writeFileSync(resolve(dir, 'index.full.json'), JSON.stringify(idx));
   const notUsed = (p) => Object.values(p.markets || {}).some((m) => m && (m.price_not_used || m.pack_price_not_used));
   const n = idx.products.length;

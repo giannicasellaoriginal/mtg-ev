@@ -58,8 +58,8 @@ Values, in order: **trust** (every number explained, never a guessed number), sp
 4. Later: ROADMAP (movers once 7 days of history exist ~2026-12-18; trust extras).
 
 ## 6. Housekeeping
-- 29 agent worktrees in `.claude/worktrees/` and ~70 branches: clean up after v0.7 is tagged. Some old worktrees
-  (Bolt `agent-acda638a40317e800`, Ada4, Pascal2, Quinn2) contain junctions to `.venv`, `site/node_modules`,
-  `pipeline/cache`: `cmd /c rmdir` each junction BEFORE `git worktree remove`, or the real folders get wiped.
-- Local `--all` runs: ≤ 4 workers on this 7.9 GB PC.
-- Needs the user: archive the old PM session "MTG-EV CHK booster site" from the sidebar.
+- Cleaned 2026-12-11: no agent worktrees, branches only `main`, `data`, `v08-sketch`; scratch folders removed.
+- Agent worktrees: if an agent links `.venv`, `site/node_modules` or `pipeline/cache` with a junction, `cmd /c rmdir`
+  the junction BEFORE removing the worktree, or the real folders get wiped. Delete merged branches after each merge.
+- Local `--all` runs: ≤ 3 workers on this 7.9 GB PC. Test builds use the sample (`MTGEV_SAMPLE=1`, default in
+  `scripts/check_all.sh`); `MTGEV_SAMPLE=0` for the one full-data build before a merge.

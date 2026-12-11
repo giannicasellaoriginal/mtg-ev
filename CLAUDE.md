@@ -10,7 +10,7 @@ Static site (https://mtg-ev.pages.dev) valuing MTG sealed products. Python pipel
   `$env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')`
 
 ## Commands
-- Everything at once: `bash scripts/check_all.sh` (pytest + site build + `npm run check`, one-line summary).
+- Everything at once: `bash scripts/check_all.sh` (pytest + site build on ~220 sample products + `npm run check`, ~45 s). Full data: `MTGEV_SAMPLE=0 bash scripts/check_all.sh`.
 - Tests: `.venv/Scripts/python.exe -m pytest -q` (paths in `pytest.ini`; golden reference in `pipeline/verify/`).
 - Site: `cd site && npm run build` then `npm run check` (budget checks, `site/scripts/check.mjs`).
 

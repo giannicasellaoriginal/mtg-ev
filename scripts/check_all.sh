@@ -5,7 +5,8 @@
 cd "$(dirname "$0")/.." || exit 1
 export PATH="/c/Program Files/nodejs:/c/Program Files/GitHub CLI:$PATH"
 PY=".venv/Scripts/python.exe"; [ -x "$PY" ] || PY=python
-LOG="${TMPDIR:-/tmp}/mtgev_check_$$"; mkdir -p "$LOG"
+export MTGEV_SAMPLE="${MTGEV_SAMPLE:-1}" # ~220 products, ~20 s build (DECISIONS 96); MTGEV_SAMPLE=0 for every product
+LOG="${TMPDIR:-/tmp}/mtgev_check_$$"; mkdir -p "$LOG"; trap 'rm -rf "$LOG"' EXIT # logs are printed on failure
 res=()
 run() { # name, command...
   local name=$1; shift
