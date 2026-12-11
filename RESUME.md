@@ -152,8 +152,8 @@ push to its own branch, never to `main`), and the report (≤ 25 lines, sent to 
      spot-checks a sample of generated texts against the data. Put it in R1 if it fits, else its own round **R3b**
      right after R3, before v0.7 is tagged.
    - **IN PROGRESS (PM3 night run 2026-12-11):** Iris4 (Opus) builds R1 on branch `v0.7-r1` (incl. MKC fix: "other cards
-     ≥ threshold" row under top-10 + per-part contributions); Ada6 (Sonnet) adds `sellable_by` per slot on
-     `v0.7-slot-sellable`. Pack composition block = R3b. Data branch is old layout until the 12:30 UTC daily run (PM's
+     ≥ threshold" row under top-10 + per-part contributions); Ada6's `sellable_by` per slot is MERGED
+     (DECISIONS 82; MKC at 5 EUR: deck 36.97 + sample pack 3.44 = 40.41). Pack composition block = R3b. Data branch is old layout until the 12:30 UTC daily run (PM's
      manual trigger of daily.yml was refused by the permission classifier); R1 falls back to pilots until then.
    - R1 (Iris4): all 4,112 product pages live, default set pages, `/sets/` (return order), search, sitemap; remove
      `/cards/` and CHK home extras (home becomes the market page later in R2).
