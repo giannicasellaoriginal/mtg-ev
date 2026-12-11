@@ -708,3 +708,58 @@ Not kept up to date: where this file and `DECISIONS.md` disagree, `DECISIONS.md`
     - **Tests** (`pipeline/tests/test_price_sanity.py`): each rule's boundary and the unknown-field cases, the
       cross-check skipped after `no_offers`, `apply_parts_rule` on written files (product, index row, history,
       not-used list), parts from MTGJSON contents; the output invariant now re-applies every rule (`check_docs`).
+
+104. **A sealed price needs a liquid market (`illiquid`, replaces `no_offers` of 97).**
+    - **Why (user, 2026-12-11):** "We have to create a rule for a liquid market, when the cheapest listing is
+      comparable with the price trend." Example: LEA Alpha Booster Pack on Cardmarket, trend €2,500, cheapest offer
+      €44,000, published return +49%.
+    - **Fields.** Cardmarket price guide `low`: the lowest current offer for the product (the API 2.0 docs that defined
+      it, "lowest price available", over all conditions, are gone (HTTP 410), so this is from memory and from the data,
+      not re-confirmed). The guide has no language or condition split for sealed products, so `low` can be a listing
+      in another language. `avg` is *not* an average of current offers: it is below `low` for 432 of 2,430 sealed
+      products, so it is a sale-based average and says nothing about what is on sale today. TCGplayer via tcgcsv:
+      `lowPrice` is "the closest approximation TCGplayer offers for the lowest price listing" (tcgcsv FAQ); tcgcsv
+      updates daily from TCGplayer's API; whether it includes shipping is not documented. `marketPrice` (what we use)
+      is sale-based; `midPrice`/`highPrice`/`directLowPrice` are not used. Every TCGplayer price we use has a
+      `lowPrice`.
+    - **Distribution** (data branch of 2026-12-11; cheapest offer ÷ price used): Cardmarket n = 2,572 with a `low`,
+      median 0.87, robust SD 0.104 (log10); quantiles 1% 0.33, 5% 0.50, 95% 1.67, 99% 3.48. TCGplayer n = 2,604,
+      median 0.97, robust SD 0.046; 1% 0.58, 99% 2.17. Outside [1/2, 2]: Cardmarket 88 above / 124 below, TCGplayer
+      31 / 9; outside [1/3, 3]: 36 / 26 and 10 / 3. Cardmarket has 126 prices with no `low` at all (49 also without
+      `avg`).
+    - **Band: above only, 3×.** 3× is 5.1 robust SDs above the Cardmarket median (10.7 on TCGplayer), in line with the
+      4.7-5.1 of the 10× value rule (87). 2× (3.5 SDs) would remove 3.3% of Cardmarket prices, mostly old decks and
+      displays where one seller asks 2-3× and the trend and `avg` agree: thin, but not clearly unbuyable. **Below is
+      not a rule:** a cheapest offer far under the price means you can buy at or under it; those offers are mostly
+      another language or part of the product (ICE Starter Deck Display trend €1,375, `avg` €1,250, low €35; MH1, IKO
+      Collector, SOI, DTK booster boxes at 0.30× with `avg` ≈ trend). A subset (M11/M12 six-card packs, RNA "collector
+      booster pack", 10E booster pack, ATH: `avg` ≈ `low` ≪ trend) looks like a stale-high trend; that makes the
+      return too low, not too high. Evaluated, not adopted; a candidate if a reader questions one.
+    - **No offer at all** (`low` null) fails too, now with or without an `avg` (97 required both null): by the user's
+      ruling a liquid market needs a current offer. Adds 77 Cardmarket prices (median return −24%, none above +200%,
+      highest WC01 Jan Tomcani deck +174% with `avg` €100 ≈ trend; NCC minimal-packaging decks with `avg` = trend: sold
+      recently at that price but nothing on sale today).
+    - **Rule** (`price_sanity.check`, after `price_far_below_value`, before `markets_disagree`, both markets, only when
+      the `low` key is known): `low` null, or `low` > `MAX_LOW_PER_PRICE` (3) × price. Messages: "nobody offers it on
+      Cardmarket today, so its price trend (€x) is not a price you can buy at: there is no liquid market for it" and
+      "the cheapest offer on Cardmarket today is €44,000.00, more than 3× its price trend of €2,500.00 (17.6×); nobody
+      sells it at about that price, so there is no liquid market at that price" (TCGplayer: "market price"). A price
+      failing it is not cross-checked with the other market. Index rows carry `price_not_used: "illiquid"`.
+    - **Counts (offline, the gate re-applied to the data branch of 2026-12-11):** Cardmarket 139 `illiquid`: 34 were
+      `no_offers`, 8 were `price_below_parts` (their low is also > 3×), 97 new (77 no offer, 20 offer > 3×: 14 with a
+      return ≤ 0, 5 above 0, 1 above +200%). TCGplayer 10: 9 new (7 with a return ≤ 0) + VOW Theme Booster Box (was
+      `price_below_parts`). Returns above +200%: Cardmarket 6 → 5 (Salvat Elfos €8.65, cheapest offer €26), TCGplayer 7.
+    - **Top by ratio (new removals):** Cardmarket LEA Alpha Booster Pack 17.6× (€2,500 / €44,000), ZEN Fat Pack 10.3×,
+      MMQ Fat Pack 7.1×, PS11 Alas de Luz 6.3×, LEB Beta Starter Deck 5.1× (€7,500 / €38,000), 8ED Theme Deck Display
+      4.9×, AFR Welcome Booster 4.9×, DGM Six-Card Booster 4.7×; TCGplayer ONE Draft Booster Box Case 9.0× ($1,328 /
+      $12,000), TMP Theme Deck The Swarm 6.3×.
+    - **Doubtful removals:** prices with `avg` ≈ the trend but the cheapest offer > 3× (DGM Six-Card Booster €75 / avg
+      €75 / low €349; BFZ Intro Packs set of 5 €64.84 / €64.90 / €199.99; ONS Theme Deck Display €222 / €200 / €999):
+      sold at about the trend once, nothing on sale near it today. Removed by the user's rule; the return is withheld,
+      not changed. TCGplayer NEO Collector Booster Box Case $3,800 vs lowest $14,000 (3.7×): the boxes trade, but
+      sealed cases are listed thinly; same verdict.
+    - **Site:** product pages show the message as is (90); methodology #price-sanity rule 3 rewritten (the 3× is
+      literal there and on /status/, with a comment naming the constant); /status/ names `illiquid` (keeps
+      `no_offers` until the next daily run replaces it).
+    - **Tests:** both cases, the 3× boundary, below-price offers allowed, unknown `low`, both markets, precedence
+      over `markets_disagree`, the engine and the index row (`price_not_used: "illiquid"`).

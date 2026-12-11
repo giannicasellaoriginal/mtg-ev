@@ -23,9 +23,9 @@ When a ruling changes, edit it here; never leave two versions.
   engine on the 14 golden pilots; sample check 33/33 (80, v0.6).
 - **Sealed prices:** Cardmarket guide trend (`mcmId`), TCGplayer Market Price via tcgcsv (61). A price that is clearly
   not real is **not used**: shown struck-through with its reason, no return computed, card value unchanged (87, 90).
-  Rules, in order: `price_under_1`; `price_far_below_value` (cards worth ≥ 10× the price); `no_offers` (Cardmarket: no
-  lowest offer and no average, only a trend); `markets_disagree` (the two markets > 10× apart: neither used);
-  `price_below_parts` (under half the price of its sealed parts and under its card value) (87, 97).
+  Rules, in order: `price_under_1`; `price_far_below_value` (cards worth ≥ 10× the price); `illiquid` (no liquid market,
+  both markets: no cheapest current offer, or it is > 3× the price; replaces `no_offers`, 104); `markets_disagree` (the two markets > 10× apart: neither used);
+  `price_below_parts` (under half the price of its sealed parts and under its card value) (87, 97, 104).
 - **Price checks compare a product only with identical products inside bundles,** never with "similar" products
   (user, 2026-12-11; ROADMAP v0.8b).
 
@@ -63,6 +63,11 @@ When a ruling changes, edit it here; never leave two versions.
 - "Done" = visible and checked on the live site; `bash scripts/refresh_live.sh` re-runs the daily job and checks the
   live counts (98).
 
+104. **Liquid market (user, 2026-12-11: "a rule for a liquid market, when the cheapest listing is comparable with the
+    price trend"):** a sealed price is used only if the market shows a cheapest current offer (`low`) and it is at most
+    **3×** the price (`price_sanity.MAX_LOW_PER_PRICE`, one constant; the 3 is also in the methodology and /status/
+    texts). Code `illiquid`, both markets, after `price_far_below_value`, before `markets_disagree`; replaces
+    `no_offers`. A cheapest offer far *below* the price is not a rule. Evidence and counts: history 104.
 99. **v0.8 settings (user, 2026-12-11, answers to PM's questions):** market and bulk threshold are one site-wide
     setting in the header, applied to every value and return incl. lists, and **remembered between visits** in the
     reader's own browser (localStorage, no cookie, nothing sent); defaults Cardmarket / 0. **Set pages stay** as plain

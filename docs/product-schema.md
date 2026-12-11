@@ -114,3 +114,8 @@ parts sum to the product's, odds in [0, 1] and summing to 1.
 - **New `pack_price_not_used` codes:** `no_offers` (Cardmarket: no `low` and no `avg`, only a trend) and
   `price_below_parts` (under half of what the `parts` cost together on that market, and under the cards' value).
   `price_below_parts` is applied after every product is evaluated (index row, history line and status updated too).
+
+## Changes in v0.8 (Ada): no liquid market (DECISIONS 104)
+- **New `pack_price_not_used` code `illiquid`** (both markets; replaces `no_offers`): the price's `low` (cheapest
+  current offer) is null, or more than 3× the price (`price_sanity.MAX_LOW_PER_PRICE`). The index row shows it as
+  `markets.<m>.price_not_used: "illiquid"`. No new fields.
