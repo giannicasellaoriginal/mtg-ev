@@ -1,4 +1,4 @@
-// Number and text formatting shared by the CHK page (chk.json) and the product template (schema 3).
+// Number and text formatting shared by the product pages (schema 3), lists and the methodology.
 
 export function money(v: number, currency: string, digits = 2): string {
   return new Intl.NumberFormat('en-US', {

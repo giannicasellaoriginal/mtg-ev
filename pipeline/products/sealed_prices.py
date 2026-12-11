@@ -1,4 +1,4 @@
-"""Market price of a sealed product (DECISIONS 61, generalised from pack_price.py).
+"""Market price of a sealed product (DECISIONS 61).
 
 - Cardmarket: the daily price guide's Price Trend for the product's `mcmId`, with its `low` (lowest current offer)
   and `avg` (the guide's average price), which the sanity gate reads (DECISIONS 97).

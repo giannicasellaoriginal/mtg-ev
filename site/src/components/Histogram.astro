@@ -1,7 +1,7 @@
 ---
 // Inline SVG histogram, rendered at build time (no JS).
-// Product pages: simulated values, log scale, money ticks, "Typical" and "Average" lines. Reads either chk.json's
-// `histogram {edges, counts}` or schema 3's `hist {edges, shares}`.
+// Product pages: simulated values, log scale, money ticks, "Typical" and "Average" lines. Reads schema 3's
+// `hist {edges, shares}`.
 // Other uses (home, DECISIONS 84) pass `linear`, their own tick values and format, axis title, description and lines.
 import { money } from '../lib/format';
 
@@ -13,9 +13,9 @@ interface Props {
 const { mc, currency, label, noun = { one: 'pack', many: 'packs' }, linear = false } = Astro.props;
 
 const W = 460, H = 236, L = 34, R = 10, T = 26, B = 38;
-const edges: number[] = mc.hist?.edges ?? mc.histogram.edges;
+const edges: number[] = mc.hist.edges;
 const n: number = mc.n;
-const shares: number[] = mc.hist?.shares ?? mc.histogram.counts.map((c: number) => c / n);
+const shares: number[] = mc.hist.shares;
 const f = linear ? (v: number) => v : (v: number) => Math.log(Math.max(v, edges[0]));
 const lo = f(edges[0]);
 const hi = f(edges[edges.length - 1]);

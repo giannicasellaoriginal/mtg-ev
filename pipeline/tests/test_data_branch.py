@@ -16,16 +16,17 @@ def test_slim_keeps_what_status_page_reads():
     assert len(json.dumps(s)) < 2000
 
 
-def test_seed_copies_chk_and_history(tmp_path):
+def test_seed_copies_pilot_history_and_drops_retired_files(tmp_path):
     main = tmp_path / "main"
     (main / "history").mkdir(parents=True)
-    (main / "chk.json").write_text("{}")
-    (main / "history" / "chk.jsonl").write_text("new\n")
+    (main / "history" / "chk-booster-pack.jsonl").write_text("new\n")
     out = tmp_path / "all"
     (out / "history").mkdir(parents=True)
-    (out / "history" / "chk.jsonl").write_text("old\n")
+    (out / "history" / "chk-booster-pack.jsonl").write_text("old\n")
     (out / "history" / "other.jsonl").write_text("kept\n")
+    for name in db.RETIRED:
+        (out / name).write_text("legacy\n")
     db.seed(out, main)
-    assert (out / "chk.json").exists()
-    assert (out / "history" / "chk.jsonl").read_text() == "new\n"
+    assert (out / "history" / "chk-booster-pack.jsonl").read_text() == "new\n"
     assert (out / "history" / "other.jsonl").read_text() == "kept\n"
+    assert not any((out / name).exists() for name in db.RETIRED)

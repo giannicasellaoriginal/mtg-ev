@@ -18,7 +18,10 @@ only with the PM's agreement, and record the change in DECISIONS.md.
 | `history/<id>.jsonl` | one line per price date: per market {value, sellable_by{1,2,5}, foil, median, p10, p90, pack_price, priced, converted, total} + usd_per_eur | ≤ 400 B per line |
 | `status.json` | build date, counts, quarantined products with reasons | small |
 
-`chk.json` stays as it is until the site's CHK page moves to the template (v0.5 step 4); after that it's removed.
+The CHK-only `chk.json` and its histories are retired (DECISIONS 110): the methodology's worked example reads
+`products/chk-booster-pack.json`, `sets/chk.json`, `cards/` and `history/chk-booster-pack.jsonl`. That history's lines
+before 2026-12-10 carry `"source": "backfill"` (or `"daily"` for 2026-12-09) and `pack_price: null`: they were
+converted once from the retired pipeline's history.
 
 ## `products/<id>.json`
 ```

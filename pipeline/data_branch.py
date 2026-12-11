@@ -1,11 +1,11 @@
 """Stage the full `build_products.py --all` output for the orphan `data` branch, and write the small run summary
 that main keeps for the site's /status/ page (DECISIONS 78).
 
-    python pipeline/data_branch.py seed  <all_out>     # before --all: copy CHK files and history from data/out
+    python pipeline/data_branch.py seed  <all_out>     # before --all: copy the pilots' history from data/out
     python pipeline/data_branch.py slim  <all_out>     # after --all: write data/out/status_all.json
 
-The data branch holds <all_out> as is (index.json, products/, sets/, history/, status.json) plus chk.json and the
-CHK history files, so it is the complete pipeline output in one tree.
+The data branch holds <all_out> as is (index.json, products/, sets/, cards/, history/, status.json): the complete
+pipeline output in one tree.
 """
 
 from __future__ import annotations
@@ -21,15 +21,18 @@ STATUS_ALL = MAIN_OUT / "status_all.json"
 KEEP = ("schema", "built", "mtgjson_version", "prices_date", "fx", "counts", "counts_by_reason", "quarantined", "prices_not_used",
         "price_warnings", "to_check",
         "repaired_text_fields", "timings", "peak_memory_mb", "tcgcsv_requests")
+# Files of the retired CHK-only pipeline (DECISIONS 110), still in older data-branch trees: never carried forward.
+RETIRED = ("chk.json", "history/chk.jsonl", "history/cm_guide_chk.jsonl")
 
 
 def seed(all_out: Path, main_out: Path = MAIN_OUT) -> None:
-    """Main's history files are authoritative for CHK and the pilots; the data branch's (already extracted into
+    """Main's history files are authoritative for the pilots; the data branch's (already extracted into
     all_out/history) keep every other product's past days."""
     (all_out / "history").mkdir(parents=True, exist_ok=True)
     for f in (main_out / "history").glob("*.jsonl"):
         shutil.copyfile(f, all_out / "history" / f.name)
-    shutil.copyfile(main_out / "chk.json", all_out / "chk.json")
+    for name in RETIRED:
+        (all_out / name).unlink(missing_ok=True)
 
 
 def slim(status: dict) -> dict:

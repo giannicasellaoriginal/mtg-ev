@@ -8,7 +8,7 @@
 
 Writes under data/out/: index.json, products/<id>.json, sets/<set>.json (sheets, decks), cards/<xx>.json (the card
 table), history/<id>.jsonl, status.json. File names that Windows reserves (con, aux, ...) get a `_` (safe_name.py).
-Does not touch chk.json or history/chk.jsonl. With --all, products outside the scope (online products, products
+With --all, products outside the scope (online products, products
 with nothing that holds cards) get no file; status.json lists them with their reason (DECISIONS 77).
 """
 
@@ -43,7 +43,7 @@ OUT = ROOT / "data" / "out"
 GOLDEN = ROOT / "pipeline" / "verify" / "golden.json"
 FIXTURE = ROOT / "pipeline" / "verify" / "fixtures" / "inputs.json"
 MTGJSON = "https://mtgjson.com/api/v5"
-FRESH_HOURS = 12      # a cached download younger than this is reused (the CHK build fetched it minutes earlier)
+FRESH_HOURS = 12      # a cached download younger than this is reused (e.g. the pilot build fetched it minutes earlier)
 
 
 def peak_memory_mb() -> float | None:
@@ -331,8 +331,8 @@ class SetTables:
     characters of the card key (`<uuid>:<finish>`) so each file stays small enough to publish (DECISIONS 79).
     sets/<set>.json: the sheets and decks of that set's products, whose entries are card keys into the table.
     Lean rows: the finish is in the key, `converted` appears only when there is something to say, nulls are left out.
-    Dropped in v0.7 prep because nothing reads them: `scryfall_id` (links use set + number) and `cm_guide` (the
-    price check on the site uses chk.json)."""
+    Dropped in v0.7 prep because nothing reads them: `scryfall_id` (links use set + number) and `cm_guide` (a
+    per-card price-agreement check of the retired CHK pipeline, DECISIONS 110)."""
 
     def __init__(self, W: dict, guide=None):
         self.W = W

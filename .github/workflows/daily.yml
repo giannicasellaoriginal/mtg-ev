@@ -1,9 +1,9 @@
-# Daily data refresh: run the tests, rebuild data/out/ (CHK + the pilot products) from fresh MTGJSON data, value every
+# Daily data refresh: run the tests, rebuild data/out/ (the pilot products) from fresh MTGJSON data, value every
 # sealed product (--all) and force-push that output to the orphan `data` branch as ONE commit (the repo doesn't grow;
 # main keeps only data/out/status_all.json from it, for /status/, DECISIONS 78). Only then is main committed and
 # pushed: Cloudflare Pages builds on every push to main and fetches `data` in that build (DECISIONS 91).
 #
-# On pull requests that touch the pipeline it runs the tests, CHK and the pilots as a check (no --all), never commits.
+# On pull requests that touch the pipeline it runs the tests and the pilots as a check (no --all), never commits.
 name: daily-data
 
 on:
@@ -45,16 +45,13 @@ jobs:
       - name: Install dependencies
         run: python -m pip install -r pipeline/requirements.txt
 
-      - name: Tests (CHK)
-        # The v0.5 product tests run in the products step below, so they can never block the CHK build.
+      - name: Tests
+        # The product tests (test_products.py, verify/) run in the products step below, as part of the pilot build.
         run: python -m pytest -q pipeline/tests --ignore=pipeline/tests/test_products.py
 
-      - name: Build data
-        run: python pipeline/build_data.py
-
-      # v0.5 products (schema 3: data/out/index.json, products/, sets/, history/<id>.jsonl, status.json).
-      # Never fails the CHK build: on any error the step is marked failed, the error is logged as an annotation,
-      # and the job (and the commit of the CHK data) continues.
+      # The pilots (schema 3: data/out/index.json, products/, sets/, history/<id>.jsonl, status.json); CHK's booster
+      # pack is one of them and is the methodology's worked example (DECISIONS 110). On any error the step is marked
+      # failed, the error is logged as an annotation, and the job continues.
       - name: Build products (v0.5)
         continue-on-error: true
         run: |
@@ -69,7 +66,7 @@ jobs:
           fi
 
       # v0.6: every sealed product. History is seeded from the data branch (other products' past days) and from
-      # data/out/history (CHK, pilots). Never fails the job; the CHK/pilot commit to main goes ahead regardless.
+      # data/out/history (pilots). Never fails the job; the pilot commit to main goes ahead regardless.
       - name: Build all products (v0.6)
         id: all
         if: github.event_name != 'pull_request'

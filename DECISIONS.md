@@ -31,9 +31,9 @@ When a ruling changes, edit it here; never leave two versions.
   (user, 2026-12-11; ROADMAP v0.8b).
 
 ## Data and platform
-- `data/out/` on main: CHK, the 14 pilots, `status_all.json`, `data_sha.txt` (78, 91). Full output: orphan branch
+- `data/out/` on main: the 14 pilots (the CHK booster pack among them), `status_all.json`, `data_sha.txt` (78, 91). Full output: orphan branch
   `data`, one commit force-pushed daily (78); one card table in 256 shards, Windows-safe file names (79).
-- **Daily job** `daily.yml`, 12:30 UTC or by hand: tests, CHK + pilots, `--all`, publish `data`, then commit main (91).
+- **Daily job** `daily.yml`, 12:30 UTC or by hand: tests, pilots, `--all`, publish `data`, then commit main (91).
   `--all` failing never blocks main (78).
 - **Site data:** `npm run build` fetches `data` into `data/full/` (falls back to the pilots) (83). Branch previews and
   test builds use a ~220-product sample; main always uses every product (96).
@@ -64,6 +64,16 @@ When a ruling changes, edit it here; never leave two versions.
 - "Done" = visible and checked on the live site; `bash scripts/refresh_live.sh` re-runs the daily job and checks the
   live counts (98).
 
+110. **Legacy CHK pipeline retired (PM, 2026-12-11; Ada):** the methodology's worked example reads the engine's own
+    files for the CHK booster pack (`products/chk-booster-pack.json`, `sets/chk.json`, `cards/`,
+    `history/chk-booster-pack.jsonl`), the ones `/p/chk-booster-pack/` is built from, so its numbers equal that page's
+    (incl. the spike rule, 109). Removed: `build_data.py`, `ev.py`, `pack_price.py`, `test_ev.py`, the CHK-only parts
+    of `sources.py` / `history.py` / `cm_guide.py`, `chk.json`, `history/chk.jsonl`, `cm_guide_chk.jsonl` (the data
+    branch drops them too), the daily `Build data` step and the site's `/data/chk.json` routes. The methodology loses
+    the 8-configuration weight table (now the slot mixes with their chances) and the per-card price-agreement indicator
+    (47-49; the price-reliability section now explains the spike rule). The 90 legacy history days (89 backfilled +
+    2026-12-09) were converted once into the engine's format, kept with `"source": "backfill"` / `"daily"` and no
+    booster price; the spike rule was not applied to them (no guide for those days).
 109. **Cardmarket sale spikes (user, 2026-12-11; Ada + PM):** a Cardmarket card price (guide `trend`) is a spike when
     trend > 3× the cheapest offer AND > 2× the 30-day average sale AND the 1- or 7-day average sale is > 2× the
     30-day one (a recent jump; the user asked for the 1/7/30-day averages as the check). Such a price is replaced by
