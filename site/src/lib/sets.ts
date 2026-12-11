@@ -113,3 +113,49 @@ export const headline = (s: SetInfo, k: string) =>
 export const fmtRet = (v: number) => `${v < 0 ? '−' : '+'}${Math.abs(Math.round(v * 100))}%`;
 // Bar length: value ÷ sealed price, clamped to 0..2 (the bar is 200% wide, the price tick sits at 100%).
 export const ratio = (ret: number) => Math.max(0, Math.min(2, 1 + ret)).toFixed(2).replace(/^0\./, '.');
+
+// ---- Sort orders (v0.7 R2, DECISIONS 84). -------------------------------------------------------------------------
+// /sets/ in 5 orders x 2 markets, one page each (the market is in the URL). /sets/ itself is return on Cardmarket;
+// the other 9 carry rel=canonical to it and stay out of the sitemap.
+export const MKT: Record<string, string> = { cardmarket: 'eur', tcgplayer: 'usd' };
+export const LIST_SORTS = [
+  { key: 'return', label: 'Return', order: 'by return of the headline pack, best first' },
+  { key: 'value', label: 'Value', order: 'by value of the headline pack, highest first' },
+  { key: 'price', label: 'Price', order: 'by sealed price of the headline pack, cheapest first' },
+  { key: 'name', label: 'Name', order: 'A–Z by set name' },
+  { key: 'newest', label: 'Newest', order: 'by release date, newest first' },
+] as const;
+export const setsHref = (sort: string, k: string) => (sort === 'return' && k === 'cardmarket' ? '/sets/' : `/sets/${sort}-${MKT[k]}/`);
+export const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, 'en');
+export const newestFirst = (a: SetInfo, b: SetInfo) => b.released.localeCompare(a.released) || byName(a, b);
+
+// Set-page orders, only for sets with more than 12 products (PM approval 2026-12-10; Secret Lair excluded: it is
+// paginated A-Z and its return order lives in the rankings). Each order sorts within the type groups.
+export const SET_SORTS = [
+  { key: '', label: 'Type and price', order: 'by type, then by Cardmarket sealed price, cheapest first; products with no Cardmarket price last' },
+  { key: 'return-eur', label: 'Return (EUR)', order: 'by type, then by return on Cardmarket, best first; products with no Cardmarket return last' },
+  { key: 'return-usd', label: 'Return (USD)', order: 'by type, then by return on TCGplayer, best first; products with no TCGplayer return last' },
+  { key: 'name', label: 'Name', order: 'by type, then A–Z by name' },
+] as const;
+export const hasSorts = (s: SetInfo) => s.code !== SLD && s.rows.length > 12;
+export const setSortHref = (code: string, key: string) => setHref(code) + (key ? `${key}/` : '');
+const byReturn = (k: string) => (a: Row, b: Row) => {
+  const ra = fig(a, k)?.ret ?? -Infinity, rb = fig(b, k)?.ret ?? -Infinity;
+  return a.group - b.group || (ra !== rb ? rb - ra : byName(a, b));
+};
+export const sortSet = (s: SetInfo, key: string): Row[] =>
+  key === 'return-eur' ? [...s.rows].sort(byReturn('cardmarket'))
+  : key === 'return-usd' ? [...s.rows].sort(byReturn('tcgplayer'))
+  : key === 'name' ? [...s.rows].sort((a, b) => a.group - b.group || a.short.localeCompare(b.short, 'en') || byName(a, b))
+  : s.rows;
+
+// ---- Home headline (v0.7 R2, DECISIONS 84): every priced booster pack in one market. ------------------------------
+// A pack counts when it is a booster pack (any kind, collector included), passes its checks, its market is shown and
+// it has a sealed price there: exactly the packs whose return the product pages show. Median of an even count = the
+// mean of the two middle returns.
+export const packReturns = (k: string) => {
+  const rets = rows().filter((r) => r.category === 'booster_pack').map((r) => fig(r, k)?.ret).filter((v): v is number => v != null).sort((a, b) => a - b);
+  const n = rets.length;
+  const median = n ? (n % 2 ? rets[(n - 1) / 2] : (rets[n / 2 - 1] + rets[n / 2]) / 2) : null;
+  return { rets, n, median, pos: rets.filter((v) => v > 0).length };
+};

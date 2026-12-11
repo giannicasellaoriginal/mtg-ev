@@ -1,0 +1,16 @@
+/* Home only (v0.7 R2, DECISIONS 84). The chart rules repeat panel.css's .hist rules (product pages), so home does not
+   load the product-page stylesheet. */
+.home-hl p{margin:0 0 var(--s2)}
+.home-hl .note{margin:0}
+.find{margin:0 0 var(--s5)}
+.find p{margin:0 0 var(--s2);font-size:var(--t-sm);color:var(--muted)}
+.find .srch{min-height:2.5rem}
+svg.hist{width:100%;max-width:720px;height:auto;display:block;margin:var(--s2) 0 var(--s3);overflow:visible}
+.hist text{fill:var(--faint);font-size:11px;font-variant-numeric:tabular-nums}
+.hist .bar{fill:var(--accent)}
+.hist .grid{stroke:var(--line);stroke-width:1}
+.hist .axis{stroke:var(--line2);stroke-width:1}
+.hist .median{stroke:var(--fg);stroke-width:1.5}
+.hist .mean{stroke:var(--accent2);stroke-width:1.5;stroke-dasharray:4 3}
+.hist .lbl{fill:var(--fg);font-size:11.5px;font-weight:600}
+@media (max-width:600px){.hist text,.hist .lbl{font-size:14px}}

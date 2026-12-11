@@ -1,12 +1,13 @@
 // /sitemap.xml (F9, DECISIONS 83): the default page of each type only (home, lists, set pages incl. Secret Lair's
-// pages, product pages, methodology, status). Sort variants (R2) are left out; they carry rel=canonical instead.
+// pages, product pages, methodology, status). Sort and market variants (/sets/<sort>-<mkt>/, /s/<set>/<sort>/) are
+// left out: they carry rel=canonical to their default (DECISIONS 84).
 import { index } from '../lib/products';
 import { SLD, SLD_PAGE, setHref, sets, sldHref } from '../lib/sets';
 
 const SITE = 'https://mtg-ev.pages.dev';
 
 export function GET() {
-  const paths = ['/', '/sets/', '/sets/return-usd/', '/methodology/', '/status/'];
+  const paths = ['/', '/sets/', '/methodology/', '/status/'];
   for (const s of sets().values()) {
     paths.push(setHref(s.code));
     if (s.code === SLD) for (let n = 2; n <= Math.ceil(s.rows.length / SLD_PAGE); n++) paths.push(sldHref(n));

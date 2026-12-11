@@ -398,3 +398,42 @@ Every non-obvious choice, newest last. Item numbers are stable; other docs cite 
       market switch with short-class rules and an "Order:" label; `/sets/*`: marked market links and an order label;
       sitemap URLs must be pages and list every product. **Sitemap** `/sitemap.xml`: home, `/sets/`, `/sets/return-usd/`,
       set pages (incl. SLD pages), product pages, methodology, status (~4,470 URLs); robots.txt points to it.
+84. **v0.7 R2: list orders, set-page orders, the market home (Iris5).**
+    - **`/sets/` orders:** 5 orders × 2 markets = 10 pages, `/sets/<return|value|price|name|newest>-<eur|usd>/`;
+      `/sets/` is return-eur (`/sets/return-eur/` stays a 301). Return and value: best/highest first; price: sealed
+      price of the headline pack, cheapest first; these three put sets with no priced headline pack last, newest first.
+      Name: A–Z (all sets mixed); newest: release date, newest first. Ties A–Z. Each page names its order ("Order: …")
+      and shows two rows of links (Sort: 5, Market: 2, the current one marked). The 9 variants carry
+      `rel=canonical` to `/sets/` (also `/sets/return-usd/`, which therefore left the sitemap: a sitemap lists canonical
+      URLs only). One shared row component `SetRow.astro` (also used on home).
+    - **Set-page orders:** only sets with more than 12 products (82 sets in the 4,112-product data, Secret Lair
+      excluded: paginated A–Z, its return order goes to the R3 rankings): `/s/<code>/return-eur/`, `/return-usd/`,
+      `/name/`, the grouped template sorted within each type (return: best first, products without a return on that
+      market last; name: A–Z by the short name). Row of links "Sort within each type" on the default and the variants;
+      variants have `rel=canonical` to `/s/<code>/` and a title naming the order. The market switch still works on every
+      variant (the order stays the named market's). Smaller sets keep their one labelled order.
+    - **Home:** headline per market (CSS switch, `.e`/`.u`): "Today the typical booster pack returns X on <market>: its
+      cards are worth Y% of what a sealed pack costs. P of N priced booster packs are worth more than their price."
+      X = median return of every booster pack (any subtype, collector included) with status ok, the market shown and a
+      sealed price there (exactly the packs whose return their pages show), bulk threshold 0; even count = mean of the
+      two middle returns; Y = 100 + X as displayed (so the two numbers always add up); P = return > 0. Boxes, bundles,
+      decks excluded. Definition in an ⓘ and in methodology `#typical-booster`. 2026-12-10 data: Cardmarket −29%
+      (−28.5%), 122 of 515; TCGplayer −42% (−42.3%), 36 of 364.
+      Chart: the existing `Histogram` component, extended with optional linear scale, tick values/format, axis title,
+      description and marker lines (product-page output unchanged); 20 bands of 10 points from −100% to +100%, a return
+      of +100% or more counted in the last band (said under the chart), lines "Typical" (median) and "Break-even".
+      Chart CSS repeated in `styles/home.css` so home does not load `panel.css`.
+      **The headline numbers link to the chart (`#packs`)**, the list they summarise exists only as that chart until the
+      R3 rankings (`/rank/` packs by return): R3 retargets them. Under the chart: link to all sets by return. Newest
+      sets: 6 rows of `SetRow` per market → `/sets/newest-<mkt>/`. "How we value it": 3 bullets + methodology/status
+      links. Search box in the page (Base `search={false}` drops the header copy: the box's ids are unique); the box
+      reserves its height (CLS). Slots left (comments only): best/worst deals after the chart (R3), movers (R4).
+      Measured 26.5 KB (budget 60, was 112).
+    - **Counts:** `plural()` in `lib/format.ts`; a product page of a one-product set says "This is the only product of
+      <set> on mtg-ev" (was "All 1 products of …"); set-page description singular too.
+    - **check.mjs:** home budget 60 KB; home has the market switch with short-class rules, a headline naming "booster
+      pack", links to `#packs` and to `/methodology/#typical-booster`; `/sets/*`: Sort row 5 entries and Market row 2,
+      one current each, `rel=canonical` to `/sets/` on the 9 variants and none on `/sets/`; all 9 variants exist; set
+      pages: a variant `/s/<code>/<return-eur|return-usd|name>/` has `rel=canonical` to its default and its order row
+      (4 entries, 1 current); defaults have no canonical; 3 variants per set with an order row; canonical targets exist;
+      a same-site `rel=canonical` `<link>` is not "external".
