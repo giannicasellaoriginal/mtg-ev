@@ -157,9 +157,11 @@ push to its own branch, never to `main`), and the report (≤ 25 lines, sent to 
      347 rows and sitemap ~4,467 URLs. Largest product page 107.5/110 KB: R3 rank line + R3b block must trim first.
    - **R2 DONE, merged and live (@a1629f7, DECISIONS 84, Iris5):** 10 `/sets/` orders, 246 set-order pages (82 sets
      > 12 products), 26.5 KB home with typical-booster headline + histogram + newest sets, plural fix.
-   - **IN PROGRESS:** Iris6 (Opus) R3 rankings + rank line + product-page trim on `v0.7-r3`; Ada7 (Sonnet) R3b data:
-     `composition` field on `v0.7-composition`. Next: merge both, R3b render (Iris7) + Quinn4 spot-check of texts,
-     Pascal7 Lighthouse once, tag v0.7. R4 movers from ~2026-12-18.
+   - **Composition data merged (@aa02c49, DECISIONS 85, Ada7):** `composition` field, 4,073 of 4,097 ok products
+     (24 over the 1.5 KB cap left out), median 451 B. Reaches the `data` branch at the next daily run.
+   - **IN PROGRESS:** Iris6 (Opus) R3 rankings + rank line + product-page trim on `v0.7-r3` (DECISIONS 86);
+     Quinn4 (Sonnet) independent check of composition texts on `v0.7-composition-verify`. Next: merge both, R3b
+     render (Iris7), Pascal7 Lighthouse once, tag v0.7. R4 movers from ~2026-12-18.
    - R1 (Iris4): all 4,112 product pages live, default set pages, `/sets/` (return order), search, sitemap; remove
      `/cards/` and CHK home extras (home becomes the market page later in R2).
    - R2 (Iris): other `/sets/` sorts, set-page sorts, 60 KB home. R3: rankings + product rank line. R4: movers
