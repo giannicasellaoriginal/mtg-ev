@@ -44,7 +44,7 @@ else {
   need(!prod.includes('No sealed price on Cardmarket'), 'product page still says "No sealed price"');
   need(read('methodology/index.html').includes('id="price-sanity"'), 'methodology: #price-sanity missing');
   const stat = read('status/index.html');
-  need(stat.includes('Sealed prices not used (1)') && stat.includes('the price is under 1'), 'status: not-used list missing');
+  need(stat.includes('Sealed prices not used (1)') && stat.includes('Not a real price'), 'status: not-used list missing');
   need(/<div class="nubox mk mk-cardmarket"[^>]*>\s*<p><strong>⚠ Not a real price on Cardmarket: sealed price not used\.<\/strong>/.test(prod), 'product page: amber warning box missing');
   need(prod.indexOf('class="nubox') < prod.indexOf('class="panel mk'), 'product page: warning box not above the figures');
   need(read('s/2x2/index.html').includes('<details class="nub e" name=info><summary>⚠ Not a real price'), 'set page: ⚠ badge missing');

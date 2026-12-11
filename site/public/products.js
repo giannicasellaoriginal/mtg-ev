@@ -15,18 +15,10 @@
     price: ['cheapest first', 'most expensive first'], name: ['A–Z', 'Z–A'], newest: ['newest first', 'oldest first'],
   };
   const MKT = { eur: ['Cardmarket', 'EUR', '€1', 'cardmarket'], usd: ['TCGplayer', 'USD', '$1', 'tcgplayer'] };
-  const STEP = 100, BK = [0, 1, 2, 5];
-  // Sealed prices not used (DECISIONS 105): the labels and lines of src/lib/nu.ts (keep in step).
-  const L = 'No liquid market', R = 'Not a real price';
-  const NU = {
-    illiquid: [L, 'Nobody offers it near this price today (no offer at all, or the cheapest is over 3× the price), so it is not a price you can buy at.'],
-    price_below_parts: ['Priced below its contents', 'The price is under half of what the sealed products inside cost, so it is most likely the price of one part, or stale.'],
-    price_under_1: [R, 'The price is under 1, below any real price for a sealed product (most likely a placeholder listing).'],
-    price_far_below_value: [R, 'The cards inside are worth 10 times the price or more: a product that cheap would be bought and opened, so the price is stale or mislisted.'],
-    markets_disagree: ['Markets disagree', "Cardmarket's and TCGplayer's prices are more than 10 times apart; we can't tell which is right, so neither is used."],
-  };
+  // Bulk thresholds and the labels of the sealed prices not used come from rules.json, as data-bk / data-nu on the table.
+  const STEP = 100, BK = JSON.parse(body.closest('table').dataset.bk), NU = JSON.parse(body.closest('table').dataset.nu);
   const badge = (c) => {
-    const [l, w] = NU[c] || ['Price not used', 'The sealed price is clearly not a real price.'];
+    const { label: l, why: w } = NU[c] || { label: c.replace(/_/g, ' '), why: '' };
     return `<details class=nub name=info><summary>⚠ ${l}<span aria-hidden=true> ⓘ</span></summary><div class=tip role=note>Sealed price not used. ${w} <a class=more href="/methodology/#price-sanity">Which prices are not used →</a></div></details>`;
   };
   const P = new URLSearchParams(location.search);

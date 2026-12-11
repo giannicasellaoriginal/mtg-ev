@@ -7,7 +7,8 @@ import '../../styles/panel.css';
 import Info from '../../components/Info.astro';
 import ProductPanel from '../../components/ProductPanel.astro';
 import ProductRow from '../../components/ProductRow.astro';
-import { money, prettyDate } from '../../lib/format';
+import { money, pct, prettyDate } from '../../lib/format';
+import { codeOf, th } from '../../lib/rules';
 import { compositionHtml } from '../../lib/composition';
 import { safeStem } from '../../lib/safename.js';
 import {
@@ -81,6 +82,8 @@ const nuBoxes = quarantined ? [] : marketKeys.flatMap((k) => {
   const msg = String(nu.message ?? '').replace(/^not used:\s*/i, '');
   return [{ k, label: nuOf(nu.code).label, mkt: MARKET_LABEL[k] ?? k, price: money(nu.value, m.currency), measure: nu.measure, date: prettyDate(nu.date), msg }];
 });
+// "To check" (DECISIONS 108): each code once, label and why from rules.json.
+const toCheck = [...new Set<string>((p.to_check ?? []).map((c: any) => c.code))].map((c) => codeOf(c, 'to_check'));
 const desc = quarantined
   ? `${p.name}: not available yet on mtg-ev.`
   : `Value of the cards in a ${p.name} vs its sealed price on Cardmarket (EUR) and TCGplayer (USD)` +
@@ -109,6 +112,13 @@ const desc = quarantined
         unchanged. <a href={NU_HREF}>Which prices are not used →</a></p>
     </div>
   ))}
+  {toCheck.length > 0 && (
+    <div class="tcbox" role="note">
+      <p><strong>To check</strong>: the figures are unchanged; a person should look at this product.
+        <a href="/methodology/#to-check">What this means →</a></p>
+      <ul>{toCheck.map((c) => <li><strong>{c.label}.</strong> {c.why}</li>)}</ul>
+    </div>
+  )}
   {quarantined ? (
     <section class="quar" aria-labelledby="q-h">
       <h2 id="q-h">Not available yet</h2>
@@ -116,7 +126,7 @@ const desc = quarantined
         better than a wrong one.
         <Info id="quar" label="not available yet" more="quarantine">
           Every product is checked automatically before it's published: the model must support all its parts, the exact
-          value and the simulation must agree, and at least 90% of the value must come from priced cards. A product that
+          value and the simulation must agree, and at least {pct(1 - th('HIDE_SHARE'), 0)} of the value must come from priced cards. A product that
           fails any check is held back until it's fixed.
         </Info></div>
       <ul class="reasons">{reasons.map((r: string) => <li>{r.charAt(0).toUpperCase() + r.slice(1)}</li>)}</ul>

@@ -9,7 +9,8 @@ import Base from '../layouts/Base.astro';
 import Info from './Info.astro';
 import ProductRow from './ProductRow.astro';
 import { DATA_DIR } from '../lib/datadir.js';
-import { money, prettyDate } from '../lib/format';
+import { money, pct, prettyDate } from '../lib/format';
+import { th } from '../lib/rules';
 import { safeStem } from '../lib/safename.js';
 import { CUR, GROUPS, MARKETS, fig, fmtRet, headline, perT, sldHref, type Row, type SetInfo } from '../lib/sets';
 import { MARKET_LABEL } from '../lib/products';
@@ -79,7 +80,7 @@ const title = `${s.name}${paged ? ` (${page} of ${pages})` : ''} – every produ
     <div class="note">
       {hidden && <>n/a: that market isn't shown for the product, because too many of its cards have no price there (the product page gives the share and the cards). </>}
       <Info id="sstates" label="n/a and held back" more="hidden-markets">
-        A market is hidden when cards with no price there carry more than 10% of the value. A product is held back when it
+        A market is hidden when cards with no price there carry more than {pct(th('HIDE_SHARE'), 0)} of the value. A product is held back when it
         fails an automatic check. Both are shown rather than guessed.
       </Info>
     </div>

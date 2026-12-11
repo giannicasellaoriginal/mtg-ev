@@ -7,7 +7,8 @@
 import Base from '../../layouts/Base.astro';
 import Info from '../../components/Info.astro';
 import { MARKET_LABEL } from '../../lib/products';
-import { CUR, MARKETS, SHORT, rows, sets } from '../../lib/sets';
+import { BK, CUR, MARKETS, SHORT, rows, sets } from '../../lib/sets';
+import { NU } from '../../lib/nu';
 import { STEP, TYPES, TYPE_TAB, byReturn, rowHtml, sayReturn, typeCount } from '../../lib/plist';
 
 const setNames = new Map([...sets().values()].map((s) => [s.code, s.name]));
@@ -44,7 +45,7 @@ const SORTS = [['return', 'Return'], ['value', 'Value'], ['price', 'Price'], ['n
   <p id="say" class="say">{views.map((v) => <span class={SHORT[v.k]}>{v.say}</span>)}</p>
   <p class="note nojs">Without JavaScript this list counts every card (bulk threshold 0) whatever the setting at the top.</p>
   <div class="scroll">
-    <table id="pt" class="plist pl">
+    <table id="pt" class="plist pl" data-bk={JSON.stringify(BK)} data-nu={JSON.stringify(NU)}>
       <thead><tr>
         <th>Product</th>
         <th>Set</th>

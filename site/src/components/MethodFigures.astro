@@ -1,6 +1,7 @@
 ---
 // The figure sections of /methodology/: one per number on the product pages (ids their ⓘ tips link to).
-import { money, oneIn, pct, signedPct } from '../lib/format';
+import { count, money, oneIn, pct, signedPct, times } from '../lib/format';
+import { th } from '../lib/rules';
 import { BULK_DEFAULT } from '../lib/products';
 import { CHK_ID, P, history, item, sheets, keysOf, sheetLabel, order, markets, f4, both, choices, n, seed, refValues, commonExact, commonExpr, k0, m0, top0, top0Sheet, sellable, atOrAbove, valueSplit, changeOf, nBackfill, packRows, spikes, packReturn } from '../lib/methodology';
 ---
@@ -71,7 +72,7 @@ import { CHK_ID, P, history, item, sheets, keysOf, sheetLabel, order, markets, f
     <p><strong>It also drives the booster headline.</strong> The return of opening a booster, its sentence, the two
       comparison bars and "about 1 in N packs holds cards worth more than it costs" all follow the threshold picked.
       Return = (sellable value at the threshold − booster price) ÷ booster price. The 1 in N is the share of the same
-      100,000 simulated packs whose sellable value at that threshold is at least the booster price. At 0 that is the
+      {count(th('montecarlo.N'))} simulated packs whose sellable value at that threshold is at least the booster price. At 0 that is the
       average pack value and all cards; at 2 a pack only counts cards worth at least 2 each, so the return is lower and
       such packs are rarer.</p>
     <p><strong>How it's calculated.</strong> The same formula, with a card's value set to 0 when its price is strictly below
@@ -106,12 +107,12 @@ import { CHK_ID, P, history, item, sheets, keysOf, sheetLabel, order, markets, f
     <h2 id="simulation">How packs are simulated</h2>
     <p>
       The averages above are exact. Everything about how values <em>spread</em> across packs (typical pack, range, chart,
-      chances, packs with nothing sellable) comes from simulating {n.toLocaleString('en-US')} packs per market with
+      chances, packs with nothing sellable) comes from simulating {count(n)} packs per market with
       NumPy and the fixed seed {seed}, so every build on the same data gives the same numbers. Each simulated pack picks a
       configuration by its weight, then draws cards from each sheet without replacement (a pack never holds the same card
       twice from one sheet). The same packs are valued at full prices and at every bulk threshold.
     </p>
-    <p>As a check, a product is held back (no numbers shown) unless each simulated average is within 4 standard errors of
+    <p>As a check, a product is held back (no numbers shown) unless each simulated average is within {th('Z_MAX')} standard errors of
       the exact one:</p>
     <div class="scroll">
       <table>
@@ -204,24 +205,26 @@ import { CHK_ID, P, history, item, sheets, keysOf, sheetLabel, order, markets, f
       value</a> table ÷ the total; foils are the three foil sheets together.</p>
 
     <h2 id="price-check">Price reliability</h2>
-    <p><strong>What it is.</strong> A Cardmarket card price that one recent expensive sale has blown up (a "sale spike")
-      is not used as it is. Cardmarket's Price Trend, the card price used here, follows recent sales, so a single sale
-      of a thinly traded card can lift it far above anything on offer or sold that month.</p>
-    <p><strong>How it's checked.</strong> Cardmarket publishes a daily public price guide
-      (<code>price_guide_1.json</code>{P.sources.guide_date ? `, today's dated ${P.sources.guide_date}` : ''}) with, per
-      card and finish, the Price Trend, the cheapest current offer and the average sale price over the last 1, 7 and 30
-      days. It has no sales counts; we found no free, permitted source of sales counts for any market. A card's
-      price is a spike when all three hold:</p>
+    <p><strong>What it is.</strong> A card price that is far from what the same market shows for that card is not used
+      as it is. Cardmarket's Price Trend and TCGplayer's Market Price follow recent sales, so one odd sale of a thinly
+      traded card can put the price far above anything on offer, and a stale listing can leave it far below.</p>
+    <p><strong>How it's checked.</strong> Each card is compared with its own market's other prices, same day, per finish.
+      Cardmarket: the cheapest current offer and the 30-day average sale, from its daily public price guide
+      (<code>price_guide_1.json</code>{P.sources.guide_date ? `, today's dated ${P.sources.guide_date}` : ''}).
+      TCGplayer: the cheapest listing and the median listing, from <a href="https://tcgcsv.com/">tcgcsv.com</a> (it has
+      no sale average per card). We found no free, permitted source of sales counts for any market. The same rule runs
+      on both markets: a price is far from its market when it is more than {times(th('AWAY_FROM_LOW'))} away from the
+      cheapest offer <em>and</em> more than {times(th('AWAY_FROM_REF'))} away from the reference (the 30-day average sale,
+      or the median listing), in either direction.</p>
     <ul>
-      <li>the trend is more than 3× the cheapest current offer,</li>
-      <li>the trend is more than 2× the 30-day average sale, and</li>
-      <li>the jump is recent: the 1-day or the 7-day average sale is more than 2× the 30-day one.</li>
+      <li><strong>Far above.</strong> The price is replaced by the other market's price for the card, converted at the
+        day's ECB rate and listed as converted like a missing price, when that moves it toward the signals and is not
+        itself far from its own market. Otherwise, the lower of the two signals.</li>
+      <li><strong>Far below.</strong> Never raised: the price is kept, and the product is flagged for checking (see
+        <a href="#to-check">products to check</a>).</li>
     </ul>
-    <p>A spiked price is replaced by the card's TCGplayer price (Near Mint Market Price) converted at the day's ECB
-      rate, listed as converted like a missing price; only when TCGplayer has none, by the cheapest Cardmarket offer. A
-      replacement never raises a price. Cards whose guide row is from another day than the price get no verdict
-      (etched foils are never judged: their rows can't be told apart). Product pages name each replaced card worth at
-      least 1% of the value. Today, {spikes === 0 ? 'no card of the CHK booster' : `${spikes} of the ${packRows.length} card entries of the CHK booster`} {spikes === 1 ? 'is' : spikes === 0 ? 'is' : 'are'} replaced.</p>
+    <p>Cards whose price row is from another day than the price get no verdict. Product pages name each replaced card
+      worth at least {pct(th('SPIKE_NOTE_SHARE'), 0)} of the value. Today, {spikes === 0 ? 'no card of the CHK booster' : `${spikes} of the ${packRows.length} card entries of the CHK booster`} {spikes === 1 ? 'is' : spikes === 0 ? 'is' : 'are'} replaced.</p>
     <p><strong>Independent confirmation.</strong> The guide's Price Trend equalled the Cardmarket price from MTGJSON for
       all 594 CHK card entries, to the cent, when we checked on 2026-12-10, which confirms which Cardmarket price
       MTGJSON reports (see <a href="#prices">prices</a>). TCGplayer publishes no comparable data, so there is no such

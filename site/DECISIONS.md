@@ -30,8 +30,10 @@ and its long form goes to the history file. Never two versions of a rule.
   ≥ 1) uses the full value, so only the order changes with the threshold (86, 101).
 - **Price not used:** amber badge "⚠ <label>" instead of the price, return "–", tip links to methodology
   #price-sanity; product page: amber box with the pipeline's message per market. `illiquid` shows price and return
-  plus the amber "No liquid market" warning. Labels in `lib/nu.ts` (105, 107).
+  plus the amber "No liquid market" warning. Labels and whys from `rules.json` via `lib/nu.ts` (105, 107, 116).
 - **"Hide products without a usable sealed price"** checkbox on `/products/`, off by default, `&usable=1` (106).
-- **To check (108):** grey "To check" box on product pages, "Only products to check" filter on `/products/` (planned).
+- **To check (108):** grey "To check" box on product pages (each code's label and why from `rules.json`); "Only products to check" filter on `/products/` (planned).
+- **Rules (116):** every threshold, market name and code label is read from `rules.json` (`lib/rules.ts`: data dir, else
+  `data/out/`; the build fails if missing); methodology and tips build their numbers from it; `products.js` gets them as `data-*`.
 - **Shop links (111):** product title and card names link to the chosen market, new tab: by id (`pack_price.
   source_url`, card `mcm` / `tcg`), else a name search on that market.

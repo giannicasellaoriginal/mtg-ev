@@ -4,7 +4,8 @@
 import Histogram from './Histogram.astro';
 import Info from './Info.astro';
 import Sparkline from './Sparkline.astro';
-import { chance, money, oneIn, pct, prettyDate, rarityLetter } from '../lib/format';
+import { chance, money, oneIn, pct, prettyDate, rarityLetter, times } from '../lib/format';
+import { th } from '../lib/rules';
 import { MARKET_LABEL, fixText, partLabel, slotLabel } from '../lib/products';
 import { bkCls, bulkVariants, cardUrl, chanceThresholds, dealsOf, finishOf, perOf, slotGroups, topRecon } from '../lib/panel';
 
@@ -49,7 +50,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
         <p class="kicker">Not shown</p>
         <div class="deal-say">Not available on {label}: {reason}.
           <Info id={id('hidden')} label="not available" more="hidden-markets">
-            When cards with no {label} price carry more than 10% of the value (estimated with their {other} price,
+            When cards with no {label} price carry more than {pct(th('HIDE_SHARE'), 0)} of the value (estimated with their {other} price,
             converted), the {label} figures would mostly be guesses, so they're not shown. The {other} panel uses its own
             prices and is unaffected.
           </Info></div>
@@ -58,7 +59,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
         <div>
           <dt>Unpriced value share <Info id={id('unpshare')} label="unpriced value share" more="hidden-markets">
             The part of the value that comes from cards with no {label} price, estimated with their {other} price
-            converted at {fxText}. Above 10%, the market isn't shown.
+            converted at {fxText}. Above {pct(th('HIDE_SHARE'), 0)}, the market isn't shown.
           </Info></dt>
           <dd>{pct(cov.value_share_unpriced ?? 0)}</dd>
         </div>
@@ -134,9 +135,9 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
       ) : nu ? (
         <div class="note">Sealed price <s>{money(nu.value, c)}</s> not used (the warning at the top says why), so the return isn't shown; the value of the cards is.
           <Info id={id('pack')} label="sealed price not used" more="price-sanity">
-            A sealed price is not used when it is not a price you could buy at: under 1, far below what the cards inside
-            are worth, no liquid market (no current offer, or the cheapest over 3× the price), far from the other market's,
-            or under half of what its sealed parts cost. We keep it here so you can see what was ignored.
+            A sealed price is not used when it is not a price you could buy at: under {th('MIN_PRICE')}, the cards inside worth {times(th('MAX_VALUE_PER_PRICE'))} the price or
+            more, far from the other market's ({times(th('MAX_MARKET_RATIO'))} or more), or under {pct(th('MIN_PARTS_SHARE'), 0)} of what its sealed parts cost.
+            (No liquid market, the cheapest offer over {times(th('MAX_LOW_PER_PRICE'))} the price, only warns.) We keep it here so you can see what was ignored.
           </Info></div>
       ) : (
         <div class="note">No sealed price on {label} today, so the return isn't shown; the value of the cards is.

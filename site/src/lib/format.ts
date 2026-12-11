@@ -34,3 +34,7 @@ export const rarityLetter = (r: string) =>
 
 // "1 product", "2 products": a count with its noun in the right number (plural defaults to noun + "s").
 export const plural = (n: number, one: string, many = one + 's') => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
+
+// A threshold in a sentence (values from lib/rules.ts): a share is pct(v, 0) "10%", a ratio "3×", a count "100,000".
+export const times = (v: number) => `${v}×`;
+export const count = (v: number) => v.toLocaleString('en-US');

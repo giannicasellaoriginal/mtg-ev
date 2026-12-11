@@ -5,20 +5,12 @@ import Base from '../layouts/Base.astro';
 import '../styles/prose.css';
 import { prettyDate } from '../lib/format';
 import { statusAll as s } from '../lib/products';
+import { nuOf } from '../lib/nu';
+import { codeOf, markets } from '../lib/rules';
 
 const DATA = 'https://github.com/giannicasellaoriginal/mtg-ev/tree/data';
-// Plain-language names of the reason codes (the products' own messages are shown in the table).
-const REASON: Record<string, string> = {
-  unresolved: 'a part MTGJSON doesn\'t define yet',
-  too_many_unpriced: 'too many cards without a price',
-  cardcount_mismatch: 'card count differs from the pack size MTGJSON states',
-  nothing_to_value: 'nothing inside that can be valued',
-  z_check: 'simulation and exact value disagree',
-  engine_error: 'error in our valuation code',
-  online_product: 'online products (MTGO redemptions), not paper',
-  no_card_contents: 'nothing inside holds cards (accessories, sleeves, dice…)',
-};
-const reasonName = (code: string) => REASON[code] ?? code.replace(/_/g, ' ');
+// Plain-language names of the reason codes, from rules.json (the products' own messages are shown in the table).
+const reasonName = (code: string) => codeOf(code, 'quarantine', 'skipped').label;
 const plain = (m: string) => { const t = m.replace(/^not available( yet)?: /, ''); return t.charAt(0).toUpperCase() + t.slice(1); };
 const n = (v: number) => v.toLocaleString('en-US');
 const secs = (v: number) => (v >= 120 ? `${Math.round(v / 60)} min` : `${v} s`);
@@ -32,16 +24,7 @@ const rows: [string, number, Record<string, number> | undefined][] = s ? [
   ['Held back by a check', c.quarantined, by.quarantined],
   ['Markets hidden (product shown, one market not)', c.hidden_markets, by.hidden_markets],
 ] : [];
-// Sealed prices not used (DECISIONS 87/90): absent until the data branch has them; no reason text in the list, so the
-// code's plain name is shown.
-const NU: Record<string, string> = {
-  price_under_1: 'the price is under 1',
-  price_far_below_value: 'the cards inside are worth at least 10 times the price',
-  illiquid: 'no liquid market: nobody offers it, or the cheapest offer is over 3× the price',
-  markets_disagree: 'the two markets are more than 10 times apart, so neither is used',
-  price_below_parts: 'under half of what the sealed products inside sell for',
-};
-const MK: Record<string, string> = { cardmarket: 'Cardmarket', tcgplayer: 'TCGplayer' };
+// Sealed prices not used (DECISIONS 87/90): absent until the data branch has them; the reason is the code's line from rules.json.
 const notUsed: any[] = s?.prices_not_used ?? [];
 const quarantined = [...(s?.quarantined ?? [])].sort((a: any, b: any) => a.set.localeCompare(b.set) || a.name.localeCompare(b.name));
 const t = s?.timings ?? {};
@@ -111,9 +94,9 @@ const mem = s?.peak_memory_mb ?? {};
             {notUsed.map((u: any) => (
               <tr>
                 <td class="l"><a href={`/p/${u.id}/`}>{u.id}</a></td>
-                <td class="l">{MK[u.market] ?? u.market}</td>
-                <td>{(u.market === 'tcgplayer' ? '$' : '€') + Number(u.value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                <td class="l">{NU[u.code] ?? u.code.replace(/_/g, ' ')}</td>
+                <td class="l">{markets[u.market]?.name ?? u.market}</td>
+                <td>{(markets[u.market]?.symbol ?? '') + Number(u.value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                <td class="l">{nuOf(u.code).label}</td>
               </tr>
             ))}
           </tbody>

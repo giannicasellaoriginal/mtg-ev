@@ -14,7 +14,7 @@ Never change a number or an explanation for looks; if data is missing, ask the P
 | `src/pages/s/[code].astro`, `s/sld/[n].astro`, `components/SetPage.astro` | set pages |
 | `src/pages/methodology.astro`, `status.astro` | methodology (CHK worked example) and status |
 | `src/pages/data/*` | the public JSON/text endpoints |
-| `src/lib/` | data loading (`products.ts`, `datadir.js`), lists (`plist.ts`, `sets.ts`), price-not-used labels (`nu.ts`), formatting |
+| `src/lib/` | data loading (`products.ts`, `datadir.js`), `rules.ts` (thresholds and labels from `rules.json`), lists (`plist.ts`, `sets.ts`), price-not-used labels (`nu.ts`), formatting |
 | `src/styles/` | `site.css` (tokens, layout, setting rules), `panel.css`, `home.css`, `prose.css` |
 | `scripts/` | `fetch-data.mjs` (prebuild), `check.mjs` + `test-price-not-used.mjs` (`npm run check`) |
 

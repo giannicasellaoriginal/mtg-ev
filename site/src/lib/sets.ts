@@ -5,10 +5,11 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { DATA_DIR } from './datadir.js';
 import { index, typeLabel } from './products';
+import { BULK_CHOICES, markets } from './rules';
 import { safeStem } from './safename.js';
 
 export const MARKETS = ['cardmarket', 'tcgplayer'] as const;
-export const CUR: Record<string, string> = { cardmarket: 'EUR', tcgplayer: 'USD' };
+export const CUR: Record<string, string> = Object.fromEntries(Object.entries(markets).map(([k, m]) => [k, m.currency]));
 // Short class names of the two markets in two-market rows (switch rules in components/Settings.astro).
 export const SHORT: Record<string, string> = { cardmarket: 'e', tcgplayer: 'u' };
 
@@ -32,7 +33,7 @@ export const groupOf = (category: string, name = '') => {
 
 // Bulk thresholds (DECISIONS 57, 99) and the class of a figure at one market and threshold in list rows and lines:
 // e0 e1 e2 e5 (Cardmarket), u0 … u5 (TCGplayer); the site-wide setting (components/Settings.astro) shows one.
-export const BK = [0, 1, 2, 5] as const;
+export const BK = BULK_CHOICES;
 export const vc = (k: string, t: number) => SHORT[k] + t;
 // The variants of a line per threshold in one market: one (class e / u) when all four read the same, else four.
 export const perT = (k: string, sig: (t: number) => string) => {
