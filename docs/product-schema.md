@@ -35,7 +35,7 @@ markets.<cardmarket|tcgplayer>:
   mc: {n, seed, mean, stderr, z, median, p10, p90, hist {edges, shares}, tails {ref: P(value > ref)},
        zero_share_by {"0","1","2","5"}}         # packs and composites with random parts only
   pack_price: {value, measure, low, date, source, source_url, share_worth_more (P(value >= price)), share_worth_more_by {"0","1","2","5"}: same with the sellable value at each threshold} | null
-  coverage: {priced, converted, missing, total, value_share_unpriced}
+  coverage: {priced, converted, missing, total, value_share_unpriced, missing_card_share}
   slots: [{sheet or part, expected_cards, avg_value, contribution}]   # "where the value is"
   top: [{key, contribution, share, expected_copies}] (top 10), foil_value, top10_share
 ```
@@ -138,3 +138,7 @@ No schema bump (additive, like 87/97/104).
   part's value). `ratio` = price / contents_price (2 decimals), `contents_price` rounded to cents. No price changes.
 - **`status.json`**: `counts.price_warnings`, `counts_by_reason.price_warnings {code: n}`, `price_warnings: [{id,
   market, code, value}]`; `counts.to_check`, `to_check: [{id, name, set, codes}]` (kept in `status_all.json`).
+
+## Changes in v0.8 data round (Ada): Quinn's audit (DECISIONS 112)
+- **`markets.<m>.coverage.missing_card_share`** (112): share of the expected cards with no price in either market.
+  A market is also hidden (`shown: false`, reason `too_many_unpriced`) when it is > 0.10 or the value is 0.

@@ -12,7 +12,9 @@ and its long form goes to the history file. Never two versions of a rule.
 - **Sale spikes (109):** a Cardmarket trend > 3× the cheapest offer AND > 2× the 30-day average sale AND with the 1-
   or 7-day average > 2× the 30-day one is replaced by TCGplayer's price converted (else Cardmarket's cheapest offer);
   never raised. Products name a replaced card worth ≥ 1% of their value. `products/spikes.py`.
-- **Hidden market:** a market whose unpriced share of value is over 10% is not shown (52–54, 70).
+- **Hidden market:** a market is not shown when over 10% (`product.HIDE_SHARE`) of its value is estimated from the
+  other market, or over 10% of its expected cards have no price in either market, or its value is 0; both hidden =
+  held back `too_many_unpriced` (52–54, 70, 112).
 
 ## Values
 - **No fees** (23). **Bulk threshold** 0 / 1 / 2 / 5 in the market's currency, all computed daily; return =

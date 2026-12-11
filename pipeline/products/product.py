@@ -130,6 +130,32 @@ def r6(x):
     return None if x is None else round(float(x), 6)
 
 
+def visibility(src: list, ec_key, contrib_key, value: float) -> dict:
+    """A market's `shown`, `reasons` and `coverage`. Hidden when over HIDE_SHARE of its value is estimated from the
+    other market (DECISIONS 70) or of its expected cards have no price in either market, or its value is 0 (112)."""
+    unpriced = np.array([s != "own" for s in src])
+    missing = np.array([s == "missing" for s in src])
+    share = float(contrib_key[unpriced].sum()) / value if value > 0 else 0.0
+    cards = float(ec_key.sum())
+    missing_share = float(ec_key[missing].sum()) / cards if cards > 0 else 0.0
+    if share > HIDE_SHARE:
+        why = f"{share:.1%} of the value is estimated from the other market"
+    elif missing_share > HIDE_SHARE:
+        why = f"{missing_share:.1%} of the expected cards have no price in either market"
+    elif not value > 0:
+        why = "no card in it has a price"
+    else:
+        why = None
+    return {"shown": why is None,
+            "reasons": [{"code": "too_many_unpriced", "message": f"not available: too many cards without a price "
+                                                                 f"({why})"}] if why else [],
+            "coverage": {"priced": int((~unpriced).sum()), "converted": int((np.array(src) == "converted").sum()),
+                         "missing": int(missing.sum()), "total": len(src),
+                         "expected_unpriced_copies": float(ec_key[unpriced].sum()),
+                         "value_share_unpriced": share, "missing_card_share": missing_share,
+                         "face_fallbacks": None}}
+
+
 class Result:
     """Everything produced for one product: the document plus what index/sets/history need."""
 
@@ -237,25 +263,10 @@ def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SE
             value = float(exact[STRIDE * i])
             unpriced = np.array([s != "own" for s in src])
             conv = np.array([s == "converted" for s in src])
-            missing = np.array([s == "missing" for s in src])
-            filled_value = float((ec_key * v)[unpriced].sum())
-            share = filled_value / value if value > 0 else 0.0
             contrib_key = ec_key * v
-            mk = {
-                "currency": CURRENCY[m], "price_basis": PRICE_BASIS[m],
-                "shown": share <= HIDE_SHARE, "reasons": [],
-                "value": value,
-                "sellable_by": {f"{t:g}": float(exact[STRIDE * i + 1 + j]) for j, t in enumerate(THRESHOLDS)},
-                "coverage": {"priced": int((~unpriced).sum()), "converted": int(conv.sum()),
-                             "missing": int(missing.sum()), "total": len(keys),
-                             "expected_unpriced_copies": float(ec_key[unpriced].sum()),
-                             "value_share_unpriced": share,
-                             "face_fallbacks": None},
-            }
-            if not mk["shown"]:
-                mk["reasons"].append({"code": "too_many_unpriced",
-                                      "message": f"not available: too many cards without a price "
-                                                 f"({share:.1%} of the value is estimated from the other market)"})
+            mk = {"currency": CURRENCY[m], "price_basis": PRICE_BASIS[m], **visibility(src, ec_key, contrib_key, value),
+                  "value": value,
+                  "sellable_by": {f"{t:g}": float(exact[STRIDE * i + 1 + j]) for j, t in enumerate(THRESHOLDS)}}
             # pack price and share of products worth more
             pp = raw_pp[m]
             if pp and m in not_used:

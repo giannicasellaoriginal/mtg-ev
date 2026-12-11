@@ -1,4 +1,4 @@
-# Decisions history (items 1–111)
+# Decisions history (items 1–112)
 
 The full record, oldest first, as written at the time. Item numbers are stable; code cites them as "DECISIONS N". Current rulings: `pipeline/DECISIONS.md` (data) and `site/DECISIONS.md` (site). Read this file only to learn why a ruling exists.
 Not kept up to date: where this file and a current DECISIONS file disagree, the current one wins.
@@ -835,6 +835,21 @@ Not kept up to date: where this file and a current DECISIONS file disagree, the 
     - **Tests:** the Bloomburrow numbers and message, the 2× boundary, missing part price, loose value floored at 0,
       two part kinds and markets, written files, prices after the parts rule; the output invariant re-derives
       `to_check` and `price_warning`.
+
+## v0.8 data round (Ada): Quinn's audit of 2026-12-11
+112. **Cards with no price anywhere also hide a market (PM brief from Quinn's audit).**
+    - **Why:** a card with no price in either market counts 0, so it never raises the unpriced share of the *value*
+      (70): 6 products were shown at value 0 (5 Secret Lair drops not yet priced, Rivals Quick Start Set) and products
+      with a fifth to half of their cards unpriced were shown as if complete.
+    - **Rule** (`product.visibility`): a market is hidden when its value share estimated from the other market >
+      `HIDE_SHARE`, or the share of expected cards with source `missing` > `HIDE_SHARE`, or its value is 0. The same
+      10% is reused on purpose: one tolerance for "how much of this product we could not price". Same code
+      `too_many_unpriced`, message names the cause. New field `coverage.missing_card_share`.
+    - **Counts (offline, every product, prices of 12-10):** shown markets Cardmarket 3,939 → 3,922, TCGplayer 4,000
+      → 3,968 (49 markets newly hidden); held back 16 → 59 (`too_many_unpriced` 4 → 47): 28 Secret Lair drops, 5
+      Foreign Black Border, 4 DSK Welcome Decks, 3 Salvat theme decks, 2 4th Ed. Black Bordered, Rivals Quick Start.
+      Examples: FBB Booster Pack (20.3% of cards unpriced; was shown €96.39), Salvat Theme Deck Gatos (45%; €72.50),
+      SLD Star Trek KHAAAAAAAAN (100%; was shown at €0).
 
 ## Items 95–111 as written (newest first), moved from DECISIONS.md on 2026-12-11
 
