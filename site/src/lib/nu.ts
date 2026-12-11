@@ -9,7 +9,6 @@ export const NU: Record<string, { label: string; why: string }> = {
   price_far_below_value: { label: 'Not a real price', why: 'The cards inside are worth 10 times the price or more: a product that cheap would be bought and opened, so the price is stale or mislisted.' },
   markets_disagree: { label: 'Markets disagree', why: "Cardmarket's and TCGplayer's prices are more than 10 times apart; we can't tell which is right, so neither is used." },
 };
-NU.no_offers = NU.illiquid; // the code `illiquid` replaced (104); older data may still carry it
 export const nuOf = (code: string) => NU[code] ?? { label: 'Price not used', why: 'The sealed price is clearly not a real price.' };
 
 // The badge of a list cell: a native <details> (no JS): "⚠ label ⓘ" opens one line on why, with the methodology link.

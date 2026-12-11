@@ -23,6 +23,7 @@ from functools import lru_cache
 import numpy as np
 
 MARKETS = ("cardmarket", "tcgplayer")
+CURRENCY = {"cardmarket": "EUR", "tcgplayer": "USD"}
 OTHER = {"cardmarket": "tcgplayer", "tcgplayer": "cardmarket"}
 MAX_DEPTH = 20
 DECK_BOARDS_COUNTED = ("commander", "displayCommander", "mainBoard", "sideBoard", "planes", "schemes")  # rule 71

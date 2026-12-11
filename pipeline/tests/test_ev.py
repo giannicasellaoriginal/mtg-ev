@@ -136,20 +136,6 @@ def test_history_upsert_is_idempotent_per_date(tmp_path):
     assert len(path.read_text(encoding="utf-8").splitlines()) == 2
 
 
-def test_backfill_never_replaces_daily(tmp_path):
-    path = tmp_path / "chk.jsonl"
-    daily = {"date": "2026-12-09", "source": "daily", "markets": {"m": {"ev_full": 5.0}}}
-    back = {"date": "2026-12-09", "source": "backfill", "markets": {"m": {"ev_full": 4.0}}}
-    history.upsert(path, daily)
-    history.upsert(path, back)
-    assert history.read(path) == [daily]
-    # The other way round: a daily build replaces a backfilled day.
-    path2 = tmp_path / "chk2.jsonl"
-    history.upsert(path2, back)
-    history.upsert(path2, daily)
-    assert history.read(path2) == [daily]
-
-
 def test_history_keyed_by_price_date():
     m = {"currency": "EUR", "ev_full": 5.0, "ev_ex_bulk": 3.0, "mc": {"median": 3.2, "p10": 1.6, "p90": 12.0},
          "prices_as_of": "2026-12-09", "price_coverage": {"priced": 594, "total": 594}}

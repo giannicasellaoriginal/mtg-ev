@@ -3,8 +3,8 @@
 Each line is keyed by its PRICE date (the newest price date used), not by the day the build ran, so a day on which
 MTGJSON publishes no new prices replaces its line instead of adding a fake new day. Writing is idempotent per date.
 
-Lines carry "source": "daily" (written by the daily build) or "backfill" (reconstructed by backfill.py from
-MTGJSON's 90-day price file). A backfilled line never replaces a daily one.
+Lines carry "source": "daily" for the daily build; older lines may carry "backfill" (reconstructed once from
+MTGJSON's 90-day price file; the site marks them).
 """
 
 from __future__ import annotations
@@ -79,9 +79,7 @@ def read(path: Path) -> list[dict]:
 
 def merge(rows: list[dict], snap: dict) -> list[dict]:
     by_date = {r["date"]: r for r in rows}
-    old = by_date.get(snap["date"])
-    if not (old and old.get("source") == "daily" and snap.get("source") == "backfill"):
-        by_date[snap["date"]] = snap
+    by_date[snap["date"]] = snap
     return [by_date[d] for d in sorted(by_date)]
 
 
@@ -91,7 +89,7 @@ def write(path: Path, rows: list[dict]) -> None:
 
 
 def upsert(path: Path, snap: dict) -> list[dict]:
-    """Add snap to the history file. Same date: replaced, except that backfill never replaces daily."""
+    """Add snap to the history file. Same date: replaced."""
     rows = merge(read(path), snap)
     write(path, rows)
     return rows

@@ -25,7 +25,6 @@
     price_far_below_value: [R, 'The cards inside are worth 10 times the price or more: a product that cheap would be bought and opened, so the price is stale or mislisted.'],
     markets_disagree: ['Markets disagree', "Cardmarket's and TCGplayer's prices are more than 10 times apart; we can't tell which is right, so neither is used."],
   };
-  NU.no_offers = NU.illiquid;
   const badge = (c) => {
     const [l, w] = NU[c] || ['Price not used', 'The sealed price is clearly not a real price.'];
     return `<details class=nub name=info><summary>⚠ ${l}<span aria-hidden=true> ⓘ</span></summary><div class=tip role=note>Sealed price not used. ${w} <a class=more href="/methodology/#price-sanity">Which prices are not used →</a></div></details>`;

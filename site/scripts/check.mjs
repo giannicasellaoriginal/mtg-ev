@@ -23,7 +23,7 @@ const BASELINE = {
   product: 96 * KB, set: 41 * KB, sld: 144 * KB, other: 16 * KB,
 };
 // External scripts (DECISIONS 92, 103): any same-origin file, deferred, with an empty body.
-const MAX_EXT_JS = 16 * KB; // per file (sanity: products.js is ~9 KB)
+const MAX_EXT_JS = 16 * KB; // per file (sanity: products.js is ~11 KB)
 const MAX_LIST = 1 * MiB; // /data/list.json
 const FONT_BUDGET = 35 * 1024; // one woff2, bytes
 const MAX_FILES = 18000, WARN_FILES = 16000; // Cloudflare Pages free plan: 20,000

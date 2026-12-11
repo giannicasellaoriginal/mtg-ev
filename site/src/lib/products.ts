@@ -55,9 +55,6 @@ export const typeLabel = (category: string, subtype?: string) => {
   const s = subtype && SUBTYPE_LABEL[subtype];
   return s ? `${s} ${t.toLowerCase()}` : t;
 };
-// Order inside a set on the index: packs, boxes, bundles, decks, the rest.
-export const typeOrder = (category: string) =>
-  ['booster_pack', 'booster_box', 'bundle', 'deck'].indexOf(category) >>> 0;
 
 // Some MTGJSON collector numbers arrive double-encoded (UTF-8 read as Windows-1252, e.g. "310â€ " for "310†").
 const CP1252: Record<string, number> = { '€': 0x80, '‚': 0x82, 'ƒ': 0x83, '„': 0x84, '…': 0x85, '†': 0x86, '‡': 0x87,

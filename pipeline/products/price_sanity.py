@@ -3,47 +3,36 @@ is not used; a doubtful one is used with a warning; a product we cannot explain 
 
 A price that fails a rule is kept for transparency (`markets.<m>.pack_price_not_used`, with a reason code and a
 plain-English message) but `pack_price` is null, so no return and no "chance worth more" is computed from it. A price
-whose only failure is a code in WARNING_CODES (`illiquid`, DECISIONS 107) is used as normal and carries
-`pack_price.warning = {"code", "message"}`. The card value is unaffected. Rules, in order (thresholds from the full output of 2026-12-11, DECISIONS 87, 97 and 104):
+whose only failure is a code in WARNING_CODES (`illiquid`) is used as normal and carries
+`pack_price.warning = {"code", "message"}`. The card value is unaffected. Rules, in order (thresholds and the
+measurements behind them: DECISIONS 87, 97, 104, 107, docs/decisions-history.md):
 
-- `price_under_1`: the price is under 1 unit of currency (EUR on Cardmarket, USD on TCGplayer). Every hit today is a
-  Cardmarket trend of exactly 0.02 (Cardmarket's lowest possible price); the next lowest sealed price is 1.47.
-- `price_far_below_value`: the cards inside are worth at least 10 times the price. Such a product would be bought
-  and opened, so the price is stale or mislisted. 10x is 4.7 robust standard deviations above the median
-  value/price ratio on Cardmarket (5.1 on TCGplayer, where the largest ratio is 3.8). The opposite direction (price
-  far above the cards' value) is the normal collector premium of old sealed product and is not a rule.
-- `illiquid` (DECISIONS 104, user 2026-12-11: "a rule for a liquid market, when the cheapest listing is comparable
-  with the price trend"): the market gives no cheapest current offer (`low`) for the product, or that offer is more
-  than MAX_LOW_PER_PRICE (3) times the price. Either way nobody sells it at about that price today. Since DECISIONS 107
-  (user: "I would not like the return figure to be canceled") this is a WARNING, not a removal: the price is used.
-  A warned price counts as a used price everywhere else: it is cross-checked with the other market
-  (`markets_disagree`, which then replaces the warning), it is checked against its parts and serves as a part's
-  price (`price_below_parts`), and it enters the "to check" flag.
-  Cheapest offer / price has median 0.87 on Cardmarket (robust SD 0.10 in log10; 3x is 5.1 of them above the
-  median) and 0.97 on TCGplayer (SD 0.05). Generalises `no_offers` (DECISIONS 97: no `low` and no `avg`). A cheapest
-  offer far BELOW the price is not a rule: the product can be bought at or under the price (those listings are
-  mostly another language, a damaged item or a part of the product).
+- `price_under_1`: the price is under MIN_PRICE (EUR on Cardmarket, USD on TCGplayer).
+- `price_far_below_value`: the cards inside are worth at least MAX_VALUE_PER_PRICE times the price (a product that
+  cheap would be bought and opened, so the price is stale or mislisted). The opposite direction (price far above the
+  cards' value) is the normal collector premium of old sealed product and is not a rule.
+- `illiquid` (a WARNING, the price is used): the market gives no cheapest current offer (`low`), or that offer is more
+  than MAX_LOW_PER_PRICE times the price, so nobody sells it at about that price today. A warned price counts as used
+  everywhere else: cross-checked with the other market (`markets_disagree` then replaces the warning), checked
+  against its parts, serving as a part's price, and entering the "to check" flag. A cheapest offer far BELOW the
+  price is not a rule (those listings are mostly another language, a damaged item or a part of the product).
 - `markets_disagree`: both markets' prices passed the rules above, but after converting with the day's ECB rate one
-  is more than 10 times the other. We can't tell which is right, so neither is used. The ratio's median is 0.83 and
-  99.8% of products lie within 0.2-2.6; the only product over 10x today is at 28x, the next at 6.5x.
+  is more than MAX_MARKET_RATIO times the other. We can't tell which is right, so neither is used.
 
 One rule needs the other products and runs after all of them (`check_parts`, DECISIONS 97):
 
-- `price_below_parts`: the product contains other sealed products (MTGJSON `contents.sealed`, e.g. a display of 6
-  Duel Decks), every one has a price on that market that passed the rules above, and the product's price is under
-  half of what those parts cost together AND under what its cards are worth. Anyone could buy it and sell the parts
-  (or open it) for at least twice the money, so the price is most likely that of one part, or stale. The parts are a
-  lower bound on what a container is worth (it may hold more). Container / parts has median 1.01 on Cardmarket and
-  0.99 on TCGplayer (1,128 and 1,030 containers with every part priced).
+- `price_below_parts`: the product contains other sealed products (MTGJSON `contents.sealed`), every one has a price
+  on that market that passed the rules above, and the product's price is under MIN_PARTS_SHARE of what those parts
+  cost together AND under what its cards are worth. Anyone could buy it and sell the parts (or open it) for at least
+  twice the money. The parts are a lower bound on what a container is worth (it may hold more).
 
 The "to check" flag (DECISIONS 108, a temporary debug aid for the user; it changes no price) runs last
 (`check_above_parts`, applied by `build_products.apply_to_check`):
 
-- `price_above_parts`: a product with sealed parts whose used price is more than MAX_PARTS_RATIO (2) times what its
+- `price_above_parts`: a product with sealed parts whose used price is more than MAX_PARTS_RATIO times what its
   contents cost bought separately: every part at its used price plus the cards not inside those parts at their value
-  (max(0, product value - the parts' values)). E.g. Bloomburrow Bundle, Cardmarket 2026-12-11: €163.19 vs 9 Play
-  Boosters at €6.63 + €11.03 of other cards = €70.78 (2.3×). Either the wrong product is matched or it is a real
-  collector premium; the user checks. Written as the product's top-level `to_check` list.
+  (max(0, product value - the parts' values)). Either the wrong product is matched or it is a real collector
+  premium; the user checks. Written as the product's top-level `to_check` list.
 """
 
 from __future__ import annotations

@@ -1,6 +1,6 @@
 // Lists of products and sets (v0.7 R1, DECISIONS 83): one slim row per product (index.json figures plus the few
 // fields of the product file a list needs), the five product groups, the order inside a set page, and the headline
-// booster pack of each set. Built once per build and shared by set pages, /sets/, product pages and search.
+// booster pack of each set. Built once per build and shared by set pages, product pages and search.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { DATA_DIR } from './datadir.js';
@@ -9,7 +9,7 @@ import { safeStem } from './safename.js';
 
 export const MARKETS = ['cardmarket', 'tcgplayer'] as const;
 export const CUR: Record<string, string> = { cardmarket: 'EUR', tcgplayer: 'USD' };
-// Short class names of the two markets in two-market rows (switch rules in components/Switches.astro).
+// Short class names of the two markets in two-market rows (switch rules in components/Settings.astro).
 export const SHORT: Record<string, string> = { cardmarket: 'e', tcgplayer: 'u' };
 
 // The five groups of a set page, in page order (MTGJSON sealed-product categories).

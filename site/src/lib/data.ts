@@ -23,6 +23,3 @@ export const sheetLabel: Record<string, string> = {
 };
 
 export { money, pct, rarityLetter } from './format';
-
-// Card page on Scryfall (CHK collector number; Scryfall redirects to the full URL).
-export const scryfallUrl = (number: string) => `https://scryfall.com/card/${data.product.set_code.toLowerCase()}/${encodeURIComponent(number)}`;

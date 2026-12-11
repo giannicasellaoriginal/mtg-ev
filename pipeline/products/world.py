@@ -28,8 +28,8 @@ from pathlib import Path
 
 import ijson
 
-MARKETS = ("cardmarket", "tcgplayer")
-CURRENCY = {"cardmarket": "EUR", "tcgplayer": "USD"}
+from .model import CURRENCY, MARKETS
+
 CARD_FIELDS = ("name", "number", "rarity", "finishes", "side", "otherFaceIds", "setCode")
 SEALED_FIELDS = ("uuid", "name", "setCode", "category", "subtype", "contents", "identifiers", "cardCount",
                  "releaseDate")

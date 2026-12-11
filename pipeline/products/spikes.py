@@ -1,20 +1,17 @@
 """Cardmarket sale spikes (DECISIONS 109): a card's Cardmarket price trend blown up by one recent sale is replaced.
 
 MTGJSON's Cardmarket card price is the price guide's `trend`. One expensive sale can lift it far above anything on
-sale or sold in the month: Belligerent Guest (VOW #144, Cardmarket product 582227) on 2026-12-09 had trend €9.50,
-cheapest offer (`low`) €0.02, average sale price of the last 30 days (`avg30`) €1.76, one sale at €80 the day before
-(`avg1`); TCGplayer $0.23. It made up half of VOW Theme Booster Red's Cardmarket value.
+sale or sold in the month.
 
-Rule (user, 2026-12-11: "maybe we should use lowest offering in such a case"; PM: use a near-mint price):
-- A **spike** is trend > SPIKE_PER_LOW (3) x low AND trend > SPIKE_PER_AVG30 (2) x avg30 AND the jump is recent: the
-  1-day or 7-day average sale (`avg1`, `avg7`) > SPIKE_PER_AVG30 x avg30 (user, 2026-12-11: use the 1/7/30-day
-  averages to spot the spike; Belligerent Guest: avg1 €80, avg7 €7.30). Read from the guide row of
-  the card's MTGJSON `mcmId` for that finish (`normal` -> the plain fields, `foil` -> the `-foil` fields; `etched` is
-  never judged: Cardmarket's etched foils are separate products whose rows we cannot tell apart). Trend > 3x low
-  alone is common (a junk or foreign listing; 23,794 of 74,141 card prices >= €0.50 on 2026-12-10), so the second
-  condition, a trend far above the month's sales, is what makes it a spike.
-- The guide row must belong to the price we use: MTGJSON's price equals the guide's trend (within 1 cent); otherwise
-  (another day's guide) no verdict.
+Rule (see DECISIONS 109):
+- A **spike** is trend > SPIKE_PER_LOW x low AND trend > SPIKE_PER_AVG30 x avg30 AND the jump is recent: the 1-day or
+  7-day average sale (`avg1`, `avg7`) > SPIKE_PER_AVG30 x avg30. Read from the guide row of the card's MTGJSON `mcmId`
+  for that finish (`normal` -> the plain fields, `foil` -> the `-foil` fields; `etched` is never judged:
+  Cardmarket's etched foils are separate products whose rows we cannot tell apart). Trend > 3x low alone is common (a
+  junk or foreign listing; about a third of card prices >= EUR 0.50), so the second condition, a trend far above the
+  month's sales, is what makes it a spike.
+- The guide row must belong to the price we use: MTGJSON's price equals the guide's trend (within SAME_PRICE);
+  otherwise (another day's guide) no verdict.
 - Replacement: the TCGplayer price of the same card and finish (Near Mint Market Price, sale-based), converted at the
   day's ECB rate - the same mechanism as a missing Cardmarket price, so the card is `converted` like those. Only when
   TCGplayer has no price: the guide's `low` (any condition and language, so a floor, not a near-mint price).

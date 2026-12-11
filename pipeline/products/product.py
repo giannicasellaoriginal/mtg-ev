@@ -11,11 +11,10 @@ import numpy as np
 from . import montecarlo as mc
 from . import price_sanity
 from .composition import MAX_SIZE, composition
-from .model import (MARKETS, MAX_DEPTH, ONLINE_SUBTYPES, Fixed, Group, Pack, Pricer, Quarantine, Variable, compile_product, has_random,
+from .model import (CURRENCY, MARKETS, MAX_DEPTH, ONLINE_SUBTYPES, Fixed, Group, Pack, Pricer, Quarantine, Variable, compile_product, has_random,
                     linear_rows, list_in_token_slot, tree_value)
 
 SCHEMA = 3
-CURRENCY = {"cardmarket": "EUR", "tcgplayer": "USD"}
 PRICE_BASIS = {"cardmarket": "Cardmarket Price Trend", "tcgplayer": "TCGplayer Market Price (Near Mint)"}
 THRESHOLDS = (0.0, 1.0, 2.0, 5.0)         # sellable value: a card strictly below counts 0; 0 = nothing is bulk (DECISIONS 21, 57, 76)
 STRIDE = 1 + len(THRESHOLDS)               # rows of V per market: full value, then one per threshold
