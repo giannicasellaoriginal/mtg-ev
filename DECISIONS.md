@@ -577,3 +577,19 @@ Every non-obvious choice, newest last. Item numbers are stable; other docs cite 
       composite whose 1,040 B list the block would replace); with the field the expected worst case is ~93 KB (a
       1,500 B composition renders to ~2.2 KB), under the 100 KB target. No JS; light/dark use existing colours.
     - Class names `pc`, `pc-l`, `pc-d`, `pc-n` (`.cmp*` is taken by the price/value comparison bars).
+
+## v0.7 measurement (Pascal7)
+89. **v0.7 baseline, main @bd49578, full 4,112-product data (data without the `composition` field), no site change.**
+    - **Build:** 4,811 pages, 13,648 files, 403 MB on disk (check counts 393 MB), `astro build` 183 s (ran alongside
+      other work), `npm run check` 11.5 s, peak 187 MB. Proposal §10 estimated ~13,350 files and ~325 MB: files +2%,
+      size +24% (product pages avg larger than the 55 KB guess, hence the max of 91.8 KB; the `/data/` files are as estimated).
+    - **Largest page per type vs budget (KB):** product 91.8/110 (DGM Prerelease Guild Kit), rankall 70.3/75, rank 37.0/40,
+      rankhub 29.3/30, set 26.6/30, sld 85.3/90, sets 71.1/90, home 31.6/60, methodology 51.0/70, status 18.7/50,
+      404 12.7/30. Inline JS: 961 B on every page (one `<script>`; budget 1,024). search.txt 328 KB.
+    - **Lighthouse 13 (mobile, default throttling, local static server, headless Chrome), P/A/BP/SEO, CLS:**
+      `/` 100/100/100/100, 0.000; `/sets/` 100/100/100/100; `/s/mkm/` 100; `/s/sld/` 100; `/p/mkm-play-booster-pack/` 99;
+      largest product page (DGM Prerelease Guild Kit) 96 (TBT 227 ms is the cost of the 92 KB DOM); `/rank/` 100;
+      `/rank/packs-eur/all/` 99; `/methodology/` 100. A11y, BP, SEO 100 and CLS 0.000 everywhere. No budget missed, no
+      exception used. LCP 0.9 to 1.3 s.
+    - **Caveat:** the full data has no `composition`, so product pages carry no block yet (expected +~1.5 KB on a
+      composite, worst case ~93 KB). Re-measure the product pages once the pipeline publishes the field.
