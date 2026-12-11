@@ -55,8 +55,7 @@ const mem = s?.peak_memory_mb ?? {};
   {!s ? <p class="lead">No full run yet.</p> : <>
     <p class="lead">
       Every day the pipeline values every sealed product in MTGJSON. This is the last run: {prettyDate(s.built)}, MTGJSON
-      {' '}{s.mtgjson_version}, prices of {prettyDate(s.prices_date)}. Product pages for all of them come in a later version;
-      the full output is on the <a href={DATA}>data branch</a>. <a href="/methodology/#quarantine">How products are checked</a>.
+      {' '}{s.mtgjson_version}, prices of {prettyDate(s.prices_date)}. Every shown product has its own page; the full output is on the <a href={DATA}>data branch</a>. <a href="/methodology/#quarantine">How products are checked</a>.
     </p>
 
     <h2>Counts</h2>

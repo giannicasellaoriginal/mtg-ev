@@ -624,3 +624,27 @@ Every non-obvious choice, newest last. Item numbers are stable; other docs cite 
       pilots); the build then falls back as it did. The main step runs under `!cancelled()`, so a failed publish
       (push error) does not stop main either.
     - **Pull requests** never push (both steps are guarded by `event_name != 'pull_request'`; main also by the ref).
+
+## v0.8 direction (PM3 review with the user, 2026-12-11)
+92. **Speed rule replaces the strict budgets of 62** (user: "I still want efficiency, not an unreasonable limitation").
+    - **Goals, measured once per version:** Lighthouse mobile ≥ 90 (95 preferred), A11y/BP/SEO 100, CLS ≤ 0.02, no
+      third-party requests (privacy and trust).
+    - **Dropped as hard rules:** ≤ 1 KB inline JS, one `<script>` per page, fixed HTML budgets per page type.
+      JavaScript is allowed where it clearly helps the reader, loaded after the page is visible (numbers render
+      without it). `check.mjs` keeps its correctness checks (anchors, ⓘ links, legal text, no external resources)
+      and replaces the size budgets with one loose guard: flag a page type whose largest page doubles.
+    - **Why:** the 1 KB cap forced "one pre-built page per sort order" (v0.7 proposal), which produced `/sets/` ×10
+      orders, 246 set-order pages and `/rank/`: noisy navigation that the user rejected. 62's other rules stay.
+93. **Site structure for v0.8** (user feedback 2026-12-11: no landing page; Sets and Rankings duplicate each other).
+    - `/` is a landing page: what mtg-ev is in one sentence, search, a few deals of the day per product type, links
+      into All products.
+    - **`/products/`** is the one list: type tabs at the top with counts (Packs · Boxes · Bundles · Decks ·
+      Collections · All) so the reader picks a type before scrolling; search (sets and products); market switch;
+      sort by return / value / price / name / newest; every list states its order.
+    - `/p/<id>/` unchanged. `/s/<set>/` kept as one plain list (no sort variants), reached by search and breadcrumbs.
+    - Removed, with 301 redirects to `/products/`: `/sets/` and its sort pages, set sort variants, `/rank/…`.
+    - First a sketch on a branch preview for the user's OK, then the build.
+94. **Team and process** (PM3): one site agent owns design and speed (Iris and Pascal merged); a cheap "Reader"
+    agent with no project context tries each preview with task scripts and reports friction before anything ships;
+    Ada and Quinn on call for data. No incarnation numbers, roster or per-agent hand-over notes. "Done" means
+    visible and checked on the live site; when a change needs fresh data, trigger `daily.yml` by hand.
