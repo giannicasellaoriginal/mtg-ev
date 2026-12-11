@@ -4,6 +4,9 @@
 // Safe to run anywhere: when the branch can't be fetched (no `origin`, offline, no git or tar, Cloudflare's build
 // env without the branch) it says so, leaves any earlier ../data/full/ untouched and exits 0, so the build falls back
 // to the pilot data in ../data/out/. Pass --require to exit 1 instead (CI that must have the full data).
+// Runs before every `npm run build` (npm prebuild; Cloudflare's build command is `npm run build`). It also falls back
+// when the branch is in an older layout (no cards/, before DECISIONS 79), and it never touches a data/full/ that it
+// did not write (no .fetched.json: a hand-made copy or junction for local tests). MTGEV_DATA=out skips it entirely.
 // Usage: node scripts/fetch-data.mjs [--require] [--remote <name|url>] [--branch <name>] [--dest <dir>]
 import { execSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
@@ -26,6 +29,11 @@ function fallback(why) {
   process.exit(REQUIRE ? 1 : 0);
 }
 
+if (process.env.MTGEV_DATA === 'out') { console.log('fetch-data: MTGEV_DATA=out, using data/out/ (pilot products only).'); process.exit(0); }
+if (existsSync(resolve(DEST, 'index.json')) && !existsSync(resolve(DEST, '.fetched.json'))) {
+  console.log('fetch-data: data/full/ was not written by fetch-data (no .fetched.json); leaving it as it is.');
+  process.exit(0);
+}
 try {
   run('git --version');
 } catch { fallback('git not available'); }
@@ -39,6 +47,8 @@ try {
     console.log(`fetch-data: data/full/ already at ${sha.slice(0, 7)}`);
     process.exit(0);
   }
+  const top = run('git ls-tree --name-only FETCH_HEAD').split('\n');
+  if (!top.includes('cards') || !top.includes('index.json')) fallback(`${REMOTE}/${BRANCH} ${sha.slice(0, 7)} is in an older layout (no cards/ or index.json)`);
   rmSync(TMP, { recursive: true, force: true });
   mkdirSync(TMP, { recursive: true });
   run(`git -C "${REPO}" archive --format=tar FETCH_HEAD | tar -x`, TMP);   // tar reads "C:" as a host: run it in the folder

@@ -1,0 +1,87 @@
+---
+// A set page (v0.7 R1, DECISIONS 83): every product of the set, grouped by type (packs, boxes & cases, bundles, decks,
+// collections), within a group by Cardmarket sealed price. Secret Lair (990 products) is one A-Z list in pages of 250.
+// Market switch: CSS, both markets in every row. Values count every card (bulk threshold 0, the site default).
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import Base from '../layouts/Base.astro';
+import Info from './Info.astro';
+import ProductRow from './ProductRow.astro';
+import Switches from './Switches.astro';
+import { DATA_DIR } from '../lib/datadir.js';
+import { money, prettyDate } from '../lib/format';
+import { safeStem } from '../lib/safename.js';
+import { CUR, GROUPS, MARKETS, SHORT, fig, fmtRet, headline, sldHref, type Row, type SetInfo } from '../lib/sets';
+import { MARKET_LABEL } from '../lib/products';
+
+interface Props { s: SetInfo; list: Row[]; page?: number; pages?: number }
+const { s, list, page = 1, pages = 1 } = Astro.props;
+const paged = pages > 1;
+const code = s.code.toLowerCase();
+const href = `/s/${safeStem(code)}/${page > 1 ? `${page}/` : ''}`;
+const n = s.rows.length;
+const groups = paged ? [{ label: '', rows: list }] : GROUPS.map((g, i) => ({ label: g.label, rows: list.filter((r) => r.group === i) })).filter((g) => g.rows.length);
+const held = s.rows.filter((r) => r.status !== 'ok');
+const hidden = s.rows.some((r) => r.status === 'ok' && MARKETS.some((k) => r.markets[k]?.shown === false));
+const markets = MARKETS.map((k) => ({ k, label: MARKET_LABEL[k], currency: CUR[k] }));
+const hasPack = s.rows.some((r) => r.category === 'booster_pack' && r.subtype !== 'collector');
+const heads = MARKETS.map((k) => { const h = headline(s, k); return { k, h, f: h && fig(h, k) }; });
+const setFile = existsSync(resolve(DATA_DIR, `sets/${safeStem(code)}.json`)) ? `/data/sets/${safeStem(code)}.json` : null;
+const files: [string, string][] = [['index.json', '/data/index.json'], ...(setFile ? [[`${code} sheets and decks`, setFile] as [string, string]] : [])];
+const date = s.released ? prettyDate(s.released) : '';
+const title = `${s.name}${paged ? ` (${page} of ${pages})` : ''} – every product, value vs price – mtg-ev`;
+---
+<Base title={title} description={`The ${n} sealed products of ${s.name} (${s.code}): the value of the cards inside vs the sealed price, on Cardmarket (EUR) and TCGplayer (USD).`} path={href} files={files}>
+  <nav class="crumb" aria-label="Breadcrumb"><a href="/sets/">Sets</a> › {s.name}</nav>
+  <h1>{s.name}</h1>
+  <p class="lead">{s.code}{date && ` · released ${date}`} · {n} product{n === 1 ? '' : 's'}. What the cards inside each product are worth, what a sealed one costs, and the return. <a href="/methodology/#products">How products are valued</a>.</p>
+  {!paged && (
+    <div class="hl">{heads.map(({ k, h, f }) => (
+      <span class={SHORT[k]}>{h && f && f.ret != null
+        ? <>Headline pack, <a href={`/p/${h.id}/`}>{h.short}</a>: cards worth <strong>{money(f.value, CUR[k])}</strong>, sealed <strong>{money(f.price!, CUR[k])}</strong>, return <strong>{fmtRet(f.ret)}</strong>.</>
+        : hasPack ? `No booster pack of this set has a sealed price on ${MARKET_LABEL[k]}.` : 'This set has no booster pack.'}</span>
+    ))} <Info id="hlpack" label="headline pack" more="products">
+      The pack this set is compared by on the list of all sets: its play booster, else its draft booster, else its set
+      booster, else its plain booster, else another booster (collector boosters are left out), the first with a sealed
+      price on the chosen market.
+    </Info></div>
+  )}
+  <Switches markets={markets} />
+  <p class="note">{paged
+    ? <>Order: A–Z by name, {n} products in pages of 250. Page {[...Array(pages)].map((_, i) => <>{' '}{i + 1 === page ? <strong aria-current="page">{i + 1}</strong> : <a href={sldHref(i + 1)}>{i + 1}</a>}</>)}.</>
+    : <>Order: by type, then by Cardmarket sealed price, cheapest first; products with no Cardmarket price last.</>}
+    {' '}Values count every card (bulk threshold 0; product pages let you change it).</p>
+  <div class="scroll">
+    <table class="plist">
+      <thead><tr><th>Product</th><th>Value <Info id="sv" label="value" more="average-value">
+        What the cards inside are worth on average, at the chosen market's prices.
+      </Info></th><th>Sealed <Info id="ss" label="sealed price" more="pack-price">
+        What one sealed product sells for on that market. – when the market has no price for it.
+      </Info></th><th>Return <Info id="sr2" label="return" more="pack-price">
+        (Value − sealed price) ÷ sealed price: −30% means the cards are worth 70% of what you pay, on average. The bar
+        shows the value against the price; the tick marks the price, the bar ends at twice the price.
+      </Info></th></tr></thead>
+      {groups.map((g) => (
+        <tbody>
+          {g.label && <tr class="sub"><th colspan="4" scope="colgroup">{g.label} <span class="muted">{g.rows.length}</span></th></tr>}
+          {g.rows.map((r) => <ProductRow r={r} />)}
+        </tbody>
+      ))}
+    </table>
+  </div>
+  {(hidden || held.length > 0) && (
+    <div class="note">
+      {hidden && <>n/a: that market isn't shown for the product, because too many of its cards have no price there (the product page gives the share and the cards). </>}
+      <Info id="sstates" label="n/a and held back" more="hidden-markets">
+        A market is hidden when cards with no price there carry more than 10% of the value. A product is held back when it
+        fails an automatic check. Both are shown rather than guessed.
+      </Info>
+    </div>
+  )}
+  {held.length > 0 && (
+    <>
+      <h2 class="h-sm">Held back ({held.length})</h2>
+      <ul class="inside">{held.map((r) => <li><a href={`/p/${r.id}/`}>{r.name}</a>: {r.reasons.join('; ') || 'failed an automatic check'}.</li>)}</ul>
+    </>
+  )}
+</Base>

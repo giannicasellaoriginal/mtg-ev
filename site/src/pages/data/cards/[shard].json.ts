@@ -2,8 +2,9 @@
 // `<uuid>:<finish>`; prices per card for every product, DECISIONS 79).
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { DATA_DIR } from '../../../lib/datadir.js';
 
-const DIR = resolve(process.cwd(), '../data/out/cards');
+const DIR = resolve(DATA_DIR, 'cards');
 
 export function getStaticPaths() {
   return existsSync(DIR) ? readdirSync(DIR).filter((f) => f.endsWith('.json')).map((f) => ({ params: { shard: f.slice(0, -5) } })) : [];

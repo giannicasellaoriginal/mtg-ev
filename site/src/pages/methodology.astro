@@ -2,6 +2,7 @@
 // Methodology: one section per figure on the main page (each with a fixed id that the main page's ⓘ tips link to),
 // then data sources, pack structure, reproducibility, assumptions and limitations.
 import Base from '../layouts/Base.astro';
+import '../styles/prose.css';
 import { data, history, money, pct, sheetLabel } from '../lib/data';
 import { changeOf, crossMarket, packReturn, foilEv, oneIn, signedPct, top10Share, valueSplit, variantsOf } from '../lib/figures';
 
@@ -77,7 +78,7 @@ const toc = [
       How every number on the main page is calculated, with today's actual figures. Everything can be re-derived from
       public data; the pipeline is open source at <a href={REPO}>github.com/giannicasellaoriginal/mtg-ev</a> (maths in
       <code>pipeline/ev.py</code>, constants in <code>pipeline/build_data.py</code>, every decision in
-      <code>DECISIONS.md</code>). Every card's numbers are on the <a href="/cards/">card list</a>.
+      <code>DECISIONS.md</code>). Every card's numbers are in <a href="/data/chk.json">chk.json</a>.
     </p>
     <nav class="toc" aria-label="On this page">
       <ol>{toc.map(([i, t]) => <li><a href={`#${i}`}>{t}</a></li>)}</ol>
@@ -290,8 +291,8 @@ const toc = [
           <ul>
             <li><strong>Spread</strong> = (highest − lowest of the four prices) ÷ trend. A card "disagrees" when its spread
               is above {pct(cmPa.threshold, 0)}: the four prices differ by more than half its price. That cut-off was the
-              median spread on the first day of data. Cards missing any of the four get no verdict. Each card's spread is on
-              the <a href="/cards/">card list</a>.</li>
+              median spread on the first day of data. Cards missing any of the four get no verdict. Each card's spread is in
+              <a href="/data/chk.json">chk.json</a>.</li>
             <li><strong>Independent confirmation.</strong> The guide's Price Trend equals the Cardmarket price this site uses
               for {cmPa.trend_matches_site_price.matches} of {cmPa.trend_matches_site_price.compared} cards, to the cent.</li>
             <li><strong>Sensitivity.</strong> Valuing every card at the middle (median) of its four prices gives an average
@@ -316,6 +317,13 @@ const toc = [
       <li>Example ({m0.label}): {top0.name}{top0.foil ? ' (foil)' : ''} at {money(top0.price, m0.currency)}
         {top0Sheet && ` on the ${sheetLabel[top0Sheet.sheet].toLowerCase()} sheet: ${f4(top0Sheet.expected_count)} ÷ ${top0Sheet.cards} = ${top0.expected_copies.toFixed(4)} copies per pack (${oneIn(top0.expected_copies)} packs); × ${money(top0.price, m0.currency)}`}
         {' '}= {money(top0.contribution, m0.currency, 4)} per pack, {pct(top0.share)} of the average.</li>
+      <li><strong>Other cards</strong> (product pages): under the top 10, one row adds what every other card worth at least
+        the chosen bulk threshold adds (sellable value at the threshold − the top-10 cards at or above it), so the table
+        adds up to the headline value. It is large when a product holds many cards that are each unlikely, such as the
+        showcase rares of a sample pack in a Commander deck: none is likely enough to reach the top 10, together they count.</li>
+      <li><strong>Per part</strong>: for a product made of parts (a deck and a sample pack, 36 packs in a box), "Where the
+        value is" gives each part's total at the chosen threshold: the sum of its slots' sellable values, each computed
+        exactly like the product's (cards under the threshold count 0).</li>
       <li>Rarity letters: C common, U uncommon, R rare, M mythic rare (CHK has none). Card names link to Scryfall.</li>
     </ul>
 
@@ -414,7 +422,7 @@ const toc = [
 
     <h2 id="products">Other products: boxes, bundles, decks</h2>
     <p>
-      The <a href="/products/">product pages</a> use the same method as CHK, applied to MTGJSON's description of each sealed
+      The product pages (<a href="/sets/">all sets</a>) use the same method as CHK, applied to MTGJSON's description of each sealed
       product (<code>pipeline/products/</code>; data in <code>/data/products/</code>). A product is a tree of parts:
     </p>
     <ul>
@@ -460,8 +468,8 @@ const toc = [
 
     <h2 id="reproduce">Reproduce the numbers</h2>
     <ul>
-      <li><a href="/cards/">All cards</a>: every card with its odds, prices and contribution, with per-sheet subtotals that
-        add up to the average pack value.</li>
+      <li>The <a href="/p/chk-booster-pack/">CHK booster page</a> and its data file: every card with its odds, prices and
+        contribution (product files link their cards to the card table in <code>/data/cards/</code>).</li>
       <li><a href="/data/chk.json">chk.json</a>: the complete pipeline output the site is built from.
         <a href="/data/history/chk.jsonl">chk.jsonl</a>: one line of summary figures per day.</li>
       <li>Source code: <a href={REPO}>github.com/giannicasellaoriginal/mtg-ev</a>. With Python 3.12, run

@@ -1,0 +1,14 @@
+---
+// Default set page /s/<code>/ (DECISIONS 83). Secret Lair's first page is here too; its others are /s/sld/<n>/.
+import SetPage from '../../components/SetPage.astro';
+import { safeStem } from '../../lib/safename.js';
+import { SLD, SLD_PAGE, sets } from '../../lib/sets';
+
+export function getStaticPaths() {
+  return [...sets().values()].map((s) => ({ params: { code: safeStem(s.code.toLowerCase()) }, props: { code: s.code } }));
+}
+const s = sets().get(Astro.props.code)!;
+const sld = s.code === SLD && s.rows.length > SLD_PAGE;
+const list = sld ? [...s.rows].sort((a, b) => a.name.localeCompare(b.name)).slice(0, SLD_PAGE) : s.rows;
+---
+<SetPage s={s} list={list} pages={sld ? Math.ceil(s.rows.length / SLD_PAGE) : 1} />

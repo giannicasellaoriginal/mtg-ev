@@ -1,0 +1,54 @@
+---
+// All sets on one page, one market (v0.7 R1, DECISIONS 83): one row per set with its headline booster pack, ordered by
+// return (best first); sets with no priced headline pack last, newest first. The market is in the URL, so the switch
+// is a pair of links. Single-market rows (budget 230 B). Other orders come in R2.
+import Base from '../layouts/Base.astro';
+import Info from './Info.astro';
+import { money, prettyDate } from '../lib/format';
+import { MARKET_LABEL, index } from '../lib/products';
+import { CUR, fig, fmtRet, headline, ratio, setHref, sets } from '../lib/sets';
+
+interface Props { k: string }
+const { k } = Astro.props;
+const cur = CUR[k];
+const all = [...sets().values()].map((s) => {
+  const h = headline(s, k);
+  return { s, h, f: h ? fig(h, k)! : null };
+});
+const priced = all.filter((x) => x.f).sort((a, b) => b.f!.ret! - a.f!.ret! || a.s.name.localeCompare(b.s.name));
+const rest = all.filter((x) => !x.f).sort((a, b) => b.s.released.localeCompare(a.s.released) || a.s.name.localeCompare(b.s.name));
+const pages = [{ k: 'cardmarket', href: '/sets/' }, { k: 'tcgplayer', href: '/sets/return-usd/' }];
+const self = pages.find((p) => p.k === k)!.href;
+const nProducts = index.products.length;
+---
+<Base
+  title={`All ${all.length} sets by return on ${MARKET_LABEL[k]} – mtg-ev`}
+  description={`Every Magic: The Gathering set on mtg-ev, compared by its booster pack: value of the cards vs sealed price on ${MARKET_LABEL[k]} (${cur}).`}
+  path={self}
+>
+  <h1>All sets</h1>
+  <p class="lead">{all.length} sets, {nProducts.toLocaleString('en-US')} products, prices from {prettyDate(index.built)}. Each set is
+    compared by one booster pack: what its cards are worth against what a sealed pack costs. Every product of a set is on
+    its page. <a href="/methodology/#products">How products are valued</a>.</p>
+  <p class="mklinks">Market: {pages.map((p) => p.k === k
+    ? <strong aria-current="page">{MARKET_LABEL[p.k]} ({CUR[p.k]})</strong>
+    : <a href={p.href}>{MARKET_LABEL[p.k]} ({CUR[p.k]})</a>)}</p>
+  <div class="note">Order: by return of the headline pack, best first; {rest.length} sets with no priced booster on {MARKET_LABEL[k]} last, newest first.
+    Headline pack: the play booster, else the draft booster, else the set booster, else the plain booster, else another
+    booster; collector boosters are left out (they're on each set's page). <Info id="hrule" label="headline pack" more="products">
+      Only packs with a sealed price and a shown value on {MARKET_LABEL[k]} count. Values count every card (bulk threshold 0).
+      Sets of products that aren't packs (decks, Secret Lair) have no headline pack: open the set for their figures.
+    </Info></div>
+  <div class="scroll">
+    <table class="plist">
+      <thead><tr><th>Set</th><th>Year</th><th>Pack</th><th>Sealed</th><th>Value</th><th>Return <Info id="lret" label="return" more="pack-price">
+        (Value − sealed price) ÷ sealed price, for the pack named in the row. The bar shows the value against the price;
+        the tick marks the price, the bar ends at twice the price.
+      </Info></th></tr></thead>
+      <tbody>
+        {priced.map(({ s, h, f }) => <tr><td><a href={setHref(s.code)}>{s.name}</a></td><td>{s.released.slice(0, 4)}</td><td class="ty">{h!.short}</td><td>{money(f!.price!, cur)}</td><td>{money(f!.value, cur)}</td><td><span style={`--v:${ratio(f!.ret!)}`}>{fmtRet(f!.ret!)}</span></td></tr>)}
+        {rest.map(({ s }) => <tr><td><a href={setHref(s.code)}>{s.name}</a></td><td>{s.released.slice(0, 4)}</td><td colspan="4" class="na">no priced booster · {s.rows.length} product{s.rows.length === 1 ? '' : 's'}</td></tr>)}
+      </tbody>
+    </table>
+  </div>
+</Base>

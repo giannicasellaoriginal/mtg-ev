@@ -71,7 +71,8 @@ def _git(cwd, *a):
 
 
 def _fetch(*args):
-    return subprocess.run([str(NODE), "site/scripts/fetch-data.mjs", *args], cwd=ROOT, capture_output=True, text=True)
+    env = {k: v for k, v in __import__("os").environ.items() if k != "MTGEV_DATA"}
+    return subprocess.run([str(NODE), "site/scripts/fetch-data.mjs", *args], cwd=ROOT, capture_output=True, text=True, env=env)
 
 
 @pytest.mark.skipif(NODE is None or shutil.which("git") is None, reason="node or git not installed")
@@ -81,6 +82,13 @@ def test_fetch_data_unpacks_and_falls_back(tmp_path):
     (src / "index.json").write_text("{}")
     (src / "sets" / "con_.json").write_text("{}")
     _git(src, "init", "-q", "-b", "data")
+    _git(src, "add", "-A")
+    _git(src, "commit", "-q", "-m", "old layout")
+    # a branch in the layout before DECISIONS 79 (no cards/) is refused: nothing written, the build uses data/out
+    r = _fetch("--remote", str(src), "--dest", str(tmp_path / "old"))
+    assert r.returncode == 0 and "older layout" in r.stdout and not (tmp_path / "old").exists(), r.stdout + r.stderr
+    (src / "cards").mkdir()
+    (src / "cards" / "ab.json").write_text("{}")
     _git(src, "add", "-A")
     _git(src, "commit", "-q", "-m", "d")
     dest = tmp_path / "full"
@@ -96,3 +104,9 @@ def test_fetch_data_unpacks_and_falls_back(tmp_path):
     assert _fetch(*bad, "--require").returncode == 1
     r = _fetch("--remote", str(tmp_path / "nope"), "--dest", str(tmp_path / "empty"))
     assert r.returncode == 0 and "data/out" in r.stdout and not (tmp_path / "empty").exists()
+    # a data/full that fetch-data did not write (no .fetched.json) is left alone
+    hand = tmp_path / "hand"
+    hand.mkdir()
+    (hand / "index.json").write_text("{}")
+    r = _fetch("--remote", str(src), "--dest", str(hand))
+    assert r.returncode == 0 and "leaving it" in r.stdout and not (hand / "sets").exists()

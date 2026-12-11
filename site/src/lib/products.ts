@@ -1,21 +1,19 @@
-// Schema 3 product data (docs/product-schema.md), read at build time from data/out/.
+// Schema 3 product data (docs/product-schema.md), read at build time from data/full/ or data/out/ (lib/datadir.js).
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { DATA_DIR, OUT_DIR } from './datadir.js';
 import { safeStem } from './safename.js';
 
-const OUT = resolve(process.cwd(), '../data/out');
+const OUT = DATA_DIR;
 const readJson = (p: string) => JSON.parse(readFileSync(resolve(OUT, p), 'utf-8'));
 
 export const index = readJson('index.json');
 export const status = existsSync(resolve(OUT, 'status.json')) ? readJson('status.json') : null;
-// The last `build_products.py --all` run (every sealed product), slimmed for /status/ (DECISIONS 78).
-export const statusAll = existsSync(resolve(OUT, 'status_all.json')) ? readJson('status_all.json') : null;
+// The last `build_products.py --all` run (every sealed product), slimmed for /status/ (DECISIONS 78). Main only.
+export const statusAll = existsSync(resolve(OUT_DIR, 'status_all.json')) ? JSON.parse(readFileSync(resolve(OUT_DIR, 'status_all.json'), 'utf-8')) : null;
 
-const cache = new Map<string, any>();
-export const product = (id: string) => {
-  if (!cache.has(id)) cache.set(id, readJson(`products/${safeStem(id)}.json`));
-  return cache.get(id);
-};
+// Not cached: 4,112 product files are ~42 MB of JSON; each page reads its own once. Lists use lib/sets.ts rows.
+export const product = (id: string) => readJson(`products/${safeStem(id)}.json`);
 
 // One card table for every product (data/out/cards/<xx>.json, xx = first two characters of the card key; DECISIONS 79).
 // Row: name, number, set, rarity, price per market, `converted`. A shard loads on first use.

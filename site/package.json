@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
+    "prebuild": "node scripts/fetch-data.mjs",
     "build": "astro build",
     "preview": "astro preview",
     "check": "node scripts/check.mjs",

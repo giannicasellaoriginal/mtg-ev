@@ -3,14 +3,17 @@
 // tips as the CHK page. States: quarantined (reason, no numbers), hidden market (reason, unpriced cards),
 // composite (what's inside), fixed contents (no chart or chances), engine notes as caveats.
 import Base from '../../layouts/Base.astro';
+import '../../styles/panel.css';
 import Info from '../../components/Info.astro';
 import ProductPanel from '../../components/ProductPanel.astro';
 import Switches from '../../components/Switches.astro';
+import ProductRow from '../../components/ProductRow.astro';
 import { prettyDate } from '../../lib/format';
 import { safeStem } from '../../lib/safename.js';
 import {
   BULK_CHOICES, BULK_DEFAULT, MARKET_LABEL, cardRow, historyOf, index, insideList, nounOf, product, typeLabel,
 } from '../../lib/products';
+import { SLD, setHref, sets } from '../../lib/sets';
 
 export function getStaticPaths() {
   return index.products.map((r: any) => ({ params: { id: r.id } }));
@@ -37,13 +40,17 @@ const files: [string, string][] = [
   ['daily history', `/data/history/${safeStem(id)}.jsonl`],
   [`${p.set.code.toLowerCase()} sheets and decks`, `/data/sets/${safeStem(p.set.code.toLowerCase())}.json`],
 ];
+// v0.7 (F5, <= 3 KB): breadcrumb, up to 8 other products of the set (same group first, then set-page order), link.
+const st = sets().get(index.products.find((r: any) => r.id === id).set)!;
+const self = st.rows.find((r) => r.id === id)!;
+const siblings = st.code === SLD ? [] : [...st.rows.filter((r) => r.id !== id && r.group === self.group), ...st.rows.filter((r) => r.group !== self.group)].slice(0, 8);
 const desc = quarantined
   ? `${p.name}: not available yet on mtg-ev.`
   : `Value of the cards in a ${p.name} vs its sealed price on Cardmarket (EUR) and TCGplayer (USD)` +
     (anyMc ? ', with the simulated spread of values.' : '.');
 ---
 <Base title={`${p.name} – value vs price – mtg-ev`} description={desc} path={`/p/${id}/`} files={files}>
-  <p class="crumb"><a href="/products/">All products</a> · {p.set.name} ({p.set.code}{year ? `, ${year}` : ''})</p>
+  <nav class="crumb" aria-label="Breadcrumb"><a href="/sets/">Sets</a> › <a href={setHref(st.code)}>{p.set.name}</a> <span class="muted">{p.set.code}{year ? `, ${year}` : ''}</span> › {self.short}</nav>
   <h1>{p.name}</h1>
   <p class="lead">
     {type}. {quarantined
@@ -102,4 +109,13 @@ const desc = quarantined
       {marketKeys.map((k) => <ProductPanel p={p} k={k} cards={cards} history={history} noun={noun} />)}
     </div>
   )}
+
+  <h2 class="h-sm sib">Also in {p.set.name}</h2>
+  {siblings.length > 0 && (
+    <div class="scroll">
+      <table class="plist"><thead><tr><th>Product</th><th>Value</th><th>Sealed</th><th>Return</th></tr></thead><tbody>{siblings.map((r) => <ProductRow r={r} />)}</tbody></table>
+    </div>
+  )}
+  <p class="note"><a href={setHref(st.code)}>All {st.rows.length} products of {p.set.name}</a>, by type and price{quarantined ? '; Cardmarket (EUR) figures' : '; the market picked at the top applies'}.</p>
+  {quarantined && siblings.length > 0 && <style is:inline set:html=".u{display:none}"></style>}
 </Base>

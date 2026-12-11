@@ -360,3 +360,41 @@ Every non-obvious choice, newest last. Item numbers are stable; other docs cite 
     neighbours; the "N other slots" roll-up row sums its members. Purpose: explain why a product's sellable value at 5 EUR
     can exceed the sum of its top-10 cards at 5 EUR (many cheap-ish chase cards in a Collector sample pack, each with a
     small chance).
+## v0.7 round R1 (Iris4): every product live
+83. **Site built from every product; set pages, `/sets/`, search, sitemap; top-10 tables reconcile with the headline.**
+    - **Data:** `npm run build` runs `scripts/fetch-data.mjs` first (npm `prebuild`; Cloudflare's command stays
+      `npm run build`). `src/lib/datadir.js` uses `data/full/` only when it has `index.json` and `cards/` (layout 79), else
+      the pilots in `data/out/`; fetch-data refuses a `data` branch without `cards/` (the old layout) and never touches a
+      `data/full/` it did not write (no `.fetched.json`: a hand-made copy or junction). `MTGEV_DATA=out` forces the pilots.
+      CHK's `chk.json` and its histories still come from `data/out/` (the methodology's worked example).
+    - **Pages:** `/p/<id>/` for every product, with breadcrumb `Sets › set › product` and "Also in <set>": up to 8 other
+      products (same group first, then set-page order; none on Secret Lair) and a link to the set (measured +2.4–2.6 KB,
+      cap 3). `/s/<code>/` (Windows-safe code, e.g. `/s/con_/`): groups packs / boxes & cases / bundles / decks /
+      collections, within a group by Cardmarket sealed price, cheapest first, unpriced last; headline-pack sentence; the
+      order is named on the page; held-back products listed with their reasons. Secret Lair: A–Z, 250 a page
+      (`/s/sld/`, `/s/sld/2/`…). `/sets/` (Cardmarket) and `/sets/return-usd/`: one row per set, headline pack = play >
+      draft > set > the plain (`default`) booster > any other, collector excluded, the first with a sealed price and a
+      shown value on that market, ties A–Z; by return, best first; sets with no such pack last, newest first, with their
+      product count; the rule is on the page. Market switch on `/sets/` = a pair of links; `/sets/return-eur/` 301 → `/sets/`.
+    - **Rows:** "the same row everywhere": name · value · sealed · return + a CSS bar (fill = value ÷ price, tick at the
+      price, ends at 2×; `--v`). Two-market rows use `<i class=e|u>`, omit optional `</td>`, write a cell once when both
+      markets read the same (n/a, –), and drop cents at ≥ 100: 256–300 B a row (budget 340). Names drop the set name, or
+      the words every product of the set starts with, up to the first word saying what it is ("Commander Deck …").
+      Values in lists are at bulk threshold 0 (stated); product pages keep the switch.
+    - **Removed:** `/products/` (301 → `/sets/`), `/cards/` (301 → `/p/chk-booster-pack/`), the CHK home (pack-price check,
+      `chk.json` panels, cm_guide history). Home is an interim page (what the site is, counts, links); R2 rebuilds it.
+      Header `mtg-ev · Sets · Methodology` + search (`azHref /sets/`, sets point to `/s/<code>/`).
+    - **CSS split:** product-only rules in `styles/panel.css` (product pages), methodology/status rules in `prose.css`;
+      dead `/cards/` rules deleted. Inline CSS on list pages 9.4 KB (was 17), which is what keeps a 37-product set page
+      under 30 KB.
+    - **User report (MKC Deep Clue Sea):** under each top-10 table, per bulk threshold: "Top 10 together", "Of these,
+      cards worth ≥ t", "Other cards worth ≥ t: +X" (X = sellable_by[t] − top-10 contributions of cards priced ≥ t;
+      hidden when |X| < 0.005; ⓘ: many cards each with a small chance, e.g. showcase rares of a sample pack) and
+      "Sellable value" = the headline figure. Multi-part products: each part's total at the chosen threshold in its
+      "Where the value is" header row (sum of `slots[].sellable_by[t]`, item 82; when the data lacks it, threshold 0
+      only = sum of contributions and "–" above 0, never an estimate) and a total row. MKC on Cardmarket at 5: top 10
+      ≥ 5 = 36.97, other cards +3.44, sellable 40.41; deck 36.97 + sample pack 3.44. Methodology: two lines in #top-cards.
+    - **check.mjs:** `/products/` and `/cards/` lines gone; product pages must be linked from a set page; set pages:
+      market switch with short-class rules and an "Order:" label; `/sets/*`: marked market links and an order label;
+      sitemap URLs must be pages and list every product. **Sitemap** `/sitemap.xml`: home, `/sets/`, `/sets/return-usd/`,
+      set pages (incl. SLD pages), product pages, methodology, status (~4,470 URLs); robots.txt points to it.

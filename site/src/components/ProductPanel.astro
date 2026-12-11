@@ -74,8 +74,25 @@ const groups = (multiPart ? parts : [null]).map((part) => {
     const con = rest.reduce((t: number, s: any) => t + s.contribution, 0);
     rows = [...rows.slice(0, MAXROWS - 1), { slot: `${restN(rest)} other slots`, expected_cards: ec, avg_value: ec ? con / ec : 0, contribution: con }];
   }
-  return { part, rows };
+  // Per-part total at each bulk threshold: the sum of the part's slots' sellable values (slots[].sellable_by,
+  // DECISIONS 82). Data without it (older data branch) gives the total at threshold 0 only, never an estimate.
+  const all = m.slots.filter((s: any) => !multiPart || s.part === part);
+  const by = Object.fromEntries(variants.map((v) => [v.key,
+    v.key === '0' ? all.reduce((t: number, s: any) => t + s.contribution, 0)
+    : all.every((s: any) => s.sellable_by?.[v.key] != null) ? all.reduce((t: number, s: any) => t + s.sellable_by[v.key], 0) : null]));
+  return { part, rows, by };
 });
+const partGap = multiPart && groups.some((g) => Object.values(g.by).some((x) => x == null));
+
+// Top-10 table totals per bulk threshold, so the table adds up to the headline (sellable) value:
+// top-10 cards worth at least t + every other card worth at least t = sellable value at t (DECISIONS 83).
+const topSum = (m.top ?? []).reduce((t: number, x: any) => t + x.contribution, 0);
+const recon = variants.map((v) => {
+  const inTop = (m.top ?? []).filter((x: any) => x.price >= Number(v.key) - 1e-9).reduce((t: number, x: any) => t + x.contribution, 0);
+  return { ...v, inTop, other: v.sellable - inTop };
+});
+const otherKeys = recon.filter((r) => Math.abs(r.other) >= 0.005).map((r) => r.key);
+const bkCls = (keys: string[]) => `bk ${keys.map((x) => `bk-${x}`).join(' ')}`;
 
 const top = m.top ?? [];
 const unpriced = m.unpriced_top ?? [];
@@ -304,7 +321,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
           <tbody>
             {groups.map((g) => (
               <>
-                {multiPart && <tr class="sub"><td colspan="5">{partLabel(g.part, p.set.name)}</td></tr>}
+                {multiPart && <tr class="sub"><td colspan="3">{partLabel(g.part, p.set.name)}</td><td colspan="2">{variants.map((v) => <span class={v.cls}>{g.by[v.key] != null ? money(g.by[v.key], c) : '–'}</span>)}</td></tr>}
                 {g.rows.map((s: any) => (
                   <tr>
                     <td>{slotLabel(s.slot)}</td>
@@ -317,8 +334,12 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
               </>
             ))}
           </tbody>
+          {multiPart && (
+            <tfoot><tr><td colspan="3">{variants.map((v) => <span class={v.cls}>{v.key === '0' ? 'Average value' : `Sellable value, cards ≥ ${money(Number(v.key), c, 0)}`}</span>)}</td><td colspan="2">{variants.map((v) => <span class={v.cls}>{money(v.sellable, c)}</span>)}</td></tr></tfoot>
+          )}
         </table>
       </div>
+      {multiPart && <p class="note">Each part's total follows the bulk threshold picked at the top{partGap ? '; above 0 it shows – until the next daily data update adds the per-slot figures' : ''}.</p>}
 
       <h3 id={id('top')}>{top.length === 1 ? 'The card inside' : `The ${Math.min(10, top.length)} cards worth the most to a ${noun.one}`}</h3>
       <div class="scroll">
@@ -358,9 +379,16 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
               );
             })}
           </tbody>
-          {top.length > 1 && (
+          {(top.length > 1 || otherKeys.length > 0) && (
             <tfoot>
-              <tr><td colspan="5">Top {top.length} together</td><td class="shr nw">{pct(m.top10_share)}</td></tr>
+              <tr><td colspan="4">{top.length === 1 ? 'This card' : `Top ${top.length} together`}</td><td>{money(topSum, c)}</td><td class="shr nw">{pct(m.top10_share)}</td></tr>
+              {variants.length > 1 && <tr class={bkCls(recon.filter((r) => r.key !== '0').map((r) => r.key))}><td colspan="4">Of these, cards worth ≥ {recon.filter((r) => r.key !== '0').map((r) => <span class={r.cls}>{money(Number(r.key), c, 0)}</span>)}</td><td>{recon.filter((r) => r.key !== '0').map((r) => <span class={r.cls}>{money(r.inTop, c)}</span>)}</td><td></td></tr>}
+              {otherKeys.length > 0 && <tr class={bkCls(otherKeys)}><td colspan="4">Other cards{recon.filter((r) => r.key !== '0').map((r) => <span class={r.cls}> worth ≥ {money(Number(r.key), c, 0)}</span>)} <Info id={id('toth')} label="other cards" more="top-cards">
+                Every card outside the top 10 worth at least the bulk threshold, added up (sellable value − the top-10 cards at
+                or above it). Often many cards that each turn up rarely, such as the showcase rares of a sample pack: none is
+                likely enough to make the top 10, but together they add this.{multiPart ? ' "Where the value is" splits the value by part.' : ''}
+              </Info></td><td>{recon.map((r) => <span class={r.cls}>+{money(r.other, c)}</span>)}</td><td></td></tr>}
+              <tr><td colspan="4">{variants.map((v) => <span class={v.cls}>{v.key === '0' ? 'Average value' : `Sellable value, cards ≥ ${money(Number(v.key), c, 0)}`}</span>)}</td><td>{variants.map((v) => <span class={v.cls}>{money(v.sellable, c)}</span>)}</td><td></td></tr>
             </tfoot>
           )}
         </table>
