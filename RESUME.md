@@ -50,16 +50,21 @@ Values, in order: **trust** (every number explained, never a guessed number), sp
   ≤ 25 lines of finished, tested work. Cheap models for checks and mechanical work.
 
 ## 5. Next steps
-1. Done 2026-12-11: full-data deploy verified (347 sets, 4,503 sitemap URLs, composition live, 25 prices not used);
-   tag `v0.7` on beb80d7.
-2. Done: v0.8 sketch on branch `v08-sketch` (DECISIONS 95), approved by the user; sample-data previews (96); price
-   rules `no_offers` + `price_below_parts` merged (97).
-3. **v0.8 build** (ROADMAP v0.8; includes the bulk threshold switch on every page): remove `/sets/` sorts, set sort variants and `/rank/` with redirects; rewrite
-   `check.mjs` budgets per DECISIONS 92; Reader pass; Lighthouse once; tag v0.8.
+1. Done 2026-12-11: v0.7 tagged; v0.8 sketch approved; sample previews (96); site-wide market + bulk setting (99);
+   price rules `price_below_parts` (97) and `illiquid` (104: cheapest offer > 3x the price, or none; constant
+   `MAX_LOW_PER_PRICE`, to be tuned with the user). v0.8 round 1 on branch `v08-build` (DECISIONS 95, 100-103),
+   preview https://v08-build.mtg-ev.pages.dev.
+2. **v0.8 round 2** (Builder, on `v08-build` after merging main), user requests 2026-12-11:
+   - amber warning, very visible before opening a product, for every price not used (illiquid, no offers, below
+     contents): badge "⚠ No liquid market" (label per reason) in list rows, landing tiles and set pages; amber box at
+     the top of the product page; icon + text, never colour alone; one warning colour; returns keep the accent.
+   - `/products/` filter "Hide products without a usable price" (off by default, kept in the URL).
+   - polish from user feedback on round 1; Reader pass; one full-data build; Lighthouse once; merge; tag v0.8.
+3. **v0.8b:** warning when a product is priced far below its share of a bundle of identical products (ROADMAP).
 4. Later: ROADMAP (movers once 7 days of history exist ~2026-12-18; trust extras).
 
 ## 6. Housekeeping
-- Cleaned 2026-12-11: no agent worktrees, branches only `main`, `data`, `v08-sketch`; scratch folders removed.
+- Cleaned 2026-12-11: no agent worktrees, branches only `main`, `data` and the open round's branch; scratch folders removed.
 - Agent worktrees: if an agent links `.venv`, `site/node_modules` or `pipeline/cache` with a junction, `cmd /c rmdir`
   the junction BEFORE removing the worktree, or the real folders get wiped. Delete merged branches after each merge.
 - Local `--all` runs: ≤ 3 workers on this 7.9 GB PC. Test builds use the sample (`MTGEV_SAMPLE=1`, default in

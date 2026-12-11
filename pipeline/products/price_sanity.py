@@ -1,8 +1,8 @@
-"""Sealed-price sanity gate (DECISIONS 87, 97): a market's sealed price that is clearly not a real price is not used.
+"""Sealed-price sanity gate (DECISIONS 87, 97, 104): a market's sealed price that is clearly not a real price is not used.
 
 A price that fails a rule is kept for transparency (`markets.<m>.pack_price_not_used`, with a reason code and a
 plain-English message) but `pack_price` is null, so no return and no "chance worth more" is computed from it. The
-card value is unaffected. Rules, in order (thresholds from the full output of 2026-12-11, DECISIONS 87 and 97):
+card value is unaffected. Rules, in order (thresholds from the full output of 2026-12-11, DECISIONS 87, 97 and 104):
 
 - `price_under_1`: the price is under 1 unit of currency (EUR on Cardmarket, USD on TCGplayer). Every hit today is a
   Cardmarket trend of exactly 0.02 (Cardmarket's lowest possible price); the next lowest sealed price is 1.47.
@@ -10,10 +10,13 @@ card value is unaffected. Rules, in order (thresholds from the full output of 20
   and opened, so the price is stale or mislisted. 10x is 4.7 robust standard deviations above the median
   value/price ratio on Cardmarket (5.1 on TCGplayer, where the largest ratio is 3.8). The opposite direction (price
   far above the cards' value) is the normal collector premium of old sealed product and is not a rule.
-- `no_offers` (Cardmarket only, DECISIONS 97): the price guide gives no lowest offer (`low`) and no average price
-  (`avg`) for the product, only a Price Trend. Nobody sells it today, so the trend is an old figure, not a price you
-  can buy at. 34 of 2,674 Cardmarket sealed prices on 2026-12-11; they hold 5 of the 15 returns above +200%.
-  (TCGplayer gives a lowest listing for every product that has a Market Price, so it has no such case.)
+- `illiquid` (DECISIONS 104, user 2026-12-11: "a rule for a liquid market, when the cheapest listing is comparable
+  with the price trend"): the market gives no cheapest current offer (`low`) for the product, or that offer is more
+  than MAX_LOW_PER_PRICE (3) times the price. Either way nobody sells it at about that price today, so it is not a price you can buy at.
+  Cheapest offer / price has median 0.87 on Cardmarket (robust SD 0.10 in log10; 3x is 5.1 of them above the
+  median) and 0.97 on TCGplayer (SD 0.05). Generalises `no_offers` (DECISIONS 97: no `low` and no `avg`). A cheapest
+  offer far BELOW the price is not a rule: the product can be bought at or under the price (those listings are
+  mostly another language, a damaged item or a part of the product).
 - `markets_disagree`: both markets' prices passed the rules above, but after converting with the day's ECB rate one
   is more than 10 times the other. We can't tell which is right, so neither is used. The ratio's median is 0.83 and
   99.8% of products lie within 0.2-2.6; the only product over 10x today is at 28x, the next at 6.5x.
@@ -33,13 +36,15 @@ from __future__ import annotations
 MIN_PRICE = 1.0            # in the market's currency
 MAX_VALUE_PER_PRICE = 10.0  # value / price at or above this: the price is not used
 MAX_MARKET_RATIO = 10.0    # the two markets' prices (in one currency) further apart than this: neither is used
+MAX_LOW_PER_PRICE = 3.0   # the cheapest current offer above this many times the price: no liquid market
 MIN_PARTS_SHARE = 0.5      # a container priced under this share of its parts' prices (and under its value): not used
 
-PER_PRODUCT = ("price_under_1", "price_far_below_value", "no_offers", "markets_disagree")
+PER_PRODUCT = ("price_under_1", "price_far_below_value", "illiquid", "markets_disagree")
 CROSS_PRODUCT = ("price_below_parts",)
 
 SYMBOL = {"cardmarket": "€", "tcgplayer": "$"}
 NAME = {"cardmarket": "Cardmarket", "tcgplayer": "TCGplayer"}
+MEASURE = {"cardmarket": "price trend", "tcgplayer": "market price"}
 
 
 def money(m: str, x: float) -> str:
@@ -48,7 +53,8 @@ def money(m: str, x: float) -> str:
 
 def check(prices: dict, values: dict, usd_per_eur: float | None, facts: dict | None = None) -> dict:
     """prices: market -> sealed price or None; values: market -> the cards' value on that market; facts: market ->
-    the price's own fields (`low`, and on Cardmarket `avg`; a missing key means unknown, so no rule uses it).
+    the price's own fields (`low`, the cheapest current offer; on Cardmarket also `avg`); a missing key means
+    unknown, so no rule uses it.
     -> market -> {"code", "message"} for every price that is not used (markets that pass are absent)."""
     out: dict = {}
     facts = facts or {}
@@ -66,11 +72,16 @@ def check(prices: dict, values: dict, usd_per_eur: float | None, facts: dict | N
                       "message": f"not used: the sealed price {money(m, p)} is under a tenth of what the cards inside "
                                  f"are worth ({money(m, v)}); a product that cheap would be bought and opened, so "
                                  f"the price is most likely stale or mislisted"}
-        elif m == "cardmarket" and "low" in f and "avg" in f and not f["low"] and not f["avg"]:
-            out[m] = {"code": "no_offers",
-                      "message": f"not used: nobody offers it on Cardmarket today and Cardmarket's price guide gives "
-                                 f"no average price for it, only a price trend ({money(m, p)}); with nothing on "
-                                 f"sale that trend is an old figure, not a price you can buy at"}
+        elif "low" in f and not f["low"]:
+            out[m] = {"code": "illiquid",
+                      "message": f"not used: nobody offers it on {NAME[m]} today, so its {MEASURE[m]} "
+                                 f"({money(m, p)}) is not a price you can buy at: there is no liquid market for it"}
+        elif "low" in f and f["low"] > MAX_LOW_PER_PRICE * p:
+            k = f["low"] / p
+            out[m] = {"code": "illiquid",
+                      "message": f"not used: the cheapest offer on {NAME[m]} today is {money(m, f['low'])}, "
+                                 f"more than {MAX_LOW_PER_PRICE:g}× its {MEASURE[m]} of {money(m, p)} ({k:.1f}×); nobody "
+                                 f"sells it at about that price, so there is no liquid market at that price"}
     cm, tc = prices.get("cardmarket"), prices.get("tcgplayer")
     if cm is not None and tc is not None and usd_per_eur and not ({"cardmarket", "tcgplayer"} & set(out)):
         ratio = cm * usd_per_eur / tc

@@ -509,9 +509,15 @@ const toc = [
         cheap would be bought and opened, so the price is stale or mislisted. 10x is 4.7 (Cardmarket) and 5.1 (TCGplayer)
         robust standard deviations above the median ratio; TCGplayer's largest ratio is 3.8. The other direction, a price
         far above the cards, is the normal collector premium of old sealed product and is not a rule.</li>
-      <li><strong>Nobody offers it (Cardmarket).</strong> Cardmarket's price guide shows no current offer and no average
-        price for the product, only a price trend. With nothing on sale, that trend is an old figure, not a price you can
-        buy at. (On TCGplayer every product with a Market Price also has a lowest listing.)</li>
+      {/* 3x = MAX_LOW_PER_PRICE in pipeline/products/price_sanity.py (DECISIONS 104): change both together */}
+      <li><strong>No liquid market.</strong> A price counts only if you could buy the product at about that price today:
+        the market must show a cheapest current offer, and that offer must be at most 3× the price (Cardmarket's price
+        trend, TCGplayer's Market Price). If nobody offers it, or the cheapest offer is more than 3× the price (an Alpha
+        booster pack with a trend of €2,500 and a cheapest offer of €44,000), the price is an old or one-off figure,
+        not a market. The cheapest offer is usually close to the price (median 0.87× on Cardmarket, 0.97× on
+        TCGplayer); over 3× is far outside that (about 1 price in 70 on Cardmarket, 1 in 260 on TCGplayer). A cheapest
+        offer far <em>below</em> the price is not a rule: you can buy at or under the price, and such offers are mostly
+        another language, a damaged item or part of the product.</li>
       <li><strong>The markets disagree.</strong> Both prices passed rules 1 to 3, but Cardmarket's price converted at the
         day's ECB rate and TCGplayer's are more than 10 times apart (the median ratio is 0.83 and 99.8% of products lie
         within 0.2-2.6). We can't tell which is right, so neither is used. Prices that failed 1 to 3 are not cross-checked.</li>
