@@ -1,4 +1,4 @@
-"""Sealed-price sanity gate (DECISIONS 87, 97): the rules, their use in the engine, and the invariant that no published
+"""Sealed-price sanity gate (DECISIONS 87, 97, 104): the rules, their use in the engine, and the invariant that no published
 return comes from a price that fails them."""
 
 from __future__ import annotations
@@ -106,23 +106,56 @@ def test_engine_markets_disagree(W):
     assert {d["markets"][m]["pack_price_not_used"]["code"] for m in (CM, TC)} == {"markets_disagree"}
 
 
-# --- DECISIONS 97: no offers, price below its parts -----------------------------------------------------------------
-def test_no_offers():
-    # DDT Goblins Deck, 2026-12-11: trend 3.01, no low, no avg (cards worth 27.89) -> +827% before the rule
-    f = {CM: {"low": None, "avg": None}}
-    got = S.check({CM: 3.01, TC: None}, {CM: 27.89}, 1.0855, f)
-    assert got[CM]["code"] == "no_offers" and "€3.01" in got[CM]["message"]
+# --- DECISIONS 97/104: no liquid market (no offer, or the cheapest offer far above the price) ----------------------
+def test_illiquid_no_offer():
+    # DDT Goblins Deck, 2026-12-11: trend 3.01, no low, no avg (cards worth 27.89) -> +827% before the rule (was no_offers)
+    got = S.check({CM: 3.01, TC: None}, {CM: 27.89}, 1.0855, {CM: {"low": None, "avg": None}})
+    assert got[CM]["code"] == "illiquid" and "€3.01" in got[CM]["message"] and "nobody offers it" in got[CM]["message"]
     assert got[CM]["message"].startswith("not used: ")
     assert codes({CM: 3.01, TC: None}, {CM: 27.89}) == {}                             # facts unknown: no verdict
-    assert S.check({CM: 3.01}, {CM: 27.89}, 1.1, {CM: {"low": None}}) == {}          # avg unknown: no verdict
+    assert S.check({CM: 3.01}, {CM: 27.89}, 1.1, {CM: {"avg": None}}) == {}          # low unknown: no verdict
+    # NCC Maestros Massacre (minimal packaging): no offer today, an average of 37.81 -> no liquid market today (104)
+    assert S.check({CM: 37.81}, {CM: 79.8}, 1.1, {CM: {"low": None, "avg": 37.81}})[CM]["code"] == "illiquid"
     assert S.check({CM: 2.9}, {CM: 21.24}, 1.1, {CM: {"low": 4.95, "avg": 5}}) == {}   # offers exist (Salvat)
-    assert S.check({CM: 79.95}, {CM: 326.7}, 1.1, {CM: {"low": 289.9, "avg": None}}) == {}  # an offer: not this rule
-    assert S.check({CM: 24.54}, {CM: 86.88}, 1.1, {CM: {"low": None, "avg": 30.0}}) == {}   # an average: not this rule
-    assert S.check({TC: 3.0}, {TC: 11.5}, 1.1, {TC: {"low": None, "avg": None}}) == {}       # Cardmarket only
-    # an earlier rule wins; a price failing no_offers is not cross-checked with the other market
+    got = S.check({TC: 3.0}, {TC: 11.5}, 1.1, {TC: {"low": None}})                    # both markets
+    assert got[TC]["code"] == "illiquid" and "TCGplayer" in got[TC]["message"] and "market price" in got[TC]["message"]
+    # an earlier rule wins; a price failing illiquid is not cross-checked with the other market
     assert S.check({CM: 0.02}, {CM: 5.0}, 1.1, {CM: {"low": None, "avg": None}})[CM]["code"] == "price_under_1"
     got = S.check({CM: 3.0, TC: 300.0}, {CM: 5.0, TC: 5.0}, 1.0, {CM: {"low": None, "avg": None}})
-    assert {m: x["code"] for m, x in got.items()} == {CM: "no_offers"}
+    assert {m: x["code"] for m, x in got.items()} == {CM: "illiquid"}
+
+
+def test_illiquid_cheapest_offer_far_above():
+    # LEA Alpha Booster Pack, Cardmarket 2026-12-11: trend 2,500, cheapest offer 44,000 -> +49% before the rule
+    got = S.check({CM: 2500.0, TC: None}, {CM: 3726.9}, 1.0855, {CM: {"low": 44000.0, "avg": None}})
+    msg = got[CM]["message"]
+    assert got[CM]["code"] == "illiquid" and msg.startswith("not used: ")
+    assert "€44,000.00" in msg and "€2,500.00" in msg and "more than 3× its price trend" in msg and "17.6×" in msg
+    k = S.MAX_LOW_PER_PRICE
+    assert S.check({CM: 10.0}, {CM: 5.0}, 1.1, {CM: {"low": 10.0 * k}}) == {}             # exactly 3x: comparable
+    assert S.check({CM: 10.0}, {CM: 5.0}, 1.1, {CM: {"low": 10.0 * k + 0.01}})[CM]["code"] == "illiquid"
+    assert S.check({CM: 10.0}, {CM: 5.0}, 1.1, {CM: {"low": 0.5}}) == {}     # cheapest far BELOW the price: not a rule
+    # ONE Draft Booster Box Case, TCGplayer: market price 1,328, lowest listing 12,000
+    got = S.check({TC: 1328.0}, {TC: 1539.3}, 1.1, {TC: {"low": 12000.0}})
+    assert got[TC]["code"] == "illiquid" and "$12,000.00" in got[TC]["message"] and "market price of $1,328.00" in got[TC]["message"]
+    # far above the price AND the markets disagree: illiquid wins, the other market is kept
+    got = S.check({CM: 10.0, TC: 500.0}, {CM: 5.0, TC: 5.0}, 1.0, {CM: {"low": 100.0}, TC: {"low": 450.0}})
+    assert {m: x["code"] for m, x in got.items()} == {CM: "illiquid"}
+
+
+def test_engine_illiquid_in_index_row(W):
+    uuid = GOLDEN["products"]["MKM-play-pack"]["sealed_uuid"]
+
+    class Thin(FixtureSealedPrices):
+        def get(self, product, market):
+            pp = super().get(product, market)
+            return {**pp, "low": pp["value"] * 4} if pp and market == CM else pp
+
+    d = P.evaluate(W, uuid, Thin(W), simulate=False).doc
+    assert d["markets"][CM]["pack_price"] is None and d["markets"][CM]["pack_price_not_used"]["code"] == "illiquid"
+    row = B.index_row(P.Result(d["id"], d))
+    assert row["markets"][CM]["price_not_used"] == "illiquid" and row["markets"][CM]["return"] is None
+    assert "price_not_used" not in row["markets"][TC]
 
 
 def parts_items(box, pair, box_value, n=6):
@@ -150,7 +183,8 @@ def test_price_below_parts():
 def test_parts_rule_in_written_docs(tmp_path):
     """build_products.apply_parts_rule: the container's file, index row, history line and not-used list change."""
     import history
-    pp = {"value": 79.95, "measure": "Price Trend", "low": 289.9, "avg": None, "date": "2026-12-11",
+    # the real lowest offer (289.90) is over 3x the trend, so `illiquid` (104) would win; 199.90 isolates this rule
+    pp = {"value": 79.95, "measure": "Price Trend", "low": 199.9, "avg": None, "date": "2026-12-11",
           "source": "Cardmarket price guide", "source_url": "u", "return": 3.09, "share_worth_more": 1.0,
           "share_worth_more_by": {"0": 1.0}}
     mk = {"shown": True, "value": 326.7, "sellable_by": {"2": 300.0}, "pack_price": pp}
