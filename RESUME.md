@@ -54,7 +54,8 @@ values every product and force-pushes branch `data`; Cloudflare Pages deploys `m
 2. **Tooling + structure round:** done: saved world, `measure.py`, `rules.json` (116), site + composition splits.
    In flight at session end (check `git log` for their commits; redo what is missing): pipeline splits
    (dbb27888) and 1a collapse fix (91a64373: never raised, 4 `card_price_low`) DONE; Builder: site reads `rules.json`, methodology 112-116, To-check box DONE (d9630c9f).
-   Then: rebuild pilots (1b), `check_all.sh`, review diffs, drop "known offenders".
+   Then: rebuild pilots (1b), `check_all.sh`, review diffs, drop "known offenders". User saw illiquid boosters
+   with no price on the preview: check the preview reads data built with 107 (illiquid used + warning), not old main data.
 3. **Site round:** To-check box + filter (108, 114); SLD pagination as a general "large set" rule.
 4. Full-data run, Reader, merge `to-check`, refresh live, tag v0.9-data. Delete the branch.
 5. **Polish round** (Builder, from the Reader test of 2026-12-11): phone rows as two-line cards; "Best deal in <set>"
