@@ -1,7 +1,7 @@
 """Build schema 3 product data (docs/product-schema.md) for a list of sealed products.
 
     .venv\\Scripts\\python pipeline\\build_products.py                 # the 14 pilots of pipeline/verify/golden.json
-    .venv\\Scripts\\python pipeline\\build_products.py --offline       # reuse pipeline/cache
+    .venv\\Scripts\\python pipeline\\build_products.py --offline       # reuse pipeline/cache (and the saved world, inputs.py)
     .venv\\Scripts\\python pipeline\\build_products.py mkm-play-booster-box <sealed uuid> ...
     .venv\\Scripts\\python pipeline\\build_products.py --fixture       # Quinn's offline fixture (no downloads)
     .venv\\Scripts\\python pipeline\\build_products.py --all --quiet # every sealed product, all cores
@@ -26,24 +26,19 @@ from pathlib import Path
 
 import numpy as np
 
-import cm_guide
 import history
-import sources
+from inputs import load_live
 from safe_name import safe_stem
 from products import montecarlo as mc
 from products import price_sanity
 from products import product as P
-from products import spikes
 from products import world as Wd
-from products.sealed_prices import FixtureSealedPrices, SealedPrices
+from products.sealed_prices import FixtureSealedPrices
 
 ROOT = Path(__file__).resolve().parent.parent
-CACHE = ROOT / "pipeline" / "cache"
 OUT = ROOT / "data" / "out"
 GOLDEN = ROOT / "pipeline" / "verify" / "golden.json"
 FIXTURE = ROOT / "pipeline" / "verify" / "fixtures" / "inputs.json"
-MTGJSON = "https://mtgjson.com/api/v5"
-FRESH_HOURS = 12      # a cached download younger than this is reused (e.g. the pilot build fetched it minutes earlier)
 
 
 def peak_memory_mb() -> float | None:
@@ -70,46 +65,6 @@ def peak_memory_mb() -> float | None:
         return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
     except Exception:  # noqa: BLE001
         return None
-
-
-def fetch(url: str, name: str, offline: bool) -> Path:
-    path = CACHE / name
-    fresh = path.exists() and time.time() - path.stat().st_mtime < FRESH_HOURS * 3600
-    return sources.download(url, path, offline or fresh)
-
-
-def load_fx(offline: bool, quiet: bool = False) -> dict | None:
-    try:
-        path = fetch(sources.ECB_DAILY_URL, "ecb_eurofxref_daily.xml", offline)
-        rate, day = sources.parse_ecb_usd(path.read_text(encoding="utf-8"))
-        return {"usd_per_eur": rate, "date": day}
-    except Exception as e:  # noqa: BLE001
-        if not quiet:
-            print(f"WARNING: ECB rate unavailable ({e}); missing prices are not converted")
-        return None
-
-
-def load_live(offline: bool, quiet: bool = False):
-    t0 = time.perf_counter()
-    ap = fetch(f"{MTGJSON}/AllPrintings.json.xz", "AllPrintings.json.xz", offline)
-    pt = fetch(f"{MTGJSON}/AllPricesToday.json.gz", "AllPricesToday.json.gz", offline)
-    index = Wd.load_index(ap, CACHE)
-    prices, pmeta = Wd.load_prices(pt)
-    W = Wd.make_world(index, prices, pmeta, load_fx(offline, quiet))
-    guide = None
-    try:
-        guide = cm_guide.load(fetch(cm_guide.GUIDE_URL, "cm_price_guide_1.json", offline))
-    except Exception as e:  # noqa: BLE001 - optional (DECISIONS 50)
-        print(f"WARNING: Cardmarket price guide unavailable ({e})")
-    updated = None
-    try:
-        updated = fetch("https://tcgcsv.com/last-updated.txt", "tcgcsv_last_updated.txt", offline).read_text().strip()
-    except Exception as e:  # noqa: BLE001
-        print(f"WARNING: tcgcsv last-updated unavailable ({e})")
-    sp = SealedPrices(W, guide, CACHE, offline, updated)
-    spikes.apply(W, {"cardmarket": spikes.cm_signals(W, guide[1] if guide else {}),   # DECISIONS 113, before valuing
-                     "tcgplayer": spikes.tcg_signals(W, sp.card_rows())})
-    return W, sp, guide, time.perf_counter() - t0
 
 
 def pilot_uuids() -> list[str]:
@@ -536,7 +491,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("products", nargs="*", help="product ids, sealed uuids or golden pilot keys (default: pilots)")
     ap.add_argument("--all", action="store_true", help="every MTGJSON sealed product (skipped ones go to status.json)")
-    ap.add_argument("--offline", action="store_true", help="reuse pipeline/cache, no downloads")
+    ap.add_argument("--offline", action="store_true", help="reuse pipeline/cache and its saved world, no downloads")
     ap.add_argument("--fixture", action="store_true", help="use pipeline/verify/fixtures/inputs.json")
     ap.add_argument("--out", type=Path, default=OUT)
     ap.add_argument("--n", type=int, default=mc.N)

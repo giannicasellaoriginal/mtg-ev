@@ -7,7 +7,8 @@ Read this, then `pipeline/DECISIONS.md` (data rulings). Output format: `docs/pro
 ## Map
 | file | job |
 |---|---|
-| `build_products.py` | CLI and orchestration: load inputs, value products (parallel), write `data/out/` (products, sets, card table shards, index, status, history) |
+| `build_products.py` | CLI and orchestration: value products (parallel), write `data/out/` (products, sets, card table shards, index, status, history) |
+| `inputs.py` | inputs (downloads or cache) → `W`, sealed prices, guide; offline runs reuse the saved world `cache/world.pickle` |
 | `products/world.py` | loads MTGJSON + prices into one plain dict `W` (the "world") |
 | `products/model.py` | prices per card (`Pricer`: own, other face, converted), pack models, the `contents` evaluator; `MARKETS`, `CURRENCY` |
 | `products/product.py` | one product → its document, or a quarantine with reasons |
