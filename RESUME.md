@@ -51,12 +51,10 @@ values every product and force-pushes branch `data`; Cloudflare Pages deploys `m
    c. Quinn's spot check of 113 done (17/20 right; `verify/QUESTIONS.md` Q-spike, Q-basics). Quinn's proposals
       (not approved, later): CM price not a spike if ≥ 2 of trend/avg7/avg agree within 1.5×; ignore gaps < €0.25;
       basic-lands note > 20% of value. If the user wants them: measure with `measure.py`, then ask.
-2. **Tooling + structure round** (sequential, same branch):
-   a. Ada: a saved loaded-world snapshot for offline loops; `pipeline/measure.py` (candidate rule → counts and
-      examples on the full data, nothing written); `rules.json` output (every threshold + every code's label).
-   b. Sonnet: split `build_products.py`, `model.py`, `composition.py` by job, no behaviour change.
-   c. Builder: methodology and to-check labels read `rules.json` (methodology for 112-115); split
-      `ProductPanel.astro`, `methodology.astro`. Then remove "known offenders" from `CLAUDE.md` rule 5.
+2. **Tooling + structure round:** done: saved world, `measure.py`, `rules.json` (116), site + composition splits.
+   In flight at session end (check `git log` for their commits; redo what is missing): split of
+   `build_products.py` + `model.py` (Sonnet); 1a collapse fix (Ada); Builder: site reads `rules.json`, methodology
+   for 112-116, To-check box. Then: rebuild pilots (1b), `check_all.sh`, review diffs, drop "known offenders".
 3. **Site round:** To-check box + filter (108, 114); SLD pagination as a general "large set" rule.
 4. Full-data run, Reader, merge `to-check`, refresh live, tag v0.9-data. Delete the branch.
 5. **Polish round** (Builder, from the Reader test of 2026-12-11): phone rows as two-line cards; "Best deal in <set>"
