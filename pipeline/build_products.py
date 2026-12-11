@@ -256,7 +256,7 @@ def evaluate_one(task: tuple) -> dict:
         part = {"keys": res.keys, "prices": res.prices, "sources": res.sources, "sheets": sheets, "decks": decks}
     vals = "  ".join(f"{m[:3]} {x['value']:.2f}{'' if x['shown'] else ' (hidden)'}" for m, x in d["markets"].items())
     return {"uuid": uuid, "id": pid, "name": d["name"], "set": d["set"]["code"], "status": d["status"],
-            "kind": d["kind"], "reasons": d["reasons"], "index_row": index_row(res),
+            "kind": d["kind"], "reasons": d["reasons"], "index_row": index_row(res), "to_check": [t["code"] for t in d.get("to_check") or []],
             "hidden": [{"market": m, "reasons": x["reasons"]} for m, x in d["markets"].items() if not x["shown"]],
             "prices_not_used": [{"market": m, "code": x["pack_price_not_used"]["code"],
                                  "value": x["pack_price_not_used"]["value"]}
@@ -265,7 +265,7 @@ def evaluate_one(task: tuple) -> dict:
                                for m, x in d["markets"].items() if (x.get("pack_price") or {}).get("warning")],
             "line": f"{res.seconds:6.2f}s  {pid:52} {d['kind'] or '-':9} {d['status']:11} {vals} "
                     f"{'; '.join(x['message'] for x in d['reasons'])}",
-            "parts_check": {"name": d["name"], "parts": [(q["count"], q["id"]) for q in parts or []],
+            "parts_check": {"name": d["name"], "parts": [(q["count"], q["id"]) for q in parts or []], "fx": W["snapshot"].get("ecb_usd_per_eur"),
                             "prices": {m: (x.get("pack_price") or {}).get("value") for m, x in d["markets"].items()},
                             "values": {m: x.get("value") for m, x in d["markets"].items()}},
             "history_line": line,
@@ -302,17 +302,17 @@ def apply_parts_rule(rows: list[dict], out: Path) -> int:
 
 
 def apply_to_check(rows: list[dict], out: Path) -> int:
-    """DECISIONS 108: after the parts rule, a product priced above MAX_PARTS_RATIO times its contents bought separately
-    gets a top-level `to_check` list (product file and index row); no price changes. -> number of products flagged."""
-    hits = price_sanity.check_above_parts({x["id"]: x["parts_check"] for x in rows if x.get("parts_check")})
+    """DECISIONS 108, 114: after the parts rule, the price-based "to check" entries are added to the product's top-level
+    `to_check` list (product file and index row); no price changes. -> number of products with a price-based flag."""
+    hits = price_sanity.price_flags({x["id"]: x["parts_check"] for x in rows if x.get("parts_check")})
     for x in rows:
         flags = hits.get(x["id"])
         if not flags:
             continue
         path = out / "products" / f"{safe_stem(x['id'])}.json"
         d = json.loads(path.read_text(encoding="utf-8"))
-        d["to_check"] = flags
-        x["to_check"] = [t["code"] for t in flags]
+        d["to_check"] = d.get("to_check", []) + flags     # after the engine's own (foreign_language)
+        x["to_check"] = [t["code"] for t in d["to_check"]]
         x["product_bytes"] = dump(path, d)
         x["index_row"] = index_row(P.Result(x["id"], d))
     return len(hits)
@@ -457,7 +457,7 @@ def build(uuids: list[str], W: dict, sp, guide, out: Path, n: int, load_s: float
         print(f"price_below_parts (DECISIONS 97): {parts_not_used} sealed prices not used")
     n_check = apply_to_check(rows, out)
     if n_check:
-        print(f"to check (DECISIONS 108): {n_check} products priced above {price_sanity.MAX_PARTS_RATIO:g}x their contents")
+        print(f"to check (DECISIONS 108, 114): {n_check} products with a price-based flag")
 
     sizes: dict[str, dict[str, int]] = {"products": {}, "sets": {}, "cards": {}, "history_line": {}, "index": {}, "status": {}}
     for x in rows:

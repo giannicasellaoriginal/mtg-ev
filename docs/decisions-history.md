@@ -1,4 +1,4 @@
-# Decisions history (items 1–113)
+# Decisions history (items 1–114)
 
 The full record, oldest first, as written at the time. Item numbers are stable; code cites them as "DECISIONS N". Current rulings: `pipeline/DECISIONS.md` (data) and `site/DECISIONS.md` (site). Read this file only to learn why a ruling exists.
 Not kept up to date: where this file and a current DECISIONS file disagree, the current one wins.
@@ -881,6 +881,20 @@ Not kept up to date: where this file and a current DECISIONS file disagree, the 
     - **Data:** note code `card_price_replaced` (was `card_price_spike`), naming the market and both signals; card
       rows `spike: {<market>: {was, low, ref, dir, used, price}}`; status `counts_by_reason.card_price_spikes` by
       `<market>_<above|below>`.
+114. **Three more "to check" codes (108's flag; figures unchanged; PM brief from Quinn's audit).**
+    - `price_far_above_value`: a used sealed price > 10× (`MAX_PRICE_PER_VALUE`) the cards' value on that market
+      (the mirror of `price_far_below_value`, which drops a price; this one only flags). `markets_apart`: both prices
+      used and 3× (`MIN_MARKETS_APART`) to 10× apart in one currency; above 10× is `markets_disagree` and neither is
+      used. Both run with 108's check after the parts rule (`price_sanity.price_flags`).
+    - `foreign_language`: MTGJSON's sealed product field `language` (57 products: Japanese 38, Italian 9, Phyrexian 4,
+      French 3, German 3) is set and not English, and some expected cards are English printings (card `language`;
+      the world keeps it only when not English; index format 4). Products whose cards are all printings in their own
+      language (3 Japanese, 3 French, 3 Italian; 3 German products hold French printings) are valued at those
+      printings' prices and are not flagged. Set by the engine; apply_to_check appends the price flags after it.
+    - **Counts (cached inputs, before the parts rule):** 97 products: `foreign_language` 43 (e.g. DRK Italian
+      Booster Pack, 100% English printings; WAR Japanese Booster Pack, 88%), `price_far_above_value` 30 (e.g. CON
+      Six-Card Booster Pack €152.04 vs €1.41 of cards, 108×), `markets_apart` 26 (e.g. GNT Magic Set €24.54 vs
+      $179.50, 6.7×).
 
 ## Items 95–111 as written (newest first), moved from DECISIONS.md on 2026-12-11
 

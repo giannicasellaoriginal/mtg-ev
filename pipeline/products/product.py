@@ -223,6 +223,10 @@ def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SE
         except Exception:  # noqa: BLE001
             pass
 
+        lang = price_sanity.language_flag(p.get("language"), [W["cards"][k[0]].get("language", price_sanity.ENGLISH)
+                                                              for k in keys], ec_key)   # DECISIONS 114
+        if lang:
+            doc["to_check"] = [lang]
         res = Result(pid, doc, keys, tree=tree)
         price_vec, tables = {}, []
         for m in MARKETS:

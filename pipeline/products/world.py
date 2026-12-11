@@ -4,7 +4,7 @@ Same shape as Quinn's offline fixture (pipeline/verify/fixtures/inputs.json), so
 either the full MTGJSON data or the fixture:
 
     cards   {uuid: {name, number, rarity, finishes, side, otherFaceIds, setCode, identifiers{CARD_IDS},
-                    basicLand (only when true)}}
+                    basicLand (only when true), language (only when not English)}}
     prices  {uuid: {"cardmarket"|"tcgplayer": {finish: price}}}     latest paper retail price per finish
     boosters {"SET/code": MTGJSON booster definition}
     decks   {"SET/name": deck with its boards}                       deck_dupes: names listed twice in a set
@@ -29,13 +29,14 @@ from pathlib import Path
 import ijson
 
 from .model import CURRENCY, MARKETS
+from .price_sanity import ENGLISH
 
 CARD_FIELDS = ("name", "number", "rarity", "finishes", "side", "otherFaceIds", "setCode")
 SEALED_FIELDS = ("uuid", "name", "setCode", "category", "subtype", "contents", "identifiers", "cardCount",
-                 "releaseDate")
+                 "releaseDate", "language")
 DECK_BOARDS = ("commander", "displayCommander", "mainBoard", "sideBoard", "planes", "schemes", "tokens")
 CARD_IDS = ("scryfallId", "mcmId", "tcgplayerProductId", "tcgplayerEtchedProductId")
-INDEX_FORMAT = 3   # 2: cards carry `basicLand` (DECISIONS 87); 3: TCGplayer ids (113)
+INDEX_FORMAT = 4   # 2: cards carry `basicLand` (DECISIONS 87); 3: TCGplayer ids (113); 4: languages (114)
 
 
 # UTF-8 text decoded as Windows-1252 ("310â€ " for "310†"): byte values of the cp1252 characters above 0x7F
@@ -90,6 +91,8 @@ def _card(c: dict) -> dict:
     out = {k: c[k] for k in CARD_FIELDS if k in c}
     if is_basic_land(c):
         out["basicLand"] = True
+    if c.get("language") not in (None, ENGLISH):
+        out["language"] = c["language"]
     ids = c.get("identifiers") or {}
     out["identifiers"] = {k: ids[k] for k in CARD_IDS if k in ids}
     return out

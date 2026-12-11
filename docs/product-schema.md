@@ -139,7 +139,7 @@ No schema bump (additive, like 87/97/104).
 - **`status.json`**: `counts.price_warnings`, `counts_by_reason.price_warnings {code: n}`, `price_warnings: [{id,
   market, code, value}]`; `counts.to_check`, `to_check: [{id, name, set, codes}]` (kept in `status_all.json`).
 
-## Changes in v0.8 data round (Ada): Quinn's audit (DECISIONS 112–113)
+## Changes in v0.8 data round (Ada): Quinn's audit (DECISIONS 112–114)
 - **`markets.<m>.coverage.missing_card_share`** (112): share of the expected cards with no price in either market.
   A market is also hidden (`shown: false`, reason `too_many_unpriced`) when it is > 0.10 or the value is 0.
 - **Card price far from its own market** (113, replaces 109's Cardmarket-only spike): product note code
@@ -147,3 +147,8 @@ No schema bump (additive, like 87/97/104).
   used: <other market> | "low" | "ref", price}}` (was Cardmarket only, `{trend, low, avg30, avg1, avg7, used, price}`);
   `status.json` `counts.card_price_spikes` (both markets), `counts_by_reason.card_price_spikes` keyed
   `<market>_<above|below>`.
+- **New `to_check` codes** (114; same list, index row and status as 108): `price_far_above_value` `{code, market,
+  price, value, ratio, message}` (used price > 10× the cards' value); `markets_apart` `{code, market: null, ratio,
+  message}` (both used prices 3–10× apart); `foreign_language` `{code, market: null, language, english_share,
+  message}` (MTGJSON product `language` not English, `english_share` of the expected cards are English printings).
+  Entries come engine first (`foreign_language`), then 108's and 114's price checks in that order.

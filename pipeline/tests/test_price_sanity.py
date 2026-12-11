@@ -351,7 +351,7 @@ def test_no_published_return_from_a_failing_price():
     for d in docs:
         failing, warned = S.split(every.get(d["id"], {}))
         assert d.get("to_check", []) == flags.get(d["id"], []), d["id"]                # DECISIONS 108
-        assert rows[d["id"]].get("to_check") == (sorted({t["code"] for t in flags[d["id"]]}) if d["id"] in flags else None)
+        assert rows[d["id"]].get("to_check") == (list(dict.fromkeys(t["code"] for t in flags[d["id"]])) if d["id"] in flags else None)
         for m, x in d["markets"].items():
             w = (x.get("pack_price") or {}).get("warning")                              # DECISIONS 107
             assert (m in warned) == bool(w), (d["id"], m)
