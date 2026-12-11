@@ -784,3 +784,18 @@ Not kept up to date: where this file and `DECISIONS.md` disagree, `DECISIONS.md`
       `no_offers` until the next daily run replaces it).
     - **Tests:** both cases, the 3× boundary, below-price offers allowed, unknown `low`, both markets, precedence
       over `markets_disagree`, the engine and the index row (`price_not_used: "illiquid"`).
+
+105–106. **v0.8 round 2: warning for sealed prices not used, and the "usable sealed price" filter (Builder, `v08-build`).**
+    - Rulings in DECISIONS 105 and 106. Code: `site/src/lib/nu.ts` (labels and one-line reasons; mirrored in
+      `public/products.js`), `ProductRow.astro` / `plist.ts rowHtml` (badge in the price cell), `p/[id].astro` (box),
+      `site.css` (`--nu`, `--nu-bg`, `--nu-line`; `.nub`, `.nubox`). `list.json` price slot: number, null, or the code.
+    - Colours (WCAG contrast): light text #7a4100 on #fdf1d3 7.2:1, border #b07a12 3.3:1; dark #f6c35b on #2e2410
+      9.4:1, border #a87a1c 4.9:1 on the page.
+    - Landing tiles: `ranks()` now also requires `!f.nu` (it already required a price ≥ 1, which a price not used never
+      has); `check.mjs` fails a tile that lists a product whose price on that market is not used (via list.json).
+    - check.mjs: every badge has ⚠ + label, a reason and the #price-sanity link; each product page with a price not
+      used has its box above the market panels (and none otherwise); list.json codes are known and carry no return.
+    - **Measured once (full data, local, Lighthouse mobile, P/A/BP/SEO, CLS):** `/` 100/100/100/100 0.000;
+      `/products/` 99/100/100/100 0.000; `/p/lea-alpha-booster-pack/` 100/100/100/100 0.000; `/s/lea/`
+      100/100/100/100 0.000. Sizes: home 53.4 KB, /products/ 63.3 KB, largest product page 97.4 KB, list.json 714 KB,
+      products.js 11.5 KB.
