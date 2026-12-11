@@ -64,8 +64,12 @@ Values, in order: **trust** (every number explained, never a guessed number), sp
      whether picking a set in the search dropdown opens a product page.
    - DECISIONS 107: illiquid prices shown with price + return + amber warning (Ada's data change first).
    - DECISIONS 108: "To check" box on product pages + "Only products to check" filter on `/products/`.
-3. **Ada (branch `to-check`, 2026-12-11):** pipeline side of 107 + 108 (`price_above_parts`, 2× its contents; 33
-   products incl. Bloomburrow Bundle). The user investigates flagged products from now on; we only flag them.
+3. **Data + tidiness round (user priority, 2026-12-11), branch `to-check` (pushed, not merged):** done: 107/108
+   pipeline, 109 sale spikes, safe cleanup, legacy CHK pipeline retired (110), shop links (111). Next, from Quinn's
+   audit (general rules only): unpriced coverage by card count; one "price disagrees with its own market" rule for
+   old CM spikes, CM trend collapse, TCG Market spikes; then measure basic-land art cost; "to check" flags for foreign
+   language, sealed > 10x value, markets 3-10x apart; token-only products held back. Then site: SLD rule as "large
+   set", shared labels/constants for products.js; site side of 107/108. Full-data run, Reader, merge, live, tag.
 4. Later: pack-contents wording is dense; movers from ~2026-12-18; ROADMAP trust extras.
 
 ## 6. Housekeeping
