@@ -62,7 +62,7 @@ const toc = [
   ['pack-structure', 'Pack structure'],
   ['composition', "What's in a pack: slots and odds"],
   ['products', 'Other products: boxes, bundles, decks'],
-  ['rankings', 'Rankings'],
+  ['rankings', 'Lists and rankings'],
   ['sources', 'Sources and versions'],
   ['reproduce', 'Reproduce the numbers'],
   ['assumptions', 'Assumptions'],
@@ -141,9 +141,14 @@ const toc = [
     <h2 id="sellable-value">Sellable value and the bulk threshold</h2>
     <p><strong>What it is.</strong> The average pack value counting only cards worth at least the bulk threshold. Cheaper
       cards ("bulk") rarely sell one at a time, so this is closer to what you could realistically get. Readers pick the
-      threshold at the top of the page: {choices.join(', ')} in each market's own currency (2 means €2 on Cardmarket
+      threshold in the setting at the top of every page: {choices.join(', ')} in each market's own currency (2 means €2 on Cardmarket
       and $2 on TCGplayer; it's not an exchange-rate equivalence). Default: {money(m0.bulk_threshold, m0.currency, 0)}.
       At 0 nothing is bulk, so the sellable value is the full average pack value.</p>
+    <p><strong>One setting for the whole site.</strong> The market and the bulk threshold picked at the top apply to every
+      value and return on every page: product pages, the home page's typical booster pack and best returns, the list of
+      all products (its order too) and set pages. Every variant is built into each page, so nothing is fetched when you
+      change it. Your choice is remembered in this browser only (its local storage: no cookie, nothing is sent
+      anywhere); without JavaScript the defaults show (Cardmarket, threshold 0) and the switch still works on the page.</p>
     <p><strong>It also drives the booster headline.</strong> The return of opening a booster, its sentence, the two
       comparison bars and "about 1 in N packs holds cards worth more than it costs" all follow the threshold picked.
       Return = (sellable value at the threshold − booster price) ÷ booster price. The 1 in N is the share of the same
@@ -453,7 +458,7 @@ const toc = [
 
     <h2 id="products">Other products: boxes, bundles, decks</h2>
     <p>
-      The product pages (<a href="/sets/">all sets</a>) use the same method as CHK, applied to MTGJSON's description of each sealed
+      The product pages (<a href="/products/">all products</a>) use the same method as CHK, applied to MTGJSON's description of each sealed
       product (<code>pipeline/products/</code>; data in <code>/data/products/</code>). A product is a tree of parts:
     </p>
     <ul>
@@ -478,11 +483,10 @@ const toc = [
       <strong>median return of every priced booster pack</strong>. A pack counts when it is a booster pack of any kind
       (play, draft, set, collector, older boosters), it passed the automatic checks, the market is shown for it, and the
       market has a sealed price for it: exactly the packs whose return their own pages show. Its return is (average
-      value − sealed price) ÷ sealed price, counting every card (bulk threshold 0). Half of these packs return more than
+      value − sealed price) ÷ sealed price at the bulk threshold picked at the top (at 0, counting every card). Half of these packs return more than
       the median, half less; with an even count it is the mean of the two middle returns. "Worth more" counts the packs
       with a return above zero. Boxes, bundles and decks are left out: they are not what most readers mean by opening
-      packs, and their prices behave differently. The chart under it shows every one of these returns in bands of 10
-      points; packs returning +100% or more are counted in the last band. Each market counts its own packs, so the two
+      packs, and their prices behave differently. Each market counts its own packs, so the two
       figures cover different packs.
     </p>
     <h3 id="hidden-markets">When a market isn't shown</h3>
@@ -524,25 +528,32 @@ const toc = [
       lists must be found. A product that fails shows the reason and no numbers: never a wrong number.
     </p>
 
-    <h2 id="rankings">Rankings</h2>
+    <h2 id="rankings">Lists and rankings</h2>
     <p>
-      The <a href="/rank/">rankings</a> list the products of one group (booster packs; boxes and cases; bundles; decks;
-      collections such as box sets and Secret Lair drops) on one market, by return, value or sealed price. Each product
-      page says where the product stands by return and links to its row.
+      The <a href="/products/">list of all products</a> shows one type at a time (booster packs; boxes and cases;
+      bundles; decks; collections such as box sets and Secret Lair drops), or all of them, on the market and at the bulk
+      threshold picked at the top, by return, value, sealed price, name or release date; it always states its order.
+      Each product page says where the product stands by return among its type, in the same order.
+    </p>
+    <p>
+      <strong>Types.</strong> They follow MTGJSON's product categories, with one correction: a "deck box" whose name has
+      the word Case or Display (a sealed display of theme decks, a case of starter kits) is listed with boxes and cases,
+      not with decks. The other deck boxes (sets of decks, World Championship deck boxes) stay with decks.
     </p>
     <p>
       <strong>What qualifies.</strong> A product is ranked on a market when it passed the automatic checks, its figures
       are shown on that market, the market has its own sealed price for it (never one converted from the other market:
       a product without one is left out rather than guessed), and both that price and the value of its cards are at least
       1 (EUR on Cardmarket, USD on TCGplayer), because below that a few cents swing the return wildly: a sealed price of
-      0.02, which some old or giveaway products show, would rank first with a return of thousands of percent. The home
-      page's typical booster pack counts every priced pack, so it can count a few more packs than the ranking. Every ranking page states this rule and how
-      many products of the group are left out, and why. Values count every card (bulk threshold 0).
+      0.02, which some old or giveaway products show, would rank first with a return of thousands of percent. The value
+      in this rule counts every card, whatever the bulk threshold, so the same products are ranked at every threshold;
+      only their order changes. The home page's typical booster pack counts every priced pack, so it can count a few
+      more packs than the ranking. The list states how many products are not ranked, and why; they follow, A–Z.
     </p>
     <p>
       <strong>Ties.</strong> Products are ranked on the figure as shown: the return to 0.1 point, the value and price to
       the cent. Equal figures share a rank and the next rank is skipped (1, 2, 2, 4); tied products are listed A–Z. A
-      product page in the lower half of its ranking says how far it is from the bottom ("16th worst"), counted the same way.
+      product page in the lower half says how far it is from the bottom ("16th worst"), counted the same way.
     </p>
     <p>
       <strong>Chance worth more.</strong> For products with a random part (a booster pack, or boosters inside a box,

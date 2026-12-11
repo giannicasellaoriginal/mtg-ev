@@ -6,16 +6,15 @@ import Base from '../../layouts/Base.astro';
 import '../../styles/panel.css';
 import Info from '../../components/Info.astro';
 import ProductPanel from '../../components/ProductPanel.astro';
-import Switches from '../../components/Switches.astro';
 import ProductRow from '../../components/ProductRow.astro';
-import { prettyDate } from '../../lib/format';
+import { money, prettyDate } from '../../lib/format';
 import { compositionHtml } from '../../lib/composition';
 import { safeStem } from '../../lib/safename.js';
 import {
-  BULK_CHOICES, BULK_DEFAULT, MARKET_LABEL, cardRow, historyOf, index, insideList, nounOf, product, typeLabel,
+  MARKET_LABEL, cardRow, historyOf, index, insideList, nounOf, product, typeLabel,
 } from '../../lib/products';
-import { GROUPS, SHORT, SLD, setHref, sets } from '../../lib/sets';
-import { GROUP_NOUN, ordinal, rankHref, standing, whyNot } from '../../lib/rank';
+import { CUR, SHORT, SLD, perT, setHref, sets } from '../../lib/sets';
+import { GROUP_NOUN, TYPE_TITLE, groupKey, ordinal, standing, typeHref, whyNot } from '../../lib/plist';
 
 export function getStaticPaths() {
   return index.products.map((r: any) => ({ params: { id: r.id } }));
@@ -28,8 +27,6 @@ const noun = nounOf(p);
 const type = typeLabel(p.category, p.subtype);
 const year = p.set.released?.slice(0, 4);
 const marketKeys = Object.keys(p.markets ?? {});
-const markets = marketKeys.map((k) => ({ k, label: MARKET_LABEL[k] ?? k, currency: p.markets[k].currency }));
-const defaultK = marketKeys.find((k) => p.markets[k].shown) ?? marketKeys[0];
 const cards = quarantined ? () => null : cardRow;
 const history = historyOf(id);
 // v0.7 R3b (DECISIONS 88): what is inside, from the `composition` field only; without it, the contents list.
@@ -49,20 +46,25 @@ const files: [string, string][] = [
 const st = sets().get(index.products.find((r: any) => r.id === id).set)!;
 const self = st.rows.find((r) => r.id === id)!;
 const siblings = st.code === SLD ? [] : [...st.rows.filter((r) => r.id !== id && r.group === self.group), ...st.rows.filter((r) => r.group !== self.group)].slice(0, 8);
-// v0.7 R3 rank line (DECISIONS 86): where the product stands by return in its group, per market (CSS switch), linked
-// to its row in the full list; or one plain line saying why it isn't ranked.
-const gk = GROUPS[self.group].key;
+// v0.8 rank line (DECISIONS 86, 101): where the product stands by return among its type on /products/, per market and
+// bulk threshold (the site-wide setting shows one), linked to that list; or one line per market saying why it isn't
+// ranked. Same order as /products/ (lib/plist.ts).
+const gk = groupKey(self);
 const gn = GROUP_NOUN[gk];
-const ranks = marketKeys.filter((k) => SHORT[k]).map((k) => {
-  const s = standing(id, gk, k);
-  const n = s.R.orders.return.length;
+const ranks = marketKeys.filter((k) => SHORT[k]).flatMap((k) => {
   const lbl = MARKET_LABEL[k];
-  if (!s.e) return { k, html: `Not ranked among ${gn.many} on ${lbl}: ${whyNot(self, k)}. <a href="${rankHref(gk, k)}">${gn.title} ranking</a>` };
-  if (n === 1) return { k, html: `The only ${gn.one} ranked on ${lbl} → <a href="${s.href}">ranking</a>` };
-  const best = s.e.rank <= s.worst!;
-  const pos = best ? s.e.rank : s.worst!;
-  const word = pos === 1 ? (best ? 'Best' : 'Worst') : `${s.tied ? 'Joint ' : ''}${ordinal(pos)} ${best ? 'best' : 'worst'}`;
-  return { k, html: `<strong>${word}</strong> return of ${n.toLocaleString('en-US')} ${gn.many} on ${lbl} → <a href="${s.href}">full list</a>` };
+  const link = `<a href="${typeHref(gk, k).replace(/&/g, "&amp;")}">${TYPE_TITLE[gk].toLowerCase()} by return</a>`;
+  const why = whyNot(self, k);
+  if (why) return [{ cls: SHORT[k], html: `Not ranked among ${gn.many} by return on ${lbl}: ${why}. All ${link}.` }];
+  const line = (t: number) => {
+    const s = standing(self, k, t)!;
+    if (s.n === 1) return `The only ${gn.one} ranked by return on ${lbl}. All ${link}.`;
+    const best = s.rank <= s.worst;
+    const pos = best ? s.rank : s.worst;
+    const word = pos === 1 ? (best ? 'Best' : 'Worst') : `${s.tied ? 'Joint ' : ''}${ordinal(pos)} ${best ? 'best' : 'worst'}`;
+    return `<strong>${word}</strong> return of ${s.n.toLocaleString('en-US')} ${gn.many} on ${lbl}${t ? ` (cards under ${money(t, CUR[k], 0)} counting 0)` : ''}. All ${link}.`;
+  };
+  return perT(k, line).map(({ cls, t }) => ({ cls, html: line(t) }));
 });
 const desc = quarantined
   ? `${p.name}: not available yet on mtg-ev.`
@@ -70,7 +72,7 @@ const desc = quarantined
     (anyMc ? ', with the simulated spread of values.' : '.');
 ---
 <Base title={`${p.name} – value vs price – mtg-ev`} description={desc} path={`/p/${id}/`} files={files}>
-  <nav class="crumb" aria-label="Breadcrumb"><a href="/sets/">Sets</a> › <a href={setHref(st.code)}>{p.set.name}</a> <span class="muted">{p.set.code}{year ? `, ${year}` : ''}</span> › {self.short}</nav>
+  <nav class="crumb" aria-label="Breadcrumb"><a href="/products/">Products</a> › <a href={setHref(st.code)}>{p.set.name}</a> <span class="muted">{p.set.code}{year ? `, ${year}` : ''}</span> › {self.short}</nav>
   <h1>{p.name}</h1>
   <p class="lead">
     {type}. {quarantined
@@ -97,12 +99,10 @@ const desc = quarantined
         </Info></div>
       <ul class="reasons">{reasons.map((r: string) => <li>{r.charAt(0).toUpperCase() + r.slice(1)}</li>)}</ul>
     </section>
-  ) : (
-    <Switches markets={markets} choices={BULK_CHOICES} defaultT={BULK_DEFAULT} defaultK={defaultK} />
-  )}
+  ) : null}
   {quarantined
-    ? <p class="note rkl">Not in the <a href={rankHref(gk, 'cardmarket')}>{gn.many} ranking</a>: its figures are held back.</p>
-    : ranks.map((x) => <p class={`note rkl ${SHORT[x.k]}`} set:html={x.html} />)}
+    ? <p class="note rkl">Not ranked among <a href={typeHref(gk)}>{gn.many}</a> by return: its figures are held back.</p>
+    : ranks.map((x) => <p class={`note rkl ${x.cls}`} set:html={x.html} />)}
 
   {(comp || inside.length > 0 || notes.length > 0) && (
     <div class="about">
@@ -150,7 +150,6 @@ const desc = quarantined
     </div>
   )}
   {st.rows.length > 1
-    ? <p class="note"><a href={setHref(st.code)}>All {st.rows.length} products of {p.set.name}</a>, by type and price{quarantined ? '; Cardmarket (EUR) figures' : '; the market picked at the top applies'}.</p>
+    ? <p class="note"><a href={setHref(st.code)}>All {st.rows.length} products of {p.set.name}</a>, by type and price; the market and bulk threshold picked at the top apply.</p>
     : <p class="note">This is the only product of <a href={setHref(st.code)}>{p.set.name}</a> on mtg-ev.</p>}
-  {quarantined && siblings.length > 0 && <style is:inline set:html=".u{display:none}"></style>}
 </Base>

@@ -1,15 +1,15 @@
 ---
-// /products/ (v0.8 sketch, DECISIONS 93, 95): the one list of every product. Type tabs with counts, market switch,
-// sort and order, filter; one sentence states what is shown and in what order. Rendered here: booster packs by return
-// in both markets (CSS switch), first 100 rows; public/products.js takes over on the first change (lib/plist.ts).
+// /products/ (v0.8, DECISIONS 93, 95, 100): the one list of every product. Type tabs with counts, sort and order,
+// filter (folded behind "Sort and filter" on phones); market and bulk threshold come from the site-wide setting in the
+// header. One sentence states what is shown and in what order. Rendered here: booster packs by return in both markets
+// at bulk threshold 0, first 100 rows; public/products.js takes over on the first change, or at once when the setting
+// or the URL asks for another view (the static rows are then hidden, keeping their space: no layout shift).
 import Base from '../../layouts/Base.astro';
 import Info from '../../components/Info.astro';
-import Switches from '../../components/Switches.astro';
 import { MARKET_LABEL } from '../../lib/products';
 import { CUR, MARKETS, SHORT, rows, sets } from '../../lib/sets';
 import { STEP, TYPES, TYPE_TAB, byReturn, rowHtml, sayReturn, typeCount } from '../../lib/plist';
 
-const markets = MARKETS.map((k) => ({ k, label: MARKET_LABEL[k], currency: CUR[k] }));
 const setNames = new Map([...sets().values()].map((s) => [s.code, s.name]));
 const T = 'packs';
 const views = MARKETS.map((k) => {
@@ -32,7 +32,8 @@ const SORTS = [['return', 'Return'], ['value', 'Value'], ['price', 'Price'], ['n
   <nav id="tabs" class="tabs" aria-label="Product type">{TYPES.map((t) => (
     <a href={t === T ? '/products/' : `/products/?type=${t}`} data-t={t} aria-current={t === T ? 'page' : undefined}>{TYPE_TAB[t]} <span>{typeCount(t).toLocaleString('en-US')}</span></a>
   ))}</nav>
-  <Switches markets={markets} />
+  <input type="checkbox" id="fold" class="fold" />
+  <label for="fold" class="foldb">Sort and filter</label>
   <div class="pctl">
     <p class="mklinks" id="sorts">Sort: {SORTS.map(([s, label]) => (
       <a href={s === 'return' ? '/products/' : `/products/?sort=${s}`} data-s={s} aria-current={s === 'return' ? 'page' : undefined}>{label}</a>
@@ -40,6 +41,7 @@ const SORTS = [['return', 'Return'], ['value', 'Value'], ['price', 'Price'], ['n
     <input id="pq" type="search" hidden autocomplete="off" placeholder="Filter: set name or code, product name" aria-label="Filter by set name or code, or product name" />
   </div>
   <p id="say" class="say">{views.map((v) => <span class={SHORT[v.k]}>{v.say}</span>)}</p>
+  <p class="note nojs">Without JavaScript this list counts every card (bulk threshold 0) whatever the setting at the top.</p>
   <div class="scroll">
     <table id="pt" class="plist pl">
       <thead><tr>
@@ -50,19 +52,20 @@ const SORTS = [['return', 'Return'], ['value', 'Value'], ['price', 'Price'], ['n
           "–" = no sealed price there, or a price not used because it is clearly not a real price.
         </Info></th>
         <th>Value<Info id="t-value" label="value" more="average-value">
-          What the cards inside are worth on average at the chosen market's prices, counting every card (bulk threshold 0).
+          What the cards inside are worth on average at the chosen market's prices, cards under the bulk threshold picked at
+          the top counting 0.
           "n/a" = not shown on that market (too many unpriced cards); "held back" = it failed a check.
         </Info></th>
         <th>Return<Info id="t-ret" label="return" more="rankings">
-          (Value − sealed price) ÷ sealed price. The bar shows the value against the price: the tick marks the price, the
-          bar ends at twice the price. Ranked by return only with a sealed price and a value of at least 1 EUR or USD,
-          as in the rankings; the others follow, A–Z.
+          (Value − sealed price) ÷ sealed price, at the bulk threshold picked at the top. The bar shows the value against
+          the price: the tick marks the price, the bar ends at twice the price. Ranked by return only with a sealed price
+          and a value (counting every card) of at least 1 EUR or USD; the others follow, A–Z.
         </Info></th>
       </tr></thead>
-      {views.map((v, i) => <tbody id={i === 0 ? 'pb' : undefined} class={SHORT[v.k]} set:html={v.html} />)}
+      {views.map((v, i) => <tbody id={i === 0 ? 'pb' : undefined} class={`st ${SHORT[v.k]}`} set:html={v.html} />)}
     </table>
   </div>
-  <button id="more" class="btn more" type="button" hidden data-left={views[0].total - STEP}>Show 100 more</button>
+  <button id="more" class="btn more" type="button" hidden data-left={views[0].total - STEP}>{views[0].total > STEP ? `Show ${Math.min(STEP, views[0].total - STEP)} more` : ""}</button>
   <p class="note">Figures from the daily data; each product's page explains its numbers. <a href="/methodology/">How we value products</a>.</p>
 </Base>
 
@@ -83,12 +86,24 @@ const SORTS = [['return', 'Return'], ['value', 'Value'], ['price', 'Price'], ['n
 .pl abbr{text-decoration:none}
 .pl td:first-child{white-space:normal}
 .pl tbody[aria-busy]{opacity:.5}
+/* Bulk threshold above 0 with JS: the static rows (threshold 0) wait, invisible but in place, for products.js. */
+html.js body:has(#bulk-0:not(:checked)) :is(#pt tbody.st,#say span){visibility:hidden}
+.nojs{display:none}
+html:not(.js) body:has(#bulk-0:not(:checked)) .nojs{display:block}
+.fold{display:none}
+.foldb{display:none}
 @media (max-width:600px){
   .tabs{gap:.4rem;margin-top:var(--s4)}
   .tabs a{padding:.35rem .6rem}
   .pctl .mklinks{gap:.4rem}
   .pctl .mklinks a{padding:.3rem .55rem}
   #pq{max-width:none}
+  .fold{display:block;position:absolute;opacity:0;width:1px;height:1px}
+  .foldb{display:inline-block;margin:var(--s4) 0 var(--s2);padding:.4rem .8rem;border:1px solid var(--accent);border-radius:var(--r);font-size:var(--t-sm);font-weight:500;cursor:pointer;color:var(--accent);background:none}
+  .foldb::after{content:" ▾"}
+  .fold:checked+.foldb::after{content:" ▴"}
+  .fold:focus-visible+.foldb{outline:2px solid var(--accent);outline-offset:2px}
+  .fold:not(:checked)+.foldb+.pctl{display:none}
 }
 .more{background:none;font:inherit;font-size:var(--t-sm);color:var(--accent);cursor:pointer;margin:var(--s4) 0}
 </style>

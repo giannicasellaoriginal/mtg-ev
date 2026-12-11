@@ -1,28 +1,31 @@
 ---
 // One product as a list row: name · value · sealed price · return with its bar (value against price). The same row on
-// set pages and in "Also in this set". Both markets are in the row as <i class=e> (Cardmarket) and <i class=u>
-// (TCGplayer), which the market switch hides. Written as one compact string (optional </td> left out, unquoted
-// one-word attributes, valid HTML) to stay within the 340 B two-market row budget; a cell that reads the same in
-// both markets is written once, and amounts of 100 or more have no cents (DECISIONS 83).
+// set pages and in "Also in this set". Every market and bulk threshold is in the row (lib/sets.ts vary(): <i class=e>
+// for a Cardmarket figure the same at every threshold, <i class=e0> … <i class=u5> otherwise), shown by the site-wide
+// setting (DECISIONS 100). Written as one compact string (optional </td> left out, unquoted one-word attributes, valid
+// HTML); amounts of 100 or more have no cents (DECISIONS 83).
 // n/a = market not shown (the product page says why); – = no sealed price; held back = failed a check (listed below).
 import { money } from '../lib/format';
-import { CUR, MARKETS, SHORT, fig, fmtRet, ratio, type Row } from '../lib/sets';
+import { CUR, MARKETS, SHORT, fig, fmtRet, ratio, vary, type Row } from '../lib/sets';
 
 interface Props { r: Row }
 const { r } = Astro.props;
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const fs = MARKETS.map((k) => ({ c: SHORT[k], f: fig(r, k), cur: CUR[k] }));
 const amt = (v: number, cur: string) => money(v, cur, v >= 100 ? 0 : 2);
-const cell = (xs: string[], attr: (i: number) => string = () => '') =>
-  xs.every((x) => x === xs[0]) && !/\d/.test(xs[0]) ? xs[0] : xs.map((x, i) => `<i class=${fs[i].c}${attr(i)}>${x}</i>`).join('');
 let html = `<tr><td><a href="/p/${r.id}/">${esc(r.short)}</a>`;
 if (r.status !== 'ok') html += '<td colspan=3 class=na>held back</tr>';
 else {
-  html += '<td>' + cell(fs.map(({ f, cur }) => (f ? amt(f.value, cur) : 'n/a')));
-  const nu = fs.some(({ f }) => f?.nu); // a price not used (DECISIONS 90): its dash says so, per market
-  html += '<td>' + (nu ? fs.map(({ f, cur, c }) => `<i class=${c}${f?.nu ? ' title="price not used"' : ''}>${f?.price != null ? amt(f.price, cur) : '–'}</i>`).join('')
-    : cell(fs.map(({ f, cur }) => (f?.price != null ? amt(f.price, cur) : '–'))));
-  html += '<td>' + cell(fs.map(({ f }) => (f?.ret != null ? fmtRet(f.ret) : '–')), (i) => (fs[i].f?.ret != null ? ` style=--v:${ratio(fs[i].f!.ret!)}` : ''));
+  html += '<td>' + vary((k, t) => { const f = fig(r, k, t); return f ? amt(f.value, CUR[k]) : 'n/a'; });
+  // Sealed price: the same at every threshold. A price not used (DECISIONS 90): its dash says so, per market.
+  const fs = MARKETS.map((k) => ({ k, f: fig(r, k) }));
+  const ps = fs.map(({ k, f }) => (f?.price != null ? amt(f.price, CUR[k]) : '–'));
+  const nu = fs.some(({ f }) => f?.nu);
+  html += '<td>' + (!nu && ps.every((x) => x === ps[0]) && !/\d/.test(ps[0]) ? ps[0]
+    : fs.map(({ k, f }, i) => `<i class=${SHORT[k]}${f?.nu ? ' title="price not used"' : ''}>${ps[i]}</i>`).join(''));
+  html += '<td>' + vary(
+    (k, t) => { const v = fig(r, k, t)?.ret; return v != null ? fmtRet(v) : '–'; },
+    (k, t) => { const v = fig(r, k, t)?.ret; return v != null ? ` style=--v:${ratio(v)}` : ''; },
+  );
   html += '</tr>';
 }
 ---

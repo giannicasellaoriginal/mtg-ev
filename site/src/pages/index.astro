@@ -1,26 +1,28 @@
 ---
-// Landing page (v0.8 sketch, DECISIONS 93, 95): what mtg-ev is, a search box, one tile per product type with its
-// count and its best 3 returns today (rankings' rule, lib/rank.ts), each linking to /products/?type=…; the compact
-// typical-booster figure with its ⓘ. Both markets are in the HTML (CSS market switch, one-letter classes .e/.u).
+// Landing page (v0.8, DECISIONS 93, 95, 99, 100): what mtg-ev is, a search box, the typical-booster line with its ⓘ,
+// one tile per product type with its count and its best 3 returns today (the ranking rule, lib/plist.ts), each linking
+// to /products/?type=…. Every market and bulk threshold is computed here; the site-wide setting shows one (classes
+// .e/.u per market, .e0 … .u5 per market and threshold).
 import Base from '../layouts/Base.astro';
 import Info from '../components/Info.astro';
 import Search from '../components/Search.astro';
-import Switches from '../components/Switches.astro';
 import '../styles/home.css';
 import { money, plural, prettyDate } from '../lib/format';
 import { MARKET_LABEL, index } from '../lib/products';
-import { CUR, GROUPS, MARKETS, SHORT, fmtRet, packReturns, sets } from '../lib/sets';
-import { GROUP_NOUN, ranking } from '../lib/rank';
-import { TYPE_TITLE, typeCount, typeHref } from '../lib/plist';
+import { BK, CUR, GROUPS, MARKETS, SHORT, fig, fmtRet, packReturns, perT, sets, vc } from '../lib/sets';
+import { GROUP_NOUN, TYPE_TITLE, byReturn, sayBulk, typeCount, typeHref } from '../lib/plist';
 
 const nProducts = index.products.length;
 const nSets = sets().size;
-const markets = MARKETS.map((k) => ({ k, label: MARKET_LABEL[k], currency: CUR[k] }));
-const per = MARKETS.map((k) => ({ k, ...packReturns(k) }));
 const amt = (v: number, cur: string) => money(v, cur, v >= 100 ? 0 : 2);
+// The typical-booster line per market and threshold (merged when the four thresholds read the same).
+const per = MARKETS.flatMap((k) => BK.map((t) => ({ k, t, cls: vc(k, t), ...packReturns(k, t) })));
 const tiles = GROUPS.map((g) => ({
   g: g.key, title: TYPE_TITLE[g.key], n: typeCount(g.key), noun: GROUP_NOUN[g.key],
-  best: MARKETS.map((k) => { const R = ranking(g.key, k); return { k, n: R.orders.return.length, es: R.orders.return.slice(0, 3) }; }),
+  best: MARKETS.flatMap((k) => perT(k, (t) => byReturn(g.key, k, t).ranked.slice(0, 3).map((r) => { const f = fig(r, k, t)!; return `${r.id} ${f.value} ${f.ret}`; }).join()).map(({ cls, t }) => {
+    const { ranked } = byReturn(g.key, k, t);
+    return { k, cls, n: ranked.length, es: ranked.slice(0, 3).map((r) => ({ r, ...fig(r, k, t)! })) };
+  })),
 }));
 ---
 <Base
@@ -34,17 +36,16 @@ const tiles = GROUPS.map((g) => ({
     costs, on Cardmarket (EUR) and TCGplayer (USD). Every number is explained (tap ⓘ); <a href="/methodology/">the method is open</a>.</p>
   <div class="find">
     <p>Find a set or product, or browse <a href="/products/">all {nProducts.toLocaleString('en-US')} products</a> from {nSets} sets:</p>
-    <Search azHref="/sets/" />
+    <Search />
   </div>
-  <Switches markets={markets} />
-  <div class="hl home-hl">{per.map(({ k, n, median, pos }) => (
-    <div class={SHORT[k]}>{median == null ? <>No booster pack has a sealed price on {MARKET_LABEL[k]} today.</> : <>
-      Today the typical booster pack returns <a href={typeHref('packs', k)}><strong>{fmtRet(median)}</strong></a> on {MARKET_LABEL[k]}:
+  <div class="hl home-hl">{per.map(({ k, t, cls, n, median, pos }) => (
+    <div class={cls}>{median == null ? <>No booster pack has a sealed price on {MARKET_LABEL[k]} today.</> : <>
+      Today the typical booster pack returns <a href={typeHref('packs', k)}><strong>{fmtRet(median)}</strong></a> on {MARKET_LABEL[k]}{t ? ` with cards under ${money(t, CUR[k], 0)} counting 0` : ''}:
       its cards are worth {100 + Math.sign(median) * Math.round(Math.abs(median) * 100)}% of the sealed price.
-      <strong>{pos}</strong> of {plural(n, 'priced pack')} are worth more.<Info id={`hmed-${SHORT[k]}`} label="typical booster pack" more="typical-booster">
+      <strong>{pos}</strong> of {plural(n, 'priced pack')} are worth more.<Info id={`hmed-${cls}`} label="typical booster pack" more="typical-booster">
         Median return of every booster pack (play, draft, set, collector, older ones) that passed the checks and has a
         sealed price on the chosen market, prices from {prettyDate(index.built)}. Return = (value of the cards − sealed
-        price) ÷ sealed price, counting every card. Half the packs return more than this, half less.
+        price) ÷ sealed price, where {sayBulk(t, CUR[k])}. Half the packs return more than this, half less.
       </Info></>}</div>
   ))}</div>
 
@@ -52,13 +53,13 @@ const tiles = GROUPS.map((g) => ({
   <div class="tiles">{tiles.map((t) => (
     <section class="tile">
       <h3><a href={typeHref(t.g)}>{t.title}</a> <span>{t.n.toLocaleString('en-US')}</span></h3>
-      {t.best.map(({ k, n, es }) => (
-        <div class={SHORT[k]}>
+      {t.best.map(({ k, cls, n, es }) => (
+        <div class={cls}>
           {n === 0 ? <p class="note">None ranked on {MARKET_LABEL[k]} today.</p> : (
             <ol class="best">{es.map((e) => (
               <li><a href={`/p/${e.r.id}/`}>{e.r.name}</a>
-                <span class="fig">{amt(e.price, CUR[k])} sealed, cards {amt(e.value, CUR[k])}</span>
-                <strong>{fmtRet(e.ret)}</strong></li>
+                <span class="fig">{amt(e.price!, CUR[k])} sealed, cards {amt(e.value, CUR[k])}</span>
+                <strong>{fmtRet(e.ret!)}</strong></li>
             ))}</ol>
           )}
           <a class="all" href={typeHref(t.g, k)}>All {plural(t.n, t.noun.one, t.noun.many)} →</a>
@@ -67,10 +68,10 @@ const tiles = GROUPS.map((g) => ({
     </section>
   ))}</div>
   <div class="note">Best 3 by return among products with a sealed price and a value of at least 1 EUR or USD on the chosen
-    market.<Info id="hbest" label="best returns" more="rankings">
-      Return = (value of the cards − sealed price) ÷ sealed price. A product counts when it passed its checks, its value
-      is shown on the market and it has a sealed price there of at least 1, with cards worth at least 1 (a few cents'
-      price is not a real deal). Ties share a place and are listed A–Z.
+    market, at the chosen bulk threshold.<Info id="hbest" label="best returns" more="rankings">
+      Return = (value of the cards − sealed price) ÷ sealed price, cards under the bulk threshold counting 0. A product
+      counts when it passed its checks, its value is shown on the market and it has a sealed price there of at least 1,
+      with cards worth at least 1 counting every card (a few cents' price is not a real deal). Ties are listed A–Z.
     </Info></div>
 
   <h2>How we value it</h2>

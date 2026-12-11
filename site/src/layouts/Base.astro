@@ -1,6 +1,7 @@
 ---
 import '../styles/site.css';
 import Search from '../components/Search.astro';
+import Settings from '../components/Settings.astro';
 import { status } from '../lib/products';
 import { pageJs } from '../lib/pagejs';
 
@@ -10,7 +11,7 @@ import { pageJs } from '../lib/pagejs';
 // `script`: one deferred same-origin script file (v0.8 sketch, DECISIONS 95: /products.js on /products/).
 interface Props { title: string; description: string; path: string; files?: [string, string][]; canonical?: string; search?: boolean; script?: string }
 const { title, description, path, files = [["index.json", "/data/index.json"]], canonical, search = true, script } = Astro.props;
-const navCurrent = (p: string) => (path === p || (p === '/products/' && /^\/(products|sets|s|p|rank)\//.test(path)) ? 'page' : undefined);
+const navCurrent = (p: string) => (path === p || (p === '/products/' && /^\/(products|s|p)\//.test(path)) ? 'page' : undefined);
 ---
 <!doctype html>
 <html lang="en">
@@ -30,7 +31,8 @@ const navCurrent = (p: string) => (path === p || (p === '/products/' && /^\/(pro
       <a href="/products/" aria-current={navCurrent('/products/')}>Products</a>
       <a href="/methodology/" aria-current={navCurrent('/methodology/')}>Methodology</a>
     </nav>
-    {search && <Search azHref="/sets/" />}
+    {search && <Search />}
+    <Settings />
   </header>
   <main>
     <slot />
@@ -56,8 +58,8 @@ const navCurrent = (p: string) => (path === p || (p === '/products/' && /^\/(pro
       Figures are estimates for information only, not financial advice.
     </p>
   </footer>
-  <!-- The only script on the site: closes an open ⓘ tip on a click or tap outside it, or on Esc, and runs the
-       search box. Without it the tips still work (click the ⓘ again) and the search box is an A-Z link. -->
+  <!-- Closes an open ⓘ tip on a click or tap outside it, or on Esc, and runs the search box. Without it the tips
+       still work (click the ⓘ again) and the search box is a link to the list of all products. -->
   <script is:inline set:html={pageJs}></script>
 </body>
 </html>

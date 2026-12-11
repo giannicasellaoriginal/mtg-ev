@@ -1,7 +1,9 @@
-// /products/ (v0.8 sketch, DECISIONS 95): type tabs, market, sort, order and filter over /data/list.json, 100 rows
-// at a time. The data loads on the first change (or at once when the URL asks for a view), so a reader who only
-// reads the first view loads nothing. The rules are those of src/lib/plist.ts, which renders the first view without
-// JS (booster packs by return, both markets, CSS market switch). The URL (?type=&sort=&rev=&mkt=&q=) holds the view.
+// /products/ (v0.8, DECISIONS 95, 100, 101): type tabs, sort, order and filter over /data/list.json, 100 rows at a
+// time, at the market and bulk threshold of the site-wide setting (header radios; components/Settings.astro has
+// already applied the stored setting, or the URL's ?mkt=, before this runs). The data loads on the first change, or at
+// once when the URL or the setting asks for another view than the static one (booster packs by return, threshold 0),
+// so a reader who only reads the first view loads nothing. The rules are those of src/lib/plist.ts, which renders the
+// first view without JS. The URL (?type=&sort=&rev=&mkt=&q=) holds the view; the threshold lives in the setting.
 (() => {
   const $ = (id) => document.getElementById(id);
   const body = $('pb'), say = $('say'), more = $('more'), pq = $('pq');
@@ -12,11 +14,13 @@
     price: ['cheapest first', 'most expensive first'], name: ['A–Z', 'Z–A'], newest: ['newest first', 'oldest first'],
   };
   const MKT = { eur: ['Cardmarket', 'EUR', '€1', 'cardmarket'], usd: ['TCGplayer', 'USD', '$1', 'tcgplayer'] };
-  const STEP = 100;
+  const STEP = 100, BK = [0, 1, 2, 5];
   const P = new URLSearchParams(location.search);
+  const mktNow = () => ($('mk-tcgplayer')?.checked ? 'usd' : 'eur');
+  const bkNow = () => +(document.querySelector('[name=bulk]:checked')?.value || 0);
   const st = {
     type: TITLE[P.get('type')] ? P.get('type') : 'packs', sort: SORT[P.get('sort')] ? P.get('sort') : 'return',
-    rev: P.get('rev') === '1', mkt: P.get('mkt') === 'usd' ? 'usd' : 'eur', q: (P.get('q') || '').trim().slice(0, 80),
+    rev: P.get('rev') === '1', mkt: mktNow(), t: bkNow(), q: (P.get('q') || '').trim().slice(0, 80),
   };
   let D = null, loading = null, n = STEP, live = false;
   const C = new Intl.Collator('en'), nf = {};
@@ -24,6 +28,7 @@
     const d = v >= 100 ? 0 : 2;
     return (nf[cur + d] ||= new Intl.NumberFormat('en-US', { style: 'currency', currency: cur, minimumFractionDigits: d, maximumFractionDigits: d })).format(v);
   };
+  const money0 = (v, cur) => (cur === 'EUR' ? '€' : '$') + v;
   const num = (v) => v.toLocaleString('en-US');
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const ret = (v) => `${v < 0 ? '−' : '+'}${Math.abs(Math.round(v * 100))}%`;
@@ -41,11 +46,19 @@
     return '/products/' + (q ? '?' + q : '');
   };
 
-  // Sort key of a row in the current order, or null when the row has no such figure (listed after, A-Z).
+  // A market cell at the current threshold: [value, sealed price, return] (value null: no figure at that threshold).
+  // Market cell in list.json: [value, price, return, value at 1, at 2, at 5]; return at t = (value at t − price) ÷ price.
+  const at = (m) => {
+    if (!m || !st.t) return m;
+    const v = m[2 + BK.indexOf(st.t)];
+    return [v, m[1], v == null || m[2] == null ? null : (v - m[1]) / m[1], m[0]];
+  };
+  // Sort key of a row in the current order, or null when the row has no such figure (listed after, A-Z). The return
+  // order ranks under the ranking rule: price and value counting every card (m[0] of the cell) at least 1.
   const keyOf = (r, mi) => {
-    const m = r[4 + mi];
-    if (st.sort === 'return') return m && m[2] != null && m[1] >= 1 && m[0] >= 1 ? -Math.round(m[2] * 1000) : null;
-    if (st.sort === 'value') return m ? -Math.round(m[0] * 100) : null;
+    const m0 = r[4 + mi], m = at(m0);
+    if (st.sort === 'return') return m && m[2] != null && m[1] >= 1 && m0[0] >= 1 ? -Math.round(m[2] * 1000) : null;
+    if (st.sort === 'value') return m && m[0] != null ? -Math.round(m[0] * 100) : null;
     if (st.sort === 'price') return m && m[1] > 0 ? Math.round(m[1] * 100) : null;
     if (st.sort === 'newest') return D.sets[r[2]]?.[1] || null;
     return 0;
@@ -54,17 +67,17 @@
   const hay = (r) => (r.h ||= `${r[1]} ${D.sets[r[2]]?.[0] ?? ''} ${r[2]}`.toLowerCase());
 
   const row = (r, mi, cur) => {
-    const m = r[4 + mi];
+    const m = at(r[4 + mi]);
     let h = `<tr><td><a href="/p/${esc(r[0])}/">${esc(r[1])}</a><td><abbr title="${esc(D.sets[r[2]]?.[0] ?? r[2])}">${esc(r[2])}</abbr>`;
     if (r[6]) return h + '<td colspan=3 class=na>held back</tr>';
-    if (!m) return h + '<td colspan=3 class=na title="not shown on this market">n/a</tr>';
+    if (!m || m[0] == null) return h + '<td colspan=3 class=na title="not shown on this market">n/a</tr>';
     h += m[1] > 0 ? `<td>${money(m[1], cur)}` : m[1] === 0 ? '<td class=na title="price not used">–' : '<td class=na>–';
     h += `<td>${money(m[0], cur)}`;
     return h + (m[2] != null ? `<td><span style=--v:${ratio(m[2])}>${ret(m[2])}</span></tr>` : '<td class=na>–</tr>');
   };
 
   const render = () => {
-    const [label, cur, one] = MKT[st.mkt], mi = st.mkt === 'eur' ? 0 : 1, w = words();
+    const [label, cur, one] = MKT[st.mkt], bulk = st.t ? `cards under ${money0(st.t, cur)} count as 0 (bulk threshold ${money0(st.t, cur)})` : 'every card counts (bulk threshold 0)', mi = st.mkt === 'eur' ? 0 : 1, w = words();
     const hit = w.length ? D.rows.filter((r) => w.every((x) => hay(r).includes(x))) : D.rows;
     const counts = D.groups.map(() => 0);
     for (const r of hit) counts[r[3]]++;
@@ -91,10 +104,10 @@
     const what = { return: 'ranked by return', value: 'with a value there', price: 'with a sealed price there', newest: 'with a release date' }[st.sort];
     const why = { return: `not ranked (no sealed price there, or price or value under ${one})`, value: 'without one (not shown there, or held back)', price: 'without one', newest: 'without one' }[st.sort];
     say.textContent = !all.length ? `No ${T.toLowerCase()} match “${st.q}”. Try All, or fewer words.`
-      : `${T} on ${label}${st.q ? ` matching “${st.q}”` : ''}, ${SORT[st.sort][+st.rev]}` + (what ? `: ${num(a)} ${what}` + (b ? `, then ${num(b)} ${why}, A–Z` : '') : '')
+      : `${T} on ${label}${st.q ? ` matching “${st.q}”` : ''}, ${SORT[st.sort][+st.rev]}, ${bulk}` + (what ? `: ${num(a)} ${what}` + (b ? `, then ${num(b)} ${why}, A–Z` : '') : '')
         + `. Showing ${num(shown)} of ${num(all.length)}.`;
     more.hidden = shown >= all.length;
-    more.textContent = `Show ${Math.min(STEP, all.length - shown)} more`;
+    if (!more.hidden) more.textContent = `Show ${Math.min(STEP, all.length - shown)} more`;
     history.replaceState(null, '', urlFor(st));
   };
 
@@ -113,12 +126,10 @@
     render();
   };
 
-  const radio = $('mk-' + MKT[st.mkt][3]);
-  if (radio) radio.checked = true;
   document.addEventListener('change', (e) => {
-    if (e.target.name !== 'market') return;
-    st.mkt = e.target.value === 'tcgplayer' ? 'usd' : 'eur';
-    if (live) render(); else history.replaceState(null, '', urlFor(st));
+    if (e.target.name !== 'market' && e.target.name !== 'bulk') return;
+    st.mkt = mktNow(); st.t = bkNow();
+    if (live || st.t) go(); else history.replaceState(null, '', urlFor(st));
   });
   const click = (sel, f) => document.querySelector(sel).addEventListener('click', (e) => {
     const a = e.target.closest('a');
@@ -133,5 +144,5 @@
   let t;
   pq.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { st.q = pq.value.trim().slice(0, 80); n = STEP; go(); }, 150); });
   more.hidden = !(+more.dataset.left > 0);
-  if (st.type !== 'packs' || st.sort !== 'return' || st.rev || st.q) go();
+  if (st.type !== 'packs' || st.sort !== 'return' || st.rev || st.q || st.t) go();
 })();

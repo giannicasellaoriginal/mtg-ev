@@ -34,12 +34,21 @@ header nav{display:flex;gap:var(--s5);font-size:var(--t-sm)}
 header nav a{color:var(--muted);padding:1.3rem 0 calc(1.3rem - 2px);border-bottom:2px solid transparent}
 header nav a:hover{color:var(--fg)}
 header nav a[aria-current]{color:var(--fg);font-weight:600;border-bottom-color:var(--fg)}
-/* ---- Switches (radio buttons as segmented controls; CSS-only) ---- */
-.controls{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3) var(--s6);margin:var(--s6) 0 var(--s3);padding:var(--s4) 0;border-block:1px solid var(--line)}
+/* ---- Site-wide setting (components/Settings.astro, DECISIONS 99/100): radio buttons as segmented controls in the
+   header; these rules show the checked market's and threshold's figures everywhere (no JS). ---- */
+body:has(#mk-cardmarket:checked) .mk:not(.mk-cardmarket),body:has(#mk-cardmarket:checked) :is(.u,.u0,.u1,.u2,.u5){display:none}
+body:has(#mk-tcgplayer:checked) .mk:not(.mk-tcgplayer),body:has(#mk-tcgplayer:checked) :is(.e,.e0,.e1,.e2,.e5){display:none}
+body:has(#bulk-0:checked) .bk:not(.bk-0),body:has(#bulk-0:checked) :is(.e1,.e2,.e5,.u1,.u2,.u5){display:none}
+body:has(#bulk-1:checked) .bk:not(.bk-1),body:has(#bulk-1:checked) :is(.e0,.e2,.e5,.u0,.u2,.u5){display:none}
+body:has(#bulk-2:checked) .bk:not(.bk-2),body:has(#bulk-2:checked) :is(.e0,.e1,.e5,.u0,.u1,.u5){display:none}
+body:has(#bulk-5:checked) .bk:not(.bk-5),body:has(#bulk-5:checked) :is(.e0,.e1,.e2,.u0,.u1,.u2){display:none}
+[hidden]{display:none!important}
+header{position:relative}
+.prefs{flex:1 0 100%;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:var(--s2) var(--s5);padding:0 0 var(--s3)}
 .bulkpick{display:flex;flex-wrap:wrap;align-items:center;border:0;padding:0;margin:0}
-.bulkpick legend{float:left;margin-right:var(--s3);font-size:var(--t-xs);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.bulkpick legend{float:left;margin-right:var(--s2);font-size:var(--t-xs);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
 .bulkpick input{position:absolute;opacity:0;width:1px;height:1px}
-.bulkpick label{cursor:pointer;padding:.4rem .85rem;background:var(--surface);border:1px solid var(--line);color:var(--muted);font-size:var(--t-sm);font-weight:500;font-variant-numeric:tabular-nums;transition:color .15s,background .15s}
+.bulkpick label{cursor:pointer;padding:.25rem .6rem;background:var(--surface);border:1px solid var(--line);color:var(--muted);font-size:var(--t-sm);font-weight:500;font-variant-numeric:tabular-nums;transition:color .15s,background .15s}
 .bulkpick label:hover{color:var(--fg)}
 .bulkpick label+input+label{border-left:0}
 .bulkpick input:first-of-type+label{border-radius:var(--r) 0 0 var(--r)}
@@ -84,8 +93,7 @@ caption{text-align:left;font-weight:600;padding:.25rem 0}
   header nav{gap:var(--s4);width:100%}
   header nav a{padding:.6rem 0 calc(.6rem - 2px)}
   h1{margin-top:var(--s6)}
-  .controls{gap:var(--s3);margin-top:var(--s5)}
-  .bulkpick legend{width:100%;float:none;margin-bottom:var(--s2)}
+  .prefs{justify-content:flex-start;gap:var(--s2) var(--s4)}
   h3{margin-top:var(--s6)}
 }
 /* ---- Product pages and index (v0.5) ---- */
@@ -125,14 +133,5 @@ nav.crumb a{color:var(--muted)}
   background:linear-gradient(var(--fg),var(--fg)) 2rem 0/1px 100% no-repeat,linear-gradient(var(--accent),var(--accent)) 0 0/calc(var(--v)*2rem) 100% no-repeat,var(--surface)}
 .plist td:nth-child(n+2){white-space:nowrap}
 .sib{margin-top:var(--s7)}
-@media (max-width:600px){.plist td>[style]::after{width:2.5rem;background-size:1px 100%,calc(var(--v)*1.25rem) 100%,auto;background-position:1.25rem 0,0 0,0 0}}/* ---- Rankings (v0.7 R3, DECISIONS 86): rank, product, set, sealed, value, return (bold, with its bar), chance ---- */
-.rk td:nth-child(6){font-weight:600}
-.rk td:first-child{min-width:0;color:var(--faint)}
-.rk td:nth-child(2){text-align:left;min-width:12rem;white-space:normal}
-.rk td:nth-child(2) a{color:var(--fg);text-decoration:none}
-.rk td:nth-child(2) a:hover{color:var(--accent);text-decoration:underline}
-.rk th:nth-child(2){text-align:left}
-.rk td:last-child:not(.na){font-weight:400}
-.rk tr:target td{background:var(--accent-soft)}
-.rk-h{margin-top:var(--s6)}
+@media (max-width:600px){.plist td>[style]::after{width:2.5rem;background-size:1px 100%,calc(var(--v)*1.25rem) 100%,auto;background-position:1.25rem 0,0 0,0 0}}
 .rkl{margin:var(--s3) 0}
