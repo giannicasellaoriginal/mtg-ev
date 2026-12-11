@@ -50,21 +50,24 @@ Values, in order: **trust** (every number explained, never a guessed number), sp
   ≤ 25 lines of finished, tested work. Cheap models for checks and mechanical work.
 
 ## 5. Next steps
-1. Done 2026-12-11: v0.7 tagged; v0.8 sketch approved; sample previews (96); site-wide market + bulk setting (99);
-   price rules `price_below_parts` (97) and `illiquid` (104: cheapest offer > 3x the price, or none; constant
-   `MAX_LOW_PER_PRICE`, to be tuned with the user). v0.8 round 1 on branch `v08-build` (DECISIONS 95, 100-103),
-   preview https://v08-build.mtg-ev.pages.dev.
-2. **v0.8 round 2** (Builder, on `v08-build` after merging main), user requests 2026-12-11:
-   - amber warning, very visible before opening a product, for every price not used (illiquid, no offers, below
-     contents): badge "⚠ No liquid market" (label per reason) in list rows, landing tiles and set pages; amber box at
-     the top of the product page; icon + text, never colour alone; one warning colour; returns keep the accent.
-   - `/products/` filter "Hide products without a usable price" (off by default, kept in the URL).
-   - polish from user feedback on round 1; Reader pass; one full-data build; Lighthouse once; merge; tag v0.8.
-3. **v0.8b:** warning when a product is priced far below its share of a bundle of identical products (ROADMAP).
-4. Later: ROADMAP (movers once 7 days of history exist ~2026-12-18; trust extras).
+1. Done 2026-12-11: **v0.8 live and tagged** (fcbb8e00): landing page, `/products/`, site-wide market + bulk
+   setting, amber price warnings + "hide unusable" filter, `/sets/` and `/rank/` removed with redirects; price rules
+   97 and 104 (`illiquid`: cheapest offer > 3x price or none; constant `MAX_LOW_PER_PRICE`, tune with the user).
+   Lighthouse 99-100 on full data. 185 prices not used.
+2. **Polish round** (Builder, from the Reader test 2026-12-11; brief it from this list):
+   - phones: `/products/` rows as compact two-line cards (name; sealed · value · return), no sideways scroll;
+   - set pages: a "Best deal in <set> on <market>" line at the top, following the setting;
+   - methodology: a short "Can I trust these numbers?" summary first (sources, price rules, independent check,
+     what we can't know), the CHK worked example below;
+   - lists: a grey labelled badge with an ⓘ instead of "n/a" when a market is hidden (too many unpriced cards).
+   - Reader claims NOT reproduced by PM: search "alpha" works; re-check partial words ("karlov play booster") and
+     whether picking a set in the search dropdown opens a product page.
+3. **Ada:** Bloomburrow Bundle €163 / $184 sealed vs €68 of cards (both markets agree): mapping or real? Then v0.8b:
+   warning when a product is priced far below its share of a bundle of identical products.
+4. Later: pack-contents wording is dense; movers from ~2026-12-18; ROADMAP trust extras.
 
 ## 6. Housekeeping
-- Cleaned 2026-12-11: no agent worktrees, branches only `main`, `data` and the open round's branch; scratch folders removed.
+- Cleaned 2026-12-11: no agent worktrees, branches only `main` and `data`; scratch folders removed.
 - Agent worktrees: if an agent links `.venv`, `site/node_modules` or `pipeline/cache` with a junction, `cmd /c rmdir`
   the junction BEFORE removing the worktree, or the real folders get wiped. Delete merged branches after each merge.
 - Local `--all` runs: ≤ 3 workers on this 7.9 GB PC. Test builds use the sample (`MTGEV_SAMPLE=1`, default in
