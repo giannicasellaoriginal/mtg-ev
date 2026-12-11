@@ -492,6 +492,23 @@ const toc = [
       would be mostly guesses: it shows "not available", the share, and the cards that matter most. The other market is
       unaffected.
     </p>
+    <h3 id="price-sanity">Sealed prices that are not used</h3>
+    <p>
+      A market's sealed price that is clearly not a real price is kept on the product page, struck through with the
+      reason, but not used: no return, no chance of beating it, no ranking and no median. The cards' value is unchanged.
+      Three rules, checked per market in this order:
+    </p>
+    <ol>
+      <li><strong>Under 1.</strong> The price is under 1 (EUR on Cardmarket, USD on TCGplayer). Every hit is a Cardmarket
+        trend of exactly €0.02, its lowest possible price; the next lowest sealed price on either market is 1.47.</li>
+      <li><strong>Far below the cards' value.</strong> The cards inside are worth at least 10 times the price. A product that
+        cheap would be bought and opened, so the price is stale or mislisted. 10x is 4.7 (Cardmarket) and 5.1 (TCGplayer)
+        robust standard deviations above the median ratio; TCGplayer's largest ratio is 3.8. The other direction, a price
+        far above the cards, is the normal collector premium of old sealed product and is not a rule.</li>
+      <li><strong>The markets disagree.</strong> Both prices passed rules 1 and 2, but Cardmarket's price converted at the
+        day's ECB rate and TCGplayer's are more than 10 times apart (the median ratio is 0.83 and 99.8% of products lie
+        within 0.2-2.6). We can't tell which is right, so neither is used. Prices that failed 1 or 2 are not cross-checked.</li>
+    </ol>
     <h3 id="quarantine">Products held back</h3>
     <p>
       Each product is checked before it's published: every part must be supported, the exact value and the simulation

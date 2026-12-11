@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 MAIN_OUT = ROOT / "data" / "out"
 STATUS_ALL = MAIN_OUT / "status_all.json"
-KEEP = ("schema", "built", "mtgjson_version", "prices_date", "fx", "counts", "counts_by_reason", "quarantined",
+KEEP = ("schema", "built", "mtgjson_version", "prices_date", "fx", "counts", "counts_by_reason", "quarantined", "prices_not_used",
         "repaired_text_fields", "timings", "peak_memory_mb", "tcgcsv_requests")
 
 

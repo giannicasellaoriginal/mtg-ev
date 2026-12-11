@@ -34,7 +34,7 @@ export interface Entry { r: Row; price: number; value: number; ret: number; chan
 export interface Ranking {
   g: string; k: string; total: number;
   orders: Record<string, Entry[]>; // return / value / price, each with its own rank and pos (1-based)
-  out: { held: number; hidden: number; noPrice: number; cheap: number; low: number };
+  out: { held: number; hidden: number; noPrice: number; notUsed: number; cheap: number; low: number };
 }
 
 const shown = (r: Row, k: string) => r.status === 'ok' && !!r.markets[k] && r.markets[k].shown !== false;
@@ -51,13 +51,13 @@ export function rankings(): Map<string, Ranking> {
   _all = new Map();
   for (const G of GROUPS) for (const k of MARKETS) {
     const members = rows().filter((r) => GROUPS[r.group].key === G.key);
-    const out = { held: 0, hidden: 0, noPrice: 0, cheap: 0, low: 0 };
+    const out = { held: 0, hidden: 0, noPrice: 0, notUsed: 0, cheap: 0, low: 0 };
     const base: Omit<Entry, 'rank' | 'pos'>[] = [];
     for (const r of members) {
       if (r.status !== 'ok') { out.held++; continue; }
       if (!shown(r, k)) { out.hidden++; continue; }
       const f = fig(r, k)!;
-      if (f.price == null || f.ret == null) { out.noPrice++; continue; }
+      if (f.price == null || f.ret == null) { if (f.nu) out.notUsed++; else out.noPrice++; continue; }
       if (!(f.price >= MIN_PRICE)) { out.cheap++; continue; }
       if (!(f.value >= MIN_VALUE)) { out.low++; continue; }
       const sw = r.markets[k].share_worth_more;
@@ -93,6 +93,7 @@ export function whyNot(r: Row, k: string): string | null {
   if (r.status !== 'ok') return 'its figures are held back';
   if (!shown(r, k)) return `its value isn't shown on that market`;
   const f = fig(r, k)!;
+  if (f.nu) return 'its sealed price there is not used (clearly not a real price)';
   if (f.price == null) return 'it has no sealed price there';
   if (!(f.price >= MIN_PRICE)) return `its sealed price there is under ${money(MIN_PRICE, CUR[k], 0)}`;
   if (!(f.value >= MIN_VALUE)) return `its cards are worth under ${money(MIN_VALUE, CUR[k], 0)}`;
@@ -107,6 +108,7 @@ export function outText(R: Ranking): string {
   const cur = CUR[R.k];
   const parts = [
     R.out.noPrice && `${R.out.noPrice} with no sealed price there`,
+    R.out.notUsed && `${R.out.notUsed} with a sealed price not used (clearly not a real price)`,
     R.out.hidden && `${R.out.hidden} not shown on that market (too many unpriced cards)`,
     R.out.cheap && `${R.out.cheap} with a sealed price under ${money(MIN_PRICE, cur, 0)}`,
     R.out.low && `${R.out.low} worth under ${money(MIN_VALUE, cur, 0)}`,

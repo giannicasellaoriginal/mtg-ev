@@ -75,7 +75,7 @@ export const fig = (r: Row, k: string) => {
   const m = r.markets[k];
   if (!m || m.shown === false || r.status !== 'ok') return null;
   const price = m.pack_price > 0 ? m.pack_price : null;
-  return { value: m.value as number, price, ret: price != null && m.return != null ? (m.return as number) : null };
+  return { value: m.value as number, price, ret: price != null && m.return != null ? (m.return as number) : null, nu: price == null && m.price_not_used ? (m.price_not_used as string) : null };
 };
 
 export interface SetInfo { code: string; name: string; released: string; rows: Row[] }

@@ -8,7 +8,7 @@
     "prebuild": "node scripts/fetch-data.mjs",
     "build": "astro build",
     "preview": "astro preview",
-    "check": "node scripts/check.mjs",
+    "check": "node scripts/check.mjs && node scripts/test-price-not-used.mjs",
     "fetch-data": "node scripts/fetch-data.mjs"
   },
   "dependencies": {

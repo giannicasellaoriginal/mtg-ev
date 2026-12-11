@@ -593,3 +593,20 @@ Every non-obvious choice, newest last. Item numbers are stable; other docs cite 
       exception used. LCP 0.9 to 1.3 s.
     - **Caveat:** the full data has no `composition`, so product pages carry no block yet (expected +~1.5 KB on a
       composite, worst case ~93 KB). Re-measure the product pages once the pipeline publishes the field.
+
+## v0.7 (Iris8): showing sealed prices that were not used
+90. **A sealed price that was not used (DECISIONS 87) is shown with its reason, never as "no price".**
+    - **Product page:** where it said "No sealed price on <market> today", it now says "Cardmarket lists ~~€0.02~~
+      (trend, 11 Dec 2026), not used: <the pipeline's own message>. So the return isn't shown; the value of the cards
+      is." with an ⓘ linking to the new methodology section `#price-sanity`, which states the three rules and their
+      thresholds exactly as 87 does. No return, no chance, nothing derived from that price.
+    - **Lists:** a product with a not-used price counts as unpriced on set pages, `/sets/` and rankings. Set rows show
+      "–" with a `title="price not used"` on that market's cell (+~25 B on the few rows affected, none otherwise).
+      Rankings' "not ranked" sentence counts them apart ("N with a sealed price not used (clearly not a real price)")
+      and "why not" says the same; the set-page legend points to the section.
+    - **/status/:** a table of prices not used (product, market, price, reason in words) from `prices_not_used`;
+      `status_all.json` now keeps that list (`pipeline/data_branch.py` KEEP). Absent key or empty list: nothing shown.
+    - **Without the fields** (until the next daily run) every page is as before.
+    - **Test:** `site/scripts/test-price-not-used.mjs`, run by `npm run check`: builds the site from a temp copy of the
+      pilot data (env `MTGEV_OUT`) in which one pilot price is marked not used, and checks the product page, set row,
+      methodology anchor and status table.

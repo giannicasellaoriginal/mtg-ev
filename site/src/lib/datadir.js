@@ -7,7 +7,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const FULL = resolve(process.cwd(), '../data/full');
-export const OUT_DIR = resolve(process.cwd(), '../data/out');
+export const OUT_DIR = process.env.MTGEV_OUT ? resolve(process.env.MTGEV_OUT) : resolve(process.cwd(), '../data/out'); // MTGEV_OUT: test fixtures (scripts/test-price-not-used.mjs)
 const fullOk = process.env.MTGEV_DATA !== 'out' && existsSync(resolve(FULL, 'index.json')) && existsSync(resolve(FULL, 'cards'));
 export const DATA_DIR = fullOk ? FULL : OUT_DIR;
 export const DATA_KIND = fullOk ? 'full' : 'pilot';
