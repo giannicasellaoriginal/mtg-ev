@@ -46,6 +46,8 @@ and its long form goes to the history file. Never two versions of a rule.
 ## Output and platform
 - `data/out/` on main: the 14 pilots, `status_all.json`, `data_sha.txt`. Full output: orphan branch `data`, one commit
   force-pushed daily; card table in 256 shards, Windows-safe names (78, 79, 91).
+- **`rules.json`** (next to `index.json`): every threshold the site explains and every published code's label, written
+  from the module constants (`products/rules.py`); the site reads it and never restates them (116).
 - Card table rows carry shop ids `mcm` (Cardmarket) and `tcg` (TCGplayer; etched product for etched) for links (111).
 - Methodology's worked example = the engine's CHK booster pack files; no second pipeline (110).
 - **Daily job** `daily.yml`, 12:30 UTC: tests, pilots, `--all`, publish `data`, commit main; `--all` failing never

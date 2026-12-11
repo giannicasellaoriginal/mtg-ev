@@ -17,11 +17,24 @@ only with the PM's agreement, and record the change in `pipeline/DECISIONS.md`.
 | `sets/<set>.json` | the sheets (key, weight) and decks (slot, key, count) of this set's products; keys point into `cards/` | per set |
 | `history/<id>.jsonl` | one line per price date: per market {value, sellable_by{1,2,5}, foil, median, p10, p90, pack_price, priced, converted, total} + usd_per_eur | ≤ 400 B per line |
 | `status.json` | build date, counts, quarantined products with reasons | small |
+| `rules.json` | the rules the site explains, from the pipeline's constants (below) | small |
 
 The CHK-only `chk.json` and its histories are retired (DECISIONS 110): the methodology's worked example reads
 `products/chk-booster-pack.json`, `sets/chk.json`, `cards/` and `history/chk-booster-pack.jsonl`. That history's lines
 before 2026-12-10 carry `"source": "backfill"` (or `"daily"` for 2026-12-09) and `pack_price: null`: they were
 converted once from the retired pipeline's history.
+
+## `rules.json`
+Written by every build from the module constants (`pipeline/products/rules.py`); the site reads thresholds and labels
+here and never restates them.
+```
+schema: 3
+thresholds: {"<module>.<CONSTANT>": value}   e.g. "price_sanity.MAX_VALUE_PER_PRICE": 10.0, "product.HIDE_SHARE": 0.1,
+            "product.THRESHOLDS": [0, 1, 2, 5] (bulk), "montecarlo.N": 100000 (names as in measure.py --set)
+codes: {group: {code: {label, why?}}}   groups: not_used, warning, to_check (label + why, one sentence each),
+       hidden_market, quarantine, skipped, notes (label only)
+markets: {market: {name, currency, symbol, measure, price_basis}}
+```
 
 ## `products/<id>.json`
 ```

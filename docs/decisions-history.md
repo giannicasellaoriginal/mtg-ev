@@ -923,6 +923,13 @@ Not kept up to date: where this file and a current DECISIONS file disagree, the 
       the estimated share over 10% (70), e.g. DDI Koth deck (Koth Emblem). Held back 59 → 59 (TMT out, one in).
       The 14 golden pilots and `verify/` tests still agree (no pilot holds a priced token).
 
+116. **`rules.json`: the site's thresholds and code labels from the pipeline (PM brief, tooling round).** The site
+    restated thresholds (10%, 3×, 10 times, 100,000 draws, 4 standard errors) and wrote its own label per code (`nu.ts`,
+    `status.astro`, `public/products.js`), which drift when a constant changes (114 moved two). Every build now writes
+    `rules.json` next to `index.json` from the module constants (`products/rules.py`): thresholds by
+    `<module>.<CONSTANT>` and every published code with a label (and a one-line why for sealed-price codes). A test
+    checks that every code the engine's source can emit has a label and no label is stale. Figures unchanged.
+
 ## Items 95–111 as written (newest first), moved from DECISIONS.md on 2026-12-11
 
 111. **Shop links (user, 2026-12-11: to check prices while browsing):** names link to the chosen market, in a new

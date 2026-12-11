@@ -32,6 +32,7 @@ from safe_name import safe_stem
 from products import montecarlo as mc
 from products import price_sanity
 from products import product as P
+from products import rules
 from products import world as Wd
 from products.sealed_prices import FixtureSealedPrices
 
@@ -422,6 +423,7 @@ def build(uuids: list[str], W: dict, sp, guide, out: Path, n: int, load_s: float
     sizes["sets"], sizes["cards"] = tables.write(out)
     sizes["index"]["index.json"] = dump(out / "index.json", {"schema": P.SCHEMA, "built": built,
                                                              "products": [x["index_row"] for x in rows]})
+    sizes["index"]["rules.json"] = dump(out / "rules.json", rules.doc())   # thresholds and code labels for the site
 
     def by_code(items):
         c = Counter(items)

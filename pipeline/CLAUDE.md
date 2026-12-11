@@ -16,6 +16,7 @@ Read this, then `pipeline/DECISIONS.md` (data rulings). Output format: `docs/pro
 | `products/composition.py` | plain-English pack composition |
 | `products/sealed_prices.py` | sealed price per market (Cardmarket guide, tcgcsv) |
 | `products/price_sanity.py` | sealed-price rules: not used / warning / to check |
+| `products/rules.py` | `rules.json`: thresholds and the plain-English label of every published code (DECISIONS 116) |
 | `products/spikes.py` | card prices far from their own market's signals replaced (both markets) |
 | `measure.py` | a candidate constant (`--set module.NAME=value`) against the rules in force: counts and examples of what changes; writes nothing |
 | `sources.py`, `cm_guide.py` | downloads (one User-Agent), ECB rate; Cardmarket guide loader |
