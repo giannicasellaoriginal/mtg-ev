@@ -69,3 +69,19 @@ markets.<cardmarket|tcgplayer>:
 
 ## File names (v0.7 prep)
 Names Windows reserves (`con`, `prn`, `aux`, `nul`, `com1-9`, `lpt1-9`, any case, any extension) get a `_` after the stem: `sets/con_.json` (Conflux). Applies to `products/`, `sets/`, `history/` and the published `/data/` URLs; page routes and ids inside the JSON are unchanged. `pipeline/safe_name.py` and `site/src/lib/safename.js` implement it. Dropped from card rows because nothing reads them: `scryfall_id`, `cm_guide`.
+
+## Changes in v0.7 R3b: `composition` (DECISIONS 85)
+`products/<id>.json` gets a compact `composition`, generated from the compiled tree only (never written per product;
+built by `pipeline/products/composition.py`). Absent when it can't be built or would exceed 1,500 bytes.
+```
+pack:       {cards, items: [item], foil?: P(at least one foil/etched card, only if 0 < p < 1), notes?: [str]}
+composite:  {cards, parts: [part], packs?: {"SET/code": {name, cards, items, foil?}}}   # packs only if <= 2 distinct
+item  {text, cards | avg, sheets: [sheet names], odds?: [{text, p}], rarity?: {rarity: expected cards per pack}}
+part  {count, text, cards (per unit), pack?: "SET/code", odds?: [{text, p}], parts?: [part]}
+```
+`cards` = a whole number of cards in every pack; `avg` = a varying number. Item `odds` = the alternative mixes of one slot
+(sheets that trade places between configurations, e.g. a foil replacing a common), probabilities from the configuration
+weights, summing to 1. `rarity` appears only when a slot mixes rarities (single sheet, or a one-card slot) and sums to the
+slot's cards. Words are used only when the data proves them (rarity, foil/etched from the finish, "from <set>" from the
+cards' set code); sheet names are never turned into claims. Invariants (tests): items sum to the pack's expected cards,
+parts sum to the product's, odds in [0, 1] and summing to 1.
