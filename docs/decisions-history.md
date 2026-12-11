@@ -874,6 +874,8 @@ Not kept up to date: where this file and a current DECISIONS file disagree, the 
       prices replaced (815 worth ≥ 0.50 before or after): Cardmarket above 488 (the 319 of 109 + 169 older spikes;
       451 by TCGplayer, 37 by its own signal), Cardmarket below 254, TCGplayer above 374 (335 by Cardmarket, 39 by its
       cheapest listing), TCGplayer below 63. 268 product markets move > 1% (61 up); 465 products carry a note.
+      Shown markets Cardmarket 3,922 → 3,917, TCGplayer 3,968 → 3,964: a price replaced by the other market is
+      `converted`, so it counts in the value share estimated from the other market (70), as under 109.
     - **Before → after:** 10E Sample Deck Liliana Vess TCGplayer $15.22 → $6.58 (Swamp: market $3.10 vs listings
       $0.12 / $0.49 → Cardmarket $0.22); HOB Welcome Deck Green Cardmarket €40.58 → €31.79; M3C Eldrazi Incursion
       Collector's Edition Cardmarket €313.67 → €378.66 (four collapsed trends); HOB Collector Booster €40.46 → €44.16
