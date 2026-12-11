@@ -137,6 +137,7 @@ const byType = new Map(); // type -> { n, bytes, max, maxRoute, rowMax }
 const pending = new Map(); // target route -> Set of fragments to verify after the pass
 const linkedProducts = new Set(); // product routes linked from a set page
 const productRoutes = [];
+let nComp = 0; // product pages with a composition block (DECISIONS 88)
 const SHORT = { cardmarket: 'e', tcgplayer: 'u' }; // two-market row classes (src/lib/sets.ts)
 let hasHome = false, hasSets = false, nRows = 0, hasRankHub = false;
 const rankRoutes = new Set(); // /rank/<group>-<mkt>/ and their /all/ pages (DECISIONS 86)
@@ -273,6 +274,16 @@ for (const [abs, rel] of htmlFiles) {
     const rl = [...html.matchAll(/<p class="note rkl( [eu])?">([\s\S]*?)<\/p>/g)];
     if (/name="market"/.test(html) ? !(rl.some((x) => x[1] === ' e') && rl.some((x) => x[1] === ' u')) : rl.length !== 1) fail(r, `rank line: ${rl.length} found`);
     for (const x of rl) if (!/href="\/rank\//.test(x[2])) fail(r, 'rank line without a link to the rankings');
+    // Composition (DECISIONS 88): a product whose data file has `composition` renders the block (with its methodology
+    // link); a product without it shows no block (the contents list instead), so nothing is ever written by hand.
+    const df = html.match(/href="(\/data\/products\/[^"]+\.json)"/);
+    let comp = null;
+    try { comp = df ? JSON.parse(readFileSync(join(DIST, ...decodeURI(df[1]).split('/').filter(Boolean)), 'utf8')).composition : null; } catch { fail(r, `product data file ${df?.[1]} unreadable`); }
+    const hasComp = comp && (comp.items?.length || comp.parts?.length);
+    const block = /<section class="comp"/.test(html);
+    if (hasComp && !block) fail(r, '`composition` in the data file but no composition block');
+    if (!hasComp && block) fail(r, 'composition block without `composition` in the data file');
+    if (block) { nComp++; if (!/href="\/methodology\/#composition"/.test(html)) fail(r, 'composition block without its methodology link (#composition)'); }
   } else if (type === 'set' || type === 'sld') {
     checkSwitches(r, html, { panels: false, bulk: false });
     if (!/Order: /.test(text(html))) fail(r, 'list does not name its order ("Order: …")');
@@ -405,7 +416,7 @@ const nPages = htmlFiles.length;
 const biggest = [...byType]
   .map(([t, s]) => `${t} ${s.n}p max ${(s.max / KB).toFixed(1)}/${HTML_BUDGET[t] / KB} KB${s.rowAvg ? ` row ${s.rowAvg.toFixed(0)}/${ROW_BUDGET[t]} B` : ''}`)
   .join(' · ');
-const summary = `${nPages} pages, ${nFiles} files, ${(distBytes / 1e6).toFixed(0)} MB${searchSize >= 0 ? `, search.txt ${(searchSize / KB).toFixed(0)} KB` : ''}; ${biggest}; ${secs} s, peak ${rss} MB`;
+const summary = `${nPages} pages (${nComp} composition blocks), ${nFiles} files, ${(distBytes / 1e6).toFixed(0)} MB${searchSize >= 0 ? `, search.txt ${(searchSize / KB).toFixed(0)} KB` : ''}; ${biggest}; ${secs} s, peak ${rss} MB`;
 for (const w of warns) console.warn(`check: WARN ${w}`);
 if (nErr) {
   console.error(`check: ${nErr} problem(s)\n  ` + errors.join('\n  ') + (nErr > errors.length ? `\n  … ${nErr - errors.length} more` : '') + `\n  (${summary})`);

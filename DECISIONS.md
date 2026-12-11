@@ -552,3 +552,28 @@ Every non-obvious choice, newest last. Item numbers are stable; other docs cite 
       left `composition`: it repeated the product note `balance_colors` (PM). Quinn's reference test changed only in its
       word matching: "basic land" iff every sheet card is a basic land (raw fixture types), the share checked against
       its own expected copies within the rounding shown, and the colour note checked in the product notes instead.
+
+## v0.7 round R3b (Iris7): composition on the product pages
+88. **The `composition` field (DECISIONS 85) rendered near the top of every `/p/<id>/` page; contents list as fallback.**
+    - **Source:** only the field (`site/src/lib/composition.ts` → one HTML string); no text is written per product. The
+      site adds layout and odds in words only: a mix's chance as the pipeline's `odds_phrase` + "packs" ("1 in 8
+      packs", "88% of packs"); a one-card slot's rarity mix as a percentage from 10% up and "1 in N packs" below, so a
+      list reads evenly ("common 17%, uncommon 51%, rare 30%, mythic 1 in 46 packs"); a larger slot's rarity as the
+      expected cards per pack ("on average 0.98 common, 1.02 uncommon"); "At least one foil card in …" from `foil`;
+      `notes` verbatim. Leading "N x " becomes "N × "; a part with 0 cards keeps the old list's "(not a card, valued
+      at 0)".
+    - **Layout:** packs: "What's in the pack", "15 cards per pack:", one line per slot, alternative mixes as a sub-list
+      with their odds. Composites (and fixed products): "What's inside", "157 cards in total:", one line per part;
+      a part that is a pack is a native `<details>` (closed) opening onto that pack's slots; nested parts nest. It takes
+      the place of the old "What's inside" list in the `.about` grid, beside Caveats; ⓘ → new methodology section
+      `#composition` ("What's in a pack: slots and odds"; also added `#composition` and the missing `#rankings` to the TOC).
+    - **Fallback:** no `composition` (24 over the cap, quarantined, data built before DECISIONS 85): the old contents
+      list for non-packs, nothing for packs, as before. Never a guess.
+    - **check.mjs:** a product page renders the block if and only if its `/data/products/<id>.json` has a non-empty
+      `composition` (items or parts), and the block links to `#composition`; the summary counts the blocks.
+    - **Bytes:** pilots (all 14 have the field): block 757-1,713 B, p50 1,409 B; packs gain the whole block, composites
+      the block minus the old list (MKC deck +648 B, MKM bundle +1,003, SLD Sol Ring +232). Product max (pilots) 83.7 KB.
+      Full 4,112-product build without the field: 0 blocks, product max 91.8/110 KB (DGM Prerelease Guild Kit, a
+      composite whose 1,040 B list the block would replace); with the field the expected worst case is ~93 KB (a
+      1,500 B composition renders to ~2.2 KB), under the 100 KB target. No JS; light/dark use existing colours.
+    - Class names `pc`, `pc-l`, `pc-d`, `pc-n` (`.cmp*` is taken by the price/value comparison bars).

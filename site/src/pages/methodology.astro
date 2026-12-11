@@ -60,7 +60,9 @@ const toc = [
   ['prices', 'Which prices are used'],
   ['markets-differ', 'Why the two markets differ'],
   ['pack-structure', 'Pack structure'],
+  ['composition', "What's in a pack: slots and odds"],
   ['products', 'Other products: boxes, bundles, decks'],
+  ['rankings', 'Rankings'],
   ['sources', 'Sources and versions'],
   ['reproduce', 'Reproduce the numbers'],
   ['assumptions', 'Assumptions'],
@@ -418,6 +420,35 @@ const toc = [
       counted once, as its front face ({b.flip_face_fixes} corrections were needed). Cross-check: the configurations and
       weights listed by <a href="https://mtg.wtf/pack/chk">mtg.wtf</a> match MTGJSON's (checked 2026-12-10). Both likely
       derive from the same upstream research, so this shows consistency, not independent proof of the 2004 print runs.
+    </p>
+
+    <h2 id="composition">What's in a pack: slots and odds</h2>
+    <p>
+      Each product page opens with what is inside, written by the pipeline from MTGJSON's booster data, never by hand.
+      MTGJSON describes a pack as a list of <em>configurations</em> (which sheets are drawn, and how many cards from each),
+      each with an integer weight; a configuration's chance is its weight divided by the total, as in the CHK table above.
+    </p>
+    <ul>
+      <li><strong>Slots.</strong> A sheet drawn the same number of times in every configuration is a slot of its own
+        ("3 uncommon cards"). Sheets that trade places between configurations (a foil replacing a common) form one slot,
+        and each mix is listed with its chance: in CHK, 11 commons in 84% of packs, 10 commons and a foil common in
+        1 in 6.4 packs (53,900 of 343,000). The chances of a slot's mixes add up to 100%.</li>
+      <li><strong>Rarity.</strong> Taken from the cards on the sheet, weighted by how often each is drawn. A one-card slot
+        that mixes rarities gives the chance of each ("common 17%, uncommon 51%, rare 30%, mythic 1 in 46 packs": a percentage
+        from 10% up, "1 in N" below); a larger slot gives the cards of each rarity per pack on average.</li>
+      <li><strong>Foil.</strong> "Foil" and "etched foil" come from the finish the model gives each sheet's cards.
+        "At least one foil card" is the chance a pack holds one or more, shown only when it is neither 0 nor certain.</li>
+      <li><strong>Other sets.</strong> "From The List and Special Guests" (or another set) comes from the cards' set codes.</li>
+      <li><strong>What it does not claim.</strong> MTGJSON's sheet names ("showcase", "extended art") are not turned into
+        claims, because the card data used here does not record frame or art treatments. When a pack's layouts vary too much
+        to list (Jumpstart-like packs), the text says so instead of guessing. Colour balancing is noted, not modelled.</li>
+      <li><strong>Boxes, bundles, decks.</strong> One line per part with its count and cards; a part that is a pack opens
+        onto that pack's slots. A random extra (a sample pack in a Commander deck) is named as such.</li>
+    </ul>
+    <p>
+      The text never changes a value: it is built after the figures are checked. A few products with very many sheets
+      would need too long a text; their pages list the parts as MTGJSON names them instead. The data is in each product's
+      JSON file (<code>composition</code>).
     </p>
 
     <h2 id="products">Other products: boxes, bundles, decks</h2>
