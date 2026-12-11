@@ -507,3 +507,48 @@ Every non-obvious choice, newest last. Item numbers are stable; other docs cite 
       eligibility sentence with the count not ranked, "Order:", `#rankings` link, Group 5/Market 2 (+ Sort 3) rows with
       one current, canonical rule; all 40 first pages exist; product pages: a rank line per market (or one plain line)
       linking into `/rank/` (row anchors verified with the cross-page anchors).
+
+## v0.7 (Ada8): sealed-price sanity gate; composition words
+87. **A market's sealed price that is clearly not a real price is not used: kept with a reason, no return from it.**
+    - **Why (trust first):** Cardmarket gave €0.02 for the Alpha Starter Deck (€9,976 of cards: "+49,881,124%") and the
+      Kamigawa Welcome Booster (+13,050%). These showed on product pages and fed the home median; the rankings' price
+      floor (DECISIONS 86) hid them only there. The gate now sits in the pipeline, so every consumer gets the same rule.
+    - **Rules** (`pipeline/products/price_sanity.py`, per market, in order; thresholds from the distribution of the full
+      offline output, not taste):
+      1. `price_under_1`: price < 1 (EUR / USD). Every hit is a Cardmarket trend of exactly €0.02 (Cardmarket's lowest
+         possible price); the next lowest sealed price on either market is 1.47 (TCGplayer: none under 2). Any floor
+         between 0.03 and 1.47 catches the same products; 1 matches the rankings' floor.
+      2. `price_far_below_value`: the cards inside are worth ≥ 10 × the price. A product that cheap would be bought and
+         opened, so the price is stale or mislisted (most hits have no current Cardmarket offer: `low` is empty).
+         log10(value / price) has median −0.05 (Cardmarket), −0.02 (TCGplayer) and robust SD (1.4826 × MAD) 0.22 on Cardmarket, 0.20 on TCGplayer: 10x
+         is 4.7 and 5.1 SDs above the median. TCGplayer's largest ratio is 3.8. The other direction (price far above
+         the cards) is the normal collector premium of old sealed product and is not a rule.
+      3. `markets_disagree`: both prices passed 1-2, but Cardmarket × the day's ECB rate and TCGplayer are more than 10x
+         apart. We can't tell which is right, so **neither** is used (no tie-break by value: that would pull returns
+         towards 0). The ratio's median is 0.83, robust SD 0.12 dex, 99.8% of products within 0.2-2.6; today one product
+         is over 10x (28x), the next is 6.5x. Prices that failed 1-2 are not cross-checked.
+    - **Output:** `markets.<m>.pack_price` = null and `markets.<m>.pack_price_not_used` = the price's fields plus `code`
+      and a plain-English `message` ("not used: …"), no return / share worth more. Card value, sellable values and the
+      simulation are unchanged. `index.json` rows add `price_not_used: <code>`; `status.json` counts them by code and
+      lists them; history keeps only used prices. The site gets the safe default (no sealed price) until it renders
+      the reason (docs/product-schema.md).
+    - **Hits (full offline run, 3 workers, 600 s, peak 3.5 GB, temp dir only; 4,097 ok products, 2,696 Cardmarket and
+      2,601 TCGplayer sealed prices):** 25 prices of 24 products: `price_under_1` 19 (all Cardmarket €0.02: Alpha and
+      Unlimited Starter Decks, 8 Intro Pack displays, 7 Spanish PS11 theme decks, M14 Booster Battle Pack, NEO Welcome
+      Booster), `price_far_below_value` 4 (Cardmarket: Alpha booster box €1,000 vs €134,167 of cards, RTR Booster
+      Battle Pack display €10 vs €140, Tempest theme deck display €40 vs €530, DKA Intro Pack display €10 vs €126),
+      `markets_disagree` 2 (KTK Intro Packs set of 5: €9.99 vs $299.99, both markets). TCGplayer loses no price to
+      rules 1-2. Every hit is an old or odd product; no current booster is touched. Invariant: 0 violations on 4,097.
+      Compositions on the full run: 4,071 (was 4,073; 2 more Collector boosters exceed 1,500 B with the longer words),
+      767 products say "basic land", 277 give a share "of these from".
+    - **Tests** (`pipeline/tests/test_price_sanity.py`): each rule and its
+      boundary, the cross-check skipped after a floor failure, the engine keeps the value and drops the return, the
+      index row, and an invariant over the written output: a market has `pack_price_not_used` iff the rules (re-run on
+      its raw prices) reject it, and no published `pack_price` / return comes from a failing price.
+    - **Composition words (Quinn4's notes):** a slot whose cards all have supertype "Basic" and type "Land" says "1 basic
+      land" / "1 foil basic land" (was "1 common card"); world cards carry `basicLand` (index format 2; Quinn's fixture
+      gained `supertypes`/`types`, `build_fixtures.py` keeps them). A slot partly from another set gives that share by
+      draw weight: "(1 in 33 of these from Kaladesh Inventions)" (was "(some from …)"). The colour-balance sentence
+      left `composition`: it repeated the product note `balance_colors` (PM). Quinn's reference test changed only in its
+      word matching: "basic land" iff every sheet card is a basic land (raw fixture types), the share checked against
+      its own expected copies within the rounding shown, and the colour note checked in the product notes instead.

@@ -174,6 +174,8 @@ def index_row(res: P.Result) -> dict:
                  "median": r((x.get("mc") or {}).get("median")) if x["shown"] else None,
                  "pack_price": pp.get("value"), "return": r(pp.get("return")) if x["shown"] else None,
                  "share_worth_more": r(pp.get("share_worth_more")) if x["shown"] else None}
+        if x.get("pack_price_not_used"):   # DECISIONS 87: the sealed price exists but fails a sanity rule
+            mk[m]["price_not_used"] = x["pack_price_not_used"]["code"]
     return {"id": d["id"], "name": d["name"], "set": d["set"]["code"], "category": d["category"], "kind": d["kind"],
             "status": d["status"], "markets": mk}
 
@@ -236,6 +238,9 @@ def evaluate_one(task: tuple[str, str]) -> dict:
     return {"uuid": uuid, "id": pid, "name": d["name"], "set": d["set"]["code"], "status": d["status"],
             "kind": d["kind"], "reasons": d["reasons"], "index_row": index_row(res),
             "hidden": [{"market": m, "reasons": x["reasons"]} for m, x in d["markets"].items() if not x["shown"]],
+            "prices_not_used": [{"market": m, "code": x["pack_price_not_used"]["code"],
+                                 "value": x["pack_price_not_used"]["value"]}
+                                for m, x in d["markets"].items() if x.get("pack_price_not_used")],
             "line": f"{res.seconds:6.2f}s  {pid:52} {d['kind'] or '-':9} {d['status']:11} {vals} "
                     f"{'; '.join(x['message'] for x in d['reasons'])}",
             "seconds": res.seconds, "product_bytes": size, "history_bytes": hist, "part": part,
@@ -381,6 +386,7 @@ def build(uuids: list[str], W: dict, sp, guide, out: Path, n: int, load_s: float
 
     quarantined = [x for x in rows if x["status"] != "ok"]
     hidden = [{"id": x["id"], **h} for x in rows for h in x["hidden"]]
+    not_used = [{"id": x["id"], **u} for x in rows for u in x.get("prices_not_used", [])]
     ev_s = [x["seconds"] for x in rows] or [0.0]
     main_peak = peak_memory_mb()
     status = {
@@ -388,15 +394,18 @@ def build(uuids: list[str], W: dict, sp, guide, out: Path, n: int, load_s: float
         "mtgjson_version": W["snapshot"].get("mtgjson_version"), "prices_date": W["snapshot"].get("prices_today_date"),
         "fx": {"usd_per_eur": W["snapshot"].get("ecb_usd_per_eur"), "date": W["snapshot"].get("ecb_date")},
         "counts": {"requested": len(uuids), "skipped": len(skipped), "evaluated": len(rows),
-                   "ok": len(rows) - len(quarantined), "quarantined": len(quarantined), "hidden_markets": len(hidden)},
+                   "ok": len(rows) - len(quarantined), "quarantined": len(quarantined), "hidden_markets": len(hidden),
+                   "prices_not_used": len(not_used)},
         "counts_by_reason": {
             "quarantined": by_code(x["reasons"][0]["code"] for x in quarantined),
             "skipped": by_code(s["reason"]["code"] for s in skipped),
             "hidden_markets": by_code(h["reasons"][0]["code"] for h in hidden if h["reasons"]),
+            "prices_not_used": by_code(u["code"] for u in not_used),
         },
         "quarantined": [{"id": x["id"], "name": x["name"], "set": x["set"], "reasons": x["reasons"]}
                         for x in quarantined],
         "hidden_markets": hidden,
+        "prices_not_used": not_used,
         "skipped": skipped,
         "repaired_text_fields": W.get("repaired_text", 0),
         "timings": {"load_s": round(load_s, 2), "tcgcsv_s": round(prefetch_s, 2),

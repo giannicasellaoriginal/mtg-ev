@@ -3,8 +3,10 @@
 Nothing here is written per product: every sentence is built from what the engine knows (configuration weights,
 sheet draws, the finishes and rarities of the sheet's cards, set codes, the `contents` tree). A word is used only when
 the data proves it (rarity from the cards' rarity, "foil" from the sheet's finish, "from <set>" from the cards' set
-code). Sheet names are never turned into claims (no "showcase", no "basic land"): they are listed as `sheets` for
-whoever wants to look. Unknown or irregular shapes say less, never guess.
+code, "basic land" when every card of the sheet has supertype Basic and type Land, DECISIONS 87). Sheet names are
+never turned into claims (no "showcase"): they are listed as `sheets` for whoever wants to look. A slot with cards of
+another set gives their share by draw weight ("1 in 32 of these from Kaladesh Inventions"). Unknown or irregular
+shapes say less, never guess.
 
 Shape (all numbers are model output, rounded to 6 decimals):
 
@@ -94,15 +96,18 @@ def sheet_facts(W: dict, pack: Pack, sh, own_sets: set) -> dict:
     ec = _expected(pack, sh)
     by_rarity: dict = defaultdict(float)
     other: dict = defaultdict(float)
+    basic = len(sh.keys) > 0
     for (u, _), e in zip(sh.keys, ec):
         c = cards.get(u) or {}
         by_rarity[c.get("rarity") or "unknown"] += float(e)
+        basic = basic and bool(c.get("basicLand"))
         code = c.get("setCode")
         if code and code not in own_sets:
             other[code] += float(e)
     finishes = {k[1] for k in sh.keys}
     total = float(ec.sum())
-    return {"by_rarity": dict(by_rarity), "other": dict(other), "total": total, "finishes": finishes}
+    return {"by_rarity": dict(by_rarity), "other": dict(other), "total": total, "finishes": finishes,
+            "basic_land": basic}
 
 
 def finish_words(finishes: set) -> str:
@@ -128,16 +133,20 @@ def descriptor(W: dict, pack: Pack, sh, own_sets: set, n: float) -> str:
     if sh.fixed:
         parts.append(f"fixed {cards_word(n)} (always the same)" if not rs else f"fixed {cards_word(n)}")
         return " ".join(parts)
-    rp = rarity_phrase(rs)
-    parts.append((rp + " " if rp and rp != "of any rarity" else "") + cards_word(n))
-    if rp == "of any rarity":
-        parts.append("of any rarity")
+    if f["basic_land"]:   # every card of the sheet is a basic land (supertype Basic, type Land): say so, not "common"
+        parts.append("basic land" if round(n, 6) == 1 else "basic lands")
+    else:
+        rp = rarity_phrase(rs)
+        parts.append((rp + " " if rp and rp != "of any rarity" else "") + cards_word(n))
+        if rp == "of any rarity":
+            parts.append("of any rarity")
     out = " ".join(parts)
     if f["other"]:
         names = [(W["sets"].get(c) or {}).get("name") or c for c, _ in sorted(f["other"].items(), key=lambda x: -x[1])]
         share = sum(f["other"].values()) / f["total"] if f["total"] else 0
         listed = " and ".join(names[:2]) if len(names) <= 2 else f"{len(names)} other sets"
-        out += f" from {listed}" if share > 1 - 1e-9 else f" (some from {listed})"
+        # the share of this slot's cards that come from the other set(s), by expected copies (draw weights)
+        out += f" from {listed}" if share > 1 - 1e-9 else f" ({odds_phrase(share)} of these from {listed})"
     return out
 
 
@@ -285,11 +294,7 @@ def pack_composition(W: dict, pack: Pack) -> dict | None:
     fo = foil_odds(pack)
     if 1e-9 < fo < 1 - 1e-9:
         out["foil"] = r6(fo)
-    notes = []
-    if any(s.balance for s in pack.sheets):
-        notes.append("Colours are balanced across a real pack; the model ignores this.")
-    if notes:
-        out["notes"] = notes
+    # colour balancing is stated once, in the product's notes (`balance_colors`, model.py), not here (DECISIONS 87)
     return out
 
 

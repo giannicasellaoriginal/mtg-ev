@@ -85,3 +85,23 @@ weights, summing to 1. `rarity` appears only when a slot mixes rarities (single 
 slot's cards. Words are used only when the data proves them (rarity, foil/etched from the finish, "from <set>" from the
 cards' set code); sheet names are never turned into claims. Invariants (tests): items sum to the pack's expected cards,
 parts sum to the product's, odds in [0, 1] and summing to 1.
+
+## Changes in v0.7 (Ada8): sealed-price sanity gate and composition words (DECISIONS 87)
+- **`markets.<m>.pack_price_not_used`** (new, optional): the market's sealed price exists but fails a sanity rule, so it
+  is not used. Shape: the same fields as `pack_price` (value, measure, low, date, source, source_url) **without**
+  `return` / `share_worth_more*`, plus `code` and `message` (plain English, starts with "not used: "). When it is
+  present, `pack_price` is `null`: no return, no "chance worth more", no ranking and no median use that price. The
+  card value (`value`, `sellable_by`, `mc`) is unchanged. Codes (`pipeline/products/price_sanity.py`):
+  - `price_under_1`: the price is under 1 (EUR on Cardmarket, USD on TCGplayer);
+  - `price_far_below_value`: the cards inside are worth at least 10 times the price;
+  - `markets_disagree`: both prices passed the two rules above but, converted with the day's ECB rate, one is more
+    than 10 times the other; both markets get this code and the same message.
+- **`index.json`** market rows: `price_not_used: <code>` when the above applies (then `pack_price`, `return`,
+  `share_worth_more` are null). Absent otherwise.
+- **`history/<id>.jsonl`**: `pack_price` is the used price only (null when not used).
+- **`status.json`**: `counts.prices_not_used`, `counts_by_reason.prices_not_used {code: n}`, and
+  `prices_not_used: [{id, market, code, value}]`.
+- **`composition` words:** a slot whose cards are all basic lands (MTGJSON supertype "Basic" and type "Land") says
+  "1 basic land" / "1 foil basic land" (no rarity word); a slot partly from another set gives the share of its cards
+  from that set by draw weight: "(1 in 33 of these from Kaladesh Inventions)", "(80% of these from ...)" (was "(some
+  from ...)"). World cards carry `basicLand: true` (index format 2: the pickle cache rebuilds once).
