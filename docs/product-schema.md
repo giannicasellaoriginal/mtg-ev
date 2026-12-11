@@ -50,7 +50,7 @@ markets.<cardmarket|tcgplayer>:
 
 ## Additions accepted in v0.5 (from the engine)
 - Per market: `shown` (false when DECISIONS 70 hides it), `reasons`, `unpriced_top` (largest unpriced cards),
-  `expected_cards`. Per product: `notes` (e.g. "assumed equal chances", "tokens count 0").
+  `expected_cards`. Per product: `notes` (e.g. "assumed equal chances").
 - `sets/<set>.json` rows also carry sheet and deck membership.
 - History line target raised to ≤ 600 B (it's about 470 B).
 - Product ids strip the set's name from the MTGJSON product name, so a few ids are clumsy (e.g.
@@ -150,3 +150,5 @@ No schema bump (additive, like 87/97/104).
 - **New `to_check` codes** (114; same list, index row and status as 108): `price_far_above_value` `{code, market,
   price, value, ratio, message}` (used price > 5× the cards' value); `markets_apart` `{code, market: null, ratio,
   message}` (both used prices 2–10× apart). Order: 108's, then 114's price checks.
+- **Tokens** (115): `markets.<m>.coverage.unpriced_tokens` = card entries that are tokens with no price in either
+  market (valued 0, not counted in `missing` or the unpriced shares). The product note code `tokens` is gone.

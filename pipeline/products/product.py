@@ -11,7 +11,7 @@ import numpy as np
 from . import montecarlo as mc
 from . import price_sanity, spikes
 from .composition import MAX_SIZE, composition
-from .model import (CURRENCY, MARKETS, MAX_DEPTH, OTHER, ONLINE_SUBTYPES, Fixed, Group, Pack, Pricer, Quarantine, Variable, compile_product, has_random,
+from .model import (CURRENCY, MARKETS, MAX_DEPTH, OTHER, ONLINE_SUBTYPES, UNPRICED, Fixed, Group, Pack, Pricer, Quarantine, Variable, compile_product, has_random,
                     linear_rows, list_in_token_slot, tree_value)
 
 SCHEMA = 3
@@ -133,7 +133,7 @@ def r6(x):
 def visibility(src: list, ec_key, contrib_key, value: float) -> dict:
     """A market's `shown`, `reasons` and `coverage`. Hidden when over HIDE_SHARE of its value is estimated from the
     other market (DECISIONS 70) or of its expected cards have no price in either market, or its value is 0 (112)."""
-    unpriced = np.array([s != "own" for s in src])
+    unpriced = np.isin(src, UNPRICED)
     missing = np.array([s == "missing" for s in src])
     share = float(contrib_key[unpriced].sum()) / value if value > 0 else 0.0
     cards = float(ec_key.sum())
@@ -149,8 +149,9 @@ def visibility(src: list, ec_key, contrib_key, value: float) -> dict:
     return {"shown": why is None,
             "reasons": [{"code": "too_many_unpriced", "message": f"not available: too many cards without a price "
                                                                  f"({why})"}] if why else [],
-            "coverage": {"priced": int((~unpriced).sum()), "converted": int((np.array(src) == "converted").sum()),
-                         "missing": int(missing.sum()), "total": len(src),
+            "coverage": {"priced": int((np.array(src) == "own").sum()),
+                         "converted": int((np.array(src) == "converted").sum()), "missing": int(missing.sum()),
+                         "unpriced_tokens": int((np.array(src) == "token").sum()), "total": len(src),
                          "expected_unpriced_copies": float(ec_key[unpriced].sum()),
                          "value_share_unpriced": share, "missing_card_share": missing_share,
                          "face_fallbacks": None}}
@@ -261,7 +262,7 @@ def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SE
             v = price_vec[m]
             src = res.sources[m]
             value = float(exact[STRIDE * i])
-            unpriced = np.array([s != "own" for s in src])
+            unpriced = np.isin(src, UNPRICED)
             conv = np.array([s == "converted" for s in src])
             contrib_key = ec_key * v
             mk = {"currency": CURRENCY[m], "price_basis": PRICE_BASIS[m], **visibility(src, ec_key, contrib_key, value),

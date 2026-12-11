@@ -24,8 +24,10 @@ and its long form goes to the history file. Never two versions of a rule.
   products without cards are out of scope (74, 77). Exact expected value, draws without duplicates by exact
   successive-draw inclusion probabilities (80). Monte Carlo 100,000 draws; a product whose simulated mean is > 4
   standard errors from the exact value fails (8, 9, 77).
-- **Decks** count every listed card incl. the display commander; tokens and non-cards count 0. Unweighted `variable`
-  contents: equal chances, flagged (71, 73). A product with only tokens / non-cards is held back `nothing_to_value` (115).
+- **Decks** count every listed card incl. the display commander and the `tokens` board; non-cards count 0. Tokens
+  are cards like any other, valued at their price; a token with no price anywhere counts 0 and is not unpriced
+  (source `token`; it raises neither hidden-market share). Unweighted `variable` contents: equal chances, flagged
+  (71, 73, 115).
 - **Held back (quarantine):** a product failing a check is published with its reason and no numbers (74, 77).
 - **Composition text** is generated from the data only (85, 88).
 

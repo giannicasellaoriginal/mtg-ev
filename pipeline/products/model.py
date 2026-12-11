@@ -26,7 +26,9 @@ MARKETS = ("cardmarket", "tcgplayer")
 CURRENCY = {"cardmarket": "EUR", "tcgplayer": "USD"}
 OTHER = {"cardmarket": "tcgplayer", "tcgplayer": "cardmarket"}
 MAX_DEPTH = 20
-DECK_BOARDS_COUNTED = ("commander", "displayCommander", "mainBoard", "sideBoard", "planes", "schemes")  # rule 71
+DECK_BOARDS_COUNTED = ("commander", "displayCommander", "mainBoard", "sideBoard", "planes", "schemes",
+                       "tokens")   # rule 71; tokens are cards like any other (DECISIONS 115)
+UNPRICED = ("converted", "missing")   # price sources that count as unpriced; "token" = a token with no price: 0, not unpriced
 ONLINE_SUBTYPES = {"mtgo_redemption"}
 DIGITAL_BOOSTERS = ("arena", "mtgo")   # rule 73: booster types no sold product uses
 
@@ -96,7 +98,8 @@ class Pricer:
         return p
 
     def lookup(self, key: tuple[str, str]) -> tuple[float | None, str]:
-        """-> (price or None, "own" | "converted" | "missing")."""
+        """-> (price or None, "own" | "converted" | "missing" | "token"); "token": a token with no price anywhere
+        (DECISIONS 115), valued 0 but not unpriced."""
         hit = self._cache.get(key)
         if hit is not None:
             return hit
@@ -104,7 +107,7 @@ class Pricer:
         p = self.own(uuid, finish)
         res = (p, "own")
         if p is None:
-            res = (None, "missing")
+            res = (None, "token" if self.W["cards"].get(uuid, {}).get("token") else "missing")
             if self.rate:
                 q = self.own(uuid, finish, OTHER[self.market])
                 if q is not None:
@@ -323,8 +326,6 @@ def compile_deck(W: dict, set_code: str, name: str, notes: list) -> Fixed:
             entries.append((board, (e["uuid"], deck_entry_finish(e)), int(e.get("count", 1))))
     if dk.get("displayCommander"):
         notes.append(("display_commander", "the deck's display commander is counted as a card"))
-    if dk.get("tokens"):
-        notes.append(("tokens", "the deck's tokens are valued 0"))
     return Fixed(name, entries)
 
 

@@ -4,7 +4,7 @@ Same shape as Quinn's offline fixture (pipeline/verify/fixtures/inputs.json), so
 either the full MTGJSON data or the fixture:
 
     cards   {uuid: {name, number, rarity, finishes, side, otherFaceIds, setCode, identifiers{CARD_IDS},
-                    basicLand (only when true)}}
+                    basicLand, token (only when true)}}
     prices  {uuid: {"cardmarket"|"tcgplayer": {finish: price}}}     latest paper retail price per finish
     boosters {"SET/code": MTGJSON booster definition}
     decks   {"SET/name": deck with its boards}                       deck_dupes: names listed twice in a set
@@ -35,7 +35,7 @@ SEALED_FIELDS = ("uuid", "name", "setCode", "category", "subtype", "contents", "
                  "releaseDate")
 DECK_BOARDS = ("commander", "displayCommander", "mainBoard", "sideBoard", "planes", "schemes", "tokens")
 CARD_IDS = ("scryfallId", "mcmId", "tcgplayerProductId", "tcgplayerEtchedProductId")
-INDEX_FORMAT = 3   # 2: cards carry `basicLand` (DECISIONS 87); 3: TCGplayer ids (113)
+INDEX_FORMAT = 5   # 2: `basicLand` (DECISIONS 87); 3: TCGplayer ids (113); 5: `token` (115; 4 was used once)
 
 
 # UTF-8 text decoded as Windows-1252 ("310â€ " for "310†"): byte values of the cp1252 characters above 0x7F
@@ -109,8 +109,10 @@ def build_index(allprintings: Path) -> dict:
     with lzma.open(allprintings, "rb") as f:
         for code, st in ijson.kvitems(f, "data", use_float=True):
             sets[code] = {k: st.get(k) for k in ("name", "releaseDate", "parentCode", "tcgplayerGroupId", "type")}
-            for c in st.get("cards", []) + st.get("tokens", []):
+            for c in st.get("cards", []):
                 cards[c["uuid"]] = _card(c)
+            for c in st.get("tokens", []):
+                cards[c["uuid"]] = {**_card(c), "token": True}
             for bcode, b in (st.get("booster") or {}).items():
                 boosters[f"{code}/{bcode}"] = b
             for d in st.get("decks", []) or []:

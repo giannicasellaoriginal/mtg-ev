@@ -909,6 +909,19 @@ Not kept up to date: where this file and a current DECISIONS file disagree, the 
     Deck (28 tokens). 5 decks in MTGJSON hold only tokens; the other 4 are SLD Oishii Tokens and SLD The Hobbit: Second
     Breakfast and Beyond (and their foils), shown at their one non-token card (€5.66–€7.98): their tokens count 0 like
     every token (question for the PM). The products shown at 0 were unpriced real cards, held back by 112.
+    - **Replaced (user, on Ada's report): tokens are cards like any other.** The deck `tokens` board is counted (71's
+      "tokens count 0" ends); a token is valued at its own market price, else the other market's converted, as any
+      card. A token with no price anywhere counts 0 with price source `token`: not unpriced, so it raises neither the
+      value share estimated from the other market (70) nor the share of cards with no price (112); coverage gets
+      `unpriced_tokens`. The world marks cards from a set's `tokens` list `token: true` (index format 5; 4 was used
+      once by the dropped language fields, so it is skipped). The `nothing_to_value` special case is gone: a product of
+      only unpriced tokens has value 0 and is hidden by 112. The model's "tokens are valued 0" note is removed.
+    - **Counts (cached inputs):** 252 products change value. TMT Enemy Deck: held back → shown, €4.83 / $8.23 (28
+      priced tokens). SLD Oishii Tokens €7.98 → €40.46, $7.15 → $46.83 (foil €55.10 / $50.83); SLD The Hobbit: Second
+      Breakfast and Beyond €5.66 → €51.87, $6.43 → $65.12 (foil €53.04 / $70.49). Shown markets Cardmarket 3,917 →
+      3,888, TCGplayer 3,964 → 3,966: tokens that Cardmarket does not price are converted from TCGplayer and can push
+      the estimated share over 10% (70), e.g. DDI Koth deck (Koth Emblem). Held back 59 → 59 (TMT out, one in).
+      The 14 golden pilots and `verify/` tests still agree (no pilot holds a priced token).
 
 ## Items 95–111 as written (newest first), moved from DECISIONS.md on 2026-12-11
 
