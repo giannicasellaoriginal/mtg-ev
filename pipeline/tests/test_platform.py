@@ -58,7 +58,7 @@ def test_card_table_is_global_sharded_and_lean(tmp_path):
     assert not (tmp_path / "sets" / "con.json").exists()
     rows = B.read_card_table(tmp_path)
     assert set(rows) == {"ab1:normal", "cd2:foil"}
-    assert rows["ab1:normal"] == {"name": "A", "number": "1", "set": "CON", "rarity": "rare",
+    assert rows["ab1:normal"] == {"name": "A", "number": "1", "set": "CON", "rarity": "rare", "mcm": "5",
                                   "price": {"cardmarket": 1.0, "tcgplayer": None}, "converted": ["tcgplayer"]}
     s = json.loads((tmp_path / "sets" / "con_.json").read_text(encoding="utf-8"))
     assert s["set"] == "CON" and s["sheets"] and "cards" not in s

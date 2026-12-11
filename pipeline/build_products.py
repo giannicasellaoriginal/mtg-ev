@@ -326,12 +326,20 @@ def shard_of(key: str) -> str:
     return key[:SHARD]
 
 
+def shop_ids(card: dict, finish: str) -> dict:
+    """The card's shop ids for links (DECISIONS 111): `mcm` (Cardmarket) and `tcg` (TCGplayer; its etched product for
+    an etched finish). Missing ids are left out."""
+    ids = card.get("identifiers") or {}
+    tcg = (ids.get("tcgplayerEtchedProductId") if finish == "etched" else None) or ids.get("tcgplayerProductId")
+    return {f: v for f, v in (("mcm", ids.get("mcmId")), ("tcg", tcg)) if v}
+
+
 class SetTables:
     """cards/<xx>.json: ONE card table for every card any product can contain, split into 256 files by the first two
     characters of the card key (`<uuid>:<finish>`) so each file stays small enough to publish (DECISIONS 79).
     sets/<set>.json: the sheets and decks of that set's products, whose entries are card keys into the table.
     Lean rows: the finish is in the key, `converted` appears only when there is something to say, nulls are left out.
-    Dropped in v0.7 prep because nothing reads them: `scryfall_id` (links use set + number) and `cm_guide` (a
+    Dropped in v0.7 prep because nothing reads them: `scryfall_id` (card links use the Cardmarket id `mcm`) and `cm_guide` (a
     per-card price-agreement check of the retired CHK pipeline, DECISIONS 110)."""
 
     def __init__(self, W: dict, guide=None):
@@ -352,7 +360,7 @@ class SetTables:
                 continue
             c = self.W["cards"][k[0]]
             row = {"name": c.get("name"), "number": c.get("number"), "set": c.get("setCode"),
-                   "rarity": c.get("rarity")}
+                   "rarity": c.get("rarity"), **shop_ids(c, k[1])}
             row = {f: v for f, v in row.items() if v is not None}
             row["price"] = {m: (None if np.isnan(pr[m][j]) else float(pr[m][j])) for m in pr}
             conv = [m for m in part["sources"] if part["sources"][m][j] == "converted"]

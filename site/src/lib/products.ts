@@ -16,7 +16,7 @@ export const statusAll = existsSync(resolve(OUT_DIR, 'status_all.json')) ? JSON.
 export const product = (id: string) => readJson(`products/${safeStem(id)}.json`);
 
 // One card table for every product (data/out/cards/<xx>.json, xx = first two characters of the card key; DECISIONS 79).
-// Row: name, number, set, rarity, price per market, `converted`. A shard loads on first use.
+// Row: name, number, set, rarity, mcm (Cardmarket id), price per market, `converted`. A shard loads on first use.
 const shards = new Map<string, any>();
 export const cardRow = (key: string) => {
   const sh = key.slice(0, 2);

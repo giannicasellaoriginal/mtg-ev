@@ -64,9 +64,10 @@ When a ruling changes, edit it here; never leave two versions.
 - "Done" = visible and checked on the live site; `bash scripts/refresh_live.sh` re-runs the daily job and checks the
   live counts (98).
 
-111. **Product title links to Cardmarket (user, 2026-12-11: to check products while browsing):** the `<h1>` of a
-    product page opens the product on Cardmarket in a new tab: its price-guide product page when we have a Cardmarket
-    sealed price, else a Cardmarket search for the name.
+111. **Shop links (user, 2026-12-11: to check prices while browsing):** names link to the chosen market, in a new
+    tab. Card names: Cardmarket product (`mcm` = MTGJSON mcmId) or TCGplayer product (`tcg` = tcgplayerProductId, the
+    etched one for etched), else a name search; replaces Scryfall. Product title: the sealed price's source page on
+    that market, else a name search.
 
 110. **Legacy CHK pipeline retired (PM, 2026-12-11; Ada):** the methodology's worked example reads the engine's own
     files for the CHK booster pack (`products/chk-booster-pack.json`, `sets/chk.json`, `cards/`,

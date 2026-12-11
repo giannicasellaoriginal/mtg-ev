@@ -38,9 +38,12 @@ const notes = (p.notes ?? []).map((n: any) =>
   (n.message.charAt(0).toUpperCase() + n.message.slice(1)).replace(/<=/g, '≤').replace(/>=/g, '≥'));
 const reasons = (p.reasons ?? []).map((r: any) => r.message.replace(/^not available( yet)?:\s*/i, ''));
 const anyMc = marketKeys.some((k) => p.markets[k].mc?.n);
-// DECISIONS 111: the title links to the product on Cardmarket (its guide page when we have one, else a name search)
-const cmHref = p.markets?.cardmarket?.pack_price?.source_url ??
-  `https://www.cardmarket.com/en/Magic/Products/Search?searchString=${encodeURIComponent(p.name)}`;
+// DECISIONS 111: the title links to the product on the chosen market (its price page when we have one, else a search)
+const q = encodeURIComponent(p.name);
+const shopHref: Record<string, string> = {
+  cardmarket: p.markets?.cardmarket?.pack_price?.source_url ?? `https://www.cardmarket.com/en/Magic/Products/Search?searchString=${q}`,
+  tcgplayer: p.markets?.tcgplayer?.pack_price?.source_url ?? `https://www.tcgplayer.com/search/magic/product?q=${q}`,
+};
 const files: [string, string][] = [
   [`${id}.json`, `/data/products/${safeStem(id)}.json`],
   ['daily history', `/data/history/${safeStem(id)}.jsonl`],
@@ -85,7 +88,7 @@ const desc = quarantined
 ---
 <Base title={`${p.name} – value vs price – mtg-ev`} description={desc} path={`/p/${id}/`} files={files}>
   <nav class="crumb" aria-label="Breadcrumb"><a href="/products/">Products</a> › <a href={setHref(st.code)}>{p.set.name}</a> <span class="muted">{p.set.code}{year ? `, ${year}` : ''}</span> › {self.short}</nav>
-  <h1><a class="h1link" href={cmHref} target="_blank" rel="noopener" title="Open on Cardmarket">{p.name}<span class="ext" aria-hidden="true"> ↗</span></a></h1>
+  <h1>{Object.entries(shopHref).map(([m, href]) => <a class={`h1link mk mk-${m}`} href={href} target="_blank" rel="noopener" title={`Open on ${m === 'tcgplayer' ? 'TCGplayer' : 'Cardmarket'}`}>{p.name}<span class="ext" aria-hidden="true"> ↗</span></a>)}</h1>
   <p class="lead">
     {type}. {quarantined
       ? 'Its figures are held back today; the reason is below.'

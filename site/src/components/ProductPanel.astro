@@ -46,9 +46,15 @@ const deals = pp ? variants.map((v: any) => {
 
 // Card details from the card table (name, number, rarity) for links and the rarity column.
 const card = (key: string) => cards(key);
+// DECISIONS 111: a card links to this panel's market (its product page by id, else a search for the name)
 const cardUrl = (key: string) => {
   const r = card(key);
-  return r ? `https://scryfall.com/card/${String(r.set).toLowerCase()}/${encodeURIComponent(fixText(String(r.number)))}` : null;
+  if (!r) return null;
+  const q = encodeURIComponent(fixText(String(r.name)));
+  return k === 'tcgplayer'
+    ? (r.tcg ? `https://www.tcgplayer.com/product/${r.tcg}` : `https://www.tcgplayer.com/search/magic/product?q=${q}`)
+    : (r.mcm ? `https://www.cardmarket.com/en/Magic/Products?idProduct=${r.mcm}`
+      : `https://www.cardmarket.com/en/Magic/Products/Search?searchString=${q}`);
 };
 const finishOf = (key: string) => key.split(':').pop();
 const per = (e: number) =>
@@ -377,7 +383,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
               const f = finishOf(t.key);
               return (
                 <tr>
-                  <td>{cardUrl(t.key) ? <a href={cardUrl(t.key)} target="_blank" rel="noopener" title="See this card on Scryfall">{t.name}</a> : t.name} {f !== 'normal' && <span class="foil">{f?.toUpperCase()}</span>}</td>
+                  <td>{cardUrl(t.key) ? <a href={cardUrl(t.key)} target="_blank" rel="noopener" title={`See this card on ${k === "tcgplayer" ? "TCGplayer" : "Cardmarket"}`}>{t.name}</a> : t.name} {f !== 'normal' && <span class="foil">{f?.toUpperCase()}</span>}</td>
                   <td class="rar">{r ? rarityLetter(r.rarity) : ''}</td>
                   <td title={t.converted ? `No ${label} price: ${other} price converted` : undefined}>{t.converted ? '≈' : ''}{money(t.price, c)}</td>
                   <td class="nw">{per(t.expected_copies)}</td>
