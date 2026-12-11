@@ -437,6 +437,7 @@ Every non-obvious choice, newest last. Item numbers are stable; other docs cite 
       pages: a variant `/s/<code>/<return-eur|return-usd|name>/` has `rel=canonical` to its default and its order row
       (4 entries, 1 current); defaults have no canonical; 3 variants per set with an order row; canonical targets exist;
       a same-site `rel=canonical` `<link>` is not "external".
+
 ## v0.7 round R3b (Ada7): pack composition
 85. **`composition` in every product JSON: what is in the pack, in plain English, generated from the data only.**
     - **Why:** the user asked every product page to explain its pack composition and the set's special rules (MKC: "a
