@@ -38,8 +38,7 @@ and its long form goes to the history file. Never two versions of a rule.
   (`price_sanity.MAX_LOW_PER_PRICE`). Data: `pack_price.warning`, index `price_warning` (104, 107).
 - **To check (108):** a temporary debug flag for the user, figures unchanged. `price_above_parts`: sealed price > 2×
   its contents bought separately. `price_far_above_value`: a used price > 10× the card value; `markets_apart`: both
-  used prices 3–10× apart; `foreign_language`: MTGJSON product `language` not English, some cards valued at English
-  printings (114). Data: product `to_check`, index `to_check`, status `to_check`. New checks go here.
+  used prices 3–10× apart (114). Data: product `to_check`, index `to_check`, status `to_check`. New checks go here.
 - Price checks compare a product only with **identical** products inside bundles, never "similar" ones (97).
 
 ## Output and platform

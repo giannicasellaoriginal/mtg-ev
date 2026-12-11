@@ -36,8 +36,7 @@ The "to check" flag (DECISIONS 108, a temporary debug aid for the user; it chang
 
 More "to check" codes (DECISIONS 114), same list: `price_far_above_value` (a used price > MAX_PRICE_PER_VALUE x the
 cards' value), `markets_apart` (both prices used, > MIN_MARKETS_APART x apart in one currency; > MAX_MARKET_RATIO is
-`markets_disagree`, not used) and `foreign_language` (set by the engine: MTGJSON's product `language` is not English
-but some of its cards are valued at English printings' prices).
+`markets_disagree`, not used). Entries the engine sets itself (ENGINE_CODES) come first in the list.
 """
 
 from __future__ import annotations
@@ -50,7 +49,7 @@ MIN_PARTS_SHARE = 0.5      # a container priced under this share of its parts' p
 MAX_PARTS_RATIO = 2.0      # DECISIONS 108: a container priced above this many times its contents bought separately: "to check"
 MAX_PRICE_PER_VALUE = 10.0  # DECISIONS 114: a used price above this many times the cards' value: "to check"
 MIN_MARKETS_APART = 3.0    # DECISIONS 114: both used prices (one currency) further apart than this: "to check"
-ENGLISH = "English"        # MTGJSON's language name for English printings (cards without `language` in the world)
+ENGINE_CODES = ()          # "to check" codes set by the engine per product (kept as written by to_check_docs)
 
 WARNING_CODES = ("illiquid",)   # DECISIONS 107: the price is used, with this warning (`pack_price.warning`)
 PER_PRODUCT = ("price_under_1", "price_far_below_value", "illiquid", "markets_disagree")
@@ -216,21 +215,6 @@ def price_flags(items: dict) -> dict:
     return out
 
 
-def language_flag(language: str | None, card_languages: list, expected) -> dict | None:
-    """DECISIONS 114: `foreign_language` entry when MTGJSON's product `language` is not English but some expected cards
-    are English printings (valued at English prices); card_languages and expected are aligned with the card keys."""
-    if not language or language == ENGLISH:
-        return None
-    eng = float(sum(e for lang, e in zip(card_languages, expected) if lang == ENGLISH))
-    total = float(sum(expected))
-    if eng <= 0:
-        return None
-    return {"code": "foreign_language", "market": None, "language": language, "english_share": round(eng / total, 4),
-            "message": f"MTGJSON gives its language as {language}, but {eng / total:.0%} of its expected cards are "
-                       f"English printings, valued at English prices. Worth checking: {language} cards may sell "
-                       f"for more or less."}
-
-
 def raw_fields(pp: dict) -> dict:
     """A used `pack_price` without what was derived from it (return, share worth more, warning): the not-used shape."""
     return {k: v for k, v in pp.items() if k not in ("return", "share_worth_more", "share_worth_more_by", "warning")}
@@ -275,8 +259,8 @@ def check_docs(docs: list[dict]) -> dict:
 
 def to_check_docs(docs: list[dict]) -> dict:
     """The "to check" flags (DECISIONS 108, 114) re-derived from written documents (`pack_price` = the price finally
-    used); `foreign_language`, set by the engine, is taken from the document."""
-    out = {d["id"]: [t for t in d.get("to_check") or [] if t["code"] == "foreign_language"] for d in docs}
+    used); entries with an ENGINE_CODES code are taken from the document."""
+    out = {d["id"]: [t for t in d.get("to_check") or [] if t["code"] in ENGINE_CODES] for d in docs}
     for pid, flags in price_flags({d["id"]: {
         "name": d.get("name"), "parts": [(p["count"], p["id"]) for p in d.get("parts") or []],
         "prices": {m: (x.get("pack_price") or {}).get("value") for m, x in (d.get("markets") or {}).items()},

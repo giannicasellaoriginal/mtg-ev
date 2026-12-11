@@ -311,7 +311,7 @@ def apply_to_check(rows: list[dict], out: Path) -> int:
             continue
         path = out / "products" / f"{safe_stem(x['id'])}.json"
         d = json.loads(path.read_text(encoding="utf-8"))
-        d["to_check"] = d.get("to_check", []) + flags     # after the engine's own (foreign_language)
+        d["to_check"] = d.get("to_check", []) + flags     # after the engine's own (ENGINE_CODES)
         x["to_check"] = [t["code"] for t in d["to_check"]]
         x["product_bytes"] = dump(path, d)
         x["index_row"] = index_row(P.Result(x["id"], d))

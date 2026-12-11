@@ -149,6 +149,4 @@ No schema bump (additive, like 87/97/104).
   `<market>_<above|below>`.
 - **New `to_check` codes** (114; same list, index row and status as 108): `price_far_above_value` `{code, market,
   price, value, ratio, message}` (used price > 10× the cards' value); `markets_apart` `{code, market: null, ratio,
-  message}` (both used prices 3–10× apart); `foreign_language` `{code, market: null, language, english_share,
-  message}` (MTGJSON product `language` not English, `english_share` of the expected cards are English printings).
-  Entries come engine first (`foreign_language`), then 108's and 114's price checks in that order.
+  message}` (both used prices 3–10× apart). Order: 108's, then 114's price checks.
