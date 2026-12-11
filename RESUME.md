@@ -48,7 +48,9 @@ values every product and force-pushes branch `data`; Cloudflare Pages deploys `m
       other signals; to-check `card_price_low` (`price_sanity.ENGINE_CODES`) when that would add ≥ 10% to the value;
       tests, docs; HOB Collector Booster back to €40.46, M3C Eldrazi Incursion €313.67. Blocks the merge.
    b. `test_no_published_return_from_a_failing_price` fails: rebuild the `data/out` pilots with fresh inputs.
-   c. Quinn: spot check 20 replacements of 113 against the market data.
+   c. Quinn's spot check of 113 done (17/20 right; `verify/QUESTIONS.md` Q-spike, Q-basics). **User to decide:**
+      CM price not a spike if ≥ 2 of trend/avg7/avg are within 1.5× of it; ignore gaps < €0.25; basic-lands note
+      when > 20% of value. Then Ada implements with the decided numbers.
 2. **Tooling + structure round** (sequential, same branch):
    a. Ada: a saved loaded-world snapshot for offline loops; `pipeline/measure.py` (candidate rule → counts and
       examples on the full data, nothing written); `rules.json` output (every threshold + every code's label).
