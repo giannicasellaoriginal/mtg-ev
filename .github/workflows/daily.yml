@@ -1,7 +1,7 @@
-# Daily data refresh: run the tests, rebuild data/out/ (CHK + the pilot products) from fresh MTGJSON data and commit
-# it to main if anything changed. Cloudflare Pages deploys every push to main, so the site updates by itself.
-# Then every sealed product (--all) is valued and the full output is force-pushed to the orphan `data` branch as ONE
-# commit (the repo doesn't grow); main keeps only data/out/status_all.json from it, for /status/ (DECISIONS 78).
+# Daily data refresh: run the tests, rebuild data/out/ (CHK + the pilot products) from fresh MTGJSON data, value every
+# sealed product (--all) and force-push that output to the orphan `data` branch as ONE commit (the repo doesn't grow;
+# main keeps only data/out/status_all.json from it, for /status/, DECISIONS 78). Only then is main committed and
+# pushed: Cloudflare Pages builds on every push to main and fetches `data` in that build (DECISIONS 91).
 #
 # On pull requests that touch the pipeline it runs the tests, CHK and the pilots as a check (no --all), never commits.
 name: daily-data
@@ -102,23 +102,11 @@ jobs:
       - name: Show changes
         run: git status --short data/out/
 
-      - name: Commit and push to main
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        run: |
-          if git diff --quiet -- data/out/ && [ -z "$(git status --porcelain -- data/out/)" ]; then
-            echo "data/out/ unchanged, nothing to commit"
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898183+github-actions[bot]@users.noreply.github.com"
-          git add data/out/
-          git commit -m "Daily data refresh $(date -u +%F)"
-          git pull --rebase origin main
-          git push origin HEAD:main
-
-      # One orphan commit holding the whole --all output, force-pushed: yesterday's tree becomes unreachable and is
+      # FIRST, before main: Cloudflare builds on every push to main and fetches `data` during that build, so `data` must
+      # already be today's (DECISIONS 91). One orphan commit holding the whole --all output, force-pushed: yesterday's tree becomes unreachable and is
       # garbage-collected, so the repo stays the size of one day. [CF-Pages-Skip]: Cloudflare builds no preview of it.
       - name: Publish to the data branch
+        id: publish
         if: >-
           steps.all.outcome == 'success' && github.event_name != 'pull_request' &&
           (github.ref == 'refs/heads/main' || inputs.publish_data)
@@ -138,4 +126,25 @@ jobs:
           tree=$(git write-tree)
           commit=$(git commit-tree "$tree" -m "Data $(date -u +%F) from ${GITHUB_SHA::7} [CF-Pages-Skip]")
           git push --force origin "$commit:refs/heads/data"
+          echo "sha=$commit" >> "$GITHUB_OUTPUT"
           git count-objects -vH | grep size-pack
+
+      # Last, so the Cloudflare build that this push triggers sees today's `data`. If data was published, its sha goes
+      # to data/out/data_sha.txt: that always changes, so main always gets a commit and the site always rebuilds, and
+      # it records which data the site was built from. If --all failed, nothing is published and main is as before.
+      - name: Commit and push to main
+        if: ${{ !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+        env:
+          DATA_SHA: ${{ steps.publish.outputs.sha }}
+        run: |
+          [ -z "$DATA_SHA" ] || echo "$DATA_SHA" > data/out/data_sha.txt
+          if git diff --quiet -- data/out/ && [ -z "$(git status --porcelain -- data/out/)" ]; then
+            echo "data/out/ unchanged, nothing to commit"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898183+github-actions[bot]@users.noreply.github.com"
+          git add data/out/
+          git commit -m "Daily data refresh $(date -u +%F)"
+          git pull --rebase origin main
+          git push origin HEAD:main
