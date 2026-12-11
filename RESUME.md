@@ -62,8 +62,10 @@ Values, in order: **trust** (every number explained, never a guessed number), sp
    - lists: a grey labelled badge with an ⓘ instead of "n/a" when a market is hidden (too many unpriced cards).
    - Reader claims NOT reproduced by PM: search "alpha" works; re-check partial words ("karlov play booster") and
      whether picking a set in the search dropdown opens a product page.
-3. **Ada:** Bloomburrow Bundle €163 / $184 sealed vs €68 of cards (both markets agree): mapping or real? Then v0.8b:
-   warning when a product is priced far below its share of a bundle of identical products.
+   - DECISIONS 107: illiquid prices shown with price + return + amber warning (Ada's data change first).
+   - DECISIONS 108: "To check" box on product pages + "Only products to check" filter on `/products/`.
+3. **Ada (branch `to-check`, 2026-12-11):** pipeline side of 107 + 108 (`price_above_parts`, 2× its contents; 33
+   products incl. Bloomburrow Bundle). The user investigates flagged products from now on; we only flag them.
 4. Later: pack-contents wording is dense; movers from ~2026-12-18; ROADMAP trust extras.
 
 ## 6. Housekeeping

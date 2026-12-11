@@ -63,6 +63,20 @@ When a ruling changes, edit it here; never leave two versions.
 - "Done" = visible and checked on the live site; `bash scripts/refresh_live.sh` re-runs the daily job and checks the
   live counts (98).
 
+108. **"To check" flag for the user (user, 2026-12-11: "add a debugging error on the website for those types of
+    products … it will always be my role to check what does not check out"):** a temporary debug aid, to be removed
+    later. The pipeline flags a product it cannot explain; the price stays used and every figure stays. First check:
+    `price_above_parts`: on a market, the sealed price is more than **2×** what its contents cost bought separately
+    (its sealed parts' prices + the value of the loose cards not inside those parts), e.g. Bloomburrow Bundle €163
+    vs 9 Play Boosters at €6.63 + €11 of loose cards (2.3×). 33 products on 2026-12-11. The product page shows a
+    grey "To check" box with one line on why; `/products/` has a "Only products to check" filter. The user does the
+    checking; findings come back as fixes or rulings. More checks can be added under the same flag.
+107. **Illiquid prices are shown and used, with the warning (user, 2026-12-11: "I want the user to be able to look
+    into the prices and still see them in the list … I would not like the return figure to be canceled"):** changes
+    104/105 for `illiquid` only: the price stays `pack_price` (return and chance worth more computed) and carries the
+    amber "No liquid market" warning in lists and on the product page; the "hide unusable" filter (106) still hides
+    these rows. The other rules (`price_under_1`, `price_far_below_value`, `markets_disagree`, `price_below_parts`)
+    still drop the price. Many flagged rows are fine (user).
 106. **"Hide products without a usable sealed price" (user, 2026-12-11; Builder, v0.8 round 2):** a checkbox on
     `/products/`, off by default, `&usable=1` in the URL. On the chosen market it hides every product whose sealed
     price is not used (105) **and** every product with no sealed price there (incl. held back and market not shown):
