@@ -86,3 +86,9 @@ svg.hist,svg.spark{width:100%;max-width:720px;height:auto;display:block;margin:v
 .quar{margin:var(--s6) 0;padding:var(--s5) 0;border-block:1px solid var(--line)}
 .reasons{margin:0;padding-left:1.1rem;font-weight:600}
 .slots td:first-child{min-width:10rem}
+/* v0.7 R3b: pack composition (DECISIONS 88) */
+.pc-l{font-size:var(--t-sm);margin:0 0 var(--s1)}
+.pc ul{margin:0;padding-left:1.1rem}
+.pc-d summary{cursor:pointer}
+.pc-d summary:hover{color:var(--fg)}
+.pc-n{margin:var(--s2) 0 0}
