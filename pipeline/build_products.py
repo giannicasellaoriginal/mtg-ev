@@ -171,7 +171,8 @@ def index_row(res: P.Result) -> dict:
     for m, x in d["markets"].items():
         pp = x.get("pack_price") or {}
         mk[m] = {"shown": x["shown"], "value": r(x["value"]) if x["shown"] else None,
-                 "sellable_2": r(x["sellable_by"]["2"]) if x["shown"] else None,
+                 # DECISIONS 99: every bulk threshold, so lists can follow the reader's setting (0 = "value")
+                 **{f"sellable_{t}": r(x["sellable_by"].get(t)) if x["shown"] else None for t in ("1", "2", "5")},
                  "median": r((x.get("mc") or {}).get("median")) if x["shown"] else None,
                  "pack_price": pp.get("value"), "return": r(pp.get("return")) if x["shown"] else None,
                  "share_worth_more": r(pp.get("share_worth_more")) if x["shown"] else None}

@@ -63,6 +63,10 @@ When a ruling changes, edit it here; never leave two versions.
 - "Done" = visible and checked on the live site; `bash scripts/refresh_live.sh` re-runs the daily job and checks the
   live counts (98).
 
+99. **v0.8 settings (user, 2026-12-11, answers to PM's questions):** market and bulk threshold are one site-wide
+    setting in the header, applied to every value and return incl. lists, and **remembered between visits** in the
+    reader's own browser (localStorage, no cookie, nothing sent); defaults Cardmarket / 0. **Set pages stay** as plain
+    lists. The landing page keeps the "typical booster pack returns X%" line under the one-sentence explanation.
 98. **Workflow (PM3, 2026-12-11):** agents on branches in the main checkout, sequentially (worktree setup and junctions
     cost more than they saved); delete each branch after merging; `scripts/refresh_live.sh`; this file split into
     current rulings (here) and `docs/decisions-history.md`.
