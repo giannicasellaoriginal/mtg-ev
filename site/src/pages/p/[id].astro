@@ -9,6 +9,7 @@ import ProductPanel from '../../components/ProductPanel.astro';
 import Switches from '../../components/Switches.astro';
 import ProductRow from '../../components/ProductRow.astro';
 import { prettyDate } from '../../lib/format';
+import { compositionHtml } from '../../lib/composition';
 import { safeStem } from '../../lib/safename.js';
 import {
   BULK_CHOICES, BULK_DEFAULT, MARKET_LABEL, cardRow, historyOf, index, insideList, nounOf, product, typeLabel,
@@ -31,7 +32,10 @@ const markets = marketKeys.map((k) => ({ k, label: MARKET_LABEL[k] ?? k, currenc
 const defaultK = marketKeys.find((k) => p.markets[k].shown) ?? marketKeys[0];
 const cards = quarantined ? () => null : cardRow;
 const history = historyOf(id);
-const inside = p.kind === 'pack' ? [] : insideList(p);
+// v0.7 R3b (DECISIONS 88): what is inside, from the `composition` field only; without it, the contents list.
+const comp = compositionHtml(p.composition);
+const inside = comp || p.kind === 'pack' ? [] : insideList(p);
+const compHead = p.composition?.items ? "What's in the pack" : "What's inside";
 const notes = (p.notes ?? []).map((n: any) =>
   (n.message.charAt(0).toUpperCase() + n.message.slice(1)).replace(/<=/g, '≤').replace(/>=/g, '≥'));
 const reasons = (p.reasons ?? []).map((r: any) => r.message.replace(/^not available( yet)?:\s*/i, ''));
@@ -100,8 +104,18 @@ const desc = quarantined
     ? <p class="note rkl">Not in the <a href={rankHref(gk, 'cardmarket')}>{gn.many} ranking</a>: its figures are held back.</p>
     : ranks.map((x) => <p class={`note rkl ${SHORT[x.k]}`} set:html={x.html} />)}
 
-  {(inside.length > 0 || notes.length > 0) && (
+  {(comp || inside.length > 0 || notes.length > 0) && (
     <div class="about">
+      {comp && (
+        <section class="comp" aria-labelledby="comp-h">
+          <h2 class="h-sm" id="comp-h">{compHead} <Info id="comp" label={compHead.toLowerCase()} more="composition">
+            Built from MTGJSON's booster configurations: each pack layout and how often it occurs. A slot is a group
+            of cards that is always there; where cards trade places (a foil replacing a common), each mix is listed with
+            its odds. Every part is valued on its own; non-card items count as 0.
+          </Info></h2>
+          <Fragment set:html={comp} />
+        </section>
+      )}
       {inside.length > 0 && (
         <div>
           <h2 class="h-sm">What's inside <Info id="inside" label="what's inside" more="products">
