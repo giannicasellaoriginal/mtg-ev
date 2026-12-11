@@ -610,3 +610,17 @@ Every non-obvious choice, newest last. Item numbers are stable; other docs cite 
     - **Test:** `site/scripts/test-price-not-used.mjs`, run by `npm run check`: builds the site from a temp copy of the
       pilot data (env `MTGEV_OUT`) in which one pilot price is marked not used, and checks the product page, set row,
       methodology anchor and status table.
+
+91. **Daily workflow: publish the `data` branch first, push main last.**
+    - **Why:** Cloudflare Pages builds on every push to main and fetches `data` during that build (78, 83). With main
+      pushed first, the build got yesterday's data (on the day of the layout change: no usable data, so pilots) and the
+      site stayed a day behind. Pushes to `data` carry [CF-Pages-Skip] and build nothing, so the order is free to change.
+    - **Order:** ... Build all products -> Show changes -> **Publish to the data branch** -> **Commit and push to main**.
+    - **Always a main commit when data was published:** the publish step outputs the data commit sha, and the main step
+      writes it to `data/out/data_sha.txt`. It differs every day, so main changes even when the CHK/pilot output did not
+      and the site is rebuilt. It also records which data a given site build used (trust first), at 41 bytes. The site
+      does not read it.
+    - **--all failed:** no data is published, `data_sha.txt` is left as it was, main is committed as before (CHK and
+      pilots); the build then falls back as it did. The main step runs under `!cancelled()`, so a failed publish
+      (push error) does not stop main either.
+    - **Pull requests** never push (both steps are guarded by `event_name != 'pull_request'`; main also by the ref).
