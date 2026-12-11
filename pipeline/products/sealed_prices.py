@@ -1,6 +1,7 @@
 """Market price of a sealed product (DECISIONS 61, generalised from pack_price.py).
 
-- Cardmarket: the daily price guide's Price Trend for the product's `mcmId`.
+- Cardmarket: the daily price guide's Price Trend for the product's `mcmId`, with its `low` (lowest current offer)
+  and `avg` (the guide's average price), which the sanity gate reads (DECISIONS 97).
 - TCGplayer: tcgcsv.com Market Price (subType "Normal") for its `tcgplayerProductId`, in the tcgcsv group of the
   product's set (`tcgplayerGroupId`). One request per group and UTC day, at least 100 ms apart, User-Agent below.
 
@@ -99,7 +100,7 @@ class SealedPrices:
             row = self.guide[1].get(int(mid))
             if not row or not row.get("trend"):
                 return None
-            return {"value": row["trend"], "measure": "Price Trend", "low": row.get("low"),
+            return {"value": row["trend"], "measure": "Price Trend", "low": row.get("low"), "avg": row.get("avg"),
                     "date": self.guide[0].get("date"), "source": "Cardmarket price guide",
                     "source_url": f"https://www.cardmarket.com/en/Magic/Products?idProduct={int(mid)}"}
         tid = ids.get("tcgplayerProductId")
@@ -127,7 +128,7 @@ class FixtureSealedPrices:
             row = sp.get("cardmarket") or {}
             if not row.get("trend"):
                 return None
-            return {"value": row["trend"], "measure": "Price Trend", "low": row.get("low"),
+            return {"value": row["trend"], "measure": "Price Trend", "low": row.get("low"), "avg": row.get("avg"),
                     "date": (self.W["snapshot"].get("cardmarket_guide_created_at") or "")[:10] or None,
                     "source": "Cardmarket price guide", "source_url": None}
         rows = [r for r in sp.get("tcgplayer", []) if r.get("subTypeName") == "Normal"]

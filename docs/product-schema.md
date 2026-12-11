@@ -105,3 +105,12 @@ parts sum to the product's, odds in [0, 1] and summing to 1.
   "1 basic land" / "1 foil basic land" (no rarity word); a slot partly from another set gives the share of its cards
   from that set by draw weight: "(1 in 33 of these from Kaladesh Inventions)", "(80% of these from ...)" (was "(some
   from ...)"). World cards carry `basicLand: true` (index format 2: the pickle cache rebuilds once).
+
+## Changes in v0.8 (Ada): two more sanity rules (DECISIONS 97)
+- **`markets.cardmarket.pack_price.avg`** (and in `pack_price_not_used`): the Cardmarket price guide's `avg` for the
+  product (null when the guide gives none), next to `low` (lowest current offer). TCGplayer prices have no `avg`.
+- **`parts`** (product document, optional): the sealed products this one directly contains, from MTGJSON
+  `contents.sealed`: `[{count, id}]`, `id` null for a part that is not evaluated. Absent when there are none.
+- **New `pack_price_not_used` codes:** `no_offers` (Cardmarket: no `low` and no `avg`, only a trend) and
+  `price_below_parts` (under half of what the `parts` cost together on that market, and under the cards' value).
+  `price_below_parts` is applied after every product is evaluated (index row, history line and status updated too).
