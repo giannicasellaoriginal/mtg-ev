@@ -151,7 +151,10 @@ push to its own branch, never to `main`), and the report (≤ 25 lines, sent to 
      card from The List in 25% of packs"; "this deck includes a random Collector Booster Sample Pack"). Quinn
      spot-checks a sample of generated texts against the data. Put it in R1 if it fits, else its own round **R3b**
      right after R3, before v0.7 is tagged.
-   - **NEXT: start R1 with Iris4 (Opus)**, brief = this section + `docs/v0.7-proposal.md` + `agent-iris.md`.
+   - **IN PROGRESS (PM3 night run 2026-12-11):** Iris4 (Opus) builds R1 on branch `v0.7-r1` (incl. MKC fix: "other cards
+     ≥ threshold" row under top-10 + per-part contributions); Ada6 (Sonnet) adds `sellable_by` per slot on
+     `v0.7-slot-sellable`. Pack composition block = R3b. Data branch is old layout until the 12:30 UTC daily run (PM's
+     manual trigger of daily.yml was refused by the permission classifier); R1 falls back to pilots until then.
    - R1 (Iris4): all 4,112 product pages live, default set pages, `/sets/` (return order), search, sitemap; remove
      `/cards/` and CHK home extras (home becomes the market page later in R2).
    - R2 (Iris): other `/sets/` sorts, set-page sorts, 60 KB home. R3: rankings + product rank line. R4: movers
