@@ -437,3 +437,36 @@ Every non-obvious choice, newest last. Item numbers are stable; other docs cite 
       pages: a variant `/s/<code>/<return-eur|return-usd|name>/` has `rel=canonical` to its default and its order row
       (4 entries, 1 current); defaults have no canonical; 3 variants per set with an order row; canonical targets exist;
       a same-site `rel=canonical` `<link>` is not "external".
+## v0.7 round R3b (Ada7): pack composition
+85. **`composition` in every product JSON: what is in the pack, in plain English, generated from the data only.**
+    - **Why:** the user asked every product page to explain its pack composition and the set's special rules (MKC: "a
+      random Collector Booster Sample Pack"). The site renders this field; no sentence is hand-written per product.
+    - **Slots (derived, not named):** a sheet whose draw count is the same in every configuration is a slot of its own;
+      sheets that trade places between configurations (CHK: a foil replaces a common) form the smallest group whose
+      combined draw count is constant, and the group's `odds` list the alternative mixes with their probabilities from
+      the configuration weights (CHK commons: 11 commons 84.3%, 10 + 1 foil 15.7% = 53,900 / 343,000). Always sums to 1.
+    - **Words only when the data proves them:** rarity from the cards' rarity (a slot that mixes rarities also gives the
+      expected cards of each rarity per pack, e.g. M10 rare/mythic slot: mythic 1 in 8), foil / etched foil from the
+      finish the engine already assigns to the sheet's cards (DECISIONS 69), "from The List and Special Guests" from the
+      cards' set codes, deck size and "includes its display commander" from the deck boards. `foil` = chance of at
+      least one foil/etched card, given only when 0 < p < 1. Two slots with the same words are told apart by "(from a
+      pool of N)".
+    - **Deliberately vague:** the world index keeps no frame effects, border or promo types, so "showcase", "extended
+      art", "basic land", "token slot" are never claimed (sheet names are listed in `sheets`, not used as claims). A
+      The List card appears as "a card of any rarity from The List and Special Guests" replacing one common, as MTGJSON
+      models it (1 in 8 MKM play packs here; DECISIONS 77 for the Set Booster 25% case). More than 14 sheets that vary
+      between configurations, or more than 16 configurations: Jumpstart-like ("one of 121 set packs of 20 cards, each
+      equally likely") or "N cards on average (the slots vary too much to list)". Colour balancing is noted, not modelled.
+    - **Composite products:** one part per contents item with its count and cards ("36 x Play Booster Pack (14 cards
+      each)", "a 101-card deck: Deep Clue Sea (includes its display commander)", "1 random Collector Booster Sample Pack
+      (2 cards)", "a foil card: Axebane Ferox"); nested sealed products list their own parts (depth 2); the pack's slots
+      are given once in `packs` (at most two distinct packs).
+    - **Size:** pilots 78-1,290 B of JSON (cap 1,500; a larger composition is left out, never truncated). It never
+      affects a value: it is built after the cards-per-pack invariant and wrapped so that an error leaves it out.
+    - **Tests** (`pipeline/tests/test_composition.py`): invariants on all 14 pilots (items sum to expected cards, parts
+      sum to the product's, odds in [0, 1] and sum to 1, rarity sums to the slot), hand-computed CHK / MKM play odds,
+      slot grouping, the Jumpstart and too-irregular fallbacks, the size cap, and text snapshots for all pilots.    - **Full set, offline (3 workers, 593 s, peak 3.4 GB, written to a temp dir only):** 4,073 of 4,097 ok products have a
+      composition (24 left out as over 1,500 B: Collector/Set boosters with very many sheets); JSON size median 451 B, p90
+      1,102, p99 1,452, max 1,498. A composite over the cap degrades step by step (drop `packs`, collapse nested parts, fold
+      the tail into "N more kinds of contents") before it is left out. Invariants (items/parts sum to expected cards, odds
+      in [0, 1] summing to 1) checked on all 4,073. Committed outputs: the 14 pilots only (composition added, no value moved).
