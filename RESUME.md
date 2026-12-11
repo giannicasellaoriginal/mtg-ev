@@ -32,7 +32,8 @@ Top values: **trust and transparency** (every number explained, never a guessed 
 DECISIONS 62), then looks.
 
 ## 2. Current state (update this section)
-- **Live: v0.6 + v0.7 R1** (tag `v0.6`, 2026-12-10; R1 merged 2026-12-11):
+- **Live: v0.7 R1–R3b, untagged** (tag `v0.6` 2026-12-10; v0.7 rounds merged 2026-12-11 night, full data from the
+  12:30 UTC daily run). Below: v0.6 facts still valid:
   - CHK home page (bulk threshold 0 default since v0.5.1), 14 pilot pages `/p/<id>/`, `/products/`, `/status/`.
   - Engine values every MTGJSON sealed product: 4,112 valued, 4,096 shown, 16 held back with reasons, 259 markets
     hidden (DECISIONS 77). Sample check 33/33 vs the independent reference (`pipeline/verify/sample_check.py`).
@@ -172,11 +173,16 @@ push to its own branch, never to `main`), and the report (≤ 25 lines, sent to 
      Re-measure product max once the data has `composition` (est. ~93 KB).
    - **Price reason MERGED and live (@0ed62ad, DECISIONS 90, Iris8):** product pages say "Cardmarket lists ~~€0.02~~, not
      used: …", methodology `#price-sanity`, /status/ table. `npm run check` now also runs test-price-not-used.mjs.
-   - **IN PROGRESS:** Pascal8 (Sonnet) fixes daily.yml push order (main was pushed before `data`, so Cloudflare built
-     with yesterday's data), branch `v0.7-daily-order`, DECISIONS 91. MUST be merged before 12:30 UTC 2026-12-11.
-   - **Then:** after the daily run, check live: /sets/ 347 rows, sitemap ~4.5k URLs, composition blocks, product max
-     ≤ 100 KB, /p/lea-…starter deck shows the price reason; then `git tag v0.7` + push tag; ask user for v0.7 feedback.
-     R4 movers from ~2026-12-18.
+   - **Daily push order FIXED (@8579120, DECISIONS 91, Pascal8):** `data` is published first, then main gets a commit
+     with `data/out/data_sha.txt` (always changes → Cloudflare always rebuilds with today's data).
+   - **EXACT NEXT STEP (after the 12:30 UTC daily run, 2026-12-11):** check the run's step order (Publish before Commit)
+     and that `data_sha.txt` landed on main; then check live: /sets/ 347 rows, sitemap ~4.5k URLs, composition blocks
+     on product pages, product max ≤ 100 KB (Pascal: re-measure the largest page), /p/<LEA Alpha starter deck>/ shows
+     the price reason, /status/ lists ~25 prices not used. If all good: `git tag v0.7 && git push origin v0.7`, then
+     ask the user for v0.7 feedback (once). If the Cloudflare build fails on full data: check its log for build time
+     (20 min limit; local 3 min) and fetch-data fallback. R4 movers from ~2026-12-18.
+   - Tonight's agent worktrees (`.claude/worktrees/agent-a…` for Ada6–8, Iris4–8, Quinn4, Pascal7–8) hold no junctions
+     (agents removed them); safe to remove with `git worktree remove` once v0.7 is tagged.
    - R1 (Iris4): all 4,112 product pages live, default set pages, `/sets/` (return order), search, sitemap; remove
      `/cards/` and CHK home extras (home becomes the market page later in R2).
    - R2 (Iris): other `/sets/` sorts, set-page sorts, 60 KB home. R3: rankings + product rank line. R4: movers
