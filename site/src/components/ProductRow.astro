@@ -19,7 +19,9 @@ let html = `<tr><td><a href="/p/${r.id}/">${esc(r.short)}</a>`;
 if (r.status !== 'ok') html += '<td colspan=3 class=na>held back</tr>';
 else {
   html += '<td>' + cell(fs.map(({ f, cur }) => (f ? amt(f.value, cur) : 'n/a')));
-  html += '<td>' + cell(fs.map(({ f, cur }) => (f?.price != null ? amt(f.price, cur) : '–')));
+  const nu = fs.some(({ f }) => f?.nu); // a price not used (DECISIONS 90): its dash says so, per market
+  html += '<td>' + (nu ? fs.map(({ f, cur, c }) => `<i class=${c}${f?.nu ? ' title="price not used"' : ''}>${f?.price != null ? amt(f.price, cur) : '–'}</i>`).join('')
+    : cell(fs.map(({ f, cur }) => (f?.price != null ? amt(f.price, cur) : '–'))));
   html += '<td>' + cell(fs.map(({ f }) => (f?.ret != null ? fmtRet(f.ret) : '–')), (i) => (fs[i].f?.ret != null ? ` style=--v:${ratio(fs[i].f!.ret!)}` : ''));
   html += '</tr>';
 }

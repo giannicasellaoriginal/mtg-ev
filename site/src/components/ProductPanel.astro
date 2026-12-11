@@ -33,6 +33,7 @@ const variants = BULK_CHOICES.filter((t) => m.sellable_by?.[t] != null).map((t) 
 
 // Headline: sealed price vs the value at each bulk threshold (0 = the full value). One figure set per threshold.
 const pp = m.pack_price && m.pack_price.value > 0 ? m.pack_price : null;
+const nu = !pp && m.pack_price_not_used?.value > 0 ? m.pack_price_not_used : null; // DECISIONS 87/90
 const deals = pp ? variants.map((v: any) => {
   const diff = v.sellable - pp.value;
   const barMax = Math.max(pp.value, v.sellable);
@@ -192,6 +193,12 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
             </Info></span>
           </div>
         </div>
+      ) : nu ? (
+        <div class="note">{label} lists <s>{money(nu.value, c)}</s> ({nu.measure}, {prettyDate(nu.date)}), {nu.message}. So the return isn't shown; the value of the cards is.
+          <Info id={id('pack')} label="sealed price not used" more="price-sanity">
+            A sealed price is not used when it is clearly not a real price: under 1, far below what the cards inside are worth, or
+            far from the other market's. We keep it here so you can see what was ignored.
+          </Info></div>
       ) : (
         <div class="note">No sealed price on {label} today, so the return isn't shown; the value of the cards is.
           <Info id={id('pack')} label="sealed price" more="pack-price">

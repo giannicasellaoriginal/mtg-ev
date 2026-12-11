@@ -32,6 +32,15 @@ const rows: [string, number, Record<string, number> | undefined][] = s ? [
   ['Held back by a check', c.quarantined, by.quarantined],
   ['Markets hidden (product shown, one market not)', c.hidden_markets, by.hidden_markets],
 ] : [];
+// Sealed prices not used (DECISIONS 87/90): absent until the data branch has them; no reason text in the list, so the
+// code's plain name is shown.
+const NU: Record<string, string> = {
+  price_under_1: 'the price is under 1',
+  price_far_below_value: 'the cards inside are worth at least 10 times the price',
+  markets_disagree: 'the two markets are more than 10 times apart, so neither is used',
+};
+const MK: Record<string, string> = { cardmarket: 'Cardmarket', tcgplayer: 'TCGplayer' };
+const notUsed: any[] = s?.prices_not_used ?? [];
 const quarantined = [...(s?.quarantined ?? [])].sort((a: any, b: any) => a.set.localeCompare(b.set) || a.name.localeCompare(b.name));
 const t = s?.timings ?? {};
 const mem = s?.peak_memory_mb ?? {};
@@ -87,6 +96,29 @@ const mem = s?.peak_memory_mb ?? {};
         </table>
       </div>
     )}
+
+    {notUsed.length > 0 && <>
+      <h2 id="prices-not-used">Sealed prices not used ({notUsed.length})</h2>
+      <p class="note">
+        A sealed price that is clearly not a real price is not used; the product keeps its card value.
+        <a href="/methodology/#price-sanity">The three rules</a>.
+      </p>
+      <div class="scroll">
+        <table class="stat">
+          <thead><tr><th class="l">Product</th><th class="l">Market</th><th class="l">Price</th><th class="l">Reason</th></tr></thead>
+          <tbody>
+            {notUsed.map((u: any) => (
+              <tr>
+                <td class="l"><a href={`/p/${u.id}/`}>{u.id}</a></td>
+                <td class="l">{MK[u.market] ?? u.market}</td>
+                <td>{(u.market === 'tcgplayer' ? '$' : '€') + Number(u.value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                <td class="l">{NU[u.code] ?? u.code.replace(/_/g, ' ')}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>}
 
     <h2>Run</h2>
     <p class="note">
