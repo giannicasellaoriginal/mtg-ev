@@ -1,4 +1,4 @@
-# Decisions history (items 1–114)
+# Decisions history (items 1–115)
 
 The full record, oldest first, as written at the time. Item numbers are stable; code cites them as "DECISIONS N". Current rulings: `pipeline/DECISIONS.md` (data) and `site/DECISIONS.md` (site). Read this file only to learn why a ruling exists.
 Not kept up to date: where this file and a current DECISIONS file disagree, the current one wins.
@@ -895,6 +895,12 @@ Not kept up to date: where this file and a current DECISIONS file disagree, the 
       Booster Pack, 100% English printings; WAR Japanese Booster Pack, 88%), `price_far_above_value` 30 (e.g. CON
       Six-Card Booster Pack €152.04 vs €1.41 of cards, 108×), `markets_apart` 26 (e.g. GNT Magic Set €24.54 vs
       $179.50, 6.7×).
+115. **Token-only products are held back (PM brief from Quinn's audit).** Already the engine's behaviour: tokens are
+    not a counted deck board (71), so a product whose decks hold only tokens has no row to value and is quarantined
+    `nothing_to_value`; now a ruling with its own test (`tests/test_nothing_to_value.py`). Today: 1 product, TMT Enemy
+    Deck (28 tokens). 5 decks in MTGJSON hold only tokens; the other 4 are SLD Oishii Tokens and SLD The Hobbit: Second
+    Breakfast and Beyond (and their foils), shown at their one non-token card (€5.66–€7.98): their tokens count 0 like
+    every token (question for the PM). The products shown at 0 were unpriced real cards, held back by 112.
 
 ## Items 95–111 as written (newest first), moved from DECISIONS.md on 2026-12-11
 

@@ -413,12 +413,6 @@ def test_variable_without_weights_is_flagged():
     assert d["status"] == "ok" and "equal_chances" in {n["code"] for n in d["notes"]}
 
 
-def test_quarantine_nothing_to_value():
-    T = toy()
-    T["sealed"]["O"] = {"uuid": "O", "name": "Toy Spindown", "setCode": "TOY", "contents": {"other": [{"name": "x"}]}}
-    assert reasons(ev(T, "O")) == ["nothing_to_value"]
-
-
 def test_quarantine_cardcount_mismatch():
     T = toy()
     T["sealed"]["K"]["cardCount"] = 3
