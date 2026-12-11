@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import json
 import re
 from collections import defaultdict
 
 import numpy as np
 
 from . import montecarlo as mc
+from .composition import MAX_SIZE, composition
 from .model import (MARKETS, MAX_DEPTH, ONLINE_SUBTYPES, Fixed, Group, Pack, Pricer, Quarantine, Variable, compile_product, has_random,
                     linear_rows, list_in_token_slot, tree_value)
 
@@ -186,6 +188,14 @@ def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SE
                                  f"MTGJSON's booster data gives {exp_cards:.6g} cards per pack on average, but the "
                                  f"pack holds {p['cardCount']}"
                                  + (": some packs miss a card in the data" if exp_cards < p["cardCount"] else ""))
+
+        try:   # DECISIONS 84: built from the tree only; if it can't be built or is too big, the field is left out
+            comp = composition(W, tree, doc["kind"], exp_cards,
+                               [(W["sets"].get((st or {}).get("parentCode")) or {}).get("name"), st.get("name")])
+            if comp is not None and len(json.dumps(comp, separators=(",", ":")).encode()) <= MAX_SIZE:
+                doc["composition"] = comp
+        except Exception:  # noqa: BLE001
+            pass
 
         res = Result(pid, doc, keys, tree=tree)
         price_vec, tables = {}, []
