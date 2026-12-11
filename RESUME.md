@@ -49,8 +49,8 @@ Values, in order: **trust** (every number explained, never a guessed number), sp
   ≤ 25 lines of finished, tested work. Cheap models for checks and mechanical work.
 
 ## 5. Next steps
-1. Verify the first full-data deploy (manual daily run 2026-12-11 09:31 UTC): /sets/ ~347 rows, product pages with
-   composition, /status/ lists prices not used. Then tag `v0.7`.
+1. Done 2026-12-11: full-data deploy verified (347 sets, 4,503 sitemap URLs, composition live, 25 prices not used);
+   tag `v0.7` on beb80d7.
 2. **v0.8 sketch** (Builder, Opus): landing `/` + `/products/` (type tabs with counts, search, market, sort; DECISIONS
    93) on a branch preview; Reader pass; show the user the link.
 3. **v0.8 build** after the user's OK: remove `/sets/` sorts, set sort variants and `/rank/` with redirects; rewrite
