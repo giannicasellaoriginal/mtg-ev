@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import json
 
-import build_products as B
+import build_output as O
+import build_rules as R
 from products import price_sanity as S
 
 CM, TC, FX = "cardmarket", "tcgplayer", 1.0855
@@ -49,10 +50,10 @@ def test_apply_to_check_writes_the_price_flags(tmp_path):
     (tmp_path / "products").mkdir()
     d = {"id": "x", "name": "X", "set": {"code": "X"}, "category": "box", "kind": "fixed", "status": "ok",
          "markets": {CM: {"shown": True, "value": 1.0, "sellable_by": {}, "pack_price": {"value": 50.0}}}}
-    B.dump(tmp_path / "products" / "x.json", d)
+    O.dump(tmp_path / "products" / "x.json", d)
     rows = [{"id": "x", "to_check": [], "index_row": None,
              "parts_check": {"name": "X", "parts": [], "prices": {CM: 50.0}, "values": {CM: 1.0}, "fx": FX}}]
-    assert B.apply_to_check(rows, tmp_path) == 1
+    assert R.apply_to_check(rows, tmp_path) == 1
     out = json.loads((tmp_path / "products" / "x.json").read_text(encoding="utf-8"))
     assert [t["code"] for t in out["to_check"]] == ["price_far_above_value"]
     assert rows[0]["to_check"] == rows[0]["index_row"]["to_check"] == ["price_far_above_value"]

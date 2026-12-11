@@ -7,13 +7,20 @@ Read this, then `pipeline/DECISIONS.md` (data rulings). Output format: `docs/pro
 ## Map
 | file | job |
 |---|---|
-| `build_products.py` | CLI and orchestration: value products (parallel), write `data/out/` (products, sets, card table shards, index, status, history) |
+| `build_products.py` | CLI and orchestration: value products (parallel workers), then call the writers below |
+| `build_output.py` | writers: product dump, history line, index row, `SetTables` (card table shards, set files) |
+| `build_rules.py` | after-build rules rewriting written files: `apply_parts_rule` (97), `apply_to_check` (108, 114) |
+| `build_status.py` | `status.json` document, run summary, peak memory |
 | `inputs.py` | inputs (downloads or cache) → `W`, sealed prices, guide; offline runs reuse the saved world `cache/world.pickle` |
 | `products/world.py` | loads MTGJSON + prices into one plain dict `W` (the "world") |
-| `products/model.py` | prices per card (`Pricer`: own, other face, converted), pack models, the `contents` evaluator; `MARKETS`, `CURRENCY` |
+| `products/model.py` | compiles a product's `contents` into a node tree (packs, sheets, decks, variables); finishes; re-exports the names below |
+| `products/nodes.py` | tree nodes (`Pack`, `SheetModel`, `Fixed`, `Group`, `Variable`), `Quarantine`, exact draw maths, `linear_rows`, `tree_value` |
+| `products/pricer.py` | `MARKETS`, `CURRENCY`, `OTHER`; `Pricer`: own, other face, converted price of a card key |
 | `products/product.py` | one product → its document, or a quarantine with reasons |
 | `products/montecarlo.py` | simulation (value distribution, z-check) |
 | `products/composition.py` | plain-English pack composition |
+| `products/composition_words.py` | small text helpers and the plain-text rendering of a composition (DECISIONS 85) |
+| `products/composition_packs.py` | one pack's slots, rarity mix and foil odds from the compiled model |
 | `products/sealed_prices.py` | sealed price per market (Cardmarket guide, tcgcsv) |
 | `products/price_sanity.py` | sealed-price rules: not used / warning / to check |
 | `products/rules.py` | `rules.json`: thresholds and the plain-English label of every published code (DECISIONS 116) |

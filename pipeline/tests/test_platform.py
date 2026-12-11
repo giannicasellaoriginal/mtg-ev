@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-import build_products as B
+import build_output as O
 from safe_name import safe_stem
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -49,14 +49,14 @@ def test_card_table_is_global_sharded_and_lean(tmp_path):
     W = {"cards": {"ab1": {"name": "A", "number": "1", "setCode": "CON", "rarity": "rare",
                            "identifiers": {"scryfallId": "x", "mcmId": "5"}},
                    "cd2": {"name": "B", "number": "2", "setCode": "MKM", "rarity": "common"}}}
-    t = B.SetTables(W, guide=None)
+    t = O.SetTables(W, guide=None)
     t.add("con", _part([("ab1", "normal"), ("cd2", "foil")]))
     t.add("mkm", _part([("cd2", "foil"), ("ab1", "normal")], price=9.0))      # same cards again: stored once
     sets, cards = t.write(tmp_path)
     assert sorted(sets) == ["sets/con_.json", "sets/mkm.json"]                  # reserved name made safe
     assert sorted(cards) == ["cards/ab.json", "cards/cd.json"]
     assert not (tmp_path / "sets" / "con.json").exists()
-    rows = B.read_card_table(tmp_path)
+    rows = O.read_card_table(tmp_path)
     assert set(rows) == {"ab1:normal", "cd2:foil"}
     assert rows["ab1:normal"] == {"name": "A", "number": "1", "set": "CON", "rarity": "rare", "mcm": "5",
                                   "price": {"cardmarket": 1.0, "tcgplayer": None}, "converted": ["tcgplayer"]}

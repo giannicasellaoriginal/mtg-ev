@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-import build_products as B
+import build_output as O
 from products import model
 from products import product as P
 from products import spikes as SP
@@ -113,7 +113,7 @@ def test_no_face_fallback_for_a_replaced_price():
 def test_card_table_row_marks_the_replacement():
     W = world()
     SP.apply(W, sig(cm=SPIKE))
-    t = B.SetTables(W)
+    t = O.SetTables(W)
     t.add("VOW", {"sheets": {}, "decks": {}, "keys": [(GUEST, "normal")],
                   "prices": {"cardmarket": np.array([0.21]), "tcgplayer": np.array([0.23])},
                   "sources": {"cardmarket": ["converted"], "tcgplayer": ["own"]}})

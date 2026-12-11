@@ -9,7 +9,9 @@ from pathlib import Path
 
 import pytest
 
+import build_output as O
 import build_products as B
+import build_rules as R
 from products import price_sanity as S
 from products import product as P
 from products import world as Wd
@@ -93,7 +95,7 @@ def test_engine_drops_return_keeps_value(W):
     assert "return" not in cm["pack_price_not_used"] and "share_worth_more" not in cm["pack_price_not_used"]
     assert cm["value"] == cm0["value"] and cm["sellable_by"] == cm0["sellable_by"]       # card value untouched
     assert bad["markets"][TC]["pack_price"] == ok["markets"][TC]["pack_price"]           # other market untouched
-    row = B.index_row(P.Result(bad["id"], bad))
+    row = O.index_row(P.Result(bad["id"], bad))
     assert row["markets"][CM]["price_not_used"] == "price_under_1"
     assert row["markets"][CM]["pack_price"] is None and row["markets"][CM]["return"] is None
     assert "price_not_used" not in row["markets"][TC]
@@ -165,7 +167,7 @@ def test_engine_illiquid_is_a_warning(W):
     assert pp["return"] == pp0["return"] and pp["share_worth_more"] == pp0["share_worth_more"]
     assert pp["share_worth_more_by"] == pp0["share_worth_more_by"]
     assert "warning" not in d["markets"][TC]["pack_price"]
-    row = B.index_row(P.Result(d["id"], d))
+    row = O.index_row(P.Result(d["id"], d))
     r = row["markets"][CM]
     assert r["price_warning"] == "illiquid" and "price_not_used" not in r
     assert r["pack_price"] == pp["value"] and r["return"] is not None and r["share_worth_more"] is not None
@@ -207,14 +209,14 @@ def test_parts_rule_in_written_docs(tmp_path):
            "category": "deck_box", "kind": "fixed", "status": "ok", "markets": {CM: mk},
            "parts": [{"count": 6, "id": "ddj-pair"}]}
     (tmp_path / "products").mkdir()
-    B.dump(tmp_path / "products" / "ddj-display.json", doc)
+    O.dump(tmp_path / "products" / "ddj-display.json", doc)
     line = {"date": "2026-12-11", "source": "daily", "markets": {CM: {"value": 326.7, "pack_price": 79.95}}}
     history.upsert(tmp_path / "history" / "ddj-display.jsonl", line)
     rows = [{"id": "ddj-display", "prices_not_used": [], "history_line": line, "index_row": None,
              "parts_check": {"parts": [(6, "ddj-pair")], "prices": {CM: 79.95}, "values": {CM: 326.7}}},
             {"id": "ddj-pair", "prices_not_used": [], "history_line": None, "index_row": None,
              "parts_check": {"parts": [], "prices": {CM: 34.15}, "values": {CM: 54.0}}}]
-    assert B.apply_parts_rule(rows, tmp_path) == 1
+    assert R.apply_parts_rule(rows, tmp_path) == 1
     d = json.loads((tmp_path / "products" / "ddj-display.json").read_text(encoding="utf-8"))
     nu = d["markets"][CM]["pack_price_not_used"]
     assert d["markets"][CM]["pack_price"] is None and nu["code"] == "price_below_parts" and nu["value"] == 79.95
@@ -297,13 +299,13 @@ def test_to_check_in_written_docs(tmp_path):
                               "pack_price": {"value": price, "return": value / price - 1}}}}
         if parts:
             d["parts"] = [{"count": c, "id": q} for c, q in parts]
-        B.dump(tmp_path / "products" / f"{i}.json", d)
+        O.dump(tmp_path / "products" / f"{i}.json", d)
         return {"id": i, "name": name, "set": "blb", "prices_not_used": [], "history_line": None, "index_row": None,
                 "parts_check": {"name": name, "parts": list(parts), "prices": {CM: price}, "values": {CM: value}}}
     rows = [doc("blb-bundle", "Bloomburrow Bundle", 68.1918787142857, 163.19, [(9, "blb-play-booster-pack")]),
             doc("blb-play-booster-pack", "Bloomburrow Play Booster Pack", 6.340208746031748, 6.63)]
-    assert B.apply_parts_rule(rows, tmp_path) == 0
-    assert B.apply_to_check(rows, tmp_path) == 1
+    assert R.apply_parts_rule(rows, tmp_path) == 0
+    assert R.apply_to_check(rows, tmp_path) == 1
     d = json.loads((tmp_path / "products" / "blb-bundle.json").read_text(encoding="utf-8"))
     assert [t["code"] for t in d["to_check"]] == ["price_above_parts"] and d["markets"][CM]["pack_price"]["value"] == 163.19
     assert rows[0]["index_row"]["to_check"] == ["price_above_parts"] and rows[0]["index_row"]["markets"][CM]["pack_price"] == 163.19
@@ -316,7 +318,7 @@ def test_to_check_uses_prices_after_the_parts_rule(tmp_path):
     """A container whose price fails price_below_parts is not flagged; a part that fails it stops the comparison."""
     (tmp_path / "products").mkdir()
     def row(i, price, value, parts=()):
-        B.dump(tmp_path / "products" / f"{i}.json", {"id": i, "name": i, "set": {"code": "X"}, "category": "box",
+        O.dump(tmp_path / "products" / f"{i}.json", {"id": i, "name": i, "set": {"code": "X"}, "category": "box",
                "kind": "fixed", "status": "ok", "markets": {CM: {"shown": True, "value": value, "sellable_by": {},
                "pack_price": {"value": price}}}, **({"parts": [{"count": c, "id": q} for c, q in parts]} if parts else {})})
         return {"id": i, "name": i, "set": "x", "prices_not_used": [], "history_line": None, "index_row": None,
@@ -324,8 +326,8 @@ def test_to_check_uses_prices_after_the_parts_rule(tmp_path):
     # case: outer holds 1 mid, mid holds 6 packs; mid at 10 vs 6 x 10 packs and value 100 -> mid dropped (97);
     # outer at 500 vs mid would be 50x, but mid's price is no longer used -> no flag
     rows = [row("outer", 500.0, 100.0, [(1, "mid")]), row("mid", 10.0, 100.0, [(6, "pack")]), row("pack", 10.0, 5.0)]
-    assert B.apply_parts_rule(rows, tmp_path) == 1
-    assert B.apply_to_check(rows, tmp_path) == 0
+    assert R.apply_parts_rule(rows, tmp_path) == 1
+    assert R.apply_to_check(rows, tmp_path) == 0
 
 
 def test_sealed_parts_from_mtgjson_contents():
