@@ -1,0 +1,52 @@
+---
+// /rank/<group>-<mkt>/all/ (+ /2/, ...): the full ranking, 250 rows a page, in three orders (F7): return (default,
+// /all/), value (/all/value/), price (/all/price/). Rows carry ids n<position> so product pages link to their row.
+// Value and price pages carry rel=canonical to /all/ (the default order); return pages are defaults (DECISIONS 86).
+import Base from '../../../../layouts/Base.astro';
+import RankHead from '../../../../components/RankHead.astro';
+import RankTable from '../../../../components/RankTable.astro';
+import { MARKET_LABEL } from '../../../../lib/products';
+import { GROUPS, GROUP_NOUN, MARKETS, MKT, PAGE, RANK_SORTS, allHref, pagesOf, rankHref, ranking } from '../../../../lib/rank';
+
+export function getStaticPaths() {
+  return GROUPS.flatMap((G) => MARKETS.flatMap((k) => RANK_SORTS.flatMap((s) => {
+    const n = ranking(G.key, k).orders[s.key].length;
+    return Array.from({ length: pagesOf(n) }, (_, i) => {
+      const rest = [s.key === 'return' ? '' : s.key, i ? String(i + 1) : ''].filter(Boolean).join('/');
+      return { params: { gm: `${G.key}-${MKT[k]}`, rest: rest || undefined }, props: { g: G.key, k, sort: s.key, page: i + 1 } };
+    });
+  })));
+}
+const { g, k, sort, page } = Astro.props as { g: string; k: string; sort: string; page: number };
+const R = ranking(g, k);
+const N = GROUP_NOUN[g];
+const label = MARKET_LABEL[k];
+const list = R.orders[sort];
+const n = list.length;
+const pages = pagesOf(n);
+const es = list.slice((page - 1) * PAGE, page * PAGE);
+const cur = RANK_SORTS.find((s) => s.key === sort)!;
+const self = allHref(g, k, sort, page);
+const range = n ? `${(page - 1) * PAGE + 1}–${Math.min(n, page * PAGE)}` : '0';
+---
+<Base
+  title={`All ${n} ranked ${N.many} on ${label}, ${cur.order}${pages > 1 ? `, ${range}` : ''} – mtg-ev`}
+  description={`Every ranked Magic: The Gathering ${N.one} on ${label}, ${cur.order}: sealed price, value of the cards, return and the chance one is worth more.`}
+  path={self}
+  canonical={sort === 'return' ? undefined : allHref(g, k)}
+>
+  <nav class="crumb" aria-label="Breadcrumb"><a href="/rank/">Rankings</a> › <a href={rankHref(g, k)}>{N.title} · {label}</a> › Full list</nav>
+  <h1>All {n.toLocaleString('en-US')} ranked {N.many} on {label}</h1>
+  <RankHead R={R} to={(g2, k2) => allHref(g2, k2, sort)}>
+    <p class="mklinks">Sort: {RANK_SORTS.map((s) => s.key === sort
+      ? <strong aria-current="page">{s.label}</strong>
+      : <a href={allHref(g, k, s.key)}>{s.label}</a>)}</p>
+  </RankHead>
+  <div class="note">Order: {cur.order}; ties share a rank. Rows {range} of {n.toLocaleString('en-US')}.
+    Best and worst {N.many} at a glance: <a href={rankHref(g, k)}>{N.title} · {label}</a>.</div>
+  {pages > 1 && <p class="mklinks">Page: {Array.from({ length: pages }, (_, i) => i + 1 === page
+    ? <strong aria-current="page">{i + 1}</strong>
+    : <a href={allHref(g, k, sort, i + 1)}>{i + 1}</a>)}</p>}
+  {n === 0 ? <p class="note">No {N.one} qualifies on {label} today.</p> : <RankTable k={k} es={es} tips anchor={sort === 'return'} order={sort} />}
+  {pages > 1 && page < pages && <p class="note"><a href={allHref(g, k, sort, page + 1)}>Next {Math.min(PAGE, n - page * PAGE)} →</a></p>}
+</Base>
