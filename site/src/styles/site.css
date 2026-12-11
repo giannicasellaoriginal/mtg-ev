@@ -127,8 +127,8 @@ tfoot td{border-top:1px solid var(--line);border-bottom:0;font-weight:600}
 tfoot td:first-child{text-align:left}
 caption{text-align:left;font-weight:600;padding:.25rem 0}
 .top td:first-child{min-width:9.5rem}
-.top td:first-child a,.cards td a{color:var(--fg);text-decoration:none}
-.top td:first-child a:hover,.cards td a:hover{color:var(--accent);text-decoration:underline}
+.top td:first-child a,.cards td a{color:var(--fg);text-decoration:underline;text-decoration-color:var(--line2);text-decoration-thickness:1px}
+.top td:first-child a:hover,.cards td a:hover{color:var(--accent);text-decoration-color:currentColor}
 .shr i{display:inline-block;height:.5rem;background:var(--accent);border-radius:1px;margin-right:.5rem;vertical-align:.05em}
 .foil{display:inline-block;font-size:.625rem;font-weight:700;letter-spacing:.06em;color:var(--accent);background:var(--accent-soft);padding:.1rem .35rem;border-radius:3px;vertical-align:.12em;margin-left:.2rem}
 .cards th:nth-child(2),.cards td:nth-child(2),.cards th:nth-child(3),.cards td:nth-child(3){text-align:left}
