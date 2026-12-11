@@ -51,9 +51,9 @@ Values, in order: **trust** (every number explained, never a guessed number), sp
 ## 5. Next steps
 1. Done 2026-12-11: full-data deploy verified (347 sets, 4,503 sitemap URLs, composition live, 25 prices not used);
    tag `v0.7` on beb80d7.
-2. **v0.8 sketch** (Builder, Opus): landing `/` + `/products/` (type tabs with counts, search, market, sort; DECISIONS
-   93) on a branch preview; Reader pass; show the user the link.
-3. **v0.8 build** after the user's OK: remove `/sets/` sorts, set sort variants and `/rank/` with redirects; rewrite
+2. Done: v0.8 sketch on branch `v08-sketch` (DECISIONS 95), approved by the user; sample-data previews (96); price
+   rules `no_offers` + `price_below_parts` merged (97).
+3. **v0.8 build** (ROADMAP v0.8; includes the bulk threshold switch on every page): remove `/sets/` sorts, set sort variants and `/rank/` with redirects; rewrite
    `check.mjs` budgets per DECISIONS 92; Reader pass; Lighthouse once; tag v0.8.
 4. Later: ROADMAP (movers once 7 days of history exist ~2026-12-18; trust extras).
 
