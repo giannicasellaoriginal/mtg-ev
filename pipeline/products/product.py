@@ -224,11 +224,12 @@ def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SE
         if simulate and has_random(tree):
             sim, sim_se = mc.simulate(tree, V, kidx, n, seed)
 
-        # DECISIONS 87: a sealed price that fails the sanity rules is not used (kept, with the reason)
+        # DECISIONS 87/97: a sealed price that fails the sanity rules is not used (kept, with the reason)
         raw_pp = {m: (sealed_prices.get(p, m) if sealed_prices else None) for m in MARKETS}
         not_used = price_sanity.check({m: (x or {}).get("value") for m, x in raw_pp.items()},
                                       {m: float(exact[STRIDE * i]) for i, m in enumerate(MARKETS)},
-                                      W["snapshot"].get("ecb_usd_per_eur"))
+                                      W["snapshot"].get("ecb_usd_per_eur"),
+                                      {m: {k: x[k] for k in ("low", "avg") if k in x} for m, x in raw_pp.items() if x})
 
         for i, m in enumerate(MARKETS):
             v = price_vec[m]

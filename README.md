@@ -7,7 +7,7 @@ site, one 300-byte script. Live at https://mtg-ev.pages.dev/. Next: every MTG pr
 - `pipeline/`: Python. Downloads MTGJSON, the Cardmarket price guide, tcgcsv and ECB rates, then writes
   `data/out/chk.json` and `data/out/history/*.jsonl`.
 - `site/`: Astro. Reads `data/out/` at build time.
-- `DECISIONS.md`: every assumption. The methodology page has the formulas and worked numbers.
+- `DECISIONS.md`: the rulings that apply today; `docs/decisions-history.md`: the full record. The methodology page has the formulas and worked numbers.
 
 **Updates:** `.github/workflows/daily.yml` runs at 12:30 UTC: tests, build, then a commit of `data/out/` to `main`;
 then every sealed product (`--all`), force-pushed as one commit to the orphan `data` branch (DECISIONS 78).

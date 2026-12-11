@@ -1,0 +1,732 @@
+# Decisions history (items 1–97)
+
+The full record, oldest first, as written at the time. Item numbers are stable. Current rulings: `DECISIONS.md`.
+Not kept up to date: where this file and `DECISIONS.md` disagree, `DECISIONS.md` wins.
+
+## Data
+1. **Pack model from MTGJSON** `CHK.json` `booster.draft`: 8 configs (total weight 343,000), 6 sheets, 15 cards
+   (11 C / 3 U / 1 R, matching retailers). MTGJSON's foil rates used as is.
+2. Booster type `draft` only; `tournament` and `fat-pack` are other products.
+3. Sheets as given (Brothers Yamazaki 160a/160b are two entries; basics only on the foil common sheet).
+4. **Flip cards:** side-b references are normalised to side a and de-duplicated (`flip_face_fixes`, currently 0). For
+   pricing, a missing side-a price uses the other face's.
+5. **Prices:** MTGJSON `AllPricesToday`, paper `retail`, latest date; `normal` for non-foil sheets, `foil` for foil
+   ones. Cardmarket EUR, TCGplayer USD (asserted). No conversion except item 52.
+6. **Missing price → 0** (`MISSING_PRICE_VALUE`), with coverage shown. A foil price is never borrowed from the
+   non-foil one.
+
+## Calculations
+7. ~~Net EV with 0.50 bulk and a 10% fee~~ → items 21–23.
+8. **Monte Carlo:** 100,000 packs, seed 20041001, NumPy `default_rng`, without replacement within a sheet
+   (Efraimidis–Spirakis). The common sheet's colour balancing is ignored. The same packs serve every figure.
+9. The build fails if |simulated mean − analytic EV| > 4 standard errors (for every variant).
+10. Histogram: 50 log-spaced bins (the distribution is right-skewed).
+11. Reference values for P(value > x): 1, 2, 5, 10, 20, 50 in the market's currency.
+12. Top cards ranked by contribution to the full EV, per (card, finish).
+
+## Site
+13. Astro 7 static, stylesheet inlined, system fonts, SVG favicon only, light/dark via `prefers-color-scheme`.
+    JavaScript: see item 59.
+14. `compressHTML: false` (otherwise Astro drops spaces next to `{expressions}`); Cloudflare compresses anyway.
+15. The site reads `../data/out/*.json` at build time; Cloudflare builds with root `site` on a full checkout.
+16. Node 24 pinned for Cloudflare (`site/.node-version`).
+17. Fan Content Policy notice verbatim, title "mtg-ev". Free, no ads or login, no Wizards logos or card images.
+18. MTGJSON (MIT) credited anyway. Not affiliated with Wizards, Cardmarket, TCGplayer or MTGJSON.
+19. `data/out/` is committed (Cloudflare doesn't run Python); downloads are cached in git-ignored `pipeline/cache/`.
+    Must change before scaling up (ROADMAP C8).
+20. `robots.txt` and a real `404.html` (otherwise Cloudflare serves the home page for unknown paths).
+
+## v0.2
+21. **Two values per market:** full (every card at its price) and **sellable / excl. bulk** (a card strictly below
+    the threshold counts 0). JSON `ev_full`, `ev_ex_bulk`, `mc`, `mc_ex_bulk`; schema 2.
+22. Bulk threshold 2.00 in each market's own currency (equal numbers, not an FX equivalence). See item 57.
+23. No fees deducted anywhere (marketplace, payment, shipping).
+24. Monte Carlo for both values on the same packs; histogram for full value only (excl. bulk is 0 for most packs).
+25. Missing-price list per market (`missing_prices`), shown in a footnote.
+26. **Every number has an ⓘ:** a native `<details>`, opened by click, tap, Enter or Space, with an aria-label and
+    aria-describedby. It is positioned so it never runs off-screen; `name="info"` makes tips exclusive where
+    supported.
+27. **History:** one line per date in `data/out/history/chk.jsonl`, upserted (idempotent). The site draws a sparkline
+    from the second line on.
+28. **Daily job** `.github/workflows/daily.yml` at 12:30 UTC (and on dispatch): pytest, `build_data.py`, then a
+    commit of `data/out/` if it changed. On PRs touching `pipeline/` it runs as a check. Cloudflare deploys on every
+    push to `main`, including the job's.
+29. `prices_oldest` is reported next to `prices_as_of`, so a mix of price dates would be visible.
+30. Methodology renders worked numbers from the live data and links the repo.
+31. Odds shown as "1 in N packs" (whole below 100, else 3 significant figures); the exact figure sits in the ⓘ.
+32. Rarity column (later C/U/R/M letters) explains why a frequent uncommon can outweigh a pricier rare.
+33. "Where the value is": expected cards per pack × average value per sheet (the `slots` data).
+34. Top-10 chase weight = summed share of the 10 largest contributions in the full value.
+35. **`/cards/`**: one row per sheet entry (price and contribution per market; contributions sum to the EV, tested),
+    grouped by sheet; odds once per sheet; columns explained once.
+36. `/data/chk.json` and `/data/history/*.jsonl` are published unchanged by static endpoints.
+37. "No ads, no affiliate links, no sponsorship" is stated.
+38. mtg.wtf lists the same 8 CHK configurations: consistency, not independent proof (likely shared upstream).
+    PackSim's figure is not quoted (couldn't be re-checked).
+39. Later ideas go to `ROADMAP.md`.
+
+## Price sources
+40. **What MTGJSON "retail" is** (checked by hand on Sensei's Divining Top, 2026-12-10): Cardmarket = **Price
+    Trend**; TCGplayer = **Market Price, Near Mint**. Scryfall gives the same values. Confirmed for all 594 Cardmarket
+    entries by item 45. The two markets use different measures; stored as `price_basis`.
+
+## History backfill
+41. History lines are keyed by **price date** (not build date) and carry `source` (daily or backfill), `built` and
+    coverage.
+42. `pipeline/backfill.py` rebuilds past days from MTGJSON `AllPrices` (90 days) with the same `compute_market` and
+    **only that day's prices** (no carry-forward). It reproduces the daily build exactly for 2026-12-09.
+43. Backfilled days use the current card list (CHK hasn't changed since 2004).
+44. A backfill never replaces a daily line, and a daily line replaces a backfill. The backfilled stretch is shaded
+    on the chart; the x axis is proportional to date.
+
+## Cardmarket price guide
+45. Source: `downloads.s3.cardmarket.com/productCatalog/priceGuide/price_guide_1.json`, public with no login. Per
+    product: `trend`, `avg1`/`avg7`/`avg30`, `avg`, `low` (+ `-foil`), **no counts**. Joined on MTGJSON `mcmId`. Its
+    `trend` equals our Cardmarket price for 594/594 entries.
+46. **Terms:** Cardmarket's T&C §9.1 and §10.2 require written agreement to show prices on external sites. The user
+    chose to proceed without asking first (no traffic yet); the permission email is still to be sent. If Cardmarket
+    objects, remove the guide's output.
+47. Price agreement: spread = (max − min of trend, avg1, avg7, avg30) ÷ trend; it "disagrees" above 0.50. A warning
+    only.
+48. Sensitivity value: every entry at the median of its four measures (€5.67 vs €5.81 on 2026-12-09).
+49. A daily snapshot of the CHK rows (`data/out/history/cm_guide_chk.jsonl`, ~21 KB/day) to test later whether `avg1`
+    reveals sale days (ROADMAP B3).
+50. The guide is optional: if it fails, the build continues and the site says so.
+51. TCGplayer has no equivalent check (one Market Price per card).
+
+## Conversion of missing prices
+52. A missing price in one market takes the other market's price for the same card and finish, converted at the ECB
+    reference rate (USD per EUR) and rounded to the cent (the user's decision). The bulk threshold applies as usual.
+53. Converted entries aren't counted as "priced" (e.g. "590/594 priced · 4 converted"). They're listed and marked
+    `*` on `/cards/`. JSON: `converted_prices`, `cards[].converted`, `sources.fx`.
+54. No ECB file that day → no conversion. The backfill uses each day's own rate (`eurofxref-hist.zip`, the latest
+    earlier rate on holidays); the effect on history was ≤ $0.003.
+55. HTTPS uses `certifi` (Windows Python couldn't verify the ECB certificate chain without it).
+
+## Key figures and the bulk switch
+56. Key figures: top-10 chase weight, foil value (the foil sheets' contribution), and 7- and 30-day changes (vs the
+    latest history day ≤ now − N; "n/a" if too short). History carries `ev_foil` and `ev_foil_ex_bulk`.
+57. **Bulk threshold 0, 1, 2 or 5, chosen by the reader** (default 0 since item 76; originally 2). Every variant is computed in full daily (exact
+    value, simulation stats on the same packs with their own mean check, per-sheet terms, history `ev_ex_bulk_by`).
+    The site shows the picked one with CSS `:has()`; old browsers show all of them, labelled.
+58. `backfill.py --days N` rebuilds only the newest N dates.
+
+## v0.3
+59. **The only JavaScript:** a ~300-byte inline script that closes an open ⓘ on an outside click/tap or Esc. Without
+    JS the tips still work. The switches stay CSS-only.
+60. Plain-language names (average pack value, sellable value, typical pack, most packs); every tip links to its
+    methodology section; market switch, one market at a time (Cardmarket by default).
+61. **Sealed booster price** (`pipeline/pack_price.py`):
+    - Cardmarket: the guide's Price Trend for the sealed product (`mcmId`).
+    - TCGplayer: Market Price from tcgcsv.com, a free daily mirror of TCGplayer's catalogue (`tcgplayerProductId`;
+      custom User-Agent, one sync a day).
+    - Optional: null on failure. Stored as `markets.*.pack_price`, and as a number in history.
+    - CHK, 2026-12-09: €25.21 vs €5.81, $42.01 vs $12.33. Thin sales, and the site says so.
+
+## v0.4 design pass (Iris: design, Pascal: performance)
+62. **Budgets enforced in CI** (`site/scripts/check.mjs`, `npm run check`, workflow `site-check.yml`). It fails on:
+    - broken anchors or duplicate ids
+    - an ⓘ without its "How it's calculated" link (except "data built")
+    - a missing market panel or switch rule
+    - HTML over budget (home 110 KB, cards 215, methodology 50, other pages 30)
+    - more than one `<script>`, or over 1 KB of inline JS
+    - external resources, or raster images other than the favicon
+    - more than one font, or a woff2 over 35 KB
+    - a block element inside `<p>`
+    - missing legal text
+
+    Lighthouse targets (mobile, median of 3): Performance ≥ 95, with one page allowed down to 90 for a major,
+    documented visual gain. Accessibility, Best practices and SEO 100; CLS ≤ 0.02.
+63. `content-visibility:auto` on `/cards/` sheets (size estimated from the row count): Performance 89 → 98–99, no
+    visible change.
+64. Design tokens (neutral greys, one blue accent, type and spacing scales, 960 px width).
+    - Switches as segmented controls; ruled figure tiles.
+    - **Booster headline** per market: the return of opening one (e.g. −77%), a sentence, two comparison bars, and
+      a "collector's premium, few sales" caveat with an ⓘ linking to `#pack-price`. Return = (sellable value at the
+      chosen bulk threshold − price) ÷ price (item 76; at the default 0 that is the average value).
+65. Charts: inline SVG themed by CSS variables, accent plus dashed ink line, direct labels, faint gridlines.
+    - Tables: boxless, hairline rows; top-10 share as inline bars.
+    - Value bar in accent tints.
+66. `/cards/` key and sheet jump links; methodology typography and two-column contents. Mobile pass: no sideways
+    scroll at 375 px, tap targets ≥ 24 px.
+67. Verified: Lighthouse home 100, cards 99, methodology 100; all others 100; CLS 0. HTML 95 / 197 / 46 KB.
+68. PM additions:
+    - "About 1 in N packs holds cards worth more than it costs" (`pack_price.share_packs_worth_more`, from the same
+      simulated packs, full prices). CHK 2026-12-10: 1 in 39 (Cardmarket), 1 in 16 (TCGplayer).
+    - Live Lighthouse after deploy: 100 / 99 / 99.
+
+## v0.5 modelling rules (PM, from Quinn's pipeline/verify/QUESTIONS.md)
+69. **Finish:** a sheet's finish is `foil` / `normal`, and **etched** when the card's `finishes` has `etched` but not
+    `foil`, or when the sheet name contains "etched". The price is looked up for that exact finish.
+70. **Missing prices:** keep DECISIONS 52 (the other market's price converted at ECB, else 0) for every product; the
+    reference implementation applies it too. Per market, the **unpriced value share** is estimated with the other
+    market's (converted) price. If it's over 10%, that market's value is not shown ("not available: too many cards
+    without a price"). The other market can still be shown.
+71. **Decks:** every card MTGJSON lists in the product counts, including `displayCommander`. Tokens and non-card
+    items (`other`) count 0, and the page says so.
+72. Multi-draw sheets with unequal weights and no `allowDuplicates`: the exact value uses the linear mean (error
+    ≤ 0.02%); the Monte Carlo draws without replacement. **Superseded by 80** (exact successive-draw probabilities). **Superseded by 79 (v0.7):** the error bound was wrong
+    (up to 1.5% per product); the exact value now uses exact inclusion probabilities for draws without replacement.
+73. `variable` contents: P = chance ÷ total weight; without weights, equal chances, flagged on the page ("assumed
+    equal chances"). Booster types never referenced by a sold product (arena, mtgo, samples) are skipped. Box toppers
+    come only through `contents`.
+
+## v0.5 engine (Ada; PM review 2026-12-10)
+74. `pipeline/products/` + `build_products.py` value any MTGJSON sealed product.
+    - Reproduces Quinn's independent `golden.json` to 1e-6 for the 14 pilots, both markets.
+    - An exact pass over all 4,380 MTGJSON products runs without errors: 4,079 can be valued; 198 MTGO redemptions
+      and 71 accessory-only products are skipped; 10 reference missing decks; 3 have too many unpriced cards.
+    - **Open before scaling (v0.6):** 19 Set Booster packs model 12.25 expected cards vs cardCount 12, so they'd be
+      quarantined until it's understood.
+    - Runs in the daily job after CHK with `continue-on-error`, so it never blocks CHK.
+    - Speed: index load 3.7 s; median 0.17 s per product; a 36-pack box takes 4 s (3.6M simulated packs), which
+      v0.6 must solve (fewer simulated boxes, or build box sums from pack samples). Peak memory about 1 GB.
+75. **Product pages** (v0.5, Iris): `/p/<id>/` for every product in `index.json` and `/products/` (a static table by
+    set). They share the switches, ⓘ, charts and formatting with the CHK home page.
+    - States: a hidden market (reason, unpriced share, top unpriced cards); quarantined (reason, no numbers);
+      "What's inside"; notes as caveats; fixed-content products have no chart.
+    - Budgets: each product page ≤ 110 KB (41–77 KB today); `/products/` 60 KB (~1 KB per product, so it must be split
+      or paged before ~45 products, in v0.7); methodology 50 → 70 KB (new `#products` section).
+    - Lighthouse 98–100 on all checked pages.
+    - **Known gaps for v0.6:** some MTGJSON card numbers are mis-encoded ("310â€ "; repaired on the site, but must
+      be fixed in the engine); no per-threshold chances in schema 3; `/` still reads `chk.json`.
+## Bulk threshold 0 (Bolt; user request 2026-12-10)
+76. **Default bulk threshold is 0** (choices 0/1/2/5, both markets): nothing is bulk, so the sellable value equals the
+    average pack value. The booster headline (return %, sentence, bars, "1 in N packs worth more than it costs")
+    follows the chosen threshold: return = (sellable value at the threshold − price) ÷ price; share = fraction of the
+    same simulated packs whose sellable value at that threshold is ≥ the price (`share_packs_worth_more_by` in
+    `chk.json`, `share_worth_more_by` in schema 3; keyed by threshold, "0" = all cards). Schema 3 now counts a pack
+    as worth more when its value is ≥ price (was >), matching CHK. The top-10 cards tables got a total row (= top-10
+    chase weight, accepted redundancy). `index.json` still carries the return on the full value (= threshold 0).
+
+## v0.6 engine at full scale (Ada)
+77. **Set Boosters, encoding, speed, scope.**
+    - **Set Boosters (12.25 vs cardCount 12) are our check, not a data error.** In Set Boosters (ZNR to WOE, CLB,
+      CMM: 18 packs) the token/ad slot holds a card from The List in 25% of packs. MTGJSON lists that card (13 cards in
+      25% of configurations) while cardCount counts only the 12 Magic cards outside that slot. The card is real and
+      valued; the cardCount check now allows exactly the expected `theList` draws of a `*/set` booster and adds the
+      note `list_in_token_slot`. Anything else is quarantined as `cardcount_mismatch`: today only the Unglued booster
+      (MTGJSON gives 9.6 cards: 2 of 5 configurations list 9 cards for a 10-card pack).
+    - **Mis-encoded text:** card names and numbers that are UTF-8 read as Windows-1252 ("310â€ " → "310†") are
+      repaired when the world is loaded (`world.fix_mojibake`; text that doesn't re-encode to valid UTF-8 is left
+      alone). Today's MTGJSON files contain none (byte scan of AllPrintings and AllPricesToday; the engine's outputs
+      have "310†"): the site's repair most likely met a file read with the wrong encoding. It is now redundant.
+    - **Speed: pooled copies.** A product holding `count` copies of a random part (36 packs in a box, 6 boxes in a
+      case) no longer simulates `count × n` copies. It simulates one pool of n copies and gives every product `count`
+      of them through `count` random permutations of the pool, so every pool row is used exactly `count` times. Why
+      this rather than fewer simulated boxes: every product keeps n = 100,000 draws (histogram, tails and "share
+      worth more" stay as precise as for a pack), and the mean is exactly `count` × the pool's mean, so the
+      4-standard-error check stays exact: each node returns its totals and the variance of their mean (packs:
+      s²/n; pooled: count² × the pool's; variable: within + between options), and z uses it. The spread is that of
+      independent copies except when two copies of a part in one product coincide: with M copies per product
+      (216 packs in a case) the chance is ≈ M²/2n and the variance grows by ≈ (M − 1)/n, so pooling is used only
+      when n ≥ 200 (M − 1) (≤ 0.5%; a case: 0.2%); otherwise copies are simulated directly. Pools nest (a case's 6
+      boxes from a pool of boxes made from a pool of packs). MKM play box 4 s → 0.4 s; MKM play box case ~25 s →
+      0.4 s; p10/median/p90 agree with independent simulation within 0.3%. The mean's standard error is larger
+      (√count × for a box: the pool of packs is the real sample size), which the z-check uses.
+    - **Scope:** `build_products.py --all` evaluates every sealed product except online products (`online_product`)
+      and products with nothing inside that holds cards (`no_card_contents`); those get no file, only a line in
+      `status.json` with counts per reason. Worker processes (`--workers`, default all cores with `--all`; forked on
+      Linux, spawned on Windows) write their product files; the main process merges the set tables.
+    - **tcgcsv:** one prices request per group and UTC day (cached), ≥ 100 ms apart, all fetched by the main process
+      before the workers start; User-Agent `mtg-ev-pipeline/0.6`. Offline builds never fetch.
+    - **Lean `sets/<set>.json`:** only keys products can contain (as before); rows drop `finish` (in the key), nulls,
+      and `converted` unless a market's price was converted. Short integer keys were not needed (see sizes below).
+    - The full output is not committed to `main`; the daily job still builds the 14 pilots until the `data` branch
+      exists.
+
+## v0.6 platform (Pascal2)
+78. **Full output on an orphan `data` branch; main keeps CHK, the pilots and a run summary.**
+    - The daily job (12:30 UTC) builds CHK and the 14 pilots into `data/out/` as before, then
+      `build_products.py --all` (workers = runner cores) into a temp folder, and force-pushes that folder as ONE
+      orphan commit to `data` (`git add` with a temporary index, `commit-tree`, `push --force`). Yesterday's commit
+      becomes unreachable and is garbage-collected, so the repo holds one day of full output (~35 MB packed,
+      ~150 MB on disk), plus history growth (below).
+    - The data branch is the complete pipeline output in one tree: `index.json`, `products/`, `sets/`, `status.json`
+      (full: skipped and hidden-market lists), `history/` (every product + CHK) and `chk.json`. History survives
+      because each run first extracts `history/` from the current `data` commit, then copies main's
+      `data/out/history/` over it (main is authoritative for CHK and the pilots); upserts are per price date.
+    - **Why main keeps the pilots instead of the site fetching `data` at build time:** v0.6 shows only the pilots,
+      so nothing else is needed; a fetch in the Cloudflare build adds a network dependency and a second source of
+      truth for no visible gain. v0.7 (pages for every product) needs the fetch: Cloudflare's clone has `origin`, so
+      a prebuild `git fetch --depth=1 origin data` + `git archive` is the cheap route.
+    - Main keeps `data/out/status_all.json` (~5 KB: counts, counts by reason, every quarantined product with its
+      reasons, timings, peak memory; no skipped/hidden lists, 5 slowest), written by `pipeline/data_branch.py slim`.
+      The site's `/status/` page is built from it and it is published at `/data/status_all.json`.
+    - `--all` never fails the job (continue-on-error, like the products step); `data` is published only when it
+      succeeded, on `main` or on a manual run with `publish_data`. PR runs skip `--all` (tests, CHK and pilots only).
+    - The data commit message carries `[CF-Pages-Skip]` so Cloudflare Pages builds no preview of `data` (it has no
+      `site/`). The branch has no `.github/`, so no workflow runs on it.
+    - **Size:** already minified and lean (77). Measured on the 2026-12-10 run: 154 MB on disk (sets 93, products 42,
+      history 6, index 1.8), 35.5 MB as a git pack. No cheap lossless cut was worth a schema change: rounding every
+      float with ≥ 5 decimals saves ≤ 2.5% (3.8 MB of digits). The real levers are structural, for v0.7: (a) one
+      global card table instead of per-set tables (248k rows → 152k unique keys: sets 93 → ~65 MB), (b) dropping
+      fields the site doesn't read (`scryfall_id` 12.5 MB, `cm_guide` 22 MB in set tables), a product decision.
+    - **Runner, measured** (manual run 48647818405 on `v0.6-platform`, 2026-12-10; GitHub's public-repo runner has
+      4 cores, 16 GB): whole job 4.6 min; `--all` 3.6 min (tcgcsv 33 s, valuing 212 s wall / 693 s CPU, median
+      0.111 s, p95 0.475 s, max 4.2 s); system memory in use 0.9 GB before, 2.9 GB peak (the per-process sum of
+      4.7 GB in `status.json` double-counts pages shared by fork); publish 15 s. A 2-core runner: ~6-8 min, ~2 GB
+      (estimate). Job timeout 45 min.
+    - **History growth:** ~490 B per product per day, ~2 MB/day for 4,100 products: ~0.7 GB/year on disk, ~0.15 GB
+      packed. Fine for v0.7; revisit (monthly roll-ups) before it passes ~1 GB.
+    - **Windows:** `sets/con.json` (Conflux) is a reserved device name: Python on Windows 11 writes and reads it, but
+      Git for Windows refuses to index or check it out, so the `data` branch can't be checked out whole on Windows
+      (`git archive`/sparse checkout work). CI (Linux) is unaffected. Fix before v0.7 local work on all products
+      (e.g. a `_` suffix for reserved names).
+
+79. **v0.7 data layout (Pascal3 WIP, finished by Pascal4): one card table in 256 shards, Windows-safe names.**
+    - `cards/<xx>.json` (xx = first two characters of the card key `<uuid>:<finish>`) holds every card any product can
+      contain once (152k unique keys instead of 248k per-set rows). `sets/<set>.json` now holds only the sheets and
+      decks of that set's products, with card keys into the table. Sharding keeps every file small (largest shard
+      109 KB; `sets/sld.json` fell from 7.9 MB to 1.3 MB); Cloudflare Pages' limit is 25 MiB per file, nothing is near it.
+    - **Dropped fields:** `scryfall_id` (card links use set + collector number) and `cm_guide` (the price check lives in
+      `chk.json`). Confirmed by grep that nothing in `site/` or `pipeline/` reads them from product or set data; the
+      only readers are the CHK path (`build_data.py`, `cm_guide.py`, `/cards/`), which has its own file. PM approved.
+    - **Windows-safe names:** reserved device names (`con`, `prn`, `aux`, `nul`, `com1-9`, `lpt1-9`, plus the
+      superscript digits) get a trailing `_` (`sets/con_.json`) via `pipeline/safe_name.py`; the site applies the same
+      rule in `site/src/lib/safename.js` (a test compares both). This fixes the Windows checkout problem noted in 78.
+    - **Measured** (`--all --offline`, same cache, 4,112 evaluated): disk 127.9 -> 89.5 MiB (sets 86.1 -> 20.0 plus cards
+      23.9; products 38.4 -> 42.1, not investigated; history 1.5 -> 1.7); git pack (throwaway repo, `git gc`)
+      34.2 -> 24.2 MiB; largest file 7.9 MiB (`sets/sld.json`) -> 1.8 MiB (`index.json`). Sums of file sizes, not
+      blocks. Wall time 691 s on this 8-worker machine.
+    - `site/scripts/fetch-data.mjs` fetches the `data` branch (`git fetch --depth=1` + `git archive`) into
+      `data/full/`; any failure falls back to the pilots in `data/out/` and exits 0 (`--require` makes it fail).
+    - Product pages link "<set> sheets and decks" for now; card-price links are a v0.7 design decision.
+    - `/p/` pages checked against the previous build: identical except that link text; rank order, Scryfall links
+      (20 per page, 17 for MKM collector as before) and page budgets unchanged.
+## v0.7 exact multi-draw sheets (Ada5)
+80. **A sheet drawn k > 1 times without duplicates and with unequal weights: exact inclusion probabilities.**
+    - **Problem:** 72 valued each card at k × weight ÷ total weight, while the pack (and the Monte Carlo) draws k
+      *different* cards: each draw picks a remaining card with chance weight ÷ remaining weight (successive sampling,
+      = Efraimidis-Spirakis keys). A=2, B=1, C=1, k=2: 72 gives A 1.0, the truth is 5/6 (A missed only by B,C or C,B);
+      k × w ÷ Σw can even exceed 1. Heavy cards are over-counted, light (rarer) ones under-counted.
+    - **Scope, measured** (offline `--all`, 2026-12-10 MTGJSON): 230 sheets in 169 boosters, 654 valued products
+      (theme rare/mythic sheets drawn 1-2 times, Set Booster wildcards, Collector foil sheets, old commons/uncommons;
+      N ≤ 1,195 cards, k ≤ 13, ≤ 14 distinct weights per sheet). Change per product (larger of the two markets):
+      < 0.01% 271, 0.01-0.1% 298, 0.1-0.5% 63, ≥ 0.5% 22, max +1.49% (Chronicles packs/boxes/case, Japanese
+      Chronicles +1.38%); IKO theme boosters +0.35% to +0.83% (set of 6: +0.50%); 1,113 of 1,308 market values go up.
+      Largest absolute: Alpha box case (Cardmarket) −0.93%, 812,554 → 805,002 EUR.
+    - **Method (exact):** cards of equal weight are exchangeable, so after j draws the state is how many cards of each
+      weight class were drawn; its distribution is propagated draw by draw (a Markov chain, `model.class_draw_means`,
+      cached). A card of class g is in a k-card draw with chance E[drawn from g after k] ÷ cards in g; a pack's
+      expected copies = Σ over configs P(config) × inclusion(k of that config). Largest case today 1,365 states. No
+      approximation: only floating-point rounding (relative ~1e-15, tests match exact fractions to 1e-13). Over
+      200,000 states → quarantined (`unsupported`), never approximated (none today).
+    - **Unchanged bit-for-bit:** k ≤ 1, equal weights (inclusion k ÷ N is already exact), `allowDuplicates` and
+      `fixed` sheets keep the old code path; expected cards per pack are unchanged (inclusions sum to k).
+    - **Invariants at compile time:** every inclusion in [0, 1] and summing to k (else `invariant` quarantine).
+      Tests: hand-checked cases (5/6, 7/12; [10, 1, 1] where 72 gave 1.67), brute force over all ordered draws with
+      exact fractions, the two-draw closed form, the sampler within 4 SE, configs mixing k = 1 and 2.
+    - **Effect on the z-check:** IKO theme booster set of 6 was quarantined (z beyond 4); now z +0.97 (EUR), +0.78
+      (USD). Chronicles pack: z +3.68 → −0.85. All 654 affected products valued with simulation: 654 ok (UGL
+      booster stays `cardcount_mismatch`), max |z| 3.70, none > 4; the few > 3 are seed noise (other seeds: |z| < 3.1).
+      Note code `linear_mean` → `successive_draws`.
+    - **Speed:** compile +0.6 ms median per affected product (0.8 → 1.4 ms, max 17 ms, cold cache); simulation
+      unchanged. Other products don't run the new code.
+    - **golden.json (Quinn3, verified independently):** the reference (exact inclusion probabilities by an
+      exponential-clock polynomial integral, a different method from the Markov chain above; brute force over ordered
+      draws on small cases) and its Monte Carlo (literal redraw-until-new) follow this rule. Engine and golden agree
+      to float rounding on all 14 pilots, both markets; the golden test now runs the engine on its default rule
+      (`model.SUCCESSIVE_EXACT` stays only to show which pilots the rule changes). Golden changes (EUR / USD): 2X2
+      collector +0.015 / +0.019, MH2 collector +0.0012 / +0.0041, MH2 draft +0.0002 / +0.0006, MKM bundle +0.0049 /
+      +0.0043, MKM play box +0.0196 / +0.0171, MKM play pack +0.0005 / +0.0005; others unchanged.
+81. **v0.7 round R0 (Pascal6): `check.mjs` rewritten to scale, per-type budgets, search index and script.**
+    - **Why:** the old check kept every page twice in memory and scanned the file list per link (4+ min, 1.3 GB on 4,112
+      pages). New: files listed once into a Set, pages read one at a time, anchors on other pages verified by re-reading
+      the few target pages. **Measured** on a real full build (4,112 products from the `--all --offline` output in the new
+      layout, 4,118 pages, 12,953 files, 389 MB, Astro 7, this 7.9 GB PC): build 77 s; check **9.7 s, peak 166 MB**.
+    - **Budgets enforced (HTML bytes, hard):** home 112 KB (110 + search script; 60 KB in R2), `/p/<id>/` 110, `/sets/*` 90,
+      `/s/<set>/*` 30, `/s/sld/*` 90, `/rank/` 30, `/rank/<g>-<mkt>/` 40, `.../all/*` 75, `/movers/*` 30, methodology 70,
+      status 50, 404 and other 30; legacy until R1: `/products/` 60, `/cards/` 215. Types that don't exist yet are declared,
+      so R1-R4 are checked automatically. **Rows** (average of `<tr>` with `<td>` per page, largest row 2x): single-market
+      lists (sets, rank, movers) 230 B, two-market lists (set pages, SLD) 340 B. **Global:** files <= 18,000 (warn 16,000),
+      dist <= 500 MB (warn 450), any `/data/` file <= 2 MiB, `search.txt` <= 400 KB. Kept: links and anchors, ids, block in
+      `<p>`, tips, one script <= 1 KB, no external resources, fonts, raster images, legal text, switches. Changed: product
+      pages must be linked from `/products/` or a set page; the products-index and header-nav checks are gone (R1 replaces
+      the page). The final line is a summary per page type plus time and peak memory.
+    - **Search (F1):** `/data/search.txt`, built by `src/lib/search.ts`: `path<TAB>name`, sets first (`Name (CODE)`) then
+      products, A-Z; 4,461 lines, **332 KB** (budget 400; 4,112 products + 347 sets). Check: every product page has a line,
+      every path and anchor exists. Sets point to `/products/#set-<code>` until R1 (one constant, `SET_HREF`).
+    - **Script:** `src/lib/pagejs.ts` (a raw string, because Astro doubles backslashes in inline scripts), still one
+      `<script>`: tip-closer plus search, **961 B** of 1,024. Fetches the index on the first keystroke only (0 B for a reader
+      who never searches), case-insensitive, every word must match, 8 results, Enter opens the first. No JS: the input
+      stays `hidden` and an "A-Z list" link shows. Component `components/Search.astro` (prop `azHref`, default
+      `/products/`); R1 places it in the header and flips `azHref` to `/sets/`. Not placed on any page in R0.
+## v0.7 slot sellable values (Ada6)
+82. **`markets.<m>.slots[].sellable_by`: per-part sellable value at each threshold.**
+    Same keys ("0","1","2","5") and same rule as the product's `sellable_by` (a card counts at its unit value only if
+    that value >= threshold; the engine reuses the same rows of the price tables), restricted to the slot: expected
+    copies times counted value, summed over the slot. Invariant (tests): sum over slots equals the product's
+    `sellable_by[t]` (rel 1e-6), and slot `sellable_by["0"]` equals `contribution`. Rounded to 6 decimals like its
+    neighbours; the "N other slots" roll-up row sums its members. Purpose: explain why a product's sellable value at 5 EUR
+    can exceed the sum of its top-10 cards at 5 EUR (many cheap-ish chase cards in a Collector sample pack, each with a
+    small chance).
+## v0.7 round R1 (Iris4): every product live
+83. **Site built from every product; set pages, `/sets/`, search, sitemap; top-10 tables reconcile with the headline.**
+    - **Data:** `npm run build` runs `scripts/fetch-data.mjs` first (npm `prebuild`; Cloudflare's command stays
+      `npm run build`). `src/lib/datadir.js` uses `data/full/` only when it has `index.json` and `cards/` (layout 79), else
+      the pilots in `data/out/`; fetch-data refuses a `data` branch without `cards/` (the old layout) and never touches a
+      `data/full/` it did not write (no `.fetched.json`: a hand-made copy or junction). `MTGEV_DATA=out` forces the pilots.
+      CHK's `chk.json` and its histories still come from `data/out/` (the methodology's worked example).
+    - **Pages:** `/p/<id>/` for every product, with breadcrumb `Sets › set › product` and "Also in <set>": up to 8 other
+      products (same group first, then set-page order; none on Secret Lair) and a link to the set (measured +2.4–2.6 KB,
+      cap 3). `/s/<code>/` (Windows-safe code, e.g. `/s/con_/`): groups packs / boxes & cases / bundles / decks /
+      collections, within a group by Cardmarket sealed price, cheapest first, unpriced last; headline-pack sentence; the
+      order is named on the page; held-back products listed with their reasons. Secret Lair: A–Z, 250 a page
+      (`/s/sld/`, `/s/sld/2/`…). `/sets/` (Cardmarket) and `/sets/return-usd/`: one row per set, headline pack = play >
+      draft > set > the plain (`default`) booster > any other, collector excluded, the first with a sealed price and a
+      shown value on that market, ties A–Z; by return, best first; sets with no such pack last, newest first, with their
+      product count; the rule is on the page. Market switch on `/sets/` = a pair of links; `/sets/return-eur/` 301 → `/sets/`.
+    - **Rows:** "the same row everywhere": name · value · sealed · return + a CSS bar (fill = value ÷ price, tick at the
+      price, ends at 2×; `--v`). Two-market rows use `<i class=e|u>`, omit optional `</td>`, write a cell once when both
+      markets read the same (n/a, –), and drop cents at ≥ 100: 256–300 B a row (budget 340). Names drop the set name, or
+      the words every product of the set starts with, up to the first word saying what it is ("Commander Deck …").
+      Values in lists are at bulk threshold 0 (stated); product pages keep the switch.
+    - **Removed:** `/products/` (301 → `/sets/`), `/cards/` (301 → `/p/chk-booster-pack/`), the CHK home (pack-price check,
+      `chk.json` panels, cm_guide history). Home is an interim page (what the site is, counts, links); R2 rebuilds it.
+      Header `mtg-ev · Sets · Methodology` + search (`azHref /sets/`, sets point to `/s/<code>/`).
+    - **CSS split:** product-only rules in `styles/panel.css` (product pages), methodology/status rules in `prose.css`;
+      dead `/cards/` rules deleted. Inline CSS on list pages 9.4 KB (was 17), which is what keeps a 37-product set page
+      under 30 KB.
+    - **User report (MKC Deep Clue Sea):** under each top-10 table, per bulk threshold: "Top 10 together", "Of these,
+      cards worth ≥ t", "Other cards worth ≥ t: +X" (X = sellable_by[t] − top-10 contributions of cards priced ≥ t;
+      hidden when |X| < 0.005; ⓘ: many cards each with a small chance, e.g. showcase rares of a sample pack) and
+      "Sellable value" = the headline figure. Multi-part products: each part's total at the chosen threshold in its
+      "Where the value is" header row (sum of `slots[].sellable_by[t]`, item 82; when the data lacks it, threshold 0
+      only = sum of contributions and "–" above 0, never an estimate) and a total row. MKC on Cardmarket at 5: top 10
+      ≥ 5 = 36.97, other cards +3.44, sellable 40.41; deck 36.97 + sample pack 3.44. Methodology: two lines in #top-cards.
+    - **check.mjs:** `/products/` and `/cards/` lines gone; product pages must be linked from a set page; set pages:
+      market switch with short-class rules and an "Order:" label; `/sets/*`: marked market links and an order label;
+      sitemap URLs must be pages and list every product. **Sitemap** `/sitemap.xml`: home, `/sets/`, `/sets/return-usd/`,
+      set pages (incl. SLD pages), product pages, methodology, status (~4,470 URLs); robots.txt points to it.
+84. **v0.7 R2: list orders, set-page orders, the market home (Iris5).**
+    - **`/sets/` orders:** 5 orders × 2 markets = 10 pages, `/sets/<return|value|price|name|newest>-<eur|usd>/`;
+      `/sets/` is return-eur (`/sets/return-eur/` stays a 301). Return and value: best/highest first; price: sealed
+      price of the headline pack, cheapest first; these three put sets with no priced headline pack last, newest first.
+      Name: A–Z (all sets mixed); newest: release date, newest first. Ties A–Z. Each page names its order ("Order: …")
+      and shows two rows of links (Sort: 5, Market: 2, the current one marked). The 9 variants carry
+      `rel=canonical` to `/sets/` (also `/sets/return-usd/`, which therefore left the sitemap: a sitemap lists canonical
+      URLs only). One shared row component `SetRow.astro` (also used on home).
+    - **Set-page orders:** only sets with more than 12 products (82 sets in the 4,112-product data, Secret Lair
+      excluded: paginated A–Z, its return order goes to the R3 rankings): `/s/<code>/return-eur/`, `/return-usd/`,
+      `/name/`, the grouped template sorted within each type (return: best first, products without a return on that
+      market last; name: A–Z by the short name). Row of links "Sort within each type" on the default and the variants;
+      variants have `rel=canonical` to `/s/<code>/` and a title naming the order. The market switch still works on every
+      variant (the order stays the named market's). Smaller sets keep their one labelled order.
+    - **Home:** headline per market (CSS switch, `.e`/`.u`): "Today the typical booster pack returns X on <market>: its
+      cards are worth Y% of what a sealed pack costs. P of N priced booster packs are worth more than their price."
+      X = median return of every booster pack (any subtype, collector included) with status ok, the market shown and a
+      sealed price there (exactly the packs whose return their pages show), bulk threshold 0; even count = mean of the
+      two middle returns; Y = 100 + X as displayed (so the two numbers always add up); P = return > 0. Boxes, bundles,
+      decks excluded. Definition in an ⓘ and in methodology `#typical-booster`. 2026-12-10 data: Cardmarket −29%
+      (−28.5%), 122 of 515; TCGplayer −42% (−42.3%), 36 of 364.
+      Chart: the existing `Histogram` component, extended with optional linear scale, tick values/format, axis title,
+      description and marker lines (product-page output unchanged); 20 bands of 10 points from −100% to +100%, a return
+      of +100% or more counted in the last band (said under the chart), lines "Typical" (median) and "Break-even".
+      Chart CSS repeated in `styles/home.css` so home does not load `panel.css`.
+      **The headline numbers link to the chart (`#packs`)**, the list they summarise exists only as that chart until the
+      R3 rankings (`/rank/` packs by return): R3 retargets them. Under the chart: link to all sets by return. Newest
+      sets: 6 rows of `SetRow` per market → `/sets/newest-<mkt>/`. "How we value it": 3 bullets + methodology/status
+      links. Search box in the page (Base `search={false}` drops the header copy: the box's ids are unique); the box
+      reserves its height (CLS). Slots left (comments only): best/worst deals after the chart (R3), movers (R4).
+      Measured 26.5 KB (budget 60, was 112).
+    - **Counts:** `plural()` in `lib/format.ts`; a product page of a one-product set says "This is the only product of
+      <set> on mtg-ev" (was "All 1 products of …"); set-page description singular too.
+    - **check.mjs:** home budget 60 KB; home has the market switch with short-class rules, a headline naming "booster
+      pack", links to `#packs` and to `/methodology/#typical-booster`; `/sets/*`: Sort row 5 entries and Market row 2,
+      one current each, `rel=canonical` to `/sets/` on the 9 variants and none on `/sets/`; all 9 variants exist; set
+      pages: a variant `/s/<code>/<return-eur|return-usd|name>/` has `rel=canonical` to its default and its order row
+      (4 entries, 1 current); defaults have no canonical; 3 variants per set with an order row; canonical targets exist;
+      a same-site `rel=canonical` `<link>` is not "external".
+
+## v0.7 round R3b (Ada7): pack composition
+85. **`composition` in every product JSON: what is in the pack, in plain English, generated from the data only.**
+    - **Why:** the user asked every product page to explain its pack composition and the set's special rules (MKC: "a
+      random Collector Booster Sample Pack"). The site renders this field; no sentence is hand-written per product.
+    - **Slots (derived, not named):** a sheet whose draw count is the same in every configuration is a slot of its own;
+      sheets that trade places between configurations (CHK: a foil replaces a common) form the smallest group whose
+      combined draw count is constant, and the group's `odds` list the alternative mixes with their probabilities from
+      the configuration weights (CHK commons: 11 commons 84.3%, 10 + 1 foil 15.7% = 53,900 / 343,000). Always sums to 1.
+    - **Words only when the data proves them:** rarity from the cards' rarity (a slot that mixes rarities also gives the
+      expected cards of each rarity per pack, e.g. M10 rare/mythic slot: mythic 1 in 8), foil / etched foil from the
+      finish the engine already assigns to the sheet's cards (DECISIONS 69), "from The List and Special Guests" from the
+      cards' set codes, deck size and "includes its display commander" from the deck boards. `foil` = chance of at
+      least one foil/etched card, given only when 0 < p < 1. Two slots with the same words are told apart by "(from a
+      pool of N)".
+    - **Deliberately vague:** the world index keeps no frame effects, border or promo types, so "showcase", "extended
+      art", "basic land", "token slot" are never claimed (sheet names are listed in `sheets`, not used as claims). A
+      The List card appears as "a card of any rarity from The List and Special Guests" replacing one common, as MTGJSON
+      models it (1 in 8 MKM play packs here; DECISIONS 77 for the Set Booster 25% case). More than 14 sheets that vary
+      between configurations, or more than 16 configurations: Jumpstart-like ("one of 121 set packs of 20 cards, each
+      equally likely") or "N cards on average (the slots vary too much to list)". Colour balancing is noted, not modelled.
+    - **Composite products:** one part per contents item with its count and cards ("36 x Play Booster Pack (14 cards
+      each)", "a 101-card deck: Deep Clue Sea (includes its display commander)", "1 random Collector Booster Sample Pack
+      (2 cards)", "a foil card: Axebane Ferox"); nested sealed products list their own parts (depth 2); the pack's slots
+      are given once in `packs` (at most two distinct packs).
+    - **Size:** pilots 78-1,290 B of JSON (cap 1,500; a larger composition is left out, never truncated). It never
+      affects a value: it is built after the cards-per-pack invariant and wrapped so that an error leaves it out.
+    - **Tests** (`pipeline/tests/test_composition.py`): invariants on all 14 pilots (items sum to expected cards, parts
+      sum to the product's, odds in [0, 1] and sum to 1, rarity sums to the slot), hand-computed CHK / MKM play odds,
+      slot grouping, the Jumpstart and too-irregular fallbacks, the size cap, and text snapshots for all pilots.    - **Full set, offline (3 workers, 593 s, peak 3.4 GB, written to a temp dir only):** 4,073 of 4,097 ok products have a
+      composition (24 left out as over 1,500 B: Collector/Set boosters with very many sheets); JSON size median 451 B, p90
+      1,102, p99 1,452, max 1,498. A composite over the cap degrades step by step (drop `packs`, collapse nested parts, fold
+      the tail into "N more kinds of contents") before it is left out. Invariants (items/parts sum to expected cards, odds
+      in [0, 1] summing to 1) checked on all 4,073. Committed outputs: the 14 pilots only (composition added, no value moved).
+
+## v0.7 round R3 (Iris6): rankings
+86. **Rankings `/rank/`, the product-page rank line, home best/worst booster deals; template indentation dropped.**
+    - **Eligibility (PM ruling 2, extended):** a product is ranked on a market when it passed its checks, the market is
+      shown, the market has its own sealed price (never converted), and **both that price and the value are ≥ 1** (EUR on
+      Cardmarket, USD on TCGplayer). The price floor is Iris6's addition for PM review: without it a 0.02 sealed price
+      ranked first (Alpha Starter Deck, Cardmarket: €0.02 vs €9,976 value, "+49,881,124%"; Kamigawa Welcome Booster
+      €0.02, +13,050%). Each ranking page states the rule and the count not ranked, by reason (no sealed price, market
+      not shown, price under 1, value under 1, held back). Values at bulk threshold 0.
+    - **Groups:** as set pages (`GROUPS` in lib/sets.ts): packs, boxes & cases, bundles, decks, collections.
+    - **Ranks and ties:** standard competition ranking on the figure as shown (return to 0.1 point, money to the cent):
+      ties share a rank, the next is skipped (1, 2, 2, 4), tied products listed A–Z. Rankings show the return with one
+      decimal so the order is visible. "Chance" = `share_worth_more` (P(value ≥ sealed price), every card) for products
+      with a simulation on that market; products with fixed contents read "fixed".
+    - **Pages:** `/rank/` hub (best 3 and worst 3 of each group, both markets in the HTML, CSS market switch);
+      `/rank/<group>-<eur|usd>/` best 50 + worst 50 (worst first; one table when ≤ 100), column ⓘ on the first table;
+      full lists `/rank/<g>-<mkt>/all/[<n>/]` (return), `/all/value/[<n>/]`, `/all/price/[<n>/]`, 250 rows a page, each
+      naming its order with Group (5), Market (2), Sort (3) and Page link rows. Value/price lists carry `rel=canonical`
+      to `/all/`; the hub, group pages and return lists are defaults (each market is its own list) and are in the
+      sitemap. Rows: one compact string (lib/rank.ts `rowHtml`), id `n<position>` on return lists only.
+    - **Product pages:** rank line under the switches, per market (`.e`/`.u`): "12th best return of 511 booster packs on
+      Cardmarket → full list" (lower half: "16th worst", counted from the bottom the same way; "Joint" when tied; "The
+      only … ranked" when alone), linking to the exact page and row `#n<pos>`. Not ranked: one plain line with the
+      reason and a link to the group ranking; held-back products: one line without market classes.
+    - **Bytes:** an Astro integration (`astro.config.mjs`, `astro:build:done`) turns every whitespace run containing a line
+      break into one line break, outside `<script>` (no `<pre>`/`white-space:pre` on the site): rendering is identical,
+      the template indentation goes. Largest product page 107.5 → see the R3 numbers below; compressHTML stays off.
+    - **Home:** the headline numbers link to `/rank/packs-<mkt>/` (the typical return) and `/rank/packs-<mkt>/all/`
+      (P of N); "Best and worst booster deals today": best 5 and worst 5 per market from the packs ranking, with the
+      count ranked against the headline's priced packs (the floors can drop a few) and links to the ranking and `/rank/`.
+    - **Header:** `Sets  Rankings  Methodology`. **Methodology `#rankings`:** eligibility, ties, chance worth more.
+    - **check.mjs:** every page's header nav is Sets, Rankings, Methodology; home headline links to both packs rankings
+      (replaces `#packs`); hub: market switch, no canonical, link to `#rankings`; group and full-list pages: URL shape,
+      eligibility sentence with the count not ranked, "Order:", `#rankings` link, Group 5/Market 2 (+ Sort 3) rows with
+      one current, canonical rule; all 40 first pages exist; product pages: a rank line per market (or one plain line)
+      linking into `/rank/` (row anchors verified with the cross-page anchors).
+
+## v0.7 (Ada8): sealed-price sanity gate; composition words
+87. **A market's sealed price that is clearly not a real price is not used: kept with a reason, no return from it.**
+    - **Why (trust first):** Cardmarket gave €0.02 for the Alpha Starter Deck (€9,976 of cards: "+49,881,124%") and the
+      Kamigawa Welcome Booster (+13,050%). These showed on product pages and fed the home median; the rankings' price
+      floor (DECISIONS 86) hid them only there. The gate now sits in the pipeline, so every consumer gets the same rule.
+    - **Rules** (`pipeline/products/price_sanity.py`, per market, in order; thresholds from the distribution of the full
+      offline output, not taste):
+      1. `price_under_1`: price < 1 (EUR / USD). Every hit is a Cardmarket trend of exactly €0.02 (Cardmarket's lowest
+         possible price); the next lowest sealed price on either market is 1.47 (TCGplayer: none under 2). Any floor
+         between 0.03 and 1.47 catches the same products; 1 matches the rankings' floor.
+      2. `price_far_below_value`: the cards inside are worth ≥ 10 × the price. A product that cheap would be bought and
+         opened, so the price is stale or mislisted (most hits have no current Cardmarket offer: `low` is empty).
+         log10(value / price) has median −0.05 (Cardmarket), −0.02 (TCGplayer) and robust SD (1.4826 × MAD) 0.22 on Cardmarket, 0.20 on TCGplayer: 10x
+         is 4.7 and 5.1 SDs above the median. TCGplayer's largest ratio is 3.8. The other direction (price far above
+         the cards) is the normal collector premium of old sealed product and is not a rule.
+      3. `markets_disagree`: both prices passed 1-2, but Cardmarket × the day's ECB rate and TCGplayer are more than 10x
+         apart. We can't tell which is right, so **neither** is used (no tie-break by value: that would pull returns
+         towards 0). The ratio's median is 0.83, robust SD 0.12 dex, 99.8% of products within 0.2-2.6; today one product
+         is over 10x (28x), the next is 6.5x. Prices that failed 1-2 are not cross-checked.
+    - **Output:** `markets.<m>.pack_price` = null and `markets.<m>.pack_price_not_used` = the price's fields plus `code`
+      and a plain-English `message` ("not used: …"), no return / share worth more. Card value, sellable values and the
+      simulation are unchanged. `index.json` rows add `price_not_used: <code>`; `status.json` counts them by code and
+      lists them; history keeps only used prices. The site gets the safe default (no sealed price) until it renders
+      the reason (docs/product-schema.md).
+    - **Hits (full offline run, 3 workers, 600 s, peak 3.5 GB, temp dir only; 4,097 ok products, 2,696 Cardmarket and
+      2,601 TCGplayer sealed prices):** 25 prices of 24 products: `price_under_1` 19 (all Cardmarket €0.02: Alpha and
+      Unlimited Starter Decks, 8 Intro Pack displays, 7 Spanish PS11 theme decks, M14 Booster Battle Pack, NEO Welcome
+      Booster), `price_far_below_value` 4 (Cardmarket: Alpha booster box €1,000 vs €134,167 of cards, RTR Booster
+      Battle Pack display €10 vs €140, Tempest theme deck display €40 vs €530, DKA Intro Pack display €10 vs €126),
+      `markets_disagree` 2 (KTK Intro Packs set of 5: €9.99 vs $299.99, both markets). TCGplayer loses no price to
+      rules 1-2. Every hit is an old or odd product; no current booster is touched. Invariant: 0 violations on 4,097.
+      Compositions on the full run: 4,071 (was 4,073; 2 more Collector boosters exceed 1,500 B with the longer words),
+      767 products say "basic land", 277 give a share "of these from".
+    - **Tests** (`pipeline/tests/test_price_sanity.py`): each rule and its
+      boundary, the cross-check skipped after a floor failure, the engine keeps the value and drops the return, the
+      index row, and an invariant over the written output: a market has `pack_price_not_used` iff the rules (re-run on
+      its raw prices) reject it, and no published `pack_price` / return comes from a failing price.
+    - **Composition words (Quinn4's notes):** a slot whose cards all have supertype "Basic" and type "Land" says "1 basic
+      land" / "1 foil basic land" (was "1 common card"); world cards carry `basicLand` (index format 2; Quinn's fixture
+      gained `supertypes`/`types`, `build_fixtures.py` keeps them). A slot partly from another set gives that share by
+      draw weight: "(1 in 33 of these from Kaladesh Inventions)" (was "(some from …)"). The colour-balance sentence
+      left `composition`: it repeated the product note `balance_colors` (PM). Quinn's reference test changed only in its
+      word matching: "basic land" iff every sheet card is a basic land (raw fixture types), the share checked against
+      its own expected copies within the rounding shown, and the colour note checked in the product notes instead.
+
+## v0.7 round R3b (Iris7): composition on the product pages
+88. **The `composition` field (DECISIONS 85) rendered near the top of every `/p/<id>/` page; contents list as fallback.**
+    - **Source:** only the field (`site/src/lib/composition.ts` → one HTML string); no text is written per product. The
+      site adds layout and odds in words only: a mix's chance as the pipeline's `odds_phrase` + "packs" ("1 in 8
+      packs", "88% of packs"); a one-card slot's rarity mix as a percentage from 10% up and "1 in N packs" below, so a
+      list reads evenly ("common 17%, uncommon 51%, rare 30%, mythic 1 in 46 packs"); a larger slot's rarity as the
+      expected cards per pack ("on average 0.98 common, 1.02 uncommon"); "At least one foil card in …" from `foil`;
+      `notes` verbatim. Leading "N x " becomes "N × "; a part with 0 cards keeps the old list's "(not a card, valued
+      at 0)".
+    - **Layout:** packs: "What's in the pack", "15 cards per pack:", one line per slot, alternative mixes as a sub-list
+      with their odds. Composites (and fixed products): "What's inside", "157 cards in total:", one line per part;
+      a part that is a pack is a native `<details>` (closed) opening onto that pack's slots; nested parts nest. It takes
+      the place of the old "What's inside" list in the `.about` grid, beside Caveats; ⓘ → new methodology section
+      `#composition` ("What's in a pack: slots and odds"; also added `#composition` and the missing `#rankings` to the TOC).
+    - **Fallback:** no `composition` (24 over the cap, quarantined, data built before DECISIONS 85): the old contents
+      list for non-packs, nothing for packs, as before. Never a guess.
+    - **check.mjs:** a product page renders the block if and only if its `/data/products/<id>.json` has a non-empty
+      `composition` (items or parts), and the block links to `#composition`; the summary counts the blocks.
+    - **Bytes:** pilots (all 14 have the field): block 757-1,713 B, p50 1,409 B; packs gain the whole block, composites
+      the block minus the old list (MKC deck +648 B, MKM bundle +1,003, SLD Sol Ring +232). Product max (pilots) 83.7 KB.
+      Full 4,112-product build without the field: 0 blocks, product max 91.8/110 KB (DGM Prerelease Guild Kit, a
+      composite whose 1,040 B list the block would replace); with the field the expected worst case is ~93 KB (a
+      1,500 B composition renders to ~2.2 KB), under the 100 KB target. No JS; light/dark use existing colours.
+    - Class names `pc`, `pc-l`, `pc-d`, `pc-n` (`.cmp*` is taken by the price/value comparison bars).
+
+## v0.7 measurement (Pascal7)
+89. **v0.7 baseline, main @bd49578, full 4,112-product data (data without the `composition` field), no site change.**
+    - **Build:** 4,811 pages, 13,648 files, 403 MB on disk (check counts 393 MB), `astro build` 183 s (ran alongside
+      other work), `npm run check` 11.5 s, peak 187 MB. Proposal §10 estimated ~13,350 files and ~325 MB: files +2%,
+      size +24% (product pages avg larger than the 55 KB guess, hence the max of 91.8 KB; the `/data/` files are as estimated).
+    - **Largest page per type vs budget (KB):** product 91.8/110 (DGM Prerelease Guild Kit), rankall 70.3/75, rank 37.0/40,
+      rankhub 29.3/30, set 26.6/30, sld 85.3/90, sets 71.1/90, home 31.6/60, methodology 51.0/70, status 18.7/50,
+      404 12.7/30. Inline JS: 961 B on every page (one `<script>`; budget 1,024). search.txt 328 KB.
+    - **Lighthouse 13 (mobile, default throttling, local static server, headless Chrome), P/A/BP/SEO, CLS:**
+      `/` 100/100/100/100, 0.000; `/sets/` 100/100/100/100; `/s/mkm/` 100; `/s/sld/` 100; `/p/mkm-play-booster-pack/` 99;
+      largest product page (DGM Prerelease Guild Kit) 96 (TBT 227 ms is the cost of the 92 KB DOM); `/rank/` 100;
+      `/rank/packs-eur/all/` 99; `/methodology/` 100. A11y, BP, SEO 100 and CLS 0.000 everywhere. No budget missed, no
+      exception used. LCP 0.9 to 1.3 s.
+    - **Caveat:** the full data has no `composition`, so product pages carry no block yet (expected +~1.5 KB on a
+      composite, worst case ~93 KB). Re-measure the product pages once the pipeline publishes the field.
+
+## v0.7 (Iris8): showing sealed prices that were not used
+90. **A sealed price that was not used (DECISIONS 87) is shown with its reason, never as "no price".**
+    - **Product page:** where it said "No sealed price on <market> today", it now says "Cardmarket lists ~~€0.02~~
+      (trend, 11 Dec 2026), not used: <the pipeline's own message>. So the return isn't shown; the value of the cards
+      is." with an ⓘ linking to the new methodology section `#price-sanity`, which states the three rules and their
+      thresholds exactly as 87 does. No return, no chance, nothing derived from that price.
+    - **Lists:** a product with a not-used price counts as unpriced on set pages, `/sets/` and rankings. Set rows show
+      "–" with a `title="price not used"` on that market's cell (+~25 B on the few rows affected, none otherwise).
+      Rankings' "not ranked" sentence counts them apart ("N with a sealed price not used (clearly not a real price)")
+      and "why not" says the same; the set-page legend points to the section.
+    - **/status/:** a table of prices not used (product, market, price, reason in words) from `prices_not_used`;
+      `status_all.json` now keeps that list (`pipeline/data_branch.py` KEEP). Absent key or empty list: nothing shown.
+    - **Without the fields** (until the next daily run) every page is as before.
+    - **Test:** `site/scripts/test-price-not-used.mjs`, run by `npm run check`: builds the site from a temp copy of the
+      pilot data (env `MTGEV_OUT`) in which one pilot price is marked not used, and checks the product page, set row,
+      methodology anchor and status table.
+
+91. **Daily workflow: publish the `data` branch first, push main last.**
+    - **Why:** Cloudflare Pages builds on every push to main and fetches `data` during that build (78, 83). With main
+      pushed first, the build got yesterday's data (on the day of the layout change: no usable data, so pilots) and the
+      site stayed a day behind. Pushes to `data` carry [CF-Pages-Skip] and build nothing, so the order is free to change.
+    - **Order:** ... Build all products -> Show changes -> **Publish to the data branch** -> **Commit and push to main**.
+    - **Always a main commit when data was published:** the publish step outputs the data commit sha, and the main step
+      writes it to `data/out/data_sha.txt`. It differs every day, so main changes even when the CHK/pilot output did not
+      and the site is rebuilt. It also records which data a given site build used (trust first), at 41 bytes. The site
+      does not read it.
+    - **--all failed:** no data is published, `data_sha.txt` is left as it was, main is committed as before (CHK and
+      pilots); the build then falls back as it did. The main step runs under `!cancelled()`, so a failed publish
+      (push error) does not stop main either.
+    - **Pull requests** never push (both steps are guarded by `event_name != 'pull_request'`; main also by the ref).
+
+## v0.8 direction (PM3 review with the user, 2026-12-11)
+92. **Speed rule replaces the strict budgets of 62** (user: "I still want efficiency, not an unreasonable limitation").
+    - **Goals, measured once per version:** Lighthouse mobile ≥ 90 (95 preferred), A11y/BP/SEO 100, CLS ≤ 0.02, no
+      third-party requests (privacy and trust).
+    - **Dropped as hard rules:** ≤ 1 KB inline JS, one `<script>` per page, fixed HTML budgets per page type.
+      JavaScript is allowed where it clearly helps the reader, loaded after the page is visible (numbers render
+      without it). `check.mjs` keeps its correctness checks (anchors, ⓘ links, legal text, no external resources)
+      and replaces the size budgets with one loose guard: flag a page type whose largest page doubles.
+    - **Why:** the 1 KB cap forced "one pre-built page per sort order" (v0.7 proposal), which produced `/sets/` ×10
+      orders, 246 set-order pages and `/rank/`: noisy navigation that the user rejected. 62's other rules stay.
+93. **Site structure for v0.8** (user feedback 2026-12-11: no landing page; Sets and Rankings duplicate each other).
+    - `/` is a landing page: what mtg-ev is in one sentence, search, a few deals of the day per product type, links
+      into All products.
+    - **`/products/`** is the one list: type tabs at the top with counts (Packs · Boxes · Bundles · Decks ·
+      Collections · All) so the reader picks a type before scrolling; search (sets and products); market switch;
+      sort by return / value / price / name / newest; every list states its order.
+    - `/p/<id>/` unchanged. `/s/<set>/` kept as one plain list (no sort variants), reached by search and breadcrumbs.
+    - Removed, with 301 redirects to `/products/`: `/sets/` and its sort pages, set sort variants, `/rank/…`.
+    - First a sketch on a branch preview for the user's OK, then the build.
+94. **Team and process** (PM3): one site agent owns design and speed (Iris and Pascal merged); a cheap "Reader"
+    agent with no project context tries each preview with task scripts and reports friction before anything ships;
+    Ada and Quinn on call for data. No incarnation numbers, roster or per-agent hand-over notes. "Done" means
+    visible and checked on the live site; when a change needs fresh data, trigger `daily.yml` by hand.
+96. **Sample data for previews and test builds** (user, 2026-12-11: "keep a low number of products to make testing
+    lightweight"). `site/scripts/fetch-data.mjs` keeps ~220 products (sets CHK MKM MKC BLB BLC DDT DD1 EVG MH2 2X2 KLD
+    M10 JMP ONS FDN DSK FRA LEA, every held-back product, every product with a sealed price not used) and writes the
+    full index beside it as `index.full.json`. On by default on Cloudflare preview builds (`CF_PAGES_BRANCH` ≠ main);
+    `MTGEV_SAMPLE=1` / `0` forces it locally. main always builds every product. Measured: build 19 s and 333 pages
+    (full: ~3 min, 4,812 pages); `npm run check` passes. Before merging a site round, one full-data build
+    (`MTGEV_SAMPLE=0`) catches size or scale problems.
+
+
+## v0.8 (Ada): implausible returns from stale or mismapped sealed prices
+97. **Two more sanity rules (87): `no_offers` and `price_below_parts`.**
+    - **Why (user report 2026-12-11):** 15 Cardmarket and 7 TCGplayer sealed prices gave returns above +200%, e.g.
+      DDT Goblins Deck €3.01 vs €27.89 of cards (+827%), DDJ Display €79.95 vs €326.70 (+309%).
+    - **Causes found** (data branch of 2026-12-11; Cardmarket `avg` from the cached guide of 12-09, the other fields
+      match): the user's hypothesis "no available offers" holds for 5 of the 15 Cardmarket cases (DDT Goblins and
+      Merfolk Decks, Game Night, Salvat Hechiceros, PS11 Orejas de los Elfos): the guide gives `low` = null and
+      `avg` = null, only an old `trend`. 34 of 2,674 Cardmarket sealed prices look like that (1.3%), but they hold a
+      third of the returns over +200%; their median return is +23% (−11% for products with offers). Cardmarket's
+      `avg1`/`avg7`/`avg30` are null for every sealed product, so they tell nothing. 4 more (DDJ, DDN, ROE and WWK
+      displays) are a container priced like a fraction of its parts (DDJ: 6 Duel Decks at €34.15 = €204.90 vs
+      €79.95; DDN's lowest offer €24.99 is one deck pair listed as the display; ROE: €48 vs €356 of Intro Packs and
+      a lowest offer of €399.99). The hypothesis does not apply on TCGplayer: every TCGplayer price has a `lowPrice`.
+      MTGJSON's ids were not wrong in any example: the prices belong to the right Cardmarket product, they are stale.
+    - **`no_offers`** (Cardmarket only, after rules 1-2 of 87, before `markets_disagree`): the guide has no `low` and no
+      `avg` for the product. Message: "nobody offers it on Cardmarket today and Cardmarket's price guide gives no
+      average price for it, only a price trend (€x); with nothing on sale that trend is an old figure, not a price you
+      can buy at". Only when both fields are known (a missing key = unknown, no verdict). `pack_price` now carries
+      `avg` so the rule can be re-checked from the output. A price failing it is not cross-checked: KTK Intro Packs
+      (Set of 5) Cardmarket €9.99 now fails `no_offers` and TCGplayer's $299.99 (return −69%) is used again.
+    - **`price_below_parts`** (after all products, `price_sanity.check_parts`, applied by
+      `build_products.apply_parts_rule`): the product contains other sealed products (MTGJSON `contents.sealed`, now
+      written as `parts`), every part has a price on that market that passed the per-product rules, and the price is
+      under **half** of what the parts cost together **and** under the cards' value. Two independent signs that it is
+      underpriced: anyone could buy it and sell the parts (or open it) for at least twice the money. The parts are a
+      lower bound (a container may hold more). Container / parts: median 1.01 (Cardmarket, 1,128 containers), 0.99
+      (TCGplayer, 1,030); under 0.5 and under value: 26 and 1 before `no_offers`. The "under its value" condition
+      protects a container whose *parts* are the wrong prices (RNA Collector Booster Box €720 vs 12 packs at €374
+      each: return −83%, kept). One pass: a verdict never feeds another container's check.
+    - **Evaluated, not adopted:** a part priced far below its share of its parent (DDT decks at 0.19-0.26 of their
+      share, next 0.33 on TCGplayer for a real MKM booster in a tin): adds nothing beyond `no_offers` today. A return
+      cap for "widely sold" products: we have no sales counts. Trend far below the lowest offer (`low` ≥ 3 x trend: 28
+      products): mostly old, thinly traded products with one high listing; not a clear error.
+    - **Counts on today's data (offline, applied to the data branch output):** `no_offers` 35 Cardmarket prices (34
+      new, 1 was `markets_disagree`), `price_below_parts` 22 (21 Cardmarket: 17 old displays of theme decks, Intro
+      Packs, Duel Decks or Battle Packs, 3 Intro Packs sets of 5, the MID Theme Booster box; 1 TCGplayer: VOW Theme
+      Booster box $69.54 vs 12 packs $258.54, lowest listing $225). Returns above +200%: Cardmarket 15 → 6,
+      TCGplayer 7 → 7.
+    - **Kept (above +200%), with the reason:** Salvat Ratas Hambrientas €2.90 / Elfos €8.65 (offers at €4.95 / €26:
+      real prices; the value is the doubt, ~half of it Salvat basic lands at ~€1 each); PTC 1996 Baxter €69.40 (offers
+      €199.99, avg €149.99); HOB Welcome Decks red and green €16.40 / €15.16 (offers at €16-18, avg €17); SLD Slay the Day €30.17
+      (offer €30). TCGplayer: FDN Starter Collection Case $254 and MSH Beginner Box Case $42 are 0.80 and 0.77 of their
+      singles, whose own returns are +196% / +151%: the value comes from many $1-5 cards (sum of singles), not a price
+      error; Hatsune Miku Japanese SLDs (3), GS1 Jiang Yanggu & Mu Yanling: listed at about that price; GPT Izzet
+      Gizmometry $3 (low $3, mid $20): one cheap listing, suspicious but no rule can tell it from a real deal.
+    - **Site:** no change needed for the product pages (the message is shown, 90); the methodology section lists five
+      rules and `/status/` names the two new codes.
+    - **Tests** (`pipeline/tests/test_price_sanity.py`): each rule's boundary and the unknown-field cases, the
+      cross-check skipped after `no_offers`, `apply_parts_rule` on written files (product, index row, history,
+      not-used list), parts from MTGJSON contents; the output invariant now re-applies every rule (`check_docs`).
+
+95. **v0.8 navigation sketch (Builder, branch `v08-sketch`, preview only; nothing removed yet).**
+    - **Nav:** `mtg-ev  Products  Methodology`; Status moved to the footer ("Pipeline status"). /sets/, /rank/ and set
+      sort pages still exist (unlinked from the nav) until the user's OK. The old `/products/ -> /sets/` redirects are gone.
+    - **`/`:** one sentence on what mtg-ev is, search, market switch, the typical-booster figure with its ⓘ (links now to
+      the packs list), one tile per product type with its count and its best 3 returns today under the rankings' rule
+      (lib/rank.ts: sealed price and value ≥ 1), each linking to `/products/?type=…`. Histogram, worst 5 and newest sets dropped.
+    - **`/products/`:** type tabs with counts (Packs · Boxes · Bundles · Decks · Collections · All, the groups of
+      lib/sets.ts), market, sort (return / value / price / name / newest) plus "Reverse order", filter (words matched in
+      product name, set name, set code; tab counts follow the filter), and a sentence stating type, market, order and
+      counts. Return order ranks only under the rankings' rule; products without the sorted figure follow, A–Z, and the
+      sentence says how many and why. 100 rows, then "Show 100 more". URL `?type=&sort=&rev=&mkt=&q=` holds the view.
+    - **Implementation:** first view (packs by return, both markets, CSS switch) rendered at build (lib/plist.ts), so it
+      works without JS. `public/products.js` (8.1 KB, deferred, same origin) fetches `/data/list.json` (544 KB, one row per
+      product: id, name, set, group, [value, price (0 = not used), return] per market, held flag) only on the first change
+      or when the URL asks for a view, so the default view loads no data.
+    - **check.mjs:** query strings ignored in link checks; one allow-listed external deferred script (`/products.js` on
+      `/products/`, ≤ 12 KB); `/data/list.json` ≤ 1 MiB with one well-formed row per product page; new page type
+      `products` (loose 120 KB guard); /products/ tabs, sort links, sentence and rows checked; nav and footer status link
+      checked; home links to the packs list and each type's list. Correctness checks unchanged.
+    - **Measured once (local, full data):** Lighthouse mobile `/` 95/96→fixed contrast/100/100, `/products/` 98/100/100/100,
+      CLS 0.000 both. Pages: home 25.4 KB, /products/ 59.0 KB.

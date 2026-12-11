@@ -29,6 +29,25 @@ function fallback(why) {
   process.exit(REQUIRE ? 1 : 0);
 }
 
+// Sample mode (DECISIONS 96): branch previews and agents' test builds use ~220 products (the sets below, every
+// held-back product, every product with a sealed price not used) so a build takes seconds, not minutes. On by default
+// on Cloudflare preview builds (CF_PAGES_BRANCH set and not main); MTGEV_SAMPLE=1 forces it, MTGEV_SAMPLE=0 turns it off.
+// The full index stays beside it as index.full.json. main always builds with every product.
+const SAMPLE_SETS = new Set(['CHK', 'MKM', 'MKC', 'BLB', 'BLC', 'DDT', 'DD1', 'EVG', 'MH2', '2X2', 'KLD', 'M10', 'JMP', 'ONS', 'FDN', 'DSK', 'FRA', 'LEA']);
+const SAMPLE = process.env.MTGEV_SAMPLE ? process.env.MTGEV_SAMPLE === '1'
+  : !!process.env.CF_PAGES_BRANCH && process.env.CF_PAGES_BRANCH !== 'main';
+function sample(dir) {
+  const file = resolve(dir, 'index.json');
+  const idx = JSON.parse(readFileSync(file, 'utf-8'));
+  if (!Array.isArray(idx.products)) { console.log('fetch-data: sample mode, index has no product list; keeping it whole'); return; }
+  writeFileSync(resolve(dir, 'index.full.json'), JSON.stringify(idx));
+  const notUsed = (p) => Object.values(p.markets || {}).some((m) => m && (m.price_not_used || m.pack_price_not_used));
+  const n = idx.products.length;
+  idx.products = idx.products.filter((p) => SAMPLE_SETS.has(p.set) || p.status !== 'ok' || notUsed(p));
+  writeFileSync(file, JSON.stringify(idx));
+  console.log(`fetch-data: sample mode, ${idx.products.length} of ${n} products (MTGEV_SAMPLE=0 for all)`);
+}
+
 if (process.env.MTGEV_DATA === 'out') { console.log('fetch-data: MTGEV_DATA=out, using data/out/ (pilot products only).'); process.exit(0); }
 if (existsSync(resolve(DEST, 'index.json')) && !existsSync(resolve(DEST, '.fetched.json'))) {
   console.log('fetch-data: data/full/ was not written by fetch-data (no .fetched.json); leaving it as it is.');
@@ -43,9 +62,12 @@ try {
 
 try {
   const sha = run('git rev-parse FETCH_HEAD');
-  if (existsSync(resolve(DEST, '.fetched.json')) && JSON.parse(readFileSync(resolve(DEST, '.fetched.json'), 'utf-8')).sha === sha) {
-    console.log(`fetch-data: data/full/ already at ${sha.slice(0, 7)}`);
-    process.exit(0);
+  if (existsSync(resolve(DEST, '.fetched.json'))) {
+    const had = JSON.parse(readFileSync(resolve(DEST, '.fetched.json'), 'utf-8'));
+    if (had.sha === sha && !!had.sample === SAMPLE) {
+      console.log(`fetch-data: data/full/ already at ${sha.slice(0, 7)}${SAMPLE ? ' (sample)' : ''}`);
+      process.exit(0);
+    }
   }
   const top = run('git ls-tree --name-only FETCH_HEAD').split('\n');
   if (!top.includes('cards') || !top.includes('index.json')) fallback(`${REMOTE}/${BRANCH} ${sha.slice(0, 7)} is in an older layout (no cards/ or index.json)`);
@@ -54,7 +76,8 @@ try {
   run(`git -C "${REPO}" archive --format=tar FETCH_HEAD | tar -x`, TMP);   // tar reads "C:" as a host: run it in the folder
   if (!existsSync(resolve(TMP, 'index.json'))) throw new Error('index.json missing in the archive');
   const date = run('git log -1 --format=%cI FETCH_HEAD');
-  writeFileSync(resolve(TMP, '.fetched.json'), JSON.stringify({ sha, committed: date, remote: REMOTE, branch: BRANCH }) + '\n');
+  if (SAMPLE) sample(TMP);
+  writeFileSync(resolve(TMP, '.fetched.json'), JSON.stringify({ sha, committed: date, remote: REMOTE, branch: BRANCH, sample: SAMPLE }) + '\n');
   rmSync(DEST, { recursive: true, force: true });
   renameSync(TMP, DEST);
   console.log(`fetch-data: ${REMOTE}/${BRANCH} ${sha.slice(0, 7)} (${date}) -> data/full/`);

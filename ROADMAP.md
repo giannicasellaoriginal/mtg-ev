@@ -14,9 +14,16 @@ simple way to find and compare products. Static, fast, trust first, no human in 
   sitemap; rankings; implausible sealed prices not used, with the reason shown.
 
 ## Next
-- **v0.8 Navigation** (DECISIONS 92–94). Landing page; one `/products/` list with product-type tabs, search, market
-  and sort; plain set pages; remove `/sets/` sort pages and `/rank/` (redirects). Sketch on a preview first, user OK,
-  then build. A Reader agent tests each round as a first-time visitor.
+- **v0.8 Navigation** (DECISIONS 92–94). Sketch approved by the user 2026-12-11 ("much better"). Build round:
+  remove `/sets/` sort pages, set sort variants and `/rank/` (redirects); **bulk threshold switch on every page**
+  (lists and landing too, since it changes every value and return; remembered across pages); "Sort and filter" toggle
+  on mobile; fixes from the sketch ("Show 0 more", deck cases under Boxes, no-JS search fallback to /sets/); speed
+  checks rewritten per DECISIONS 92; Reader pass; one full-data build; Lighthouse once.
+- **v0.8b Price checks against identical products only** (user 2026-12-11: compare only with the same product inside
+  a bundle, never with "similar" products, which would be guessing). Container vs its parts is done
+  (`price_below_parts`, DECISIONS 97). Add the other direction as a warning: a product priced far below its share of
+  a container holding identical copies (one deck vs the Duel Deck pair or display ÷ n; one pack vs box ÷ packs).
+  Ada designs, Quinn checks.
 - **v0.9 Movers** (from ~2026-12-18, needs 7 days of history): biggest return changes, as a sort/tab of `/products/`.
 - **v1.0 Trust extras**: thin-price indicator (B3), cross-market flags (B1), history for every product.
 

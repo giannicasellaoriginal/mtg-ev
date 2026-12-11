@@ -4,7 +4,7 @@ New session line (paste into Claude Code opened in `D:\3_CLAUDE\mtgev-website`):
 
 > You are the project manager of mtg-ev. Read `RESUME.md` in the project folder and follow it.
 
-Keep this file short and current (≤ ~80 lines), never a log: history goes to `DECISIONS.md` and git. Update it when a
+Keep this file short and current (≤ ~80 lines), never a log: rulings go to `DECISIONS.md` (current only; full record in `docs/decisions-history.md`), history to git. Update it when a
 version ships or the plan changes. Before your chat gets long, update it and tell the user to open a new session.
 Also read `CLAUDE.md`, `ROADMAP.md` and the memory notes (`C:\Users\Lorenzo\.claude\projects\D--3-CLAUDE-mtgev-website\memory\`).
 
@@ -44,22 +44,23 @@ Values, in order: **trust** (every number explained, never a guessed number), sp
   Runs after every site round; nothing ships without its pass.
 - **Ada** (data/modelling, `pipeline/`) and **Quinn** (independent verifier, `pipeline/verify/`, never reads Ada's
   code first): on call for data bugs and spot checks.
-- At most 3 agents at once; agents sharing files take turns. Agents push to their own branch, never `main`.
+- One agent at a time, on a branch in the main folder (no worktrees unless two must really run at once; DECISIONS 98).
+  Agents push their branch, never `main`; the PM deletes the branch after merging. Refresh live: `bash scripts/refresh_live.sh`.
 - Briefs: role, task, files, done criteria, "stop every background process you started and say so", report
   ≤ 25 lines of finished, tested work. Cheap models for checks and mechanical work.
 
 ## 5. Next steps
 1. Done 2026-12-11: full-data deploy verified (347 sets, 4,503 sitemap URLs, composition live, 25 prices not used);
    tag `v0.7` on beb80d7.
-2. **v0.8 sketch** (Builder, Opus): landing `/` + `/products/` (type tabs with counts, search, market, sort; DECISIONS
-   93) on a branch preview; Reader pass; show the user the link.
-3. **v0.8 build** after the user's OK: remove `/sets/` sorts, set sort variants and `/rank/` with redirects; rewrite
+2. Done: v0.8 sketch on branch `v08-sketch` (DECISIONS 95), approved by the user; sample-data previews (96); price
+   rules `no_offers` + `price_below_parts` merged (97).
+3. **v0.8 build** (ROADMAP v0.8; includes the bulk threshold switch on every page): remove `/sets/` sorts, set sort variants and `/rank/` with redirects; rewrite
    `check.mjs` budgets per DECISIONS 92; Reader pass; Lighthouse once; tag v0.8.
 4. Later: ROADMAP (movers once 7 days of history exist ~2026-12-18; trust extras).
 
 ## 6. Housekeeping
-- 29 agent worktrees in `.claude/worktrees/` and ~70 branches: clean up after v0.7 is tagged. Some old worktrees
-  (Bolt `agent-acda638a40317e800`, Ada4, Pascal2, Quinn2) contain junctions to `.venv`, `site/node_modules`,
-  `pipeline/cache`: `cmd /c rmdir` each junction BEFORE `git worktree remove`, or the real folders get wiped.
-- Local `--all` runs: ≤ 4 workers on this 7.9 GB PC.
-- Needs the user: archive the old PM session "MTG-EV CHK booster site" from the sidebar.
+- Cleaned 2026-12-11: no agent worktrees, branches only `main`, `data`, `v08-sketch`; scratch folders removed.
+- Agent worktrees: if an agent links `.venv`, `site/node_modules` or `pipeline/cache` with a junction, `cmd /c rmdir`
+  the junction BEFORE removing the worktree, or the real folders get wiped. Delete merged branches after each merge.
+- Local `--all` runs: ≤ 3 workers on this 7.9 GB PC. Test builds use the sample (`MTGEV_SAMPLE=1`, default in
+  `scripts/check_all.sh`); `MTGEV_SAMPLE=0` for the one full-data build before a merge.

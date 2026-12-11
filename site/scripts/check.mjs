@@ -16,7 +16,7 @@ const MiB = 1024 * 1024;
 
 // ---- Budgets (DECISIONS 62, 81). Uncompressed HTML bytes per page type; all hard. -------------------------------
 // A page type is named by typeOf(route). Types that don't exist yet are declared here so each build round is checked
-// automatically (v0.7 plan: docs/v0.7-proposal.md, "Pascal review and PM rulings").
+// automatically (v0.7 plan, in git history: docs/v0.7-proposal.md).
 const HTML_BUDGET = {
   home: 60 * KB, // v0.7 R2 home (DECISIONS 84): target ~45 KB
   methodology: 70 * KB, status: 50 * KB, notfound: 30 * KB,

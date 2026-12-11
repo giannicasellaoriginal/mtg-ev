@@ -31,6 +31,7 @@ import history
 import sources
 from safe_name import safe_stem
 from products import montecarlo as mc
+from products import price_sanity
 from products import product as P
 from products import world as Wd
 from products.sealed_prices import FixtureSealedPrices, SealedPrices
@@ -170,7 +171,8 @@ def index_row(res: P.Result) -> dict:
     for m, x in d["markets"].items():
         pp = x.get("pack_price") or {}
         mk[m] = {"shown": x["shown"], "value": r(x["value"]) if x["shown"] else None,
-                 "sellable_2": r(x["sellable_by"]["2"]) if x["shown"] else None,
+                 # DECISIONS 99: every bulk threshold, so lists can follow the reader's setting (0 = "value")
+                 **{f"sellable_{t}": r(x["sellable_by"].get(t)) if x["shown"] else None for t in ("1", "2", "5")},
                  "median": r((x.get("mc") or {}).get("median")) if x["shown"] else None,
                  "pack_price": pp.get("value"), "return": r(pp.get("return")) if x["shown"] else None,
                  "share_worth_more": r(pp.get("share_worth_more")) if x["shown"] else None}
@@ -214,9 +216,17 @@ def _init_worker(source: str, out: Path, n: int, write_history: bool, built: str
     _set_context(W, sp, guide, out, n, write_history, built)
 
 
-def evaluate_one(task: tuple[str, str]) -> dict:
+def sealed_parts(W: dict, uuid: str, ids: dict) -> list[dict]:
+    """The sealed products this one contains directly (MTGJSON `contents.sealed`): [{"count", "id"}]; id is None for a
+    part that is not evaluated (then the parts rule of DECISIONS 97 skips this product)."""
+    return [{"count": it.get("count", 1), "id": ids.get(it.get("uuid"))}
+            for it in ((W["sealed"].get(uuid) or {}).get("contents") or {}).get("sealed", [])]
+
+
+def evaluate_one(task: tuple) -> dict:
     """Evaluate one product, write products/<id>.json (and its history line); return what the main process needs."""
-    uuid, pid = task
+    uuid, pid = task[:2]
+    parts = task[2] if len(task) > 2 else None
     C = _CTX
     W, guide = C["W"], C["guide"]
     t = time.perf_counter()
@@ -224,8 +234,10 @@ def evaluate_one(task: tuple[str, str]) -> dict:
     res.doc["sources"]["guide_date"] = guide[0].get("date") if guide else None
     res.seconds = time.perf_counter() - t
     d = res.doc
+    if parts:
+        d["parts"] = parts
     size = dump(C["out"] / "products" / f"{safe_stem(pid)}.json", d)
-    hist = None
+    hist = line = None
     if C["write_history"] and d["status"] == "ok":
         line = history_line(res, W, C["built"])
         hist = len(json.dumps(line, separators=(",", ":"))) + 1
@@ -243,8 +255,38 @@ def evaluate_one(task: tuple[str, str]) -> dict:
                                 for m, x in d["markets"].items() if x.get("pack_price_not_used")],
             "line": f"{res.seconds:6.2f}s  {pid:52} {d['kind'] or '-':9} {d['status']:11} {vals} "
                     f"{'; '.join(x['message'] for x in d['reasons'])}",
+            "parts_check": {"parts": [(q["count"], q["id"]) for q in parts or []],
+                            "prices": {m: (x.get("pack_price") or {}).get("value") for m, x in d["markets"].items()},
+                            "values": {m: x.get("value") for m, x in d["markets"].items()}},
+            "history_line": line,
             "seconds": res.seconds, "product_bytes": size, "history_bytes": hist, "part": part,
             "pid": os.getpid(), "peak_mb": peak_memory_mb()}
+
+
+def apply_parts_rule(rows: list[dict], out: Path) -> int:
+    """DECISIONS 97: after every product is written, a container priced under half of its sealed parts (and under its
+    cards' value) loses that price: its product file, index row, history line and not-used list are updated."""
+    hits = price_sanity.check_parts({x["id"]: x["parts_check"] for x in rows if x.get("parts_check")})
+    n = 0
+    for x in rows:
+        verdict = hits.get(x["id"])
+        if not verdict:
+            continue
+        path = out / "products" / f"{safe_stem(x['id'])}.json"
+        d = json.loads(path.read_text(encoding="utf-8"))
+        for m, v in verdict.items():
+            mk = d["markets"][m]
+            mk["pack_price_not_used"] = {**price_sanity.raw_fields(mk["pack_price"]), **v}
+            mk["pack_price"] = None
+            x["prices_not_used"].append({"market": m, "code": v["code"], "value": mk["pack_price_not_used"]["value"]})
+            if x.get("history_line") and m in x["history_line"]["markets"]:
+                x["history_line"]["markets"][m]["pack_price"] = None
+            n += 1
+        x["product_bytes"] = dump(path, d)
+        x["index_row"] = index_row(P.Result(x["id"], d))
+        if x.get("history_line"):
+            history.upsert(out / "history" / f"{safe_stem(x['id'])}.jsonl", x["history_line"])
+    return n
 
 
 # --- card table and set structure -----------------------------------------------------------------------------------
@@ -343,7 +385,7 @@ def build(uuids: list[str], W: dict, sp, guide, out: Path, n: int, load_s: float
     if groups:
         print(f"tcgcsv: {groups} groups ready in {prefetch_s:.1f}s ({getattr(sp, 'requests', 0)} requests)")
 
-    tasks = [(u, ids[u]) for u in todo]
+    tasks = [(u, ids[u], sealed_parts(W, u, ids)) for u in todo]
     tables = SetTables(W, guide)
     rows: list[dict] = []
     peaks: dict[int, float] = {}
@@ -370,6 +412,9 @@ def build(uuids: list[str], W: dict, sp, guide, out: Path, n: int, load_s: float
         for tk in tasks:
             take(evaluate_one(tk))
     rows.sort(key=lambda x: order[x["uuid"]])
+    parts_not_used = apply_parts_rule(rows, out)
+    if parts_not_used:
+        print(f"price_below_parts (DECISIONS 97): {parts_not_used} sealed prices not used")
 
     sizes: dict[str, dict[str, int]] = {"products": {}, "sets": {}, "cards": {}, "history_line": {}, "index": {}, "status": {}}
     for x in rows:
