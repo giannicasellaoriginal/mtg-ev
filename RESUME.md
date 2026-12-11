@@ -159,9 +159,14 @@ push to its own branch, never to `main`), and the report (≤ 25 lines, sent to 
      > 12 products), 26.5 KB home with typical-booster headline + histogram + newest sets, plural fix.
    - **Composition data merged (@aa02c49, DECISIONS 85, Ada7):** `composition` field, 4,073 of 4,097 ok products
      (24 over the 1.5 KB cap left out), median 451 B. Reaches the `data` branch at the next daily run.
-   - **IN PROGRESS:** Iris6 (Opus) R3 rankings + rank line + product-page trim on `v0.7-r3` (DECISIONS 86);
-     Quinn4 (Sonnet) independent check of composition texts on `v0.7-composition-verify`. Next: merge both, R3b
-     render (Iris7), Pascal7 Lighthouse once, tag v0.7. R4 movers from ~2026-12-18.
+   - **R3 DONE, merged and live (@92f5754, DECISIONS 86, Iris6):** `/rank/` hub, group best/worst 50, full lists in 3
+     orders, rank line on product pages, home best/worst 5. Whitespace stripped at build: product max 107.5 → 91.7 KB.
+     PM ruling: Iris6's extra eligibility rule (sealed price ≥ 1) approved. Quinn4 verified composition (0 mismatches,
+     14 pilots, merged @578f28c; non-pilots unverified).
+   - **IN PROGRESS:** Ada8 (Opus) sealed-price sanity gate (€0.02 prices → return not computed; out of home median) +
+     composition wording ("basic land", small shares) on `v0.7-price-sanity`, DECISIONS 87; Iris7 (Opus) R3b renders
+     composition on product pages on `v0.7-r3b`, DECISIONS 88. Then: merge both, Pascal7 Lighthouse once (/, /sets/,
+     one set, one product, /rank/), tag v0.7, ask the user for v0.7 feedback. R4 movers from ~2026-12-18.
    - R1 (Iris4): all 4,112 product pages live, default set pages, `/sets/` (return order), search, sitemap; remove
      `/cards/` and CHK home extras (home becomes the market page later in R2).
    - R2 (Iris): other `/sets/` sorts, set-page sorts, 60 KB home. R3: rankings + product rank line. R4: movers
