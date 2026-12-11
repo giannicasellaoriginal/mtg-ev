@@ -6,14 +6,14 @@
   "booster_type": "draft",
   "cards_per_pack": 15
  },
- "generated_at": "2026-12-10T21:28:50Z",
+ "generated_at": "2026-12-11T09:31:50Z",
  "sources": {
   "mtgjson_version": "5.3.0+20261210",
   "mtgjson_date": "2026-12-10",
   "cardmarket_guide": {
    "url": "https://downloads.s3.cardmarket.com/productCatalog/priceGuide/price_guide_1.json",
-   "created_at": "2026-12-09T01:35:52+0100",
-   "date": "2026-12-09",
+   "created_at": "2026-12-11T02:42:26+0100",
+   "date": "2026-12-11",
    "version": 1
   },
   "fx": {
@@ -163,7 +163,7 @@
      "edges": [
       0.92,
       1.0192045577512716,
-      1.1291064462401796,
+      1.1291064462401794,
       1.250859169776448,
       1.3857406162403558,
       1.5351664694926375,
@@ -194,15 +194,15 @@
       19.86066198688215,
       22.002257844551853,
       24.374784213028175,
-      27.003142569697896,
-      29.914919544177685,
+      27.003142569697893,
+      29.914919544177682,
       33.14067646107445,
       36.71427010444279,
       40.67320807060797,
       45.059042439053755,
       49.9178058932517,
       55.300494868853725,
-      61.26360480025708,
+      61.26360480025707,
       67.86972308336381,
       75.18818597813161,
       83.29580634561084,
@@ -327,8 +327,8 @@
        "at_or_above_bulk": 88
       },
       "foilUncommon": {
-       "avg_value_ex_bulk": 2.564831460674157,
-       "contribution_ex_bulk": 0.10992134831460673,
+       "avg_value_ex_bulk": 2.5648314606741573,
+       "contribution_ex_bulk": 0.10992134831460675,
        "at_or_above_bulk": 89
       },
       "rare": {
@@ -337,8 +337,8 @@
        "at_or_above_bulk": 88
       },
       "uncommon": {
-       "avg_value_ex_bulk": 0.5091011235955055,
-       "contribution_ex_bulk": 1.505484751203852,
+       "avg_value_ex_bulk": 0.5091011235955056,
+       "contribution_ex_bulk": 1.5054847512038525,
        "at_or_above_bulk": 89
       }
      }
@@ -437,8 +437,8 @@
        "at_or_above_bulk": 78
       },
       "foilUncommon": {
-       "avg_value_ex_bulk": 1.9883146067415727,
-       "contribution_ex_bulk": 0.0852134831460674,
+       "avg_value_ex_bulk": 1.988314606741573,
+       "contribution_ex_bulk": 0.08521348314606741,
        "at_or_above_bulk": 18
       },
       "rare": {
@@ -455,7 +455,7 @@
     },
     {
      "threshold": 5.0,
-     "ev_ex_bulk": 2.872310910157258,
+     "ev_ex_bulk": 2.8723109101572586,
      "mc_ex_bulk": {
       "n": 100000,
       "mean": 2.8718983000000002,
@@ -473,7 +473,7 @@
        "20": 0.04883,
        "50": 0.00234
       },
-      "z_vs_analytic": 0.017667518928216826
+      "z_vs_analytic": 0.017667518928235842
      },
      "slots": {
       "common": {
@@ -492,13 +492,13 @@
        "at_or_above_bulk": 55
       },
       "foilUncommon": {
-       "avg_value_ex_bulk": 1.7169662921348312,
-       "contribution_ex_bulk": 0.07358426966292134,
+       "avg_value_ex_bulk": 1.7169662921348314,
+       "contribution_ex_bulk": 0.07358426966292135,
        "at_or_above_bulk": 10
       },
       "rare": {
-       "avg_value_ex_bulk": 1.81375,
-       "contribution_ex_bulk": 1.7878392857142855,
+       "avg_value_ex_bulk": 1.8137500000000002,
+       "contribution_ex_bulk": 1.7878392857142857,
        "at_or_above_bulk": 15
       },
       "uncommon": {
@@ -551,10 +551,10 @@
      "foil": true,
      "cards": 89,
      "expected_count": 0.04285714285714286,
-     "avg_value": 2.564831460674157,
-     "contribution": 0.10992134831460673,
-     "avg_value_ex_bulk": 2.564831460674157,
-     "contribution_ex_bulk": 0.10992134831460673,
+     "avg_value": 2.5648314606741573,
+     "contribution": 0.10992134831460675,
+     "avg_value_ex_bulk": 2.5648314606741573,
+     "contribution_ex_bulk": 0.10992134831460675,
      "at_or_above_bulk": 89,
      "missing_prices": 0
     },
@@ -575,10 +575,10 @@
      "foil": false,
      "cards": 89,
      "expected_count": 2.9571428571428573,
-     "avg_value": 0.5091011235955055,
-     "contribution": 1.505484751203852,
-     "avg_value_ex_bulk": 0.5091011235955055,
-     "contribution_ex_bulk": 1.505484751203852,
+     "avg_value": 0.5091011235955056,
+     "contribution": 1.5054847512038525,
+     "avg_value_ex_bulk": 0.5091011235955056,
+     "contribution_ex_bulk": 1.5054847512038525,
      "at_or_above_bulk": 89,
      "missing_prices": 0
     }
@@ -761,12 +761,12 @@
     "threshold": 0.5,
     "entries_judged": 594,
     "entries_total": 594,
-    "entries_disagree": 298,
-    "disagree_ev": 1.128698470911111,
-    "disagree_share": 0.1943219075238425,
-    "ev_median_measure": 5.669456678995158,
+    "entries_disagree": 315,
+    "disagree_ev": 1.560282478195961,
+    "disagree_share": 0.2686253904413637,
+    "ev_median_measure": 5.762217521242801,
     "trend_matches_site_price": {
-     "matches": 594,
+     "matches": 418,
      "compared": 594
     }
    },
@@ -776,7 +776,7 @@
     "low": 15,
     "avg": 25.26,
     "avg30": null,
-    "date": "2026-12-09",
+    "date": "2026-12-11",
     "product": "Champions of Kamigawa Booster Pack",
     "product_id": 210047,
     "source": "Cardmarket price guide",
@@ -797,8 +797,8 @@
    "prices_oldest": "2026-12-10",
    "bulk_threshold": 0.0,
    "price_basis": "TCGplayer Market Price (Near Mint)",
-   "ev_full": 12.327940159559539,
-   "ev_ex_bulk": 12.327940159559539,
+   "ev_full": 12.32794015955954,
+   "ev_ex_bulk": 12.32794015955954,
    "mc": {
     "n": 100000,
     "mean": 12.3377178,
@@ -822,7 +822,7 @@
       1.5899999999999999,
       1.775594936871703,
       1.9828536980153633,
-      2.214305023115354,
+      2.2143050231153536,
       2.472772822473712,
       2.761410631206462,
       3.083740085153388,
@@ -850,9 +850,9 @@
       34.98700654245283,
       39.07091300193486,
       43.631519059868126,
-      48.72446813253025,
+      48.72446813253024,
       54.41189869049518,
-      60.76320240277943,
+      60.76320240277942,
       67.85587077640609,
       75.77644062113662,
       84.62154987487388,
@@ -924,7 +924,7 @@
       23
      ]
     },
-    "z_vs_analytic": 0.19012853459525345
+    "z_vs_analytic": 0.1901285345952189
    },
    "mc_ex_bulk": {
     "n": 100000,
@@ -943,12 +943,12 @@
      "20": 0.15266,
      "50": 0.02925
     },
-    "z_vs_analytic": 0.19012853459525345
+    "z_vs_analytic": 0.1901285345952189
    },
    "bulk_variants": [
     {
      "threshold": 0.0,
-     "ev_ex_bulk": 12.327940159559539,
+     "ev_ex_bulk": 12.32794015955954,
      "mc_ex_bulk": {
       "n": 100000,
       "mean": 12.3377178,
@@ -966,7 +966,7 @@
        "20": 0.15266,
        "50": 0.02925
       },
-      "z_vs_analytic": 0.19012853459525345
+      "z_vs_analytic": 0.1901285345952189
      },
      "slots": {
       "common": {
@@ -975,13 +975,13 @@
        "at_or_above_bulk": 110
       },
       "foilCommonOrBasic": {
-       "avg_value_ex_bulk": 3.438076923076923,
-       "contribution_ex_bulk": 0.5402692307692307,
+       "avg_value_ex_bulk": 3.4380769230769235,
+       "contribution_ex_bulk": 0.5402692307692308,
        "at_or_above_bulk": 130
       },
       "foilRare": {
-       "avg_value_ex_bulk": 36.092727272727274,
-       "contribution_ex_bulk": 0.5156103896103896,
+       "avg_value_ex_bulk": 36.09272727272728,
+       "contribution_ex_bulk": 0.5156103896103897,
        "at_or_above_bulk": 88
       },
       "foilUncommon": {
@@ -995,8 +995,8 @@
        "at_or_above_bulk": 88
       },
       "uncommon": {
-       "avg_value_ex_bulk": 0.9570786516853932,
-       "contribution_ex_bulk": 2.830218298555377,
+       "avg_value_ex_bulk": 0.9570786516853931,
+       "contribution_ex_bulk": 2.8302182985553768,
        "at_or_above_bulk": 89
       }
      }
@@ -1030,8 +1030,8 @@
        "at_or_above_bulk": 4
       },
       "foilCommonOrBasic": {
-       "avg_value_ex_bulk": 3.167615384615385,
-       "contribution_ex_bulk": 0.4977681318681319,
+       "avg_value_ex_bulk": 3.1676153846153845,
+       "contribution_ex_bulk": 0.49776813186813185,
        "at_or_above_bulk": 49
       },
       "foilRare": {
@@ -1040,13 +1040,13 @@
        "at_or_above_bulk": 83
       },
       "foilUncommon": {
-       "avg_value_ex_bulk": 6.173707865168539,
-       "contribution_ex_bulk": 0.2645874799357945,
+       "avg_value_ex_bulk": 6.17370786516854,
+       "contribution_ex_bulk": 0.26458747993579457,
        "at_or_above_bulk": 43
       },
       "rare": {
-       "avg_value_ex_bulk": 5.666136363636363,
-       "contribution_ex_bulk": 5.585191558441557,
+       "avg_value_ex_bulk": 5.6661363636363635,
+       "contribution_ex_bulk": 5.585191558441558,
        "at_or_above_bulk": 57
       },
       "uncommon": {
@@ -1095,8 +1095,8 @@
        "at_or_above_bulk": 81
       },
       "foilUncommon": {
-       "avg_value_ex_bulk": 5.991685393258428,
-       "contribution_ex_bulk": 0.2567865168539326,
+       "avg_value_ex_bulk": 5.991685393258429,
+       "contribution_ex_bulk": 0.25678651685393267,
        "at_or_above_bulk": 31
       },
       "rare": {
@@ -1185,10 +1185,10 @@
      "foil": true,
      "cards": 130,
      "expected_count": 0.15714285714285714,
-     "avg_value": 3.438076923076923,
-     "contribution": 0.5402692307692307,
-     "avg_value_ex_bulk": 3.438076923076923,
-     "contribution_ex_bulk": 0.5402692307692307,
+     "avg_value": 3.4380769230769235,
+     "contribution": 0.5402692307692308,
+     "avg_value_ex_bulk": 3.4380769230769235,
+     "contribution_ex_bulk": 0.5402692307692308,
      "at_or_above_bulk": 130,
      "missing_prices": 0
     },
@@ -1197,10 +1197,10 @@
      "foil": true,
      "cards": 88,
      "expected_count": 0.014285714285714287,
-     "avg_value": 36.092727272727274,
-     "contribution": 0.5156103896103896,
-     "avg_value_ex_bulk": 36.092727272727274,
-     "contribution_ex_bulk": 0.5156103896103896,
+     "avg_value": 36.09272727272728,
+     "contribution": 0.5156103896103897,
+     "avg_value_ex_bulk": 36.09272727272728,
+     "contribution_ex_bulk": 0.5156103896103897,
      "at_or_above_bulk": 88,
      "missing_prices": 0
     },
@@ -1233,10 +1233,10 @@
      "foil": false,
      "cards": 89,
      "expected_count": 2.9571428571428573,
-     "avg_value": 0.9570786516853932,
-     "contribution": 2.830218298555377,
-     "avg_value_ex_bulk": 0.9570786516853932,
-     "contribution_ex_bulk": 2.830218298555377,
+     "avg_value": 0.9570786516853931,
+     "contribution": 2.8302182985553768,
+     "avg_value_ex_bulk": 0.9570786516853931,
+     "contribution_ex_bulk": 2.8302182985553768,
      "at_or_above_bulk": 89,
      "missing_prices": 0
     }
@@ -1251,7 +1251,7 @@
      "price": 39.9,
      "expected_copies": 0.033226324237560195,
      "contribution": 1.3257303370786517,
-     "share": 0.10753867393253297
+     "share": 0.10753867393253295
     },
     {
      "name": "Minamo, School at Water's Edge",
@@ -1262,7 +1262,7 @@
      "price": 55.89,
      "expected_copies": 0.011201298701298702,
      "contribution": 0.6260405844155844,
-     "share": 0.050782253670344876
+     "share": 0.05078225367034487
     },
     {
      "name": "Desperate Ritual",
@@ -1273,7 +1273,7 @@
      "price": 5.56,
      "expected_copies": 0.09857142857142857,
      "contribution": 0.5480571428571428,
-     "share": 0.044456505771741525
+     "share": 0.04445650577174152
     },
     {
      "name": "Shizo, Death's Storehouse",
@@ -1284,7 +1284,7 @@
      "price": 41.4,
      "expected_copies": 0.011201298701298702,
      "contribution": 0.4637337662337662,
-     "share": 0.037616484200255464
+     "share": 0.03761648420025546
     },
     {
      "name": "Marrow-Gnawer",
@@ -1295,7 +1295,7 @@
      "price": 30.91,
      "expected_copies": 0.011201298701298702,
      "contribution": 0.3462321428571429,
-     "share": 0.028085157648065132
+     "share": 0.02808515764806513
     },
     {
      "name": "Kokusho, the Evening Star",
@@ -1306,7 +1306,7 @@
      "price": 28.55,
      "expected_copies": 0.011201298701298702,
      "contribution": 0.31979707792207795,
-     "share": 0.025940836326504676
+     "share": 0.025940836326504672
     },
     {
      "name": "Dosan the Falling Leaf",
@@ -1317,7 +1317,7 @@
      "price": 22.94,
      "expected_copies": 0.011201298701298702,
      "contribution": 0.25695779220779225,
-     "share": 0.02084353013415122
+     "share": 0.020843530134151217
     },
     {
      "name": "Ghostly Prison",
@@ -1339,7 +1339,7 @@
      "price": 20.69,
      "expected_copies": 0.011201298701298702,
      "contribution": 0.23175487012987014,
-     "share": 0.018799155992832987
+     "share": 0.018799155992832984
     },
     {
      "name": "Masako the Humorless",
@@ -1350,7 +1350,7 @@
      "price": 20.07,
      "expected_copies": 0.011201298701298702,
      "contribution": 0.22481006493506495,
-     "share": 0.018235817340558628
+     "share": 0.018235817340558624
     },
     {
      "name": "Orochi Leafcaller",
@@ -1361,7 +1361,7 @@
      "price": 183.7,
      "expected_copies": 0.0012087912087912088,
      "contribution": 0.22205494505494505,
-     "share": 0.01801233151531446
+     "share": 0.018012331515314457
     },
     {
      "name": "Kodama's Reach",
@@ -1372,7 +1372,7 @@
      "price": 2.19,
      "expected_copies": 0.09857142857142857,
      "contribution": 0.21587142857142858,
-     "share": 0.017510745978437763
+     "share": 0.01751074597843776
     },
     {
      "name": "Boseiju, Who Shelters All",
@@ -1383,7 +1383,7 @@
      "price": 16.6,
      "expected_copies": 0.011201298701298702,
      "contribution": 0.18594155844155846,
-     "share": 0.015082938109281178
+     "share": 0.015082938109281177
     },
     {
      "name": "Kiki-Jiki, Mirror Breaker",
@@ -1394,7 +1394,7 @@
      "price": 16.45,
      "expected_copies": 0.011201298701298702,
      "contribution": 0.18426136363636364,
-     "share": 0.014946646499859962
+     "share": 0.01494664649985996
     },
     {
      "name": "Azusa, Lost but Seeking",
@@ -1405,7 +1405,7 @@
      "price": 15.79,
      "expected_copies": 0.011201298701298702,
      "contribution": 0.1768685064935065,
-     "share": 0.014346963418406614
+     "share": 0.014346963418406612
     }
    ],
    "price_coverage": {
@@ -1461,7 +1461,7 @@
     "measure": "Market Price",
     "low": 39.51,
     "mid": 52.0,
-    "date": "2026-12-09",
+    "date": "2026-12-10",
     "product": "Champions of Kamigawa Booster Pack",
     "product_id": 27330,
     "source": "TCGplayer via tcgcsv.com",
@@ -1495,10 +1495,10 @@
    },
    "cm_guide": {
     "trend": 0.23,
-    "avg1": 0.03,
+    "avg1": 0.19,
     "avg7": 0.1,
     "avg30": 0.12,
-    "spread": 0.8696,
+    "spread": 0.5652,
     "disagree": true
    }
   },
@@ -1519,12 +1519,12 @@
     "tcgplayer": 0.01675714285714286
    },
    "cm_guide": {
-    "trend": 0.06,
-    "avg1": 0.05,
-    "avg7": 0.04,
-    "avg30": 0.06,
-    "spread": 0.3333,
-    "disagree": false
+    "trend": 0.07,
+    "avg1": 0.24,
+    "avg7": 0.07,
+    "avg30": 0.07,
+    "spread": 2.4286,
+    "disagree": true
    }
   },
   {
@@ -1570,10 +1570,10 @@
    },
    "cm_guide": {
     "trend": 0.08,
-    "avg1": 0.05,
+    "avg1": 0.04,
     "avg7": 0.09,
     "avg30": 0.11,
-    "spread": 0.75,
+    "spread": 0.875,
     "disagree": true
    }
   },
@@ -1620,11 +1620,11 @@
    },
    "cm_guide": {
     "trend": 0.06,
-    "avg1": 0.02,
-    "avg7": 0.03,
+    "avg1": 0.05,
+    "avg7": 0.04,
     "avg30": 0.06,
-    "spread": 0.6667,
-    "disagree": true
+    "spread": 0.3333,
+    "disagree": false
    }
   },
   {
@@ -1644,12 +1644,12 @@
     "tcgplayer": 0.11828571428571429
    },
    "cm_guide": {
-    "trend": 0.3,
-    "avg1": 0.75,
+    "trend": 0.32,
+    "avg1": 0.33,
     "avg7": 0.23,
-    "avg30": 0.27,
-    "spread": 1.7333,
-    "disagree": true
+    "avg30": 0.26,
+    "spread": 0.3125,
+    "disagree": false
    }
   },
   {
@@ -1719,11 +1719,11 @@
     "tcgplayer": 0.003942857142857143
    },
    "cm_guide": {
-    "trend": 0.04,
-    "avg1": 0.05,
-    "avg7": 0.03,
-    "avg30": 0.05,
-    "spread": 0.5,
+    "trend": 0.06,
+    "avg1": 0.24,
+    "avg7": 0.06,
+    "avg30": 0.06,
+    "spread": 3.0,
     "disagree": true
    }
   },
@@ -1744,11 +1744,11 @@
     "tcgplayer": 0.011828571428571428
    },
    "cm_guide": {
-    "trend": 0.07,
-    "avg1": 0.02,
-    "avg7": 0.04,
-    "avg30": 0.07,
-    "spread": 0.7143,
+    "trend": 0.16,
+    "avg1": 0.69,
+    "avg7": 0.1,
+    "avg30": 0.08,
+    "spread": 3.8125,
     "disagree": true
    }
   },
@@ -1794,11 +1794,11 @@
     "tcgplayer": 0.002957142857142857
    },
    "cm_guide": {
-    "trend": 0.04,
+    "trend": 0.03,
     "avg1": 0.02,
     "avg7": 0.02,
     "avg30": 0.03,
-    "spread": 0.5,
+    "spread": 0.3333,
     "disagree": false
    }
   },
@@ -1819,11 +1819,11 @@
     "tcgplayer": 0.010842857142857144
    },
    "cm_guide": {
-    "trend": 0.04,
-    "avg1": 0.02,
+    "trend": 0.05,
+    "avg1": 0.03,
     "avg7": 0.06,
     "avg30": 0.07,
-    "spread": 1.25,
+    "spread": 0.8,
     "disagree": true
    }
   },
@@ -1844,12 +1844,12 @@
     "tcgplayer": 0.010842857142857144
    },
    "cm_guide": {
-    "trend": 0.07,
-    "avg1": 0.05,
-    "avg7": 0.05,
-    "avg30": 0.05,
-    "spread": 0.2857,
-    "disagree": false
+    "trend": 0.09,
+    "avg1": 0.24,
+    "avg7": 0.07,
+    "avg30": 0.06,
+    "spread": 2.0,
+    "disagree": true
    }
   },
   {
@@ -1869,11 +1869,11 @@
     "tcgplayer": 0.04534285714285714
    },
    "cm_guide": {
-    "trend": 0.35,
-    "avg1": 0.3,
-    "avg7": 0.35,
+    "trend": 0.37,
+    "avg1": 0.46,
+    "avg7": 0.4,
     "avg30": 0.35,
-    "spread": 0.1429,
+    "spread": 0.2973,
     "disagree": false
    }
   },
@@ -1895,10 +1895,10 @@
    },
    "cm_guide": {
     "trend": 0.02,
-    "avg1": 0.04,
-    "avg7": 0.03,
+    "avg1": 0.05,
+    "avg7": 0.04,
     "avg30": 0.04,
-    "spread": 1.0,
+    "spread": 1.5,
     "disagree": true
    }
   },
@@ -1919,11 +1919,11 @@
     "tcgplayer": 0.027600000000000003
    },
    "cm_guide": {
-    "trend": 0.41,
-    "avg1": 0.55,
+    "trend": 0.42,
+    "avg1": 0.2,
     "avg7": 0.25,
     "avg30": 0.36,
-    "spread": 0.7317,
+    "spread": 0.5238,
     "disagree": true
    }
   },
@@ -1997,8 +1997,8 @@
     "trend": 0.04,
     "avg1": 0.02,
     "avg7": 0.03,
-    "avg30": 0.08,
-    "spread": 1.5,
+    "avg30": 0.07,
+    "spread": 1.25,
     "disagree": true
    }
   },
@@ -2045,11 +2045,11 @@
    },
    "cm_guide": {
     "trend": 0.1,
-    "avg1": 0.05,
+    "avg1": 0.02,
     "avg7": 0.1,
-    "avg30": 0.1,
-    "spread": 0.5,
-    "disagree": false
+    "avg30": 0.09,
+    "spread": 0.8,
+    "disagree": true
    }
   },
   {
@@ -2069,11 +2069,11 @@
     "tcgplayer": 0.013800000000000002
    },
    "cm_guide": {
-    "trend": 0.02,
-    "avg1": 0.05,
-    "avg7": 0.07,
-    "avg30": 0.15,
-    "spread": 6.5,
+    "trend": 0.03,
+    "avg1": 0.2,
+    "avg7": 0.12,
+    "avg30": 0.16,
+    "spread": 5.6667,
     "disagree": true
    }
   },
@@ -2094,11 +2094,11 @@
     "tcgplayer": 0.037457142857142856
    },
    "cm_guide": {
-    "trend": 0.32,
-    "avg1": 0.34,
-    "avg7": 0.39,
-    "avg30": 0.31,
-    "spread": 0.25,
+    "trend": 0.29,
+    "avg1": 0.3,
+    "avg7": 0.21,
+    "avg30": 0.3,
+    "spread": 0.3103,
     "disagree": false
    }
   },
@@ -2144,12 +2144,12 @@
     "tcgplayer": 0.009857142857142858
    },
    "cm_guide": {
-    "trend": 0.08,
-    "avg1": 0.04,
+    "trend": 0.06,
+    "avg1": 0.02,
     "avg7": 0.07,
     "avg30": 0.07,
-    "spread": 0.5,
-    "disagree": false
+    "spread": 0.8333,
+    "disagree": true
    }
   },
   {
@@ -2169,11 +2169,11 @@
     "tcgplayer": 0.009857142857142858
    },
    "cm_guide": {
-    "trend": 0.03,
-    "avg1": 0.02,
-    "avg7": 0.03,
+    "trend": 0.04,
+    "avg1": 0.24,
+    "avg7": 0.06,
     "avg30": 0.08,
-    "spread": 2.0,
+    "spread": 5.0,
     "disagree": true
    }
   },
@@ -2194,12 +2194,12 @@
     "tcgplayer": 0.018728571428571428
    },
    "cm_guide": {
-    "trend": 0.1,
-    "avg1": 0.06,
-    "avg7": 0.09,
+    "trend": 0.08,
+    "avg1": 0.02,
+    "avg7": 0.08,
     "avg30": 0.11,
-    "spread": 0.5,
-    "disagree": false
+    "spread": 1.125,
+    "disagree": true
    }
   },
   {
@@ -2219,11 +2219,11 @@
     "tcgplayer": 0.006900000000000001
    },
    "cm_guide": {
-    "trend": 0.05,
-    "avg1": 0.05,
+    "trend": 0.04,
+    "avg1": 0.02,
     "avg7": 0.08,
     "avg30": 0.05,
-    "spread": 0.6,
+    "spread": 1.5,
     "disagree": true
    }
   },
@@ -2244,11 +2244,11 @@
     "tcgplayer": 0.007885714285714286
    },
    "cm_guide": {
-    "trend": 0.08,
-    "avg1": 0.05,
+    "trend": 0.07,
+    "avg1": 0.02,
     "avg7": 0.04,
     "avg30": 0.09,
-    "spread": 0.625,
+    "spread": 1.0,
     "disagree": true
    }
   },
@@ -2269,11 +2269,11 @@
     "tcgplayer": 0.009857142857142858
    },
    "cm_guide": {
-    "trend": 0.04,
-    "avg1": 0.02,
-    "avg7": 0.06,
-    "avg30": 0.06,
-    "spread": 1.0,
+    "trend": 0.05,
+    "avg1": 0.19,
+    "avg7": 0.08,
+    "avg30": 0.07,
+    "spread": 2.8,
     "disagree": true
    }
   },
@@ -2344,11 +2344,11 @@
     "tcgplayer": 0.019714285714285715
    },
    "cm_guide": {
-    "trend": 0.12,
-    "avg1": 0.15,
+    "trend": 0.11,
+    "avg1": 0.1,
     "avg7": 0.13,
     "avg30": 0.13,
-    "spread": 0.25,
+    "spread": 0.2727,
     "disagree": false
    }
   },
@@ -2394,11 +2394,11 @@
     "tcgplayer": 0.013800000000000002
    },
    "cm_guide": {
-    "trend": 0.1,
-    "avg1": 0.02,
-    "avg7": 0.07,
+    "trend": 0.11,
+    "avg1": 0.15,
+    "avg7": 0.06,
     "avg30": 0.1,
-    "spread": 0.8,
+    "spread": 0.8182,
     "disagree": true
    }
   },
@@ -2419,12 +2419,12 @@
     "tcgplayer": 0.09955714285714286
    },
    "cm_guide": {
-    "trend": 0.67,
-    "avg1": 0.49,
-    "avg7": 0.66,
-    "avg30": 0.66,
-    "spread": 0.2687,
-    "disagree": false
+    "trend": 0.58,
+    "avg1": 0.38,
+    "avg7": 0.61,
+    "avg30": 0.67,
+    "spread": 0.5,
+    "disagree": true
    }
   },
   {
@@ -2469,12 +2469,12 @@
     "tcgplayer": 0.026614285714285715
    },
    "cm_guide": {
-    "trend": 0.18,
-    "avg1": 0.23,
+    "trend": 0.22,
+    "avg1": 0.29,
     "avg7": 0.15,
     "avg30": 0.16,
-    "spread": 0.4444,
-    "disagree": false
+    "spread": 0.6364,
+    "disagree": true
    }
   },
   {
@@ -2495,10 +2495,10 @@
    },
    "cm_guide": {
     "trend": 0.11,
-    "avg1": 0.37,
-    "avg7": 0.12,
-    "avg30": 0.1,
-    "spread": 2.4545,
+    "avg1": 0.05,
+    "avg7": 0.11,
+    "avg30": 0.09,
+    "spread": 0.5455,
     "disagree": true
    }
   },
@@ -2519,11 +2519,11 @@
     "tcgplayer": 0.007885714285714286
    },
    "cm_guide": {
-    "trend": 0.04,
-    "avg1": 0.05,
-    "avg7": 0.06,
+    "trend": 0.06,
+    "avg1": 0.1,
+    "avg7": 0.07,
     "avg30": 0.1,
-    "spread": 1.5,
+    "spread": 0.6667,
     "disagree": true
    }
   },
@@ -2569,11 +2569,11 @@
     "tcgplayer": 0.014785714285714286
    },
    "cm_guide": {
-    "trend": 0.11,
-    "avg1": 0.2,
+    "trend": 0.1,
+    "avg1": 0.02,
     "avg7": 0.11,
     "avg30": 0.09,
-    "spread": 1.0,
+    "spread": 0.9,
     "disagree": true
    }
   },
@@ -2645,11 +2645,11 @@
    },
    "cm_guide": {
     "trend": 0.06,
-    "avg1": 0.05,
-    "avg7": 0.03,
+    "avg1": 0.11,
+    "avg7": 0.06,
     "avg30": 0.05,
-    "spread": 0.5,
-    "disagree": false
+    "spread": 1.0,
+    "disagree": true
    }
   },
   {
@@ -2670,8 +2670,8 @@
    },
    "cm_guide": {
     "trend": 0.06,
-    "avg1": 0.05,
-    "avg7": 0.09,
+    "avg1": 0.04,
+    "avg7": 0.08,
     "avg30": 0.07,
     "spread": 0.6667,
     "disagree": true
@@ -2770,10 +2770,10 @@
    },
    "cm_guide": {
     "trend": 0.04,
-    "avg1": 0.02,
+    "avg1": 0.05,
     "avg7": 0.03,
     "avg30": 0.09,
-    "spread": 1.75,
+    "spread": 1.5,
     "disagree": true
    }
   },
@@ -2844,12 +2844,12 @@
     "tcgplayer": 0.02267142857142857
    },
    "cm_guide": {
-    "trend": 0.11,
-    "avg1": 0.11,
+    "trend": 0.13,
+    "avg1": 0.2,
     "avg7": 0.14,
     "avg30": 0.1,
-    "spread": 0.3636,
-    "disagree": false
+    "spread": 0.7692,
+    "disagree": true
    }
   },
   {
@@ -2919,11 +2919,11 @@
     "tcgplayer": 0.02267142857142857
    },
    "cm_guide": {
-    "trend": 0.06,
-    "avg1": 0.05,
-    "avg7": 0.06,
+    "trend": 0.05,
+    "avg1": 0.06,
+    "avg7": 0.07,
     "avg30": 0.1,
-    "spread": 0.8333,
+    "spread": 1.0,
     "disagree": true
    }
   },
@@ -2944,12 +2944,12 @@
     "tcgplayer": 0.011828571428571428
    },
    "cm_guide": {
-    "trend": 0.09,
-    "avg1": 0.26,
-    "avg7": 0.19,
-    "avg30": 0.12,
-    "spread": 1.8889,
-    "disagree": true
+    "trend": 0.11,
+    "avg1": 0.12,
+    "avg7": 0.15,
+    "avg30": 0.11,
+    "spread": 0.3636,
+    "disagree": false
    }
   },
   {
@@ -2969,11 +2969,11 @@
     "tcgplayer": 0.01577142857142857
    },
    "cm_guide": {
-    "trend": 0.13,
-    "avg1": 0.03,
-    "avg7": 0.1,
+    "trend": 0.14,
+    "avg1": 0.2,
+    "avg7": 0.11,
     "avg30": 0.08,
-    "spread": 0.7692,
+    "spread": 0.8571,
     "disagree": true
    }
   },
@@ -3045,7 +3045,7 @@
    },
    "cm_guide": {
     "trend": 0.03,
-    "avg1": 0.05,
+    "avg1": 0.02,
     "avg7": 0.04,
     "avg30": 0.04,
     "spread": 0.6667,
@@ -3094,11 +3094,11 @@
     "tcgplayer": 0.005914285714285714
    },
    "cm_guide": {
-    "trend": 0.05,
-    "avg1": 0.03,
-    "avg7": 0.04,
-    "avg30": 0.06,
-    "spread": 0.6,
+    "trend": 0.08,
+    "avg1": 0.24,
+    "avg7": 0.06,
+    "avg30": 0.07,
+    "spread": 2.25,
     "disagree": true
    }
   },
@@ -3145,11 +3145,11 @@
    },
    "cm_guide": {
     "trend": 0.04,
-    "avg1": 0.02,
-    "avg7": 0.02,
+    "avg1": 0.05,
+    "avg7": 0.03,
     "avg30": 0.03,
     "spread": 0.5,
-    "disagree": false
+    "disagree": true
    }
   },
   {
@@ -3194,11 +3194,11 @@
     "tcgplayer": 0.021685714285714287
    },
    "cm_guide": {
-    "trend": 0.08,
-    "avg1": 0.3,
-    "avg7": 0.08,
+    "trend": 0.1,
+    "avg1": 0.19,
+    "avg7": 0.09,
     "avg30": 0.08,
-    "spread": 2.75,
+    "spread": 1.1,
     "disagree": true
    }
   },
@@ -3219,11 +3219,11 @@
     "tcgplayer": 0.010842857142857144
    },
    "cm_guide": {
-    "trend": 0.09,
-    "avg1": 0.05,
-    "avg7": 0.11,
-    "avg30": 0.09,
-    "spread": 0.6667,
+    "trend": 0.12,
+    "avg1": 0.35,
+    "avg7": 0.13,
+    "avg30": 0.1,
+    "spread": 2.0833,
     "disagree": true
    }
   },
@@ -3244,11 +3244,11 @@
     "tcgplayer": 0.005914285714285714
    },
    "cm_guide": {
-    "trend": 0.05,
-    "avg1": 0.05,
-    "avg7": 0.03,
+    "trend": 0.07,
+    "avg1": 0.24,
+    "avg7": 0.05,
     "avg30": 0.06,
-    "spread": 0.6,
+    "spread": 2.7143,
     "disagree": true
    }
   },
@@ -3294,11 +3294,11 @@
     "tcgplayer": 0.019714285714285715
    },
    "cm_guide": {
-    "trend": 0.07,
+    "trend": 0.06,
     "avg1": 0.02,
-    "avg7": 0.03,
+    "avg7": 0.04,
     "avg30": 0.06,
-    "spread": 0.7143,
+    "spread": 0.6667,
     "disagree": true
    }
   },
@@ -3319,12 +3319,12 @@
     "tcgplayer": 0.01675714285714286
    },
    "cm_guide": {
-    "trend": 0.07,
-    "avg1": 0.03,
+    "trend": 0.08,
+    "avg1": 0.08,
     "avg7": 0.08,
     "avg30": 0.11,
-    "spread": 1.1429,
-    "disagree": true
+    "spread": 0.375,
+    "disagree": false
    }
   },
   {
@@ -3394,11 +3394,11 @@
     "tcgplayer": 0.01675714285714286
    },
    "cm_guide": {
-    "trend": 0.12,
-    "avg1": 0.07,
-    "avg7": 0.14,
+    "trend": 0.11,
+    "avg1": 0.1,
+    "avg7": 0.12,
     "avg30": 0.16,
-    "spread": 0.75,
+    "spread": 0.5455,
     "disagree": true
    }
   },
@@ -3420,10 +3420,10 @@
    },
    "cm_guide": {
     "trend": 0.06,
-    "avg1": 0.14,
+    "avg1": 0.09,
     "avg7": 0.1,
-    "avg30": 0.15,
-    "spread": 1.5,
+    "avg30": 0.14,
+    "spread": 1.3333,
     "disagree": true
    }
   },
@@ -3494,11 +3494,11 @@
     "tcgplayer": 0.023657142857142856
    },
    "cm_guide": {
-    "trend": 0.22,
-    "avg1": 0.1,
-    "avg7": 0.24,
+    "trend": 0.2,
+    "avg1": 0.08,
+    "avg7": 0.18,
     "avg30": 0.15,
-    "spread": 0.6364,
+    "spread": 0.6,
     "disagree": true
    }
   },
@@ -3569,11 +3569,11 @@
     "tcgplayer": 0.21587142857142858
    },
    "cm_guide": {
-    "trend": 0.77,
-    "avg1": 0.79,
-    "avg7": 0.73,
-    "avg30": 0.8,
-    "spread": 0.0909,
+    "trend": 0.78,
+    "avg1": 1.01,
+    "avg7": 0.83,
+    "avg30": 0.82,
+    "spread": 0.2949,
     "disagree": false
    }
   },
@@ -3595,7 +3595,7 @@
    },
    "cm_guide": {
     "trend": 0.04,
-    "avg1": 0.05,
+    "avg1": 0.04,
     "avg7": 0.03,
     "avg30": 0.09,
     "spread": 1.5,
@@ -3620,11 +3620,11 @@
    },
    "cm_guide": {
     "trend": 0.05,
-    "avg1": 0.05,
+    "avg1": 0.02,
     "avg7": 0.04,
     "avg30": 0.04,
-    "spread": 0.2,
-    "disagree": false
+    "spread": 0.6,
+    "disagree": true
    }
   },
   {
@@ -3644,12 +3644,12 @@
     "tcgplayer": 0.03055714285714286
    },
    "cm_guide": {
-    "trend": 0.09,
-    "avg1": 0.03,
-    "avg7": 0.09,
-    "avg30": 0.08,
-    "spread": 0.6667,
-    "disagree": true
+    "trend": 0.1,
+    "avg1": 0.12,
+    "avg7": 0.1,
+    "avg30": 0.09,
+    "spread": 0.3,
+    "disagree": false
    }
   },
   {
@@ -3670,11 +3670,11 @@
    },
    "cm_guide": {
     "trend": 0.08,
-    "avg1": 0.03,
-    "avg7": 0.07,
+    "avg1": 0.1,
+    "avg7": 0.08,
     "avg30": 0.07,
-    "spread": 0.625,
-    "disagree": true
+    "spread": 0.375,
+    "disagree": false
    }
   },
   {
@@ -3719,9 +3719,9 @@
     "tcgplayer": 0.026614285714285715
    },
    "cm_guide": {
-    "trend": 0.05,
+    "trend": 0.06,
     "avg1": 0.02,
-    "avg7": 0.07,
+    "avg7": 0.08,
     "avg30": 0.07,
     "spread": 1.0,
     "disagree": true
@@ -3746,10 +3746,10 @@
    "cm_guide": {
     "trend": 0.04,
     "avg1": 0.02,
-    "avg7": 0.03,
-    "avg30": 0.05,
-    "spread": 0.75,
-    "disagree": true
+    "avg7": 0.02,
+    "avg30": 0.04,
+    "spread": 0.5,
+    "disagree": false
    }
   },
   {
@@ -3794,12 +3794,12 @@
     "tcgplayer": 0.014785714285714286
    },
    "cm_guide": {
-    "trend": 0.17,
-    "avg1": 0.14,
-    "avg7": 0.11,
+    "trend": 0.15,
+    "avg1": 0.03,
+    "avg7": 0.13,
     "avg30": 0.15,
-    "spread": 0.3529,
-    "disagree": false
+    "spread": 0.8,
+    "disagree": true
    }
   },
   {
@@ -3819,11 +3819,11 @@
     "tcgplayer": 0.008871428571428572
    },
    "cm_guide": {
-    "trend": 0.04,
-    "avg1": 0.03,
-    "avg7": 0.04,
-    "avg30": 0.06,
-    "spread": 0.75,
+    "trend": 0.05,
+    "avg1": 0.19,
+    "avg7": 0.07,
+    "avg30": 0.07,
+    "spread": 2.8,
     "disagree": true
    }
   },
@@ -3844,12 +3844,12 @@
     "tcgplayer": 0.013800000000000002
    },
    "cm_guide": {
-    "trend": 0.1,
-    "avg1": 0.05,
-    "avg7": 0.06,
+    "trend": 0.08,
+    "avg1": 0.02,
+    "avg7": 0.04,
     "avg30": 0.1,
-    "spread": 0.5,
-    "disagree": false
+    "spread": 1.0,
+    "disagree": true
    }
   },
   {
@@ -3894,11 +3894,11 @@
     "tcgplayer": 0.5480571428571428
    },
    "cm_guide": {
-    "trend": 1.99,
-    "avg1": 1.8,
-    "avg7": 2.16,
-    "avg30": 2.06,
-    "spread": 0.1809,
+    "trend": 2.06,
+    "avg1": 2.37,
+    "avg7": 2.08,
+    "avg30": 2.09,
+    "spread": 0.1505,
     "disagree": false
    }
   },
@@ -3920,11 +3920,11 @@
    },
    "cm_guide": {
     "trend": 0.04,
-    "avg1": 0.05,
+    "avg1": 0.02,
     "avg7": 0.03,
     "avg30": 0.04,
     "spread": 0.5,
-    "disagree": true
+    "disagree": false
    }
   },
   {
@@ -3994,12 +3994,12 @@
     "tcgplayer": 0.008871428571428572
    },
    "cm_guide": {
-    "trend": 0.06,
-    "avg1": 0.05,
+    "trend": 0.05,
+    "avg1": 0.02,
     "avg7": 0.05,
     "avg30": 0.04,
-    "spread": 0.3333,
-    "disagree": false
+    "spread": 0.6,
+    "disagree": true
    }
   },
   {
@@ -4019,12 +4019,12 @@
     "tcgplayer": 0.011828571428571428
    },
    "cm_guide": {
-    "trend": 0.07,
-    "avg1": 0.06,
-    "avg7": 0.09,
+    "trend": 0.12,
+    "avg1": 0.24,
+    "avg7": 0.11,
     "avg30": 0.08,
-    "spread": 0.4286,
-    "disagree": false
+    "spread": 1.3333,
+    "disagree": true
    }
   },
   {
@@ -4070,11 +4070,11 @@
    },
    "cm_guide": {
     "trend": 0.07,
-    "avg1": 0.03,
-    "avg7": 0.05,
+    "avg1": 0.09,
+    "avg7": 0.06,
     "avg30": 0.08,
-    "spread": 0.7143,
-    "disagree": true
+    "spread": 0.4286,
+    "disagree": false
    }
   },
   {
@@ -4145,11 +4145,11 @@
    },
    "cm_guide": {
     "trend": 0.04,
-    "avg1": 0.02,
-    "avg7": 0.04,
-    "avg30": 0.04,
-    "spread": 0.5,
-    "disagree": false
+    "avg1": 0.13,
+    "avg7": 0.06,
+    "avg30": 0.05,
+    "spread": 2.25,
+    "disagree": true
    }
   },
   {
@@ -4195,7 +4195,7 @@
    },
    "cm_guide": {
     "trend": 0.05,
-    "avg1": 0.03,
+    "avg1": 0.05,
     "avg7": 0.03,
     "avg30": 0.06,
     "spread": 0.6,
@@ -4220,11 +4220,11 @@
    },
    "cm_guide": {
     "trend": 0.06,
-    "avg1": 0.04,
+    "avg1": 0.02,
     "avg7": 0.05,
     "avg30": 0.06,
-    "spread": 0.3333,
-    "disagree": false
+    "spread": 0.6667,
+    "disagree": true
    }
   },
   {
@@ -4785,11 +4785,11 @@
     "tcgplayer": 0.0033241758241758243
    },
    "cm_guide": {
-    "trend": 0.86,
-    "avg1": 0.98,
-    "avg7": 0.8,
-    "avg30": 0.77,
-    "spread": 0.2442,
+    "trend": 0.84,
+    "avg1": 0.45,
+    "avg7": 0.75,
+    "avg30": 0.75,
+    "spread": 0.4643,
     "disagree": false
    }
   },
@@ -4810,12 +4810,12 @@
     "tcgplayer": 0.0007252747252747253
    },
    "cm_guide": {
-    "trend": 0.25,
-    "avg1": 0.35,
-    "avg7": 0.26,
-    "avg30": 0.35,
-    "spread": 0.4,
-    "disagree": false
+    "trend": 0.29,
+    "avg1": 0.48,
+    "avg7": 0.33,
+    "avg30": 0.34,
+    "spread": 0.6552,
+    "disagree": true
    }
   },
   {
@@ -4943,12 +4943,12 @@
     "tcgplayer": 0.013623076923076922
    },
    "cm_guide": {
-    "trend": 0.56,
-    "avg1": 0.49,
-    "avg7": 0.52,
+    "trend": 0.51,
+    "avg1": 0.2,
+    "avg7": 0.48,
     "avg30": 0.49,
-    "spread": 0.125,
-    "disagree": false
+    "spread": 0.6078,
+    "disagree": true
    }
   },
   {
@@ -5268,11 +5268,11 @@
     "tcgplayer": 0.0007252747252747253
    },
    "cm_guide": {
-    "trend": 0.33,
+    "trend": 0.35,
     "avg1": 0.49,
-    "avg7": 0.52,
+    "avg7": 0.54,
     "avg30": 0.59,
-    "spread": 0.7879,
+    "spread": 0.6857,
     "disagree": true
    }
   },
@@ -6143,12 +6143,12 @@
     "tcgplayer": 0.0002901098901098901
    },
    "cm_guide": {
-    "trend": 0.3,
-    "avg1": 0.49,
-    "avg7": 0.35,
+    "trend": 0.28,
+    "avg1": 0.19,
+    "avg7": 0.3,
     "avg30": 0.31,
-    "spread": 0.6333,
-    "disagree": true
+    "spread": 0.4286,
+    "disagree": false
    }
   },
   {
@@ -6668,12 +6668,12 @@
     "tcgplayer": 0.007857142857142858
    },
    "cm_guide": {
-    "trend": 1.09,
-    "avg1": 1.06,
-    "avg7": 1.42,
-    "avg30": 0.9,
-    "spread": 0.4771,
-    "disagree": false
+    "trend": 1.27,
+    "avg1": 1.68,
+    "avg7": 1.29,
+    "avg30": 0.89,
+    "spread": 0.622,
+    "disagree": true
    }
   },
   {
@@ -7118,11 +7118,11 @@
     "tcgplayer": 0.0887010989010989
    },
    "cm_guide": {
-    "trend": 19.97,
-    "avg1": 11.89,
-    "avg7": 20.27,
-    "avg30": 15.22,
-    "spread": 0.4196,
+    "trend": 21.11,
+    "avg1": 22.99,
+    "avg7": 20.1,
+    "avg30": 15.38,
+    "spread": 0.3605,
     "disagree": false
    }
   },
@@ -7193,12 +7193,12 @@
     "tcgplayer": 0.0009670329670329671
    },
    "cm_guide": {
-    "trend": 0.24,
-    "avg1": 0.25,
-    "avg7": 0.24,
-    "avg30": 0.34,
-    "spread": 0.4167,
-    "disagree": false
+    "trend": 0.21,
+    "avg1": 0.1,
+    "avg7": 0.2,
+    "avg30": 0.32,
+    "spread": 1.0476,
+    "disagree": true
    }
   },
   {
@@ -7551,11 +7551,11 @@
     "tcgplayer": 0.001785714285714286
    },
    "cm_guide": {
-    "trend": 3.29,
-    "avg1": 2.25,
-    "avg7": 3.68,
-    "avg30": 5.29,
-    "spread": 0.924,
+    "trend": 2.95,
+    "avg1": 3.45,
+    "avg7": 3.76,
+    "avg30": 5.28,
+    "spread": 0.7898,
     "disagree": true
    }
   },
@@ -8076,11 +8076,11 @@
     "tcgplayer": 0.005728896103896105
    },
    "cm_guide": {
-    "trend": 15.86,
-    "avg1": 12.0,
-    "avg7": 15.89,
-    "avg30": 18.96,
-    "spread": 0.4388,
+    "trend": 16.33,
+    "avg1": 22.22,
+    "avg7": 16.55,
+    "avg30": 18.9,
+    "spread": 0.3607,
     "disagree": false
    }
   },
@@ -8951,12 +8951,12 @@
     "tcgplayer": 0.000702922077922078
    },
    "cm_guide": {
-    "trend": 2.43,
-    "avg1": 2.47,
-    "avg7": 2.94,
-    "avg30": 3.17,
-    "spread": 0.3045,
-    "disagree": false
+    "trend": 2.24,
+    "avg1": 1.89,
+    "avg7": 2.54,
+    "avg30": 3.16,
+    "spread": 0.567,
+    "disagree": true
    }
   },
   {
@@ -9576,11 +9576,11 @@
     "tcgplayer": 0.006771103896103897
    },
    "cm_guide": {
-    "trend": 39.03,
-    "avg1": 27.94,
-    "avg7": 27.25,
-    "avg30": 32.83,
-    "spread": 0.3018,
+    "trend": 40.01,
+    "avg1": 34.95,
+    "avg7": 26.62,
+    "avg30": 32.57,
+    "spread": 0.3347,
     "disagree": false
    }
   },
@@ -10026,11 +10026,11 @@
     "tcgplayer": 0.027467094703049758
    },
    "cm_guide": {
-    "trend": 16.11,
-    "avg1": 18.99,
-    "avg7": 15.42,
-    "avg30": 15.23,
-    "spread": 0.2334,
+    "trend": 15.56,
+    "avg1": 9.0,
+    "avg7": 15.43,
+    "avg30": 14.99,
+    "spread": 0.4216,
     "disagree": false
    }
   },
@@ -10851,11 +10851,11 @@
     "tcgplayer": 0.00036115569823434994
    },
    "cm_guide": {
-    "trend": 0.53,
-    "avg1": 0.65,
-    "avg7": 0.5,
-    "avg30": 0.71,
-    "spread": 0.3962,
+    "trend": 0.5,
+    "avg1": 0.75,
+    "avg7": 0.55,
+    "avg30": 0.72,
+    "spread": 0.5,
     "disagree": false
    }
   },
@@ -11226,12 +11226,12 @@
     "tcgplayer": 0.004329052969502408
    },
    "cm_guide": {
-    "trend": 2.35,
-    "avg1": 2.07,
-    "avg7": 2.59,
-    "avg30": 2.48,
-    "spread": 0.2213,
-    "disagree": false
+    "trend": 2.49,
+    "avg1": 3.95,
+    "avg7": 2.99,
+    "avg30": 2.61,
+    "spread": 0.5863,
+    "disagree": true
    }
   },
   {
@@ -11401,11 +11401,11 @@
     "tcgplayer": 0.0020080256821829855
    },
    "cm_guide": {
-    "trend": 1.1,
-    "avg1": 0.39,
-    "avg7": 1.25,
-    "avg30": 1.6,
-    "spread": 1.1,
+    "trend": 1.54,
+    "avg1": 4.8,
+    "avg7": 1.79,
+    "avg30": 1.72,
+    "spread": 2.1169,
     "disagree": true
    }
   },
@@ -11501,11 +11501,11 @@
     "tcgplayer": 0.00017335473515248795
    },
    "cm_guide": {
-    "trend": 0.4,
-    "avg1": 0.5,
+    "trend": 0.42,
+    "avg1": 0.3,
     "avg7": 0.47,
-    "avg30": 0.41,
-    "spread": 0.25,
+    "avg30": 0.39,
+    "spread": 0.4048,
     "disagree": false
    }
   },
@@ -11676,11 +11676,11 @@
     "tcgplayer": 0.0014012841091492778
    },
    "cm_guide": {
-    "trend": 0.67,
-    "avg1": 0.69,
-    "avg7": 0.66,
+    "trend": 0.66,
+    "avg1": 0.8,
+    "avg7": 0.65,
     "avg30": 0.88,
-    "spread": 0.3284,
+    "spread": 0.3485,
     "disagree": false
    }
   },
@@ -11951,11 +11951,11 @@
     "tcgplayer": 0.003248376623376623
    },
    "cm_guide": {
-    "trend": 0.13,
-    "avg1": 0.23,
+    "trend": 0.18,
+    "avg1": 0.4,
     "avg7": 0.2,
     "avg30": 0.22,
-    "spread": 0.7692,
+    "spread": 1.2222,
     "disagree": true
    }
   },
@@ -12002,10 +12002,10 @@
    },
    "cm_guide": {
     "trend": 0.17,
-    "avg1": 0.1,
-    "avg7": 0.18,
-    "avg30": 0.21,
-    "spread": 0.6471,
+    "avg1": 0.3,
+    "avg7": 0.2,
+    "avg30": 0.22,
+    "spread": 0.7647,
     "disagree": true
    }
   },
@@ -12026,12 +12026,12 @@
     "tcgplayer": 0.026435064935064933
    },
    "cm_guide": {
-    "trend": 0.73,
-    "avg1": 0.95,
-    "avg7": 1.12,
-    "avg30": 0.66,
-    "spread": 0.6301,
-    "disagree": true
+    "trend": 0.89,
+    "avg1": 0.59,
+    "avg7": 0.96,
+    "avg30": 0.67,
+    "spread": 0.4157,
+    "disagree": false
    }
   },
   {
@@ -12051,11 +12051,11 @@
     "tcgplayer": 0.18426136363636364
    },
    "cm_guide": {
-    "trend": 8.05,
-    "avg1": 7.67,
-    "avg7": 7.75,
-    "avg30": 8.08,
-    "spread": 0.0509,
+    "trend": 8.12,
+    "avg1": 8.26,
+    "avg7": 7.81,
+    "avg30": 8.11,
+    "spread": 0.0554,
     "disagree": false
    }
   },
@@ -12076,11 +12076,11 @@
     "tcgplayer": 0.03954058441558442
    },
    "cm_guide": {
-    "trend": 1.6,
-    "avg1": 1.16,
-    "avg7": 1.49,
-    "avg30": 1.29,
-    "spread": 0.275,
+    "trend": 1.48,
+    "avg1": 0.74,
+    "avg7": 1.34,
+    "avg30": 1.3,
+    "spread": 0.5,
     "disagree": false
    }
   },
@@ -12101,11 +12101,11 @@
     "tcgplayer": 0.06059902597402598
    },
    "cm_guide": {
-    "trend": 1.73,
-    "avg1": 1.2,
-    "avg7": 1.57,
-    "avg30": 1.81,
-    "spread": 0.3526,
+    "trend": 1.67,
+    "avg1": 1.69,
+    "avg7": 1.56,
+    "avg30": 1.82,
+    "spread": 0.1557,
     "disagree": false
    }
   },
@@ -12151,11 +12151,11 @@
     "tcgplayer": 0.17182792207792208
    },
    "cm_guide": {
-    "trend": 3.05,
-    "avg1": 3.79,
-    "avg7": 3.11,
-    "avg30": 3.15,
-    "spread": 0.2426,
+    "trend": 3.17,
+    "avg1": 2.67,
+    "avg7": 3.36,
+    "avg30": 3.18,
+    "spread": 0.2177,
     "disagree": false
    }
   },
@@ -12176,12 +12176,12 @@
     "tcgplayer": 0.004256493506493507
    },
    "cm_guide": {
-    "trend": 0.32,
-    "avg1": 0.99,
-    "avg7": 0.26,
-    "avg30": 0.27,
-    "spread": 2.2812,
-    "disagree": true
+    "trend": 0.39,
+    "avg1": 0.33,
+    "avg7": 0.38,
+    "avg30": 0.28,
+    "spread": 0.2821,
+    "disagree": false
    }
   },
   {
@@ -12201,12 +12201,12 @@
     "tcgplayer": 0.005936688311688312
    },
    "cm_guide": {
-    "trend": 0.36,
-    "avg1": 0.48,
-    "avg7": 0.29,
+    "trend": 0.35,
+    "avg1": 0.25,
+    "avg7": 0.32,
     "avg30": 0.32,
-    "spread": 0.5278,
-    "disagree": true
+    "spread": 0.2857,
+    "disagree": false
    }
   },
   {
@@ -12251,12 +12251,12 @@
     "tcgplayer": 0.004256493506493507
    },
    "cm_guide": {
-    "trend": 0.26,
-    "avg1": 0.24,
-    "avg7": 0.23,
-    "avg30": 0.29,
-    "spread": 0.2308,
-    "disagree": false
+    "trend": 0.25,
+    "avg1": 0.13,
+    "avg7": 0.19,
+    "avg30": 0.28,
+    "spread": 0.6,
+    "disagree": true
    }
   },
   {
@@ -12326,11 +12326,11 @@
     "tcgplayer": 0.15805032467532468
    },
    "cm_guide": {
-    "trend": 5.1,
-    "avg1": 3.5,
-    "avg7": 5.23,
-    "avg30": 5.02,
-    "spread": 0.3392,
+    "trend": 4.81,
+    "avg1": 3.25,
+    "avg7": 4.26,
+    "avg30": 4.98,
+    "spread": 0.3597,
     "disagree": false
    }
   },
@@ -12352,10 +12352,10 @@
    },
    "cm_guide": {
     "trend": 0.42,
-    "avg1": 0.45,
-    "avg7": 0.49,
-    "avg30": 0.48,
-    "spread": 0.1667,
+    "avg1": 0.31,
+    "avg7": 0.4,
+    "avg30": 0.46,
+    "spread": 0.3571,
     "disagree": false
    }
   },
@@ -12376,12 +12376,12 @@
     "tcgplayer": 0.008512987012987014
    },
    "cm_guide": {
-    "trend": 0.41,
-    "avg1": 0.53,
+    "trend": 0.45,
+    "avg1": 0.75,
     "avg7": 0.4,
-    "avg30": 0.42,
-    "spread": 0.3171,
-    "disagree": false
+    "avg30": 0.43,
+    "spread": 0.7778,
+    "disagree": true
    }
   },
   {
@@ -12401,11 +12401,11 @@
     "tcgplayer": 0.17462824675324676
    },
    "cm_guide": {
-    "trend": 10.16,
-    "avg1": 14.69,
-    "avg7": 9.79,
-    "avg30": 10.77,
-    "spread": 0.4823,
+    "trend": 10.48,
+    "avg1": 12.66,
+    "avg7": 10.21,
+    "avg30": 10.95,
+    "spread": 0.2338,
     "disagree": false
    }
   },
@@ -12426,12 +12426,12 @@
     "tcgplayer": 0.028339285714285713
    },
    "cm_guide": {
-    "trend": 0.99,
-    "avg1": 1.06,
-    "avg7": 1.13,
-    "avg30": 0.95,
-    "spread": 0.1818,
-    "disagree": false
+    "trend": 0.93,
+    "avg1": 0.32,
+    "avg7": 1.11,
+    "avg30": 0.93,
+    "spread": 0.8495,
+    "disagree": true
    }
   },
   {
@@ -12451,11 +12451,11 @@
     "tcgplayer": 0.012097402597402598
    },
    "cm_guide": {
-    "trend": 0.48,
-    "avg1": 0.54,
+    "trend": 0.47,
+    "avg1": 0.41,
     "avg7": 0.43,
     "avg30": 0.43,
-    "spread": 0.2292,
+    "spread": 0.1277,
     "disagree": false
    }
   },
@@ -12476,11 +12476,11 @@
     "tcgplayer": 0.031027597402597404
    },
    "cm_guide": {
-    "trend": 1.13,
-    "avg1": 1.99,
-    "avg7": 1.33,
-    "avg30": 1.05,
-    "spread": 0.8319,
+    "trend": 1.06,
+    "avg1": 0.25,
+    "avg7": 1.24,
+    "avg30": 1.02,
+    "spread": 0.934,
     "disagree": true
    }
   },
@@ -12501,11 +12501,11 @@
     "tcgplayer": 0.01388961038961039
    },
    "cm_guide": {
-    "trend": 0.58,
-    "avg1": 0.4,
-    "avg7": 0.55,
+    "trend": 0.53,
+    "avg1": 0.63,
+    "avg7": 0.54,
     "avg30": 0.69,
-    "spread": 0.5,
+    "spread": 0.3019,
     "disagree": false
    }
   },
@@ -12526,12 +12526,12 @@
     "tcgplayer": 0.06810389610389611
    },
    "cm_guide": {
-    "trend": 2.71,
-    "avg1": 2.5,
-    "avg7": 2.7,
-    "avg30": 2.05,
-    "spread": 0.2435,
-    "disagree": false
+    "trend": 2.57,
+    "avg1": 0.89,
+    "avg7": 2.31,
+    "avg30": 2.0,
+    "spread": 0.6537,
+    "disagree": true
    }
   },
   {
@@ -12551,11 +12551,11 @@
     "tcgplayer": 0.006160714285714287
    },
    "cm_guide": {
-    "trend": 0.34,
-    "avg1": 0.22,
-    "avg7": 0.35,
-    "avg30": 0.3,
-    "spread": 0.3824,
+    "trend": 0.45,
+    "avg1": 0.25,
+    "avg7": 0.43,
+    "avg30": 0.33,
+    "spread": 0.4444,
     "disagree": false
    }
   },
@@ -12576,11 +12576,11 @@
     "tcgplayer": 0.04693344155844156
    },
    "cm_guide": {
-    "trend": 1.08,
-    "avg1": 1.35,
-    "avg7": 0.95,
-    "avg30": 1.23,
-    "spread": 0.3704,
+    "trend": 1.02,
+    "avg1": 0.84,
+    "avg7": 0.98,
+    "avg30": 1.2,
+    "spread": 0.3529,
     "disagree": false
    }
   },
@@ -12626,12 +12626,12 @@
     "tcgplayer": 0.01164935064935065
    },
    "cm_guide": {
-    "trend": 0.32,
-    "avg1": 0.43,
-    "avg7": 0.36,
+    "trend": 0.35,
+    "avg1": 0.59,
+    "avg7": 0.34,
     "avg30": 0.33,
-    "spread": 0.3437,
-    "disagree": false
+    "spread": 0.7429,
+    "disagree": true
    }
   },
   {
@@ -12651,11 +12651,11 @@
     "tcgplayer": 0.15401785714285715
    },
    "cm_guide": {
-    "trend": 9.13,
-    "avg1": 7.3,
-    "avg7": 8.56,
-    "avg30": 8.94,
-    "spread": 0.2004,
+    "trend": 9.17,
+    "avg1": 10.93,
+    "avg7": 8.84,
+    "avg30": 9.01,
+    "spread": 0.2279,
     "disagree": false
    }
   },
@@ -12676,12 +12676,12 @@
     "tcgplayer": 0.006720779220779221
    },
    "cm_guide": {
-    "trend": 0.34,
-    "avg1": 0.15,
-    "avg7": 0.44,
-    "avg30": 0.35,
-    "spread": 0.8529,
-    "disagree": true
+    "trend": 0.37,
+    "avg1": 0.34,
+    "avg7": 0.39,
+    "avg30": 0.32,
+    "spread": 0.1892,
+    "disagree": false
    }
   },
   {
@@ -12702,11 +12702,11 @@
    },
    "cm_guide": {
     "trend": 0.23,
-    "avg1": 0.23,
+    "avg1": 0.15,
     "avg7": 0.24,
-    "avg30": 0.31,
-    "spread": 0.3478,
-    "disagree": false
+    "avg30": 0.3,
+    "spread": 0.6522,
+    "disagree": true
    }
   },
   {
@@ -12726,11 +12726,11 @@
     "tcgplayer": 0.09980357142857144
    },
    "cm_guide": {
-    "trend": 3.9,
-    "avg1": 3.69,
-    "avg7": 4.13,
+    "trend": 3.96,
+    "avg1": 4.0,
+    "avg7": 4.12,
     "avg30": 4.07,
-    "spread": 0.1128,
+    "spread": 0.0404,
     "disagree": false
    }
   },
@@ -12751,11 +12751,11 @@
     "tcgplayer": 0.021058441558441558
    },
    "cm_guide": {
-    "trend": 0.6,
-    "avg1": 0.49,
-    "avg7": 0.49,
+    "trend": 0.59,
+    "avg1": 0.34,
+    "avg7": 0.48,
     "avg30": 0.52,
-    "spread": 0.1833,
+    "spread": 0.4237,
     "disagree": false
    }
   },
@@ -12776,11 +12776,11 @@
     "tcgplayer": 0.015681818181818182
    },
    "cm_guide": {
-    "trend": 0.72,
-    "avg1": 0.99,
-    "avg7": 0.7,
+    "trend": 0.69,
+    "avg1": 0.49,
+    "avg7": 0.71,
     "avg30": 0.72,
-    "spread": 0.4028,
+    "spread": 0.3333,
     "disagree": false
    }
   },
@@ -12851,11 +12851,11 @@
     "tcgplayer": 0.007616883116883117
    },
    "cm_guide": {
-    "trend": 0.4,
-    "avg1": 0.49,
-    "avg7": 0.34,
+    "trend": 0.38,
+    "avg1": 0.19,
+    "avg7": 0.35,
     "avg30": 0.35,
-    "spread": 0.375,
+    "spread": 0.5,
     "disagree": false
    }
   },
@@ -12876,11 +12876,11 @@
     "tcgplayer": 0.019154220779220778
    },
    "cm_guide": {
-    "trend": 1.02,
-    "avg1": 1.0,
-    "avg7": 1.09,
-    "avg30": 0.88,
-    "spread": 0.2059,
+    "trend": 0.95,
+    "avg1": 0.58,
+    "avg7": 0.96,
+    "avg30": 0.87,
+    "spread": 0.4,
     "disagree": false
    }
   },
@@ -12901,12 +12901,12 @@
     "tcgplayer": 0.005376623376623376
    },
    "cm_guide": {
-    "trend": 0.38,
-    "avg1": 0.75,
-    "avg7": 0.39,
+    "trend": 0.4,
+    "avg1": 0.49,
+    "avg7": 0.4,
     "avg30": 0.29,
-    "spread": 1.2105,
-    "disagree": true
+    "spread": 0.5,
+    "disagree": false
    }
   },
   {
@@ -12951,11 +12951,11 @@
     "tcgplayer": 0.09588311688311689
    },
    "cm_guide": {
-    "trend": 2.83,
-    "avg1": 2.62,
-    "avg7": 2.84,
-    "avg30": 2.92,
-    "spread": 0.106,
+    "trend": 2.86,
+    "avg1": 3.06,
+    "avg7": 2.87,
+    "avg30": 2.91,
+    "spread": 0.0699,
     "disagree": false
    }
   },
@@ -12976,11 +12976,11 @@
     "tcgplayer": 0.013777597402597402
    },
    "cm_guide": {
-    "trend": 0.87,
-    "avg1": 0.6,
-    "avg7": 0.8,
-    "avg30": 0.97,
-    "spread": 0.4253,
+    "trend": 0.85,
+    "avg1": 0.5,
+    "avg7": 0.74,
+    "avg30": 0.91,
+    "spread": 0.4824,
     "disagree": false
    }
   },
@@ -13001,11 +13001,11 @@
     "tcgplayer": 0.012657467532467532
    },
    "cm_guide": {
-    "trend": 1.41,
-    "avg1": 1.84,
-    "avg7": 1.43,
-    "avg30": 1.12,
-    "spread": 0.5106,
+    "trend": 1.39,
+    "avg1": 0.56,
+    "avg7": 1.24,
+    "avg30": 1.05,
+    "spread": 0.5971,
     "disagree": true
    }
   },
@@ -13026,12 +13026,12 @@
     "tcgplayer": 0.0029123376623376627
    },
    "cm_guide": {
-    "trend": 0.21,
-    "avg1": 0.74,
-    "avg7": 0.23,
+    "trend": 0.18,
+    "avg1": 0.2,
+    "avg7": 0.19,
     "avg30": 0.25,
-    "spread": 2.5238,
-    "disagree": true
+    "spread": 0.3889,
+    "disagree": false
    }
   },
   {
@@ -13076,11 +13076,11 @@
     "tcgplayer": 0.004480519480519481
    },
    "cm_guide": {
-    "trend": 0.22,
-    "avg1": 0.25,
-    "avg7": 0.17,
+    "trend": 0.19,
+    "avg1": 0.12,
+    "avg7": 0.15,
     "avg30": 0.32,
-    "spread": 0.6818,
+    "spread": 1.0526,
     "disagree": true
    }
   },
@@ -13101,12 +13101,12 @@
     "tcgplayer": 0.05410227272727273
    },
    "cm_guide": {
-    "trend": 1.6,
-    "avg1": 1.7,
-    "avg7": 1.65,
-    "avg30": 1.56,
-    "spread": 0.0875,
-    "disagree": false
+    "trend": 1.5,
+    "avg1": 0.79,
+    "avg7": 1.58,
+    "avg30": 1.52,
+    "spread": 0.5267,
+    "disagree": true
    }
   },
   {
@@ -13126,11 +13126,11 @@
     "tcgplayer": 0.3462321428571429
    },
    "cm_guide": {
-    "trend": 11.94,
-    "avg1": 11.0,
-    "avg7": 13.36,
-    "avg30": 11.36,
-    "spread": 0.1977,
+    "trend": 13.35,
+    "avg1": 14.58,
+    "avg7": 14.16,
+    "avg30": 11.3,
+    "spread": 0.2457,
     "disagree": false
    }
   },
@@ -13176,11 +13176,11 @@
     "tcgplayer": 0.006608766233766233
    },
    "cm_guide": {
-    "trend": 0.3,
-    "avg1": 0.49,
+    "trend": 0.24,
+    "avg1": 0.15,
     "avg7": 0.21,
-    "avg30": 0.32,
-    "spread": 0.9333,
+    "avg30": 0.31,
+    "spread": 0.6667,
     "disagree": true
    }
   },
@@ -13201,12 +13201,12 @@
     "tcgplayer": 0.019154220779220778
    },
    "cm_guide": {
-    "trend": 0.83,
-    "avg1": 0.25,
-    "avg7": 1.08,
+    "trend": 0.9,
+    "avg1": 1.22,
+    "avg7": 1.32,
     "avg30": 1.09,
-    "spread": 1.012,
-    "disagree": true
+    "spread": 0.4667,
+    "disagree": false
    }
   },
   {
@@ -13226,12 +13226,12 @@
     "tcgplayer": 0.22481006493506495
    },
    "cm_guide": {
-    "trend": 4.16,
-    "avg1": 3.7,
-    "avg7": 4.29,
-    "avg30": 5.62,
-    "spread": 0.4615,
-    "disagree": false
+    "trend": 3.73,
+    "avg1": 2.5,
+    "avg7": 4.08,
+    "avg30": 5.6,
+    "spread": 0.8311,
+    "disagree": true
    }
   },
   {
@@ -13251,12 +13251,12 @@
     "tcgplayer": 0.015345779220779222
    },
    "cm_guide": {
-    "trend": 0.64,
-    "avg1": 0.95,
-    "avg7": 0.51,
-    "avg30": 0.65,
-    "spread": 0.6875,
-    "disagree": true
+    "trend": 0.55,
+    "avg1": 0.38,
+    "avg7": 0.5,
+    "avg30": 0.63,
+    "spread": 0.4545,
+    "disagree": false
    }
   },
   {
@@ -13276,11 +13276,11 @@
     "tcgplayer": 0.008400974025974027
    },
    "cm_guide": {
-    "trend": 0.53,
-    "avg1": 0.02,
-    "avg7": 0.5,
-    "avg30": 0.4,
-    "spread": 0.9623,
+    "trend": 0.49,
+    "avg1": 0.19,
+    "avg7": 0.46,
+    "avg30": 0.43,
+    "spread": 0.6122,
     "disagree": true
    }
   },
@@ -13301,11 +13301,11 @@
     "tcgplayer": 0.018258116883116883
    },
    "cm_guide": {
-    "trend": 0.4,
-    "avg1": 0.22,
-    "avg7": 0.32,
+    "trend": 0.35,
+    "avg1": 0.3,
+    "avg7": 0.29,
     "avg30": 0.34,
-    "spread": 0.45,
+    "spread": 0.1714,
     "disagree": false
    }
   },
@@ -13351,12 +13351,12 @@
     "tcgplayer": 0.08983441558441559
    },
    "cm_guide": {
-    "trend": 2.01,
-    "avg1": 1.4,
-    "avg7": 2.23,
-    "avg30": 2.24,
-    "spread": 0.4179,
-    "disagree": false
+    "trend": 2.21,
+    "avg1": 3.45,
+    "avg7": 2.27,
+    "avg30": 2.28,
+    "spread": 0.5611,
+    "disagree": true
    }
   },
   {
@@ -13376,11 +13376,11 @@
     "tcgplayer": 0.024194805194805196
    },
    "cm_guide": {
-    "trend": 0.92,
-    "avg1": 0.97,
-    "avg7": 1.07,
-    "avg30": 1.1,
-    "spread": 0.1957,
+    "trend": 1.0,
+    "avg1": 1.47,
+    "avg7": 1.15,
+    "avg30": 1.13,
+    "spread": 0.47,
     "disagree": false
    }
   },
@@ -13403,9 +13403,9 @@
    "cm_guide": {
     "trend": 0.16,
     "avg1": 0.14,
-    "avg7": 0.14,
+    "avg7": 0.17,
     "avg30": 0.16,
-    "spread": 0.125,
+    "spread": 0.1875,
     "disagree": false
    }
   },
@@ -13426,11 +13426,11 @@
     "tcgplayer": 0.010081168831168831
    },
    "cm_guide": {
-    "trend": 0.64,
-    "avg1": 0.74,
-    "avg7": 0.62,
-    "avg30": 0.64,
-    "spread": 0.1875,
+    "trend": 0.66,
+    "avg1": 0.39,
+    "avg7": 0.69,
+    "avg30": 0.63,
+    "spread": 0.4545,
     "disagree": false
    }
   },
@@ -13451,11 +13451,11 @@
     "tcgplayer": 0.09778733766233767
    },
    "cm_guide": {
-    "trend": 4.91,
-    "avg1": 3.64,
-    "avg7": 4.56,
-    "avg30": 4.63,
-    "spread": 0.2587,
+    "trend": 5.09,
+    "avg1": 6.0,
+    "avg7": 4.74,
+    "avg30": 4.64,
+    "spread": 0.2672,
     "disagree": false
    }
   },
@@ -13476,12 +13476,12 @@
     "tcgplayer": 0.004704545454545454
    },
    "cm_guide": {
-    "trend": 0.22,
-    "avg1": 0.24,
-    "avg7": 0.24,
-    "avg30": 0.28,
-    "spread": 0.2727,
-    "disagree": false
+    "trend": 0.19,
+    "avg1": 0.05,
+    "avg7": 0.22,
+    "avg30": 0.27,
+    "spread": 1.1579,
+    "disagree": true
    }
   },
   {
@@ -13501,11 +13501,11 @@
     "tcgplayer": 0.1768685064935065
    },
    "cm_guide": {
-    "trend": 9.14,
-    "avg1": 8.22,
-    "avg7": 9.07,
-    "avg30": 8.69,
-    "spread": 0.1007,
+    "trend": 9.66,
+    "avg1": 11.45,
+    "avg7": 9.35,
+    "avg30": 8.73,
+    "spread": 0.2816,
     "disagree": false
    }
   },
@@ -13526,12 +13526,12 @@
     "tcgplayer": 0.06709577922077922
    },
    "cm_guide": {
-    "trend": 1.04,
-    "avg1": 1.23,
-    "avg7": 1.18,
+    "trend": 1.01,
+    "avg1": 1.62,
+    "avg7": 1.24,
     "avg30": 1.45,
-    "spread": 0.3942,
-    "disagree": false
+    "spread": 0.604,
+    "disagree": true
    }
   },
   {
@@ -13551,11 +13551,11 @@
     "tcgplayer": 0.09106655844155845
    },
    "cm_guide": {
-    "trend": 5.27,
-    "avg1": 4.7,
-    "avg7": 5.29,
-    "avg30": 5.18,
-    "spread": 0.112,
+    "trend": 5.07,
+    "avg1": 4.27,
+    "avg7": 5.08,
+    "avg30": 5.08,
+    "spread": 0.1598,
     "disagree": false
    }
   },
@@ -13577,10 +13577,10 @@
    },
    "cm_guide": {
     "trend": 1.63,
-    "avg1": 1.35,
-    "avg7": 1.49,
-    "avg30": 1.49,
-    "spread": 0.1718,
+    "avg1": 1.14,
+    "avg7": 1.55,
+    "avg30": 1.46,
+    "spread": 0.3006,
     "disagree": false
    }
   },
@@ -13601,12 +13601,12 @@
     "tcgplayer": 0.0810974025974026
    },
    "cm_guide": {
-    "trend": 0.99,
-    "avg1": 1.89,
-    "avg7": 0.96,
-    "avg30": 0.91,
-    "spread": 0.9899,
-    "disagree": true
+    "trend": 1.2,
+    "avg1": 0.96,
+    "avg7": 1.08,
+    "avg30": 0.95,
+    "spread": 0.2083,
+    "disagree": false
    }
   },
   {
@@ -13626,11 +13626,11 @@
     "tcgplayer": 0.007728896103896103
    },
    "cm_guide": {
-    "trend": 0.22,
-    "avg1": 0.19,
-    "avg7": 0.15,
+    "trend": 0.2,
+    "avg1": 0.16,
+    "avg7": 0.16,
     "avg30": 0.32,
-    "spread": 0.7727,
+    "spread": 0.8,
     "disagree": true
    }
   },
@@ -13651,12 +13651,12 @@
     "tcgplayer": 0.07191233766233766
    },
    "cm_guide": {
-    "trend": 2.2,
-    "avg1": 1.45,
-    "avg7": 1.64,
-    "avg30": 1.8,
-    "spread": 0.3409,
-    "disagree": false
+    "trend": 2.01,
+    "avg1": 0.99,
+    "avg7": 1.44,
+    "avg30": 1.79,
+    "spread": 0.5075,
+    "disagree": true
    }
   },
   {
@@ -13676,11 +13676,11 @@
     "tcgplayer": 0.25695779220779225
    },
    "cm_guide": {
-    "trend": 8.61,
-    "avg1": 5.81,
-    "avg7": 8.33,
-    "avg30": 8.53,
-    "spread": 0.3252,
+    "trend": 8.53,
+    "avg1": 6.39,
+    "avg7": 8.71,
+    "avg30": 8.51,
+    "spread": 0.272,
     "disagree": false
    }
   },
@@ -13701,11 +13701,11 @@
     "tcgplayer": 0.008288961038961038
    },
    "cm_guide": {
-    "trend": 0.42,
-    "avg1": 0.45,
-    "avg7": 0.37,
-    "avg30": 0.36,
-    "spread": 0.2143,
+    "trend": 0.39,
+    "avg1": 0.24,
+    "avg7": 0.31,
+    "avg30": 0.35,
+    "spread": 0.3846,
     "disagree": false
    }
   },
@@ -13726,11 +13726,11 @@
     "tcgplayer": 0.06127110389610389
    },
    "cm_guide": {
-    "trend": 2.34,
-    "avg1": 2.3,
-    "avg7": 2.37,
-    "avg30": 2.46,
-    "spread": 0.0684,
+    "trend": 2.59,
+    "avg1": 3.42,
+    "avg7": 2.48,
+    "avg30": 2.49,
+    "spread": 0.3629,
     "disagree": false
    }
   },
@@ -13751,12 +13751,12 @@
     "tcgplayer": 0.004704545454545454
    },
    "cm_guide": {
-    "trend": 0.32,
-    "avg1": 0.17,
-    "avg7": 0.3,
-    "avg30": 0.34,
-    "spread": 0.5312,
-    "disagree": true
+    "trend": 0.28,
+    "avg1": 0.2,
+    "avg7": 0.25,
+    "avg30": 0.33,
+    "spread": 0.4643,
+    "disagree": false
    }
   },
   {
@@ -13776,11 +13776,11 @@
     "tcgplayer": 0.0045925324675324675
    },
    "cm_guide": {
-    "trend": 0.25,
-    "avg1": 0.1,
-    "avg7": 0.27,
-    "avg30": 0.26,
-    "spread": 0.68,
+    "trend": 0.31,
+    "avg1": 0.75,
+    "avg7": 0.33,
+    "avg30": 0.27,
+    "spread": 1.5484,
     "disagree": true
    }
   },
@@ -13801,11 +13801,11 @@
     "tcgplayer": 0.23175487012987014
    },
    "cm_guide": {
-    "trend": 8.52,
-    "avg1": 7.07,
-    "avg7": 8.3,
-    "avg30": 7.88,
-    "spread": 0.1702,
+    "trend": 8.55,
+    "avg1": 6.2,
+    "avg7": 7.67,
+    "avg30": 7.73,
+    "spread": 0.2749,
     "disagree": false
    }
   },
@@ -13826,11 +13826,11 @@
     "tcgplayer": 0.05074188311688312
    },
    "cm_guide": {
-    "trend": 1.19,
-    "avg1": 1.5,
-    "avg7": 1.25,
-    "avg30": 1.31,
-    "spread": 0.2605,
+    "trend": 1.25,
+    "avg1": 1.8,
+    "avg7": 1.39,
+    "avg30": 1.34,
+    "spread": 0.44,
     "disagree": false
    }
   },
@@ -13901,12 +13901,12 @@
     "tcgplayer": 0.011201298701298702
    },
    "cm_guide": {
-    "trend": 0.55,
-    "avg1": 0.34,
-    "avg7": 0.59,
+    "trend": 0.5,
+    "avg1": 0.15,
+    "avg7": 0.56,
     "avg30": 0.48,
-    "spread": 0.4545,
-    "disagree": false
+    "spread": 0.82,
+    "disagree": true
    }
   },
   {
@@ -13926,11 +13926,11 @@
     "tcgplayer": 0.054438311688311695
    },
    "cm_guide": {
-    "trend": 2.97,
-    "avg1": 2.9,
-    "avg7": 3.05,
-    "avg30": 3.1,
-    "spread": 0.0673,
+    "trend": 3.07,
+    "avg1": 3.33,
+    "avg7": 3.12,
+    "avg30": 3.09,
+    "spread": 0.0847,
     "disagree": false
    }
   },
@@ -13951,11 +13951,11 @@
     "tcgplayer": 0.31979707792207795
    },
    "cm_guide": {
-    "trend": 16.75,
-    "avg1": 16.0,
-    "avg7": 17.46,
-    "avg30": 15.49,
-    "spread": 0.1176,
+    "trend": 16.61,
+    "avg1": 14.43,
+    "avg7": 16.46,
+    "avg30": 15.58,
+    "spread": 0.1312,
     "disagree": false
    }
   },
@@ -13976,12 +13976,12 @@
     "tcgplayer": 0.018258116883116883
    },
    "cm_guide": {
-    "trend": 0.88,
-    "avg1": 0.6,
-    "avg7": 1.03,
+    "trend": 0.75,
+    "avg1": 0.2,
+    "avg7": 0.94,
     "avg30": 0.82,
-    "spread": 0.4886,
-    "disagree": false
+    "spread": 0.9867,
+    "disagree": true
    }
   },
   {
@@ -14001,11 +14001,11 @@
     "tcgplayer": 0.18594155844155846
    },
    "cm_guide": {
-    "trend": 5.72,
-    "avg1": 5.25,
-    "avg7": 5.58,
-    "avg30": 6.15,
-    "spread": 0.1573,
+    "trend": 5.83,
+    "avg1": 4.8,
+    "avg7": 5.53,
+    "avg30": 6.08,
+    "spread": 0.2196,
     "disagree": false
    }
   },
@@ -14026,11 +14026,11 @@
     "tcgplayer": 0.0035844155844155846
    },
    "cm_guide": {
-    "trend": 0.16,
-    "avg1": 0.2,
-    "avg7": 0.19,
-    "avg30": 0.27,
-    "spread": 0.6875,
+    "trend": 0.17,
+    "avg1": 0.28,
+    "avg7": 0.24,
+    "avg30": 0.28,
+    "spread": 0.6471,
     "disagree": true
    }
   },
@@ -14051,11 +14051,11 @@
     "tcgplayer": 0.015457792207792207
    },
    "cm_guide": {
-    "trend": 0.57,
-    "avg1": 0.45,
-    "avg7": 0.7,
-    "avg30": 0.51,
-    "spread": 0.4386,
+    "trend": 0.56,
+    "avg1": 0.44,
+    "avg7": 0.55,
+    "avg30": 0.52,
+    "spread": 0.2143,
     "disagree": false
    }
   },
@@ -14076,12 +14076,12 @@
     "tcgplayer": 0.005040584415584416
    },
    "cm_guide": {
-    "trend": 0.23,
-    "avg1": 0.43,
-    "avg7": 0.26,
-    "avg30": 0.26,
-    "spread": 0.8696,
-    "disagree": true
+    "trend": 0.27,
+    "avg1": 0.28,
+    "avg7": 0.35,
+    "avg30": 0.27,
+    "spread": 0.2963,
+    "disagree": false
    }
   },
   {
@@ -14101,11 +14101,11 @@
     "tcgplayer": 0.12355032467532467
    },
    "cm_guide": {
-    "trend": 6.19,
-    "avg1": 5.99,
-    "avg7": 5.9,
-    "avg30": 6.44,
-    "spread": 0.0872,
+    "trend": 6.05,
+    "avg1": 6.68,
+    "avg7": 6.03,
+    "avg30": 6.49,
+    "spread": 0.1074,
     "disagree": false
    }
   },
@@ -14126,12 +14126,12 @@
     "tcgplayer": 0.09129058441558442
    },
    "cm_guide": {
-    "trend": 5.11,
-    "avg1": 3.76,
-    "avg7": 5.23,
-    "avg30": 4.81,
-    "spread": 0.2877,
-    "disagree": false
+    "trend": 5.27,
+    "avg1": 8.25,
+    "avg7": 5.7,
+    "avg30": 4.98,
+    "spread": 0.6205,
+    "disagree": true
    }
   },
   {
@@ -14151,11 +14151,11 @@
     "tcgplayer": 1.3257303370786517
    },
    "cm_guide": {
-    "trend": 20.71,
-    "avg1": 20.12,
-    "avg7": 20.48,
-    "avg30": 21.09,
-    "spread": 0.0468,
+    "trend": 20.88,
+    "avg1": 20.18,
+    "avg7": 20.86,
+    "avg30": 21.01,
+    "spread": 0.0398,
     "disagree": false
    }
   },
@@ -14177,10 +14177,10 @@
    },
    "cm_guide": {
     "trend": 0.11,
-    "avg1": 0.02,
-    "avg7": 0.09,
+    "avg1": 0.04,
+    "avg7": 0.08,
     "avg30": 0.09,
-    "spread": 0.8182,
+    "spread": 0.6364,
     "disagree": true
    }
   },
@@ -14227,11 +14227,11 @@
    },
    "cm_guide": {
     "trend": 0.05,
-    "avg1": 0.02,
-    "avg7": 0.06,
-    "avg30": 0.06,
-    "spread": 0.8,
-    "disagree": true
+    "avg1": 0.03,
+    "avg7": 0.05,
+    "avg30": 0.05,
+    "spread": 0.4,
+    "disagree": false
    }
   },
   {
@@ -14276,11 +14276,11 @@
     "tcgplayer": 0.004319422150882825
    },
    "cm_guide": {
-    "trend": 0.17,
-    "avg1": 0.05,
+    "trend": 0.21,
+    "avg1": 0.48,
     "avg7": 0.13,
-    "avg30": 0.12,
-    "spread": 0.7059,
+    "avg30": 0.13,
+    "spread": 1.6667,
     "disagree": true
    }
   },
@@ -14326,10 +14326,10 @@
     "tcgplayer": 0.006313001605136437
    },
    "cm_guide": {
-    "trend": 0.18,
-    "avg1": 0.35,
+    "trend": 0.19,
+    "avg1": 0.05,
     "avg7": 0.24,
-    "avg30": 0.17,
+    "avg30": 0.16,
     "spread": 1.0,
     "disagree": true
    }
@@ -14376,11 +14376,11 @@
     "tcgplayer": 0.006977528089887641
    },
    "cm_guide": {
-    "trend": 0.14,
+    "trend": 0.13,
     "avg1": 0.05,
-    "avg7": 0.14,
+    "avg7": 0.12,
     "avg30": 0.18,
-    "spread": 0.9286,
+    "spread": 1.0,
     "disagree": true
    }
   },
@@ -14401,11 +14401,11 @@
     "tcgplayer": 0.015616372391653291
    },
    "cm_guide": {
-    "trend": 0.33,
-    "avg1": 0.15,
-    "avg7": 0.27,
-    "avg30": 0.24,
-    "spread": 0.5455,
+    "trend": 0.3,
+    "avg1": 0.03,
+    "avg7": 0.26,
+    "avg30": 0.23,
+    "spread": 0.9,
     "disagree": true
    }
   },
@@ -14426,11 +14426,11 @@
     "tcgplayer": 0.12393418940609953
    },
    "cm_guide": {
-    "trend": 1.51,
-    "avg1": 1.22,
-    "avg7": 1.27,
+    "trend": 1.47,
+    "avg1": 1.39,
+    "avg7": 1.25,
     "avg30": 1.25,
-    "spread": 0.1921,
+    "spread": 0.1497,
     "disagree": false
    }
   },
@@ -14451,11 +14451,11 @@
     "tcgplayer": 0.2538491171749599
    },
    "cm_guide": {
-    "trend": 4.65,
-    "avg1": 3.98,
-    "avg7": 4.8,
-    "avg30": 4.67,
-    "spread": 0.1763,
+    "trend": 4.83,
+    "avg1": 4.61,
+    "avg7": 4.77,
+    "avg30": 4.69,
+    "spread": 0.0455,
     "disagree": false
    }
   },
@@ -14476,11 +14476,11 @@
     "tcgplayer": 0.006977528089887641
    },
    "cm_guide": {
-    "trend": 0.09,
-    "avg1": 0.02,
-    "avg7": 0.09,
-    "avg30": 0.09,
-    "spread": 0.7778,
+    "trend": 0.14,
+    "avg1": 0.37,
+    "avg7": 0.16,
+    "avg30": 0.11,
+    "spread": 1.8571,
     "disagree": true
    }
   },
@@ -14527,11 +14527,11 @@
    },
    "cm_guide": {
     "trend": 0.14,
-    "avg1": 0.06,
+    "avg1": 0.15,
     "avg7": 0.12,
-    "avg30": 0.11,
-    "spread": 0.5714,
-    "disagree": true
+    "avg30": 0.12,
+    "spread": 0.2143,
+    "disagree": false
    }
   },
   {
@@ -14576,12 +14576,12 @@
     "tcgplayer": 0.006313001605136437
    },
    "cm_guide": {
-    "trend": 0.15,
-    "avg1": 0.14,
-    "avg7": 0.13,
+    "trend": 0.16,
+    "avg1": 0.21,
+    "avg7": 0.15,
     "avg30": 0.12,
-    "spread": 0.2,
-    "disagree": false
+    "spread": 0.5625,
+    "disagree": true
    }
   },
   {
@@ -14601,11 +14601,11 @@
     "tcgplayer": 0.013290529695024079
    },
    "cm_guide": {
-    "trend": 0.4,
+    "trend": 0.47,
     "avg1": 0.49,
-    "avg7": 0.39,
-    "avg30": 0.37,
-    "spread": 0.3,
+    "avg7": 0.55,
+    "avg30": 0.42,
+    "spread": 0.2766,
     "disagree": false
    }
   },
@@ -14651,12 +14651,12 @@
     "tcgplayer": 0.07243338683788123
    },
    "cm_guide": {
-    "trend": 0.84,
-    "avg1": 0.59,
-    "avg7": 0.66,
-    "avg30": 0.75,
-    "spread": 0.2976,
-    "disagree": false
+    "trend": 0.8,
+    "avg1": 0.33,
+    "avg7": 0.67,
+    "avg30": 0.73,
+    "spread": 0.5875,
+    "disagree": true
    }
   },
   {
@@ -14676,11 +14676,11 @@
     "tcgplayer": 0.00863884430176565
    },
    "cm_guide": {
-    "trend": 0.13,
-    "avg1": 0.04,
-    "avg7": 0.2,
-    "avg30": 0.14,
-    "spread": 1.2308,
+    "trend": 0.14,
+    "avg1": 0.26,
+    "avg7": 0.21,
+    "avg30": 0.15,
+    "spread": 0.8571,
     "disagree": true
    }
   },
@@ -14701,11 +14701,11 @@
     "tcgplayer": 0.006977528089887641
    },
    "cm_guide": {
-    "trend": 0.13,
-    "avg1": 0.05,
-    "avg7": 0.14,
+    "trend": 0.15,
+    "avg1": 0.25,
+    "avg7": 0.18,
     "avg30": 0.18,
-    "spread": 1.0,
+    "spread": 0.6667,
     "disagree": true
    }
   },
@@ -14727,10 +14727,10 @@
    },
    "cm_guide": {
     "trend": 0.09,
-    "avg1": 0.02,
-    "avg7": 0.08,
+    "avg1": 0.1,
+    "avg7": 0.07,
     "avg30": 0.13,
-    "spread": 1.2222,
+    "spread": 0.6667,
     "disagree": true
    }
   },
@@ -14751,11 +14751,11 @@
     "tcgplayer": 0.05814606741573034
    },
    "cm_guide": {
-    "trend": 0.33,
-    "avg1": 0.25,
-    "avg7": 0.3,
-    "avg30": 0.41,
-    "spread": 0.4848,
+    "trend": 0.29,
+    "avg1": 0.38,
+    "avg7": 0.32,
+    "avg30": 0.42,
+    "spread": 0.4483,
     "disagree": false
    }
   },
@@ -14801,11 +14801,11 @@
     "tcgplayer": 0.005980738362760835
    },
    "cm_guide": {
-    "trend": 0.2,
-    "avg1": 0.16,
-    "avg7": 0.12,
+    "trend": 0.21,
+    "avg1": 0.19,
+    "avg7": 0.11,
     "avg30": 0.16,
-    "spread": 0.4,
+    "spread": 0.4762,
     "disagree": false
    }
   },
@@ -14851,11 +14851,11 @@
     "tcgplayer": 0.00863884430176565
    },
    "cm_guide": {
-    "trend": 0.09,
+    "trend": 0.13,
     "avg1": 0.2,
     "avg7": 0.14,
-    "avg30": 0.13,
-    "spread": 1.2222,
+    "avg30": 0.12,
+    "spread": 0.6154,
     "disagree": true
    }
   },
@@ -14876,11 +14876,11 @@
     "tcgplayer": 0.007642054574638845
    },
    "cm_guide": {
-    "trend": 0.15,
-    "avg1": 0.26,
-    "avg7": 0.18,
+    "trend": 0.16,
+    "avg1": 0.3,
+    "avg7": 0.21,
     "avg30": 0.2,
-    "spread": 0.7333,
+    "spread": 0.875,
     "disagree": true
    }
   },
@@ -14926,11 +14926,11 @@
     "tcgplayer": 0.0036548956661316217
    },
    "cm_guide": {
-    "trend": 0.14,
-    "avg1": 0.06,
+    "trend": 0.13,
+    "avg1": 0.05,
     "avg7": 0.18,
     "avg30": 0.13,
-    "spread": 0.8571,
+    "spread": 1.0,
     "disagree": true
    }
   },
@@ -14976,12 +14976,12 @@
     "tcgplayer": 0.009303370786516855
    },
    "cm_guide": {
-    "trend": 0.21,
-    "avg1": 0.02,
-    "avg7": 0.2,
+    "trend": 0.22,
+    "avg1": 0.2,
+    "avg7": 0.17,
     "avg30": 0.2,
-    "spread": 0.9048,
-    "disagree": true
+    "spread": 0.2273,
+    "disagree": false
    }
   },
   {
@@ -15051,12 +15051,12 @@
     "tcgplayer": 0.006645264847512039
    },
    "cm_guide": {
-    "trend": 0.1,
-    "avg1": 0.05,
+    "trend": 0.09,
+    "avg1": 0.02,
     "avg7": 0.06,
     "avg30": 0.1,
-    "spread": 0.5,
-    "disagree": false
+    "spread": 0.8889,
+    "disagree": true
    }
   },
   {
@@ -15077,11 +15077,11 @@
    },
    "cm_guide": {
     "trend": 0.14,
-    "avg1": 0.2,
-    "avg7": 0.13,
+    "avg1": 0.1,
+    "avg7": 0.11,
     "avg30": 0.09,
-    "spread": 0.7857,
-    "disagree": true
+    "spread": 0.3571,
+    "disagree": false
    }
   },
   {
@@ -15102,11 +15102,11 @@
    },
    "cm_guide": {
     "trend": 0.14,
-    "avg1": 0.24,
-    "avg7": 0.14,
+    "avg1": 0.1,
+    "avg7": 0.12,
     "avg30": 0.09,
-    "spread": 1.0714,
-    "disagree": true
+    "spread": 0.3571,
+    "disagree": false
    }
   },
   {
@@ -15126,11 +15126,11 @@
     "tcgplayer": 0.017609951845906906
    },
    "cm_guide": {
-    "trend": 0.39,
-    "avg1": 0.14,
-    "avg7": 0.35,
-    "avg30": 0.38,
-    "spread": 0.641,
+    "trend": 0.42,
+    "avg1": 0.77,
+    "avg7": 0.28,
+    "avg30": 0.37,
+    "spread": 1.1667,
     "disagree": true
    }
   },
@@ -15226,12 +15226,12 @@
     "tcgplayer": 0.08007544141252007
    },
    "cm_guide": {
-    "trend": 1.07,
-    "avg1": 1.15,
-    "avg7": 0.81,
-    "avg30": 0.81,
-    "spread": 0.3178,
-    "disagree": false
+    "trend": 1.09,
+    "avg1": 0.26,
+    "avg7": 0.93,
+    "avg30": 0.82,
+    "spread": 0.7615,
+    "disagree": true
    }
   },
   {
@@ -15251,12 +15251,12 @@
     "tcgplayer": 0.16347351524879616
    },
    "cm_guide": {
-    "trend": 1.57,
-    "avg1": 1.33,
-    "avg7": 1.44,
-    "avg30": 1.34,
-    "spread": 0.1529,
-    "disagree": false
+    "trend": 1.5,
+    "avg1": 0.66,
+    "avg7": 1.4,
+    "avg30": 1.37,
+    "spread": 0.56,
+    "disagree": true
    }
   },
   {
@@ -15326,11 +15326,11 @@
     "tcgplayer": 0.007309791332263243
    },
    "cm_guide": {
-    "trend": 0.16,
+    "trend": 0.18,
     "avg1": 0.16,
     "avg7": 0.18,
     "avg30": 0.18,
-    "spread": 0.125,
+    "spread": 0.1111,
     "disagree": false
    }
   },
@@ -15351,9 +15351,9 @@
     "tcgplayer": 0.006977528089887641
    },
    "cm_guide": {
-    "trend": 0.06,
-    "avg1": 0.02,
-    "avg7": 0.08,
+    "trend": 0.08,
+    "avg1": 0.15,
+    "avg7": 0.1,
     "avg30": 0.07,
     "spread": 1.0,
     "disagree": true
@@ -15401,11 +15401,11 @@
     "tcgplayer": 0.007309791332263243
    },
    "cm_guide": {
-    "trend": 0.14,
-    "avg1": 0.02,
-    "avg7": 0.08,
+    "trend": 0.13,
+    "avg1": 0.15,
+    "avg7": 0.09,
     "avg30": 0.16,
-    "spread": 1.0,
+    "spread": 0.5385,
     "disagree": true
    }
   },
@@ -15427,10 +15427,10 @@
    },
    "cm_guide": {
     "trend": 0.07,
-    "avg1": 0.02,
-    "avg7": 0.05,
+    "avg1": 0.04,
+    "avg7": 0.03,
     "avg30": 0.06,
-    "spread": 0.7143,
+    "spread": 0.5714,
     "disagree": true
    }
   },
@@ -15477,7 +15477,7 @@
    },
    "cm_guide": {
     "trend": 0.23,
-    "avg1": 0.39,
+    "avg1": 0.11,
     "avg7": 0.32,
     "avg30": 0.18,
     "spread": 0.913,
@@ -15576,11 +15576,11 @@
     "tcgplayer": 0.007974317817014447
    },
    "cm_guide": {
-    "trend": 0.1,
-    "avg1": 0.1,
-    "avg7": 0.13,
+    "trend": 0.08,
+    "avg1": 0.03,
+    "avg7": 0.1,
     "avg30": 0.16,
-    "spread": 0.6,
+    "spread": 1.625,
     "disagree": true
    }
   },
@@ -15651,11 +15651,11 @@
     "tcgplayer": 0.010632423756019263
    },
    "cm_guide": {
-    "trend": 0.23,
-    "avg1": 0.49,
-    "avg7": 0.3,
-    "avg30": 0.24,
-    "spread": 1.1304,
+    "trend": 0.21,
+    "avg1": 0.05,
+    "avg7": 0.25,
+    "avg30": 0.23,
+    "spread": 0.9524,
     "disagree": true
    }
   },
@@ -15678,9 +15678,9 @@
    "cm_guide": {
     "trend": 0.15,
     "avg1": 0.15,
-    "avg7": 0.09,
+    "avg7": 0.1,
     "avg30": 0.11,
-    "spread": 0.4,
+    "spread": 0.3333,
     "disagree": false
    }
   },
@@ -15701,11 +15701,11 @@
     "tcgplayer": 0.008306581059390049
    },
    "cm_guide": {
-    "trend": 0.19,
-    "avg1": 0.25,
-    "avg7": 0.2,
+    "trend": 0.21,
+    "avg1": 0.35,
+    "avg7": 0.19,
     "avg30": 0.12,
-    "spread": 0.6842,
+    "spread": 1.0952,
     "disagree": true
    }
   },
@@ -15752,10 +15752,10 @@
    },
    "cm_guide": {
     "trend": 0.07,
-    "avg1": 0.25,
-    "avg7": 0.09,
-    "avg30": 0.08,
-    "spread": 2.5714,
+    "avg1": 0.15,
+    "avg7": 0.11,
+    "avg30": 0.09,
+    "spread": 1.1429,
     "disagree": true
    }
   },
@@ -15776,12 +15776,12 @@
     "tcgplayer": 0.0033226324237560197
    },
    "cm_guide": {
-    "trend": 0.08,
-    "avg1": 0.19,
-    "avg7": 0.06,
+    "trend": 0.07,
+    "avg1": 0.05,
+    "avg7": 0.07,
     "avg30": 0.08,
-    "spread": 1.625,
-    "disagree": true
+    "spread": 0.4286,
+    "disagree": false
    }
   },
   {
@@ -15801,11 +15801,11 @@
     "tcgplayer": 0.0036548956661316217
    },
    "cm_guide": {
-    "trend": 0.06,
-    "avg1": 0.02,
-    "avg7": 0.09,
-    "avg30": 0.12,
-    "spread": 1.6667,
+    "trend": 0.07,
+    "avg1": 0.1,
+    "avg7": 0.1,
+    "avg30": 0.11,
+    "spread": 0.5714,
     "disagree": true
    }
   },
@@ -15826,12 +15826,12 @@
     "tcgplayer": 0.013622792937399679
    },
    "cm_guide": {
-    "trend": 0.38,
-    "avg1": 0.33,
-    "avg7": 0.37,
+    "trend": 0.35,
+    "avg1": 0.03,
+    "avg7": 0.34,
     "avg30": 0.24,
-    "spread": 0.3684,
-    "disagree": false
+    "spread": 0.9143,
+    "disagree": true
    }
   },
   {
@@ -15851,12 +15851,12 @@
     "tcgplayer": 0.005648475120385234
    },
    "cm_guide": {
-    "trend": 0.08,
-    "avg1": 0.07,
-    "avg7": 0.08,
-    "avg30": 0.06,
-    "spread": 0.25,
-    "disagree": false
+    "trend": 0.1,
+    "avg1": 0.15,
+    "avg7": 0.1,
+    "avg30": 0.07,
+    "spread": 0.8,
+    "disagree": true
    }
   },
   {
@@ -15951,12 +15951,12 @@
     "tcgplayer": 0.008971107544141254
    },
    "cm_guide": {
-    "trend": 0.15,
-    "avg1": 0.25,
-    "avg7": 0.17,
+    "trend": 0.14,
+    "avg1": 0.15,
+    "avg7": 0.16,
     "avg30": 0.15,
-    "spread": 0.6667,
-    "disagree": true
+    "spread": 0.1429,
+    "disagree": false
    }
   },
   {
@@ -16026,12 +16026,12 @@
     "tcgplayer": 0.004983948635634029
    },
    "cm_guide": {
-    "trend": 0.12,
-    "avg1": 0.1,
+    "trend": 0.09,
+    "avg1": 0.02,
     "avg7": 0.06,
     "avg30": 0.12,
-    "spread": 0.5,
-    "disagree": false
+    "spread": 1.1111,
+    "disagree": true
    }
   },
   {
@@ -16051,11 +16051,11 @@
     "tcgplayer": 0.0837303370786517
    },
    "cm_guide": {
-    "trend": 1.01,
-    "avg1": 0.84,
-    "avg7": 0.94,
-    "avg30": 1.0,
-    "spread": 0.1683,
+    "trend": 0.98,
+    "avg1": 0.85,
+    "avg7": 0.95,
+    "avg30": 0.99,
+    "spread": 0.1429,
     "disagree": false
    }
   },
@@ -16101,11 +16101,11 @@
     "tcgplayer": 0.007309791332263243
    },
    "cm_guide": {
-    "trend": 0.23,
-    "avg1": 0.45,
-    "avg7": 0.2,
-    "avg30": 0.16,
-    "spread": 1.2609,
+    "trend": 0.3,
+    "avg1": 0.48,
+    "avg7": 0.29,
+    "avg30": 0.17,
+    "spread": 1.0333,
     "disagree": true
    }
   },
@@ -16126,12 +16126,12 @@
     "tcgplayer": 0.00863884430176565
    },
    "cm_guide": {
-    "trend": 0.15,
-    "avg1": 0.09,
-    "avg7": 0.18,
+    "trend": 0.14,
+    "avg1": 0.16,
+    "avg7": 0.14,
     "avg30": 0.16,
-    "spread": 0.6,
-    "disagree": true
+    "spread": 0.1429,
+    "disagree": false
    }
   },
   {
@@ -16151,12 +16151,12 @@
     "tcgplayer": 0.0687784911717496
    },
    "cm_guide": {
-    "trend": 0.87,
-    "avg1": 0.5,
-    "avg7": 0.9,
-    "avg30": 0.79,
-    "spread": 0.4598,
-    "disagree": false
+    "trend": 0.9,
+    "avg1": 0.25,
+    "avg7": 0.92,
+    "avg30": 0.77,
+    "spread": 0.7444,
+    "disagree": true
    }
   },
   {
@@ -16201,11 +16201,11 @@
     "tcgplayer": 0.009303370786516855
    },
    "cm_guide": {
-    "trend": 0.17,
-    "avg1": 0.3,
-    "avg7": 0.11,
+    "trend": 0.19,
+    "avg1": 0.27,
+    "avg7": 0.13,
     "avg30": 0.16,
-    "spread": 1.1176,
+    "spread": 0.7368,
     "disagree": true
    }
   },
@@ -16226,11 +16226,11 @@
     "tcgplayer": 0.005648475120385234
    },
    "cm_guide": {
-    "trend": 0.11,
-    "avg1": 0.2,
-    "avg7": 0.1,
-    "avg30": 0.11,
-    "spread": 0.9091,
+    "trend": 0.1,
+    "avg1": 0.05,
+    "avg7": 0.08,
+    "avg30": 0.12,
+    "spread": 0.7,
     "disagree": true
    }
   },
@@ -16251,11 +16251,11 @@
     "tcgplayer": 0.008306581059390049
    },
    "cm_guide": {
-    "trend": 0.1,
-    "avg1": 0.1,
-    "avg7": 0.12,
-    "avg30": 0.18,
-    "spread": 0.8,
+    "trend": 0.11,
+    "avg1": 0.04,
+    "avg7": 0.11,
+    "avg30": 0.15,
+    "spread": 1.0,
     "disagree": true
    }
   },
@@ -16276,11 +16276,11 @@
     "tcgplayer": 0.006977528089887641
    },
    "cm_guide": {
-    "trend": 0.1,
-    "avg1": 0.02,
-    "avg7": 0.13,
-    "avg30": 0.09,
-    "spread": 1.1,
+    "trend": 0.09,
+    "avg1": 0.03,
+    "avg7": 0.11,
+    "avg30": 0.08,
+    "spread": 0.8889,
     "disagree": true
    }
   },
@@ -16301,12 +16301,12 @@
     "tcgplayer": 0.031232744783306583
    },
    "cm_guide": {
-    "trend": 0.59,
-    "avg1": 2.5,
-    "avg7": 0.5,
-    "avg30": 0.45,
-    "spread": 3.4746,
-    "disagree": true
+    "trend": 0.53,
+    "avg1": 0.31,
+    "avg7": 0.46,
+    "avg30": 0.43,
+    "spread": 0.4151,
+    "disagree": false
    }
   },
   {
@@ -16351,11 +16351,11 @@
     "tcgplayer": 0.060471910112359556
    },
    "cm_guide": {
-    "trend": 1.58,
-    "avg1": 1.43,
-    "avg7": 1.82,
-    "avg30": 1.9,
-    "spread": 0.2975,
+    "trend": 1.65,
+    "avg1": 1.57,
+    "avg7": 1.87,
+    "avg30": 1.93,
+    "spread": 0.2182,
     "disagree": false
    }
   }
