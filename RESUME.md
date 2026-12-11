@@ -168,10 +168,12 @@ push to its own branch, never to `main`), and the report (≤ 25 lines, sent to 
    - **Price sanity MERGED (@e17ba87, DECISIONS 87, Ada8):** 25 implausible sealed prices on 24 products not used
      (`pack_price` null + `pack_price_not_used{code,message}`); composition says "basic land" and "1 in N of these from X".
      Effective from the next daily run. Site shows "no sealed price" for those until it renders the reason.
-   - **IN PROGRESS:** Pascal7 (Sonnet) Lighthouse + totals, `v0.7-measure`, DECISIONS 89. Then: small site task — render
-     `pack_price_not_used.message` on product pages (and count in /status/); check live after the daily run (347 sets,
-     sitemap ~4.5k URLs, composition blocks, product max ≤ 100 KB, the 24 products show the reason); tag v0.7; ask the
-     user for v0.7 feedback. R4 movers from ~2026-12-18.
+   - **Measured (DECISIONS 89, Pascal7):** Lighthouse mobile 96–100, A11y/BP/SEO 100, CLS 0 on 9 pages; all budgets met.
+     Re-measure product max once the data has `composition` (est. ~93 KB).
+   - **IN PROGRESS:** Iris8 (Sonnet) renders `pack_price_not_used` reason on product pages + /status/ + methodology
+     `#price-sanity`, branch `v0.7-price-reason`, DECISIONS 90. Then: check live after the daily run (347 sets, sitemap
+     ~4.5k URLs, composition blocks, product max ≤ 100 KB, LEA starter deck shows the reason); tag v0.7; ask the user
+     for v0.7 feedback. R4 movers from ~2026-12-18.
    - R1 (Iris4): all 4,112 product pages live, default set pages, `/sets/` (return order), search, sitemap; remove
      `/cards/` and CHK home extras (home becomes the market page later in R2).
    - R2 (Iris): other `/sets/` sorts, set-page sorts, 60 KB home. R3: rankings + product rank line. R4: movers
