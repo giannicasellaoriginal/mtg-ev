@@ -178,8 +178,13 @@ def index_row(res: P.Result) -> dict:
                  "share_worth_more": r(pp.get("share_worth_more")) if x["shown"] else None}
         if x.get("pack_price_not_used"):   # DECISIONS 87: the sealed price exists but fails a sanity rule
             mk[m]["price_not_used"] = x["pack_price_not_used"]["code"]
-    return {"id": d["id"], "name": d["name"], "set": d["set"]["code"], "category": d["category"], "kind": d["kind"],
-            "status": d["status"], "markets": mk}
+        if pp.get("warning"):              # DECISIONS 107: the price is used, with a warning
+            mk[m]["price_warning"] = pp["warning"]["code"]
+    row = {"id": d["id"], "name": d["name"], "set": d["set"]["code"], "category": d["category"], "kind": d["kind"],
+           "status": d["status"], "markets": mk}
+    if d.get("to_check"):                  # DECISIONS 108: codes only, each once
+        row["to_check"] = list(dict.fromkeys(t["code"] for t in d["to_check"]))
+    return row
 
 
 def product_ids(W: dict, uuids: list[str]) -> dict[str, str]:
@@ -253,9 +258,11 @@ def evaluate_one(task: tuple) -> dict:
             "prices_not_used": [{"market": m, "code": x["pack_price_not_used"]["code"],
                                  "value": x["pack_price_not_used"]["value"]}
                                 for m, x in d["markets"].items() if x.get("pack_price_not_used")],
+            "price_warnings": [{"market": m, "code": x["pack_price"]["warning"]["code"], "value": x["pack_price"]["value"]}
+                               for m, x in d["markets"].items() if (x.get("pack_price") or {}).get("warning")],
             "line": f"{res.seconds:6.2f}s  {pid:52} {d['kind'] or '-':9} {d['status']:11} {vals} "
                     f"{'; '.join(x['message'] for x in d['reasons'])}",
-            "parts_check": {"parts": [(q["count"], q["id"]) for q in parts or []],
+            "parts_check": {"name": d["name"], "parts": [(q["count"], q["id"]) for q in parts or []],
                             "prices": {m: (x.get("pack_price") or {}).get("value") for m, x in d["markets"].items()},
                             "values": {m: x.get("value") for m, x in d["markets"].items()}},
             "history_line": line,
@@ -278,6 +285,8 @@ def apply_parts_rule(rows: list[dict], out: Path) -> int:
             mk = d["markets"][m]
             mk["pack_price_not_used"] = {**price_sanity.raw_fields(mk["pack_price"]), **v}
             mk["pack_price"] = None
+            x["parts_check"]["prices"][m] = None       # for the "to check" flag (108): no longer a used price
+            x["price_warnings"] = [w for w in x.get("price_warnings", []) if w["market"] != m]
             x["prices_not_used"].append({"market": m, "code": v["code"], "value": mk["pack_price_not_used"]["value"]})
             if x.get("history_line") and m in x["history_line"]["markets"]:
                 x["history_line"]["markets"][m]["pack_price"] = None
@@ -287,6 +296,23 @@ def apply_parts_rule(rows: list[dict], out: Path) -> int:
         if x.get("history_line"):
             history.upsert(out / "history" / f"{safe_stem(x['id'])}.jsonl", x["history_line"])
     return n
+
+
+def apply_to_check(rows: list[dict], out: Path) -> int:
+    """DECISIONS 108: after the parts rule, a product priced above MAX_PARTS_RATIO times its contents bought separately
+    gets a top-level `to_check` list (product file and index row); no price changes. -> number of products flagged."""
+    hits = price_sanity.check_above_parts({x["id"]: x["parts_check"] for x in rows if x.get("parts_check")})
+    for x in rows:
+        flags = hits.get(x["id"])
+        if not flags:
+            continue
+        path = out / "products" / f"{safe_stem(x['id'])}.json"
+        d = json.loads(path.read_text(encoding="utf-8"))
+        d["to_check"] = flags
+        x["to_check"] = [t["code"] for t in flags]
+        x["product_bytes"] = dump(path, d)
+        x["index_row"] = index_row(P.Result(x["id"], d))
+    return len(hits)
 
 
 # --- card table and set structure -----------------------------------------------------------------------------------
@@ -415,6 +441,9 @@ def build(uuids: list[str], W: dict, sp, guide, out: Path, n: int, load_s: float
     parts_not_used = apply_parts_rule(rows, out)
     if parts_not_used:
         print(f"price_below_parts (DECISIONS 97): {parts_not_used} sealed prices not used")
+    n_check = apply_to_check(rows, out)
+    if n_check:
+        print(f"to check (DECISIONS 108): {n_check} products priced above {price_sanity.MAX_PARTS_RATIO:g}x their contents")
 
     sizes: dict[str, dict[str, int]] = {"products": {}, "sets": {}, "cards": {}, "history_line": {}, "index": {}, "status": {}}
     for x in rows:
@@ -432,6 +461,9 @@ def build(uuids: list[str], W: dict, sp, guide, out: Path, n: int, load_s: float
     quarantined = [x for x in rows if x["status"] != "ok"]
     hidden = [{"id": x["id"], **h} for x in rows for h in x["hidden"]]
     not_used = [{"id": x["id"], **u} for x in rows for u in x.get("prices_not_used", [])]
+    warnings = [{"id": x["id"], **u} for x in rows for u in x.get("price_warnings", [])]
+    to_check = [{"id": x["id"], "name": x["name"], "set": x["set"], "codes": list(dict.fromkeys(x["to_check"]))}
+                for x in rows if x.get("to_check")]
     ev_s = [x["seconds"] for x in rows] or [0.0]
     main_peak = peak_memory_mb()
     status = {
@@ -440,17 +472,20 @@ def build(uuids: list[str], W: dict, sp, guide, out: Path, n: int, load_s: float
         "fx": {"usd_per_eur": W["snapshot"].get("ecb_usd_per_eur"), "date": W["snapshot"].get("ecb_date")},
         "counts": {"requested": len(uuids), "skipped": len(skipped), "evaluated": len(rows),
                    "ok": len(rows) - len(quarantined), "quarantined": len(quarantined), "hidden_markets": len(hidden),
-                   "prices_not_used": len(not_used)},
+                   "prices_not_used": len(not_used), "price_warnings": len(warnings), "to_check": len(to_check)},
         "counts_by_reason": {
             "quarantined": by_code(x["reasons"][0]["code"] for x in quarantined),
             "skipped": by_code(s["reason"]["code"] for s in skipped),
             "hidden_markets": by_code(h["reasons"][0]["code"] for h in hidden if h["reasons"]),
             "prices_not_used": by_code(u["code"] for u in not_used),
+            "price_warnings": by_code(u["code"] for u in warnings),
         },
         "quarantined": [{"id": x["id"], "name": x["name"], "set": x["set"], "reasons": x["reasons"]}
                         for x in quarantined],
         "hidden_markets": hidden,
         "prices_not_used": not_used,
+        "price_warnings": warnings,
+        "to_check": to_check,
         "skipped": skipped,
         "repaired_text_fields": W.get("repaired_text", 0),
         "timings": {"load_s": round(load_s, 2), "tcgcsv_s": round(prefetch_s, 2),
