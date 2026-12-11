@@ -648,3 +648,10 @@ Every non-obvious choice, newest last. Item numbers are stable; other docs cite 
     agent with no project context tries each preview with task scripts and reports friction before anything ships;
     Ada and Quinn on call for data. No incarnation numbers, roster or per-agent hand-over notes. "Done" means
     visible and checked on the live site; when a change needs fresh data, trigger `daily.yml` by hand.
+96. **Sample data for previews and test builds** (user, 2026-12-11: "keep a low number of products to make testing
+    lightweight"). `site/scripts/fetch-data.mjs` keeps ~220 products (sets CHK MKM MKC BLB BLC DDT DD1 EVG MH2 2X2 KLD
+    M10 JMP ONS FDN DSK FRA LEA, every held-back product, every product with a sealed price not used) and writes the
+    full index beside it as `index.full.json`. On by default on Cloudflare preview builds (`CF_PAGES_BRANCH` ≠ main);
+    `MTGEV_SAMPLE=1` / `0` forces it locally. main always builds every product. Measured: build 19 s and 333 pages
+    (full: ~3 min, 4,812 pages); `npm run check` passes. Before merging a site round, one full-data build
+    (`MTGEV_SAMPLE=0`) catches size or scale problems.
