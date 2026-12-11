@@ -17,6 +17,7 @@ Read this, then `pipeline/DECISIONS.md` (data rulings). Output format: `docs/pro
 | `products/sealed_prices.py` | sealed price per market (Cardmarket guide, tcgcsv) |
 | `products/price_sanity.py` | sealed-price rules: not used / warning / to check |
 | `products/spikes.py` | card prices far from their own market's signals replaced (both markets) |
+| `measure.py` | a candidate constant (`--set module.NAME=value`) against the rules in force: counts and examples of what changes; writes nothing |
 | `sources.py`, `cm_guide.py` | downloads (one User-Agent), ECB rate; Cardmarket guide loader |
 | `history.py`, `data_branch.py`, `safe_name.py` | history lines, `data` branch staging, Windows-safe names |
 | `tests/` | pytest, offline, on Quinn's fixture (`verify/fixtures/inputs.json`) |
@@ -26,6 +27,9 @@ Read this, then `pipeline/DECISIONS.md` (data rulings). Output format: `docs/pro
 - One real product, cached inputs, scratch output (never `data/out/` for experiments):
   `.venv/Scripts/python.exe pipeline/build_products.py --offline --n 2000 --out <scratch>/out <product-id>`.
   Product ids: `git ls-tree --name-only origin/data products/ | grep <set>`.
+- Measure a candidate rule before building it (writes nothing): `.venv/Scripts/python.exe pipeline/measure.py --set
+  price_sanity.MAX_PRICE_PER_VALUE=4` (sealed-price constants: data branch docs, ~5 s; any other constant revalues
+  every product twice from the saved world, ~40 s on 3 workers). No one-off counting scripts.
 - Full run (`--all`, ~30 min, ≤ 3 workers on this PC): only when the brief asks; run it in the background, stop it after.
 - Full live data to inspect: `git show origin/data:products/<id>.json` (extract fields with python, never print it whole).
 
