@@ -42,9 +42,13 @@ values every product and force-pushes branch `data`; Cloudflare Pages deploys `m
 - Review: diff against the work rules (general rule? net lines? constants once? docs updated in place? sizes?).
 
 ## 5. Plan
-1. **Data round (on `to-check`)**: 112-115 + the user's corrections (no `foreign_language`; 5× price/value; markets
-   2× apart; tokens priced; collapses never raised, flagged `card_price_low`). Quinn then updates the reference for
-   priced tokens (DECISIONS 71) and re-runs the golden pilots + a 20-replacement spot check of 113.
+1. **Data round (on `to-check`)**: 112-115 done with the user's corrections (no `foreign_language`; 5× price/value
+   113 flags; markets 2× apart 137; tokens priced, 252 products changed, golden pilots unaffected). **Left (Ada):**
+   a. 113 still RAISES collapsed prices: stop raising; note naming the card when worth ≥ 1% at the lowest of its
+      other signals; to-check `card_price_low` (`price_sanity.ENGINE_CODES`) when that would add ≥ 10% to the value;
+      tests, docs; HOB Collector Booster back to €40.46, M3C Eldrazi Incursion €313.67. Blocks the merge.
+   b. `test_no_published_return_from_a_failing_price` fails: rebuild the `data/out` pilots with fresh inputs.
+   c. Quinn: spot check 20 replacements of 113 against the market data.
 2. **Tooling + structure round** (sequential, same branch):
    a. Ada: a saved loaded-world snapshot for offline loops; `pipeline/measure.py` (candidate rule → counts and
       examples on the full data, nothing written); `rules.json` output (every threshold + every code's label).
