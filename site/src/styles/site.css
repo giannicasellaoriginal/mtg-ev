@@ -121,8 +121,18 @@ nav.crumb a{color:var(--muted)}
 .mklinks+.mklinks{margin-top:calc(-1 * var(--s3) - 1px);border-top:0}
 .plist i{font-style:normal}
 .plist td:last-child:not(.na){font-weight:600}
-.plist td:last-child [style]::after{content:"";display:inline-block;width:4rem;height:.5rem;margin-left:.6rem;vertical-align:.05em;border-radius:1px;
+.plist td>[style]::after{content:"";display:inline-block;width:4rem;height:.5rem;margin-left:.6rem;vertical-align:.05em;border-radius:1px;
   background:linear-gradient(var(--fg),var(--fg)) 2rem 0/1px 100% no-repeat,linear-gradient(var(--accent),var(--accent)) 0 0/calc(var(--v)*2rem) 100% no-repeat,var(--surface)}
 .plist td:nth-child(n+2){white-space:nowrap}
 .sib{margin-top:var(--s7)}
-@media (max-width:600px){.plist td:last-child [style]::after{width:2.5rem;background-size:1px 100%,calc(var(--v)*1.25rem) 100%,auto;background-position:1.25rem 0,0 0,0 0}}
+@media (max-width:600px){.plist td>[style]::after{width:2.5rem;background-size:1px 100%,calc(var(--v)*1.25rem) 100%,auto;background-position:1.25rem 0,0 0,0 0}}/* ---- Rankings (v0.7 R3, DECISIONS 86): rank, product, set, sealed, value, return (bold, with its bar), chance ---- */
+.rk td:nth-child(6){font-weight:600}
+.rk td:first-child{min-width:0;color:var(--faint)}
+.rk td:nth-child(2){text-align:left;min-width:12rem;white-space:normal}
+.rk td:nth-child(2) a{color:var(--fg);text-decoration:none}
+.rk td:nth-child(2) a:hover{color:var(--accent);text-decoration:underline}
+.rk th:nth-child(2){text-align:left}
+.rk td:last-child:not(.na){font-weight:400}
+.rk tr:target td{background:var(--accent-soft)}
+.rk-h{margin-top:var(--s6)}
+.rkl{margin:var(--s3) 0}

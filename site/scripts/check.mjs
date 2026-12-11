@@ -138,7 +138,9 @@ const pending = new Map(); // target route -> Set of fragments to verify after t
 const linkedProducts = new Set(); // product routes linked from a set page
 const productRoutes = [];
 const SHORT = { cardmarket: 'e', tcgplayer: 'u' }; // two-market row classes (src/lib/sets.ts)
-let hasHome = false, hasSets = false, nRows = 0;
+let hasHome = false, hasSets = false, nRows = 0, hasRankHub = false;
+const rankRoutes = new Set(); // /rank/<group>-<mkt>/ and their /all/ pages (DECISIONS 86)
+const RANK_GROUPS = ['packs', 'boxes', 'bundles', 'decks', 'collections'];
 const setsRoutes = new Set(), setVariants = [], setDefaultsWithSorts = [];
 
 for (const [abs, rel] of htmlFiles) {
@@ -259,12 +261,18 @@ for (const [abs, rel] of htmlFiles) {
     // chart it summarises and explains itself (ⓘ to the methodology).
     checkSwitches(r, html, { panels: false, bulk: false });
     if (!/typical booster pack returns/.test(text(html))) fail(r, 'headline does not name "booster pack"');
-    if (!/href="#packs"/.test(html) || !idSet.has('packs')) fail(r, 'headline numbers do not link to the chart (#packs)');
+    // R3 (DECISIONS 86): the headline numbers link to the booster-pack ranking they summarise, per market.
+    for (const m of ['eur', 'usd']) if (!html.includes(`href="/rank/packs-${m}/`)) fail(r, `headline numbers do not link to the packs ranking (/rank/packs-${m}/)`);
     if (!/href="\/methodology\/#typical-booster"/.test(html)) fail(r, 'headline has no methodology link (#typical-booster)');
   } else if (type === 'product') {
     productRoutes.push(r);
     if (/name="market"/.test(html)) checkSwitches(r, html);
     else if (!/Not available yet/.test(html)) fail(r, 'no market switch and no "Not available yet" reason');
+    // Rank line (DECISIONS 86): one per market on a page with figures (CSS switch classes), one plain line otherwise;
+    // each links to the rankings (the full-list row anchors are verified with the other cross-page anchors).
+    const rl = [...html.matchAll(/<p class="note rkl( [eu])?">([\s\S]*?)<\/p>/g)];
+    if (/name="market"/.test(html) ? !(rl.some((x) => x[1] === ' e') && rl.some((x) => x[1] === ' u')) : rl.length !== 1) fail(r, `rank line: ${rl.length} found`);
+    for (const x of rl) if (!/href="\/rank\//.test(x[2])) fail(r, 'rank line without a link to the rankings');
   } else if (type === 'set' || type === 'sld') {
     checkSwitches(r, html, { panels: false, bulk: false });
     if (!/Order: /.test(text(html))) fail(r, 'list does not name its order ("Order: …")');
@@ -286,12 +294,44 @@ for (const [abs, rel] of htmlFiles) {
     if (!/Order: /.test(text(html))) fail(r, 'list does not name its order ("Order: …")');
     if (r === '/sets/' ? canon : canon !== '/sets/') fail(r, r === '/sets/' ? 'canonical on the default list' : 'variant without rel=canonical to /sets/');
   }
+  else if (type === 'rankhub') {
+    hasRankHub = true;
+    checkSwitches(r, html, { panels: false, bulk: false });
+    if (canon) fail(r, 'rankings hub with rel=canonical');
+    if (!/href="\/methodology\/#rankings"/.test(html)) fail(r, 'no link to /methodology/#rankings');
+  } else if (type === 'rank' || type === 'rankall') {
+    // Group page /rank/<g>-<mkt>/ and full lists /all/[<value|price>/][<n>/]: the rule and the count left out are
+    // stated; Group (5) and Market (2) links, Sort (3) on full lists, one current each; value/price lists carry
+    // rel=canonical to /all/, the rest none.
+    rankRoutes.add(r);
+    const m = r.match(/^\/rank\/([a-z]+)-(eur|usd)\/(?:all\/(?:(value|price)\/)?(?:(\d+)\/)?)?$/);
+    if (!m || !RANK_GROUPS.includes(m[1])) fail(r, 'unexpected ranking URL');
+    else {
+      const t = text(html);
+      if (!/ ranked on (Cardmarket|TCGplayer)/.test(t) || !/(not ranked: |Every one is ranked)/.test(t)) fail(r, 'eligibility rule or count of products not ranked missing');
+      if (!/Order: /.test(t)) fail(r, 'list does not name its order ("Order: …")');
+      if (!/href="\/methodology\/#rankings"/.test(html)) fail(r, 'no link to /methodology/#rankings');
+      const gr = linkRow('Group'), mk = linkRow('Market');
+      if (!gr || gr.n !== 5 || gr.cur !== 1) fail(r, 'no group links (5) with the current one marked');
+      if (!mk || mk.n !== 2 || mk.cur !== 1) fail(r, 'no market links (2) with the current one marked');
+      if (type === 'rankall') {
+        const so = linkRow('Sort');
+        if (!so || so.n !== 3 || so.cur !== 1) fail(r, 'no order links (3) with the current one marked');
+        const want = m[3] ? `/rank/${m[1]}-${m[2]}/all/` : undefined;
+        if (canon !== want) fail(r, want ? `order variant without rel=canonical to ${want}` : `default list with rel=canonical to ${canon}`);
+      } else if (canon) fail(r, `group page with rel=canonical to ${canon}`);
+    }
+  }
+  if (!/<nav>[\s\S]*?href="\/sets\/"[\s\S]*?href="\/rank\/"[\s\S]*?href="\/methodology\/"[\s\S]*?<\/nav>/.test(html)) fail(r, 'header nav is not Sets, Rankings, Methodology');
   if (type === 'home' && !/<header[\s\S]*?<\/header>/.test(html)) fail(r, 'no <header>');
 }
 
 // ---- 3. Cross-page checks. ---------------------------------------------------------------------------------------
 if (!hasHome) fail('/', 'home page missing');
 if (!hasSets) fail('/sets/', 'sets list missing');
+if (!hasRankHub) fail('/rank/', 'rankings hub missing');
+for (const g of RANK_GROUPS) for (const m of ['eur', 'usd']) for (const p of ['', 'all/', 'all/value/', 'all/price/'])
+  if (!rankRoutes.has(`/rank/${g}-${m}/${p}`)) fail(`/rank/${g}-${m}/${p}`, 'ranking page missing');
 // The 10 lists: /sets/ plus 9 /sets/<sort>-<mkt>/ (return-eur is /sets/ itself).
 for (const s of ['return', 'value', 'price', 'name', 'newest']) for (const m of ['eur', 'usd'])
   if (!(s === 'return' && m === 'eur') && !setsRoutes.has(`/sets/${s}-${m}/`)) fail(`/sets/${s}-${m}/`, 'sets list variant missing');

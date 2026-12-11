@@ -29,6 +29,7 @@ export interface Row {
   id: string; name: string; short: string; set: string; setName: string; released: string;
   category: string; subtype: string | null; type: string; group: number; status: string; reasons: string[];
   markets: Record<string, any>; // index.json figures per market: shown, value, pack_price, return, ...
+  rnd: Record<string, boolean>; // per market: random contents (simulated: chart and chances), not fixed
 }
 
 export const setHref = (code: string) => `/s/${safeStem(code.toLowerCase())}/`;
@@ -63,6 +64,7 @@ export function rows(): Row[] {
       category: r.category, subtype: p.subtype ?? null, type: typeLabel(r.category, p.subtype), group: groupOf(r.category),
       status: r.status, reasons: (p.reasons ?? []).map((x: any) => String(x.message).replace(/^not available( yet)?:\s*/i, '')),
       markets: r.markets ?? {},
+      rnd: Object.fromEntries(Object.entries(p.markets ?? {}).map(([k, m]: [string, any]) => [k, !!m?.mc?.n])),
     };
   });
   return _rows!;

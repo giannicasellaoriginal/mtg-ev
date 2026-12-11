@@ -9,7 +9,7 @@ import { pageJs } from '../lib/pagejs';
 // `canonical`: the default page of a variant (sort or market), as a path.
 interface Props { title: string; description: string; path: string; files?: [string, string][]; canonical?: string; search?: boolean }
 const { title, description, path, files = [["index.json", "/data/index.json"]], canonical, search = true } = Astro.props;
-const navCurrent = (p: string) => (path === p || (p === '/sets/' && /^\/(sets|s|p)\//.test(path)) ? 'page' : undefined);
+const navCurrent = (p: string) => (path === p || (p === '/sets/' && /^\/(sets|s|p)\//.test(path)) || (p === '/rank/' && path.startsWith('/rank/')) ? 'page' : undefined);
 ---
 <!doctype html>
 <html lang="en">
@@ -26,6 +26,7 @@ const navCurrent = (p: string) => (path === p || (p === '/sets/' && /^\/(sets|s|
     <a class="brand" href="/">mtg-ev</a>
     <nav>
       <a href="/sets/" aria-current={navCurrent('/sets/')}>Sets</a>
+      <a href="/rank/" aria-current={navCurrent('/rank/')}>Rankings</a>
       <a href="/methodology/" aria-current={navCurrent('/methodology/')}>Methodology</a>
     </nav>
     {search && <Search azHref="/sets/" />}

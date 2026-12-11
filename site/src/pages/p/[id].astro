@@ -13,7 +13,8 @@ import { safeStem } from '../../lib/safename.js';
 import {
   BULK_CHOICES, BULK_DEFAULT, MARKET_LABEL, cardRow, historyOf, index, insideList, nounOf, product, typeLabel,
 } from '../../lib/products';
-import { SLD, setHref, sets } from '../../lib/sets';
+import { GROUPS, SHORT, SLD, setHref, sets } from '../../lib/sets';
+import { GROUP_NOUN, ordinal, rankHref, standing, whyNot } from '../../lib/rank';
 
 export function getStaticPaths() {
   return index.products.map((r: any) => ({ params: { id: r.id } }));
@@ -44,6 +45,21 @@ const files: [string, string][] = [
 const st = sets().get(index.products.find((r: any) => r.id === id).set)!;
 const self = st.rows.find((r) => r.id === id)!;
 const siblings = st.code === SLD ? [] : [...st.rows.filter((r) => r.id !== id && r.group === self.group), ...st.rows.filter((r) => r.group !== self.group)].slice(0, 8);
+// v0.7 R3 rank line (DECISIONS 86): where the product stands by return in its group, per market (CSS switch), linked
+// to its row in the full list; or one plain line saying why it isn't ranked.
+const gk = GROUPS[self.group].key;
+const gn = GROUP_NOUN[gk];
+const ranks = marketKeys.filter((k) => SHORT[k]).map((k) => {
+  const s = standing(id, gk, k);
+  const n = s.R.orders.return.length;
+  const lbl = MARKET_LABEL[k];
+  if (!s.e) return { k, html: `Not ranked among ${gn.many} on ${lbl}: ${whyNot(self, k)}. <a href="${rankHref(gk, k)}">${gn.title} ranking</a>` };
+  if (n === 1) return { k, html: `The only ${gn.one} ranked on ${lbl} → <a href="${s.href}">ranking</a>` };
+  const best = s.e.rank <= s.worst!;
+  const pos = best ? s.e.rank : s.worst!;
+  const word = pos === 1 ? (best ? 'Best' : 'Worst') : `${s.tied ? 'Joint ' : ''}${ordinal(pos)} ${best ? 'best' : 'worst'}`;
+  return { k, html: `<strong>${word}</strong> return of ${n.toLocaleString('en-US')} ${gn.many} on ${lbl} → <a href="${s.href}">full list</a>` };
+});
 const desc = quarantined
   ? `${p.name}: not available yet on mtg-ev.`
   : `Value of the cards in a ${p.name} vs its sealed price on Cardmarket (EUR) and TCGplayer (USD)` +
@@ -80,6 +96,9 @@ const desc = quarantined
   ) : (
     <Switches markets={markets} choices={BULK_CHOICES} defaultT={BULK_DEFAULT} defaultK={defaultK} />
   )}
+  {quarantined
+    ? <p class="note rkl">Not in the <a href={rankHref(gk, 'cardmarket')}>{gn.many} ranking</a>: its figures are held back.</p>
+    : ranks.map((x) => <p class={`note rkl ${SHORT[x.k]}`} set:html={x.html} />)}
 
   {(inside.length > 0 || notes.length > 0) && (
     <div class="about">

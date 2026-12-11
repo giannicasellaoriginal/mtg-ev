@@ -437,3 +437,39 @@ Every non-obvious choice, newest last. Item numbers are stable; other docs cite 
       pages: a variant `/s/<code>/<return-eur|return-usd|name>/` has `rel=canonical` to its default and its order row
       (4 entries, 1 current); defaults have no canonical; 3 variants per set with an order row; canonical targets exist;
       a same-site `rel=canonical` `<link>` is not "external".
+
+## v0.7 round R3 (Iris6): rankings
+86. **Rankings `/rank/`, the product-page rank line, home best/worst booster deals; template indentation dropped.**
+    - **Eligibility (PM ruling 2, extended):** a product is ranked on a market when it passed its checks, the market is
+      shown, the market has its own sealed price (never converted), and **both that price and the value are ≥ 1** (EUR on
+      Cardmarket, USD on TCGplayer). The price floor is Iris6's addition for PM review: without it a 0.02 sealed price
+      ranked first (Alpha Starter Deck, Cardmarket: €0.02 vs €9,976 value, "+49,881,124%"; Kamigawa Welcome Booster
+      €0.02, +13,050%). Each ranking page states the rule and the count not ranked, by reason (no sealed price, market
+      not shown, price under 1, value under 1, held back). Values at bulk threshold 0.
+    - **Groups:** as set pages (`GROUPS` in lib/sets.ts): packs, boxes & cases, bundles, decks, collections.
+    - **Ranks and ties:** standard competition ranking on the figure as shown (return to 0.1 point, money to the cent):
+      ties share a rank, the next is skipped (1, 2, 2, 4), tied products listed A–Z. Rankings show the return with one
+      decimal so the order is visible. "Chance" = `share_worth_more` (P(value ≥ sealed price), every card) for products
+      with a simulation on that market; products with fixed contents read "fixed".
+    - **Pages:** `/rank/` hub (best 3 and worst 3 of each group, both markets in the HTML, CSS market switch);
+      `/rank/<group>-<eur|usd>/` best 50 + worst 50 (worst first; one table when ≤ 100), column ⓘ on the first table;
+      full lists `/rank/<g>-<mkt>/all/[<n>/]` (return), `/all/value/[<n>/]`, `/all/price/[<n>/]`, 250 rows a page, each
+      naming its order with Group (5), Market (2), Sort (3) and Page link rows. Value/price lists carry `rel=canonical`
+      to `/all/`; the hub, group pages and return lists are defaults (each market is its own list) and are in the
+      sitemap. Rows: one compact string (lib/rank.ts `rowHtml`), id `n<position>` on return lists only.
+    - **Product pages:** rank line under the switches, per market (`.e`/`.u`): "12th best return of 511 booster packs on
+      Cardmarket → full list" (lower half: "16th worst", counted from the bottom the same way; "Joint" when tied; "The
+      only … ranked" when alone), linking to the exact page and row `#n<pos>`. Not ranked: one plain line with the
+      reason and a link to the group ranking; held-back products: one line without market classes.
+    - **Bytes:** an Astro integration (`astro.config.mjs`, `astro:build:done`) turns every whitespace run containing a line
+      break into one line break, outside `<script>` (no `<pre>`/`white-space:pre` on the site): rendering is identical,
+      the template indentation goes. Largest product page 107.5 → see the R3 numbers below; compressHTML stays off.
+    - **Home:** the headline numbers link to `/rank/packs-<mkt>/` (the typical return) and `/rank/packs-<mkt>/all/`
+      (P of N); "Best and worst booster deals today": best 5 and worst 5 per market from the packs ranking, with the
+      count ranked against the headline's priced packs (the floors can drop a few) and links to the ranking and `/rank/`.
+    - **Header:** `Sets  Rankings  Methodology`. **Methodology `#rankings`:** eligibility, ties, chance worth more.
+    - **check.mjs:** every page's header nav is Sets, Rankings, Methodology; home headline links to both packs rankings
+      (replaces `#packs`); hub: market switch, no canonical, link to `#rankings`; group and full-list pages: URL shape,
+      eligibility sentence with the count not ranked, "Order:", `#rankings` link, Group 5/Market 2 (+ Sort 3) rows with
+      one current, canonical rule; all 40 first pages exist; product pages: a rank line per market (or one plain line)
+      linking into `/rank/` (row anchors verified with the cross-page anchors).

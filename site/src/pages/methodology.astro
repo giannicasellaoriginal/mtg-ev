@@ -468,6 +468,34 @@ const toc = [
       lists must be found. A product that fails shows the reason and no numbers: never a wrong number.
     </p>
 
+    <h2 id="rankings">Rankings</h2>
+    <p>
+      The <a href="/rank/">rankings</a> list the products of one group (booster packs; boxes and cases; bundles; decks;
+      collections such as box sets and Secret Lair drops) on one market, by return, value or sealed price. Each product
+      page says where the product stands by return and links to its row.
+    </p>
+    <p>
+      <strong>What qualifies.</strong> A product is ranked on a market when it passed the automatic checks, its figures
+      are shown on that market, the market has its own sealed price for it (never one converted from the other market:
+      a product without one is left out rather than guessed), and both that price and the value of its cards are at least
+      1 (EUR on Cardmarket, USD on TCGplayer), because below that a few cents swing the return wildly: a sealed price of
+      0.02, which some old or giveaway products show, would rank first with a return of thousands of percent. The home
+      page's typical booster pack counts every priced pack, so it can count a few more packs than the ranking. Every ranking page states this rule and how
+      many products of the group are left out, and why. Values count every card (bulk threshold 0).
+    </p>
+    <p>
+      <strong>Ties.</strong> Products are ranked on the figure as shown: the return to 0.1 point, the value and price to
+      the cent. Equal figures share a rank and the next rank is skipped (1, 2, 2, 4); tied products are listed A–Z. A
+      product page in the lower half of its ranking says how far it is from the bottom ("16th worst"), counted the same way.
+    </p>
+    <p>
+      <strong>Chance worth more.</strong> For products with a random part (a booster pack, or boosters inside a box,
+      bundle or kit), the share of the 100,000 simulated copies whose cards, counting every card, are worth at least the
+      sealed price: how often opening one beats buying it, as opposed to the return, which is about the average copy. A
+      product with fixed contents (most decks, Secret Lair drops) holds the same cards every time, so it reads "fixed":
+      its value simply is or isn't above the price.
+    </p>
+
     <h2 id="sources">Sources and versions</h2>
     <ul>
       <li>Data built {data.generated_at} from MTGJSON version <code>{data.sources.mtgjson_version}</code> (MTGJSON build date
