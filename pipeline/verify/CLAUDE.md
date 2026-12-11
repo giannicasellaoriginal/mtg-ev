@@ -18,4 +18,5 @@ outputs only (`data/out/`, or `git show origin/data:<path>` for the full data).
 ## Work loop
 - `.venv/Scripts/python.exe -m pytest -q pipeline/verify` (seconds).
 - Audits: scratch scripts in the session's scratchpad, not in the repo; the report states counts, 2-3 examples with
-  numbers, and a general rule per cause (never a per-product fix).
+  numbers, and a general rule per cause (never a per-product fix). Each cause also goes into `QUESTIONS.md` as an
+  **Open** entry (count, 3 product ids, recommended rule), so later briefs cite it instead of re-deriving it.

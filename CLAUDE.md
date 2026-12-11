@@ -3,6 +3,8 @@
 Static site (https://mtg-ev.pages.dev) showing what Magic sealed products are worth: expected card value vs sealed
 price, on Cardmarket (EUR) and TCGplayer (USD). Python pipeline `pipeline/` → data branch `data` → Astro site `site/`.
 Values, in order: **trust** (every number explained, never a guessed number), speed, looks.
+**Conservative by default:** never raise a price on a guess (err low); when unsure, keep the number and flag it
+"to check" for the user, who is the human debugger; no special cases (a token is a card like any other).
 
 ## Start here: read only what your role needs
 | role | read | do not read |
@@ -26,7 +28,8 @@ of every ruling's reasons: open it only to learn why a rule exists. A brief name
 1. **General rules only.** No set codes, product names or ids in code (exceptions: `verify/` pilots, tests). Drive
    every rule by data fields; if the data cannot express it, stop and ask the PM.
 2. **One source of truth.** Every constant, label and threshold is defined once; the site reads what it needs from the
-   pipeline's output. Before adding a helper, grep for an existing one.
+   pipeline's output (rule thresholds and labels: `rules.json`, never restated in `site/`). Before adding a helper,
+   grep for an existing one.
 3. **Leave it smaller.** Delete what your change makes unused (code, tests, CSS, docs); no commented-out code, no
    unused exports, no "kept for later". Report the net line change of code (excluding data files).
 4. **Short comments.** A comment says what and why in ≤ 2 lines, citing "DECISIONS N" for a ruling. No dates, quotes,
@@ -36,6 +39,9 @@ of every ruling's reasons: open it only to learn why a rule exists. A brief name
 6. **Fixed docs.** No new `.md` files without the PM. Rulings: one bullet each in the area's `DECISIONS.md`, edited in
    place; long form in the history file. Trust first: never publish a number we cannot explain.
 7. **Tests per rule.** Each data rule has its test file; fix a test's cause, never loosen it to pass without saying why.
+8. **Measure, decide, build.** A new or changed rule starts as a proposal with no code: per rule ≤ 10 lines with
+   counts on the full data, 2-3 real examples and the options. The user decides in chat; then it is implemented with
+   the decided numbers. An implementer never picks a threshold or a direction on its own.
 
 ## Git and reports
 - Agents work on the branch the brief names, in this folder; never push `main` (the PM reviews and merges).

@@ -15,8 +15,8 @@ values every product and force-pushes branch `data`; Cloudflare Pages deploys `m
 ## 2. State (2026-12-11)
 - Live: v0.8 (tag on fcbb8e00): landing page, `/products/`, product, set, methodology and status pages; site-wide
   market + bulk setting; price warnings. Engine values 4,112 of 4,380 sealed products daily (rest out of scope).
-- Branch `to-check` (pushed, NOT merged): 107/108 pipeline, 109 sale spikes, cleanup, legacy CHK pipeline retired
-  (110), shop links on product titles and cards (111), docs split per area (this structure).
+- Branch `to-check` (pushed, NOT merged): 107-111, docs split per area, data round 112-115 (unpriced cards hide a
+  market; one card-price rule for both markets; to-check flags; tokens priced like cards).
 
 ## 3. The user
 - Programmer, no web dev, Windows, often away. Work autonomously; write briefly and plainly; stop only when blocked
@@ -27,31 +27,37 @@ values every product and force-pushes branch `data`; Cloudflare Pages deploys `m
 
 ## 4. Team and briefs
 - **PM:** plan, brief, review diffs, merge, verify live, tag. Small edits (< ~30 min) yourself: faster than an agent.
-- **Ada** (data, `pipeline/`), **Builder** (site, `site/`; Opus for structure, Sonnet for small rounds), **Quinn**
-  (verifier, `pipeline/verify/`, never reads the engine), **Reader** (Sonnet, no context: preview URL + 3 task
-  scripts, reports where it got stuck in ≤ 15 lines; nothing ships without its pass).
+- **Ada** (data, `pipeline/`), **Builder** (site, `site/`), **Quinn** (verifier, `pipeline/verify/`, never reads
+  the engine), **Reader** (no context: preview URL + 3 task scripts, reports where it got stuck in ≤ 15 lines;
+  nothing ships without its pass).
+- **Rule changes: measure → decide → build** (`CLAUDE.md` rule 8). Brief 1 (Opus): proposals with counts, no code.
+  Put the options to the user in chat, applying their standing preferences (`CLAUDE.md`: conservative, flag, no
+  special cases). Brief 2 (Sonnet unless the design is open): implement the decided numbers.
+- Models: Opus for proposals, design and structure; Sonnet for decided rules, splits, labels, text, Reader.
 - ≤ 3 agents at once. Agents that write code: one per area at a time, same branch, sequential when they share files.
   Read-only agents (audits) can run in parallel. Subagents for work you need back this turn.
 - Brief = role + task + exact files + test command + done criteria + report format (`CLAUDE.md` § Git and reports).
-  The role's CLAUDE.md does the onboarding: don't repeat it in the brief. Cheap models for checks and mechanical work.
-- Review: diff against the work rules (general rule? net lines? constants once? docs updated in place?).
+  The role's CLAUDE.md does the onboarding: don't repeat it in the brief. Audit findings live in
+  `pipeline/verify/QUESTIONS.md` (Open entries): cite them, don't summarize them here.
+- Review: diff against the work rules (general rule? net lines? constants once? docs updated in place? sizes?).
 
 ## 5. Plan
-1. **Data round (on `to-check`)**, from Quinn's audit of 2026-12-11 (general rules only):
-   a. unpriced coverage also by card count (cards with no price anywhere: 40 products, 6 shown at value 0);
-   b. one "price disagrees with its own market" rule: old CM spikes, CM trend collapse, TCG Market spikes (~450 prices);
-   c. then measure basic-land art cost (57 markets) before any rule;
-   d. "to check" flags: foreign-language products at English prices, sealed > 10× value, markets 3–10× apart;
-   e. token-only products held back (`nothing_to_value`).
-2. **Site round:** site side of 107/108 (To-check box + filter); SLD pagination as a general "large set" rule;
-   labels/thresholds for `products.js` generated once; split `ProductPanel.astro`.
-3. Full-data run, Reader, merge `to-check`, refresh live, tag v0.9-data. Delete the branch.
-4. **Polish round** (Builder, from the Reader test of 2026-12-11): phone rows as two-line cards; "Best deal in <set>"
+1. **Data round (on `to-check`)**: 112-115 + the user's corrections (no `foreign_language`; 5× price/value; markets
+   2× apart; tokens priced; collapses never raised, flagged `card_price_low`). Quinn then updates the reference for
+   priced tokens (DECISIONS 71) and re-runs the golden pilots + a 20-replacement spot check of 113.
+2. **Tooling + structure round** (sequential, same branch):
+   a. Ada: a saved loaded-world snapshot for offline loops; `pipeline/measure.py` (candidate rule → counts and
+      examples on the full data, nothing written); `rules.json` output (every threshold + every code's label).
+   b. Sonnet: split `build_products.py`, `model.py`, `composition.py` by job, no behaviour change.
+   c. Builder: methodology and to-check labels read `rules.json` (methodology for 112-115); split
+      `ProductPanel.astro`, `methodology.astro`. Then remove "known offenders" from `CLAUDE.md` rule 5.
+3. **Site round:** To-check box + filter (108, 114); SLD pagination as a general "large set" rule.
+4. Full-data run, Reader, merge `to-check`, refresh live, tag v0.9-data. Delete the branch.
+5. **Polish round** (Builder, from the Reader test of 2026-12-11): phone rows as two-line cards; "Best deal in <set>"
    line; methodology "Can I trust these numbers?" summary first; grey labelled badge instead of "n/a" for hidden
    markets; re-check partial-word search ("karlov play booster").
-5. Later: price checks against identical products (one deck vs display ÷ n; pack vs box ÷ packs); movers (needs 7
-   days of history, from ~2026-12-18); trust extras: thin-price indicator, cross-market flag (TCG ≈ 1.5–2× CM);
-   exact distribution by convolution (optional). Out of scope: online-only and no-card products.
+6. Then: a demand test (one post on r/mtgfinance around a set release) before more polish or other games. Later:
+   price checks against identical products; movers (from ~2026-12-18); exact distribution (optional).
 
 ## 6. Housekeeping
 - Branches: `main`, `data`, and the current work branch only; delete after merging.
