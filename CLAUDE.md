@@ -25,3 +25,4 @@ except the favicon. Page size budgets are in `check.mjs`.
 - Never print big JSON (use `jq`/python to extract a few fields). Read page text, not screenshots, unless visual.
 - Every assumption or ruling goes into `DECISIONS.md`. Trust first: never publish a number we can't explain.
 - Never put the user's email in external requests.
+- Agents: before reporting, stop every background process you started (long --all runs, servers, watchers) and say so in the report.
