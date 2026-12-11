@@ -351,3 +351,12 @@ Every non-obvious choice, newest last. Item numbers are stable; other docs cite 
       who never searches), case-insensitive, every word must match, 8 results, Enter opens the first. No JS: the input
       stays `hidden` and an "A-Z list" link shows. Component `components/Search.astro` (prop `azHref`, default
       `/products/`); R1 places it in the header and flips `azHref` to `/sets/`. Not placed on any page in R0.
+## v0.7 slot sellable values (Ada6)
+82. **`markets.<m>.slots[].sellable_by`: per-part sellable value at each threshold.**
+    Same keys ("0","1","2","5") and same rule as the product's `sellable_by` (a card counts at its unit value only if
+    that value >= threshold; the engine reuses the same rows of the price tables), restricted to the slot: expected
+    copies times counted value, summed over the slot. Invariant (tests): sum over slots equals the product's
+    `sellable_by[t]` (rel 1e-6), and slot `sellable_by["0"]` equals `contribution`. Rounded to 6 decimals like its
+    neighbours; the "N other slots" roll-up row sums its members. Purpose: explain why a product's sellable value at 5 EUR
+    can exceed the sum of its top-10 cards at 5 EUR (many cheap-ish chase cards in a Collector sample pack, each with a
+    small chance).

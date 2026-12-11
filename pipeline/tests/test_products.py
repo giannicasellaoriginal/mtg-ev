@@ -117,6 +117,18 @@ def test_contributions_sum_to_value(exact, pid):
         assert x["sellable_by"]["0"] == pytest.approx(x["value"], rel=1e-12)  # threshold 0: nothing is bulk
 
 
+@pytest.mark.parametrize("pid", sorted(GOLDEN["products"]))
+def test_slot_sellable_sums_to_product_sellable(exact, pid):
+    # DECISIONS 82: slot sellable_by[t] uses the product rule (unit value >= t) restricted to the slot
+    for m, x in exact[pid].doc["markets"].items():
+        for t, tot in x["sellable_by"].items():
+            assert all(set(s["sellable_by"]) == set(x["sellable_by"]) for s in x["slots"])
+            assert sum(s["sellable_by"][t] for s in x["slots"]) == pytest.approx(tot, rel=1e-6, abs=1e-5), (m, t)
+        for s in x["slots"]:
+            assert s["sellable_by"]["0"] == pytest.approx(s["contribution"], abs=1e-9)   # both rounded to 6 dp
+            assert s["sellable_by"]["0"] >= s["sellable_by"]["1"] >= s["sellable_by"]["2"] >= s["sellable_by"]["5"]
+
+
 def test_composite_identities(exact):
     for m in M.MARKETS:
         box = exact["MKM-play-box"].doc["markets"][m]["value"]

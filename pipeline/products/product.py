@@ -270,19 +270,24 @@ def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SE
                                                 f"({', '.join(f'{lab} z={z:.2f}' for lab, z in bad)})")
                 mk["mc"] = st
             # where the value is
-            slots = defaultdict(lambda: [0.0, 0.0])
+            slots = defaultdict(lambda: [0.0, 0.0] + [0.0] * len(THRESHOLDS))
             for (part, slot, k, e), c in zip(rows, col_row):
                 s = slots[(part, slot)]
                 s[0] += e
                 s[1] += e * v[c]
+                for j in range(len(THRESHOLDS)):   # same rule as the product's sellable_by (row STRIDE*i+1+j of V)
+                    s[2 + j] += e * V[STRIDE * i + 1 + j, c]
             sl = [{"part": part, "slot": slot, "expected_cards": r6(a), "avg_value": r6(b / a if a else 0),
-                   "contribution": r6(b)} for (part, slot), (a, b) in slots.items()]
+                   "contribution": r6(b), "sellable_by": {f"{t:g}": r6(x[j]) for j, t in enumerate(THRESHOLDS)}}
+                  for (part, slot), (a, b, *x) in slots.items()]
             if len(sl) > MAX_SLOTS:   # e.g. Jumpstart: 121 decks. Keep the largest, sum the rest in one row
                 sl.sort(key=lambda x: -x["contribution"])
                 rest = sl[MAX_SLOTS - 1:]
                 a, b = sum(x["expected_cards"] for x in rest), sum(x["contribution"] for x in rest)
+                sb = {k2: r6(sum(x["sellable_by"][k2] for x in rest)) for k2 in rest[0]["sellable_by"]}
                 sl = sl[:MAX_SLOTS - 1] + [{"part": None, "slot": f"{len(rest)} other slots", "expected_cards": r6(a),
-                                            "avg_value": r6(b / a if a else 0), "contribution": r6(b)}]
+                                            "avg_value": r6(b / a if a else 0), "contribution": r6(b),
+                                            "sellable_by": sb}]
             mk["slots"] = sl
             order = np.argsort(-contrib_key, kind="stable")
             mk["top"] = [{"key": _key(keys[j]), "name": W["cards"][keys[j][0]].get("name"),
