@@ -52,8 +52,8 @@ values every product and force-pushes branch `data`; Cloudflare Pages deploys `m
       (not approved, later): CM price not a spike if ≥ 2 of trend/avg7/avg agree within 1.5×; ignore gaps < €0.25;
       basic-lands note > 20% of value. If the user wants them: measure with `measure.py`, then ask.
 2. **Tooling + structure round:** done: saved world, `measure.py`, `rules.json` (116), site + composition splits.
-   In flight at session end (check `git log` for their commits; redo what is missing): split of
-   `build_products.py` + `model.py` (Sonnet); 1a collapse fix (Ada); Builder: site reads `rules.json`, methodology
+   In flight at session end (check `git log` for their commits; redo what is missing): pipeline splits
+   (dbb27888) and 1a collapse fix (91a64373: never raised, 4 `card_price_low`) DONE; Builder: site reads `rules.json`, methodology
    for 112-116, To-check box. Then: rebuild pilots (1b), `check_all.sh`, review diffs, drop "known offenders".
 3. **Site round:** To-check box + filter (108, 114); SLD pagination as a general "large set" rule.
 4. Full-data run, Reader, merge `to-check`, refresh live, tag v0.9-data. Delete the branch.
