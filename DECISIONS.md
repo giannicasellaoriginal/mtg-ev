@@ -64,6 +64,14 @@ When a ruling changes, edit it here; never leave two versions.
 - "Done" = visible and checked on the live site; `bash scripts/refresh_live.sh` re-runs the daily job and checks the
   live counts (98).
 
+109. **Cardmarket sale spikes (user, 2026-12-11; Ada + PM):** a Cardmarket card price (guide `trend`) is a spike when
+    trend > 3× the cheapest offer AND > 2× the 30-day average sale AND the 1- or 7-day average sale is > 2× the
+    30-day one (a recent jump; the user asked for the 1/7/30-day averages as the check). Such a price is replaced by
+    TCGplayer's near-mint price converted at ECB (listed as converted), else Cardmarket's cheapest offer; never
+    raised. The product page names each replaced card worth ≥ 1% of the value. Example: Belligerent Guest (VOW)
+    €9.50 → €0.21; VOW Theme Booster Red €21.70 → €11.37. ~220 card prices ≥ €0.50 on 2026-12-10.
+    Code: `pipeline/products/spikes.py`.
+
 108. **"To check" flag for the user (user, 2026-12-11: "add a debugging error on the website for those types of
     products … it will always be my role to check what does not check out"):** a temporary debug aid, to be removed
     later. The pipeline flags a product it cannot explain; the price stays used and every figure stays. First check:

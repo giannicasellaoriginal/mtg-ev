@@ -327,6 +327,8 @@ def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SE
             mk["unpriced_top"] = [{"key": _key(keys[j]), "name": W["cards"][keys[j][0]].get("name"),
                                    "number": W["cards"][keys[j][0]].get("number"), "expected_copies": r6(ec_key[j]),
                                    "converted_price": r6(v[j]) if conv[j] else None} for j in up[:TOP_N]]
+            if m == "cardmarket":   # DECISIONS 109: name each replaced sale spike that mattered (>= 1% at its trend)
+                doc["notes"] += spike_notes(W, keys, ec_key, value)
             doc["markets"][m] = mk
         if not any(doc["markets"][m]["shown"] for m in MARKETS):
             doc["status"] = "quarantined"
@@ -344,3 +346,21 @@ def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SE
                                                                   f"({type(e).__name__}: {e})"})
         doc["markets"] = {}
         return Result(pid, doc)
+
+
+SPIKE_NOTE_SHARE = 0.01   # a replaced Cardmarket spike is named when its trend would have been >= 1% of the value
+
+
+def spike_notes(W: dict, keys, ec_key, value: float) -> list[dict]:
+    """Notes for the product's cards whose Cardmarket trend was a sale spike (DECISIONS 109), largest first."""
+    sp_all, out = W.get("spikes") or {}, []
+    for j, k in enumerate(keys):
+        s = sp_all.get(_key(k))
+        if s and value and ec_key[j] * s["trend"] >= SPIKE_NOTE_SHARE * value:
+            how = ("TCGplayer's price, converted" if s["used"] == "tcgplayer"
+                   else "the cheapest offer on Cardmarket (TCGplayer has no price for it)")
+            out.append((-ec_key[j] * s["trend"], {"code": "card_price_spike", "card": _key(k), "message": (
+                f"{W['cards'][k[0]].get('name')}: Cardmarket's price trend (€{s['trend']:,.2f}) comes from a sale "
+                f"spike (cheapest offer €{s['low']:,.2f}, 30-day average sale €{s['avg30']:,.2f}), so we use {how}: "
+                f"€{s['price']:,.2f}")}))
+    return [n for _, n in sorted(out, key=lambda x: x[0])]

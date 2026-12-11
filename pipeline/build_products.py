@@ -33,6 +33,7 @@ from safe_name import safe_stem
 from products import montecarlo as mc
 from products import price_sanity
 from products import product as P
+from products import spikes
 from products import world as Wd
 from products.sealed_prices import FixtureSealedPrices, SealedPrices
 
@@ -100,6 +101,8 @@ def load_live(offline: bool, quiet: bool = False):
         guide = cm_guide.load(fetch(cm_guide.GUIDE_URL, "cm_price_guide_1.json", offline))
     except Exception as e:  # noqa: BLE001 - optional (DECISIONS 50)
         print(f"WARNING: Cardmarket price guide unavailable ({e})")
+    if guide:
+        spikes.apply(W, guide[1])   # DECISIONS 109: Cardmarket sale spikes replaced before any product is valued
     updated = None
     try:
         updated = fetch("https://tcgcsv.com/last-updated.txt", "tcgcsv_last_updated.txt", offline).read_text().strip()
@@ -355,6 +358,9 @@ class SetTables:
             conv = [m for m in part["sources"] if part["sources"][m][j] == "converted"]
             if conv:
                 row["converted"] = conv
+            sp = (self.W.get("spikes") or {}).get(key)
+            if sp:                            # DECISIONS 109: the Cardmarket trend was a sale spike, replaced
+                row["spike"] = {"cardmarket": sp}
             cards[key] = row
 
     def write(self, out: Path) -> tuple[dict[str, int], dict[str, int]]:
@@ -472,13 +478,15 @@ def build(uuids: list[str], W: dict, sp, guide, out: Path, n: int, load_s: float
         "fx": {"usd_per_eur": W["snapshot"].get("ecb_usd_per_eur"), "date": W["snapshot"].get("ecb_date")},
         "counts": {"requested": len(uuids), "skipped": len(skipped), "evaluated": len(rows),
                    "ok": len(rows) - len(quarantined), "quarantined": len(quarantined), "hidden_markets": len(hidden),
-                   "prices_not_used": len(not_used), "price_warnings": len(warnings), "to_check": len(to_check)},
+                   "prices_not_used": len(not_used), "price_warnings": len(warnings), "to_check": len(to_check),
+                   "card_price_spikes": len(W.get("spikes") or {})},
         "counts_by_reason": {
             "quarantined": by_code(x["reasons"][0]["code"] for x in quarantined),
             "skipped": by_code(s["reason"]["code"] for s in skipped),
             "hidden_markets": by_code(h["reasons"][0]["code"] for h in hidden if h["reasons"]),
             "prices_not_used": by_code(u["code"] for u in not_used),
             "price_warnings": by_code(u["code"] for u in warnings),
+            "card_price_spikes": by_code(x["used"] for x in (W.get("spikes") or {}).values()),
         },
         "quarantined": [{"id": x["id"], "name": x["name"], "set": x["set"], "reasons": x["reasons"]}
                         for x in quarantined],
