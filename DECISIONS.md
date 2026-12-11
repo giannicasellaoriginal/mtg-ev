@@ -64,6 +64,10 @@ When a ruling changes, edit it here; never leave two versions.
 - "Done" = visible and checked on the live site; `bash scripts/refresh_live.sh` re-runs the daily job and checks the
   live counts (98).
 
+111. **Product title links to Cardmarket (user, 2026-12-11: to check products while browsing):** the `<h1>` of a
+    product page opens the product on Cardmarket in a new tab: its price-guide product page when we have a Cardmarket
+    sealed price, else a Cardmarket search for the name.
+
 110. **Legacy CHK pipeline retired (PM, 2026-12-11; Ada):** the methodology's worked example reads the engine's own
     files for the CHK booster pack (`products/chk-booster-pack.json`, `sets/chk.json`, `cards/`,
     `history/chk-booster-pack.jsonl`), the ones `/p/chk-booster-pack/` is built from, so its numbers equal that page's

@@ -109,6 +109,7 @@ caption{text-align:left;font-weight:600;padding:.25rem 0}
 /* ---- Product pages and index (v0.5) ---- */
 .crumb{font-size:var(--t-sm);color:var(--faint);margin:var(--s6) 0 0}
 .crumb+h1{margin-top:var(--s2)}
+.h1link{color:inherit;text-decoration:none}.h1link:hover{text-decoration:underline}.h1link .ext{font-size:.5em;color:var(--muted);vertical-align:super}
 .h-sm{font-size:var(--t-xs);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin:var(--s4) 0 var(--s2)}
 .inside{margin:0;padding-left:1.1rem;font-size:var(--t-sm);color:var(--muted)}
 .inside li{padding:.1rem 0}
