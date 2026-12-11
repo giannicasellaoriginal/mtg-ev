@@ -15,6 +15,7 @@ import {
 } from '../../lib/products';
 import { CUR, SHORT, SLD, perT, setHref, sets } from '../../lib/sets';
 import { GROUP_NOUN, TYPE_TITLE, groupKey, ordinal, standing, typeHref, whyNot } from '../../lib/plist';
+import { NU_HREF, nuOf } from '../../lib/nu';
 
 export function getStaticPaths() {
   return index.products.map((r: any) => ({ params: { id: r.id } }));
@@ -66,6 +67,14 @@ const ranks = marketKeys.filter((k) => SHORT[k]).flatMap((k) => {
   };
   return perT(k, line).map(({ cls, t }) => ({ cls, html: line(t) }));
 });
+// Sealed prices not used (DECISIONS 105): one amber box per market at the top, above every figure, with the
+// pipeline's message; the site-wide market setting shows the chosen market's (class mk mk-<market>).
+const nuBoxes = quarantined ? [] : marketKeys.flatMap((k) => {
+  const m = p.markets[k], nu = m?.pack_price_not_used;
+  if (!m || m.shown === false || (m.pack_price?.value > 0) || !(nu?.value > 0)) return [];
+  const msg = String(nu.message ?? '').replace(/^not used:\s*/i, '');
+  return [{ k, label: nuOf(nu.code).label, mkt: MARKET_LABEL[k] ?? k, price: money(nu.value, m.currency), measure: nu.measure, date: prettyDate(nu.date), msg }];
+});
 const desc = quarantined
   ? `${p.name}: not available yet on mtg-ev.`
   : `Value of the cards in a ${p.name} vs its sealed price on Cardmarket (EUR) and TCGplayer (USD)` +
@@ -87,6 +96,13 @@ const desc = quarantined
     </Info>
   </div>
 
+  {nuBoxes.map((b) => (
+    <div class={`nubox mk mk-${b.k}`} role="note">
+      <p><strong>⚠ {b.label} on {b.mkt}: sealed price not used.</strong> {b.mkt} lists <s>{b.price}</s> ({b.measure},
+        {b.date}), but {b.msg}. So no return is shown and the product is not ranked; the value of the cards below is
+        unchanged. <a href={NU_HREF}>Which prices are not used →</a></p>
+    </div>
+  ))}
   {quarantined ? (
     <section class="quar" aria-labelledby="q-h">
       <h2 id="q-h">Not available yet</h2>

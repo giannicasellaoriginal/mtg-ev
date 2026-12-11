@@ -1,6 +1,6 @@
 ---
 // /products/ (v0.8, DECISIONS 93, 95, 100): the one list of every product. Type tabs with counts, sort and order,
-// filter (folded behind "Sort and filter" on phones); market and bulk threshold come from the site-wide setting in the
+// filter and "Hide products without a usable sealed price" (DECISIONS 106) (folded behind "Sort and filter" on phones); market and bulk threshold come from the site-wide setting in the
 // header. One sentence states what is shown and in what order. Rendered here: booster packs by return in both markets
 // at bulk threshold 0, first 100 rows; public/products.js takes over on the first change, or at once when the setting
 // or the URL asks for another view (the static rows are then hidden, keeping their space: no layout shift).
@@ -39,6 +39,7 @@ const SORTS = [['return', 'Return'], ['value', 'Value'], ['price', 'Price'], ['n
       <a href={s === 'return' ? '/products/' : `/products/?sort=${s}`} data-s={s} aria-current={s === 'return' ? 'page' : undefined}>{label}</a>
     ))} <a id="rev" href="/products/?rev=1">Reverse order</a></p>
     <input id="pq" type="search" hidden autocomplete="off" placeholder="Filter: set name or code, product name" aria-label="Filter by set name or code, or product name" />
+    <label class="usable" hidden><input id="usable" type="checkbox" /> Hide products without a usable sealed price</label>
   </div>
   <p id="say" class="say">{views.map((v) => <span class={SHORT[v.k]}>{v.say}</span>)}</p>
   <p class="note nojs">Without JavaScript this list counts every card (bulk threshold 0) whatever the setting at the top.</p>
@@ -49,7 +50,8 @@ const SORTS = [['return', 'Return'], ['value', 'Value'], ['price', 'Price'], ['n
         <th>Set</th>
         <th>Sealed<Info id="t-sealed" label="sealed price" more="pack-price">
           What one sealed copy sells for on the chosen market, from that market's own price data (never converted).
-          "–" = no sealed price there, or a price not used because it is clearly not a real price.
+          "–" = no sealed price there. ⚠ = a price we don't use (no liquid market, or clearly not a real price): tap it
+          for why. "Hide products without a usable sealed price" hides both.
         </Info></th>
         <th>Value<Info id="t-value" label="value" more="average-value">
           What the cards inside are worth on average at the chosen market's prices, cards under the bulk threshold picked at
@@ -80,6 +82,8 @@ const SORTS = [['return', 'Return'], ['value', 'Value'], ['price', 'Price'], ['n
 .pctl .mklinks{margin:0;border:0;padding:0}
 .mklinks a[aria-current]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent);font-weight:600}
 .mklinks #rev{border-style:dashed}
+.usable{display:inline-flex;align-items:center;gap:.4rem;font-size:var(--t-sm);color:var(--muted);cursor:pointer;min-height:24px}
+.usable input{width:1rem;height:1rem;margin:0;accent-color:var(--accent)}
 #pq{flex:1 1 14rem;max-width:22rem;font:inherit;font-size:var(--t-sm);padding:.45rem .6rem;border:1px solid var(--line);border-radius:var(--r);background:var(--bg);color:var(--fg)}
 .say{font-size:var(--t-sm);color:var(--muted);margin:var(--s4) 0 var(--s2)}
 .pl td:nth-child(2){text-align:left;color:var(--muted)}

@@ -11,6 +11,7 @@
 // - Name: A-Z. Newest: set release date, newest first, ties A-Z.
 import { money } from './format';
 import { BK, CUR, GROUPS, MARKETS, fig, fmtRet, ratio, rows, sets, type Row } from './sets';
+import { nuBadge, nuOf } from './nu';
 
 export const STEP = 100;
 export const MIN_VALUE = 1;
@@ -32,12 +33,12 @@ export const typeCount = (t: string) => (t === 'all' ? rows().length : rows().fi
 export const typeHref = (t: string, k = 'cardmarket') => `/products/?type=${t}${k === 'cardmarket' ? '' : `&mkt=${MK[k]}`}`;
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
-// One market of a row: [value, sealed price (0 = price not used, null = none), return, value at 1, at 2, at 5] (the
+// One market of a row: [value, sealed price (the reason's code, e.g. "illiquid", when not used; null = none), return, value at 1, at 2, at 5] (the
 // last three as rows() rounds them, 4 dp: products.js computes the return at a threshold from them) or 0 (no figures).
 const cell = (r: Row, k: string) => {
   const f = fig(r, k);
   if (!f) return 0;
-  return [r2(f.value), f.price != null ? r2(f.price) : f.nu ? 0 : null, f.ret != null ? Math.round(f.ret * 10000) / 10000 : null,
+  return [r2(f.value), f.price != null ? r2(f.price) : f.nu ?? null, f.ret != null ? Math.round(f.ret * 10000) / 10000 : null,
     ...BK.filter((t) => t > 0).map((t) => r.sell[k]?.[t] ?? null)];
 };
 // /data/list.json: { built, groups, sets: {code: [name, released]},
@@ -52,14 +53,14 @@ export function listData(built: string): string {
 // Ranked by return under the ranking rule (value counting every card, so the same products rank at every threshold).
 export const ranks = (r: Row, k: string) => {
   const f = fig(r, k);
-  return !!f && f.ret != null && f.price! >= MIN_PRICE && f.value0 >= MIN_VALUE;
+  return !!f && !f.nu && f.ret != null && f.price! >= MIN_PRICE && f.value0 >= MIN_VALUE; // never a price not used (105)
 };
 // Why a product isn't ranked by return on a market, or null when it is.
 export function whyNot(r: Row, k: string): string | null {
   if (r.status !== 'ok') return 'its figures are held back';
   const f = fig(r, k);
   if (!f) return `its value isn't shown on that market`;
-  if (f.nu) return 'its sealed price there is not used (clearly not a real price)';
+  if (f.nu) return `its sealed price there is not used (${nuOf(f.nu).label.toLowerCase()})`;
   if (f.price == null || f.ret == null) return 'it has no sealed price there';
   if (!(f.price >= MIN_PRICE)) return `its sealed price there is under ${money(MIN_PRICE, CUR[k], 0)}`;
   if (!(f.value0 >= MIN_VALUE)) return `its cards are worth under ${money(MIN_VALUE, CUR[k], 0)}`;
@@ -115,7 +116,7 @@ export function rowHtml(r: Row, k: string, setNames: Map<string, string>) {
   let h = `<tr><td><a href="/p/${r.id}/">${esc(r.name)}</a><td><abbr title="${esc(setNames.get(r.set) ?? r.set)}">${esc(r.set)}</abbr>`;
   if (r.status !== 'ok') return h + '<td colspan=3 class=na>held back</tr>';
   if (!f) return h + '<td colspan=3 class=na title="not shown on this market">n/a</tr>';
-  h += f.price != null ? `<td>${amt(f.price, cur)}` : f.nu ? '<td class=na title="price not used">–' : '<td class=na>–';
+  h += f.price != null ? `<td>${amt(f.price, cur)}` : f.nu ? `<td>${nuBadge(f.nu)}` : '<td class=na>–';
   h += `<td>${amt(f.value, cur)}`;
   h += f.ret != null ? `<td><span style=--v:${ratio(f.ret)}>${fmtRet(f.ret)}</span>` : '<td class=na>–';
   return h + '</tr>';

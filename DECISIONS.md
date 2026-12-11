@@ -63,6 +63,20 @@ When a ruling changes, edit it here; never leave two versions.
 - "Done" = visible and checked on the live site; `bash scripts/refresh_live.sh` re-runs the daily job and checks the
   live counts (98).
 
+106. **"Hide products without a usable sealed price" (user, 2026-12-11; Builder, v0.8 round 2):** a checkbox on
+    `/products/`, off by default, `&usable=1` in the URL. On the chosen market it hides every product whose sealed
+    price is not used (105) **and** every product with no sealed price there (incl. held back and market not shown):
+    the label says "sealed price", so both. Tab counts and the order sentence follow it; the sentence ends "Hidden: N
+    without a usable sealed price on <market>." JS only (the checkbox is hidden without JS, like the filter box).
+105. **Warning for a sealed price not used (user, 2026-12-11; Builder, v0.8 round 2):** in every list row (`/products/`,
+    set pages, "Also in this set") the price cell shows an amber badge "⚠ <label>" instead of the price, the return
+    shows "–"; the badge is a `<details>` whose tip gives one line on why and links to methodology #price-sanity.
+    Labels: `illiquid` / `no_offers` "No liquid market"; `price_below_parts` "Priced below its contents";
+    `price_under_1` / `price_far_below_value` "Not a real price"; `markets_disagree` "Markets disagree" (`lib/nu.ts`,
+    mirrored in `products.js`). Product page: an amber-bordered box above the figures with the pipeline's message, per
+    market (follows the setting). One warning colour (`--nu*`: text 7.2:1 light, 9.4:1 dark on its background),
+    always icon + words; returns keep the accent. Landing tiles never show one: the ranking rule excludes a price not
+    used, and `check.mjs` fails a tile that lists one. `list.json` carries the rule's code in place of the price.
 104. **Liquid market (user, 2026-12-11: "a rule for a liquid market, when the cheapest listing is comparable with the
     price trend"):** a sealed price is used only if the market shows a cheapest current offer (`low`) and it is at most
     **3×** the price (`price_sanity.MAX_LOW_PER_PRICE`, one constant; the 3 is also in the methodology and /status/

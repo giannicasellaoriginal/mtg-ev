@@ -137,6 +137,8 @@ const productRoutes = [];
 let nComp = 0; // product pages with a composition block (DECISIONS 88)
 const SHORT = { cardmarket: 'e', tcgplayer: 'u' }; // two-market row classes (src/lib/sets.ts)
 let hasHome = false, hasProducts = false, nSetPerT = 0;
+const homeBest = [], nuCells = new Map(); let nBadges = 0; // DECISIONS 105
+const NU_CODES = ['price_under_1', 'price_far_below_value', 'illiquid', 'no_offers', 'markets_disagree', 'price_below_parts'];
 const productsLinked = new Set(); // product routes in the static rows of /products/
 const RANK_GROUPS = ['packs', 'boxes', 'bundles', 'decks', 'collections'];
 
@@ -239,6 +241,10 @@ for (const [abs, rel] of htmlFiles) {
     for (const q of ['type=packs"', 'type=packs&amp;mkt=usd"']) if (!html.includes(`href="/products/?${q}`)) fail(r, `headline numbers do not link to the packs list (/products/?${q.replace(/"$/, '')})`);
     for (const g of RANK_GROUPS) if (!html.includes(`href="/products/?type=${g}"`)) fail(r, `no link to the ${g} list`);
     if (!/href="\/methodology\/#typical-booster"/.test(html)) fail(r, 'headline has no methodology link (#typical-booster)');
+    // Tiles' best 3 per market (checked against list.json below): never a product whose sealed price is not used (105).
+    for (const [, c, ol] of html.matchAll(/<div class="([eu])\d?">\s*<ol class="best">([\s\S]*?)<\/ol>/g))
+      for (const [, id] of ol.matchAll(/href="\/p\/([^"]+)\/"/g)) homeBest.push([c, id]);
+    if (!homeBest.length) fail(r, 'no best-3 products in the tiles');
   } else if (type === 'products') {
     // /products/ (DECISIONS 95): market switch; type tabs (6, counts, one current); sort links (5 + reverse, one
     // current); the sentence that states type, market and order; static rows that link product pages.
@@ -282,6 +288,15 @@ for (const [abs, rel] of htmlFiles) {
     if (hasComp && !block) fail(r, '`composition` in the data file but no composition block');
     if (!hasComp && block) fail(r, 'composition block without `composition` in the data file');
     if (block) { nComp++; if (!/href="\/methodology\/#composition"/.test(html)) fail(r, 'composition block without its methodology link (#composition)'); }
+    // Sealed price not used (DECISIONS 105): an amber box per such market at the top, before the market panels.
+    let pd = null;
+    try { pd = df ? JSON.parse(readFileSync(join(DIST, ...decodeURI(df[1]).split('/').filter(Boolean)), 'utf8')) : null; } catch {}
+    if (pd && pd.status === 'ok') for (const [k, m] of Object.entries(pd.markets ?? {})) {
+      const want = m && m.shown !== false && !(m.pack_price?.value > 0) && m.pack_price_not_used?.value > 0;
+      const at = html.indexOf(`<div class="nubox mk mk-${k}"`);
+      if (want && (at < 0 || at > html.indexOf('class="panel mk'))) fail(r, `${k}: sealed price not used but no warning box above the figures`);
+      if (!want && at >= 0) fail(r, `${k}: warning box without a price not used`);
+    }
   } else if (type === 'set' || type === 'sld') {
     // A set whose figures read the same at every threshold (or are all held back) has no per-threshold classes;
     // at least one set page must have them.
@@ -294,6 +309,11 @@ for (const [abs, rel] of htmlFiles) {
   if ([...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1]).join(' ') !== '/products/ /methodology/') fail(r, 'header nav is not Products, Methodology');
   if (!/<footer[\s\S]*href="\/status\/"/.test(html)) fail(r, 'no link to /status/ in the footer');
   if (type === 'home' && !/<header[\s\S]*?<\/header>/.test(html)) fail(r, 'no <header>');
+  // Every "price not used" badge (DECISIONS 105): icon and words, one line why, a link to #price-sanity.
+  for (const [b] of html.matchAll(/<details class="?nub[\s\S]*?<\/details>/g)) {
+    nBadges++;
+    if (!/<summary>⚠ [A-Z][a-z]/.test(b) || !b.includes('href="/methodology/#price-sanity"') || !/role=note>Sealed price not used\. \S/.test(b)) { fail(r, 'price-not-used badge without ⚠ + label, reason or methodology link'); break; }
+  }
 }
 
 // ---- 3. Cross-page checks. ---------------------------------------------------------------------------------------
@@ -361,9 +381,17 @@ else {
       if (!pr.has(`/p/${id}/`)) { fail('/data/list.json', `${id}: no product page`); continue; }
       if (typeof name !== 'string' || !L.sets[set] || !(g >= 0 && g < 5) || row.length !== 7) fail('/data/list.json', `${id}: malformed row`);
       // Market cell (DECISIONS 100): [value (cents), price, return, value at bulk 1, 2, 5 (4 dp)], each ≤ the one before.
+      // Sealed price: a number > 0, null (none) or the code of a rule that set it aside (then no return; DECISIONS 105).
+      m.slice(0, 2).forEach((c, i) => {
+        if (!Array.isArray(c)) return;
+        if (typeof c[1] === 'string') { nuCells.set(`${'eu'[i]} ${id}`, c[1]); if (!NU_CODES.includes(c[1]) || c[2] !== null) fail('/data/list.json', `${id}: unknown price-not-used code ${c[1]} or a return with it`); }
+        else if (!(c[1] === null || c[1] > 0)) fail('/data/list.json', `${id}: sealed price ${c[1]}`);
+      });
       for (const c of m.slice(0, 2)) if (c !== 0 && !(Array.isArray(c) && c.length === 6 && typeof c[0] === 'number' && c.slice(3).every((v, i) => v === null || (typeof v === 'number' && v <= (i ? c[2 + i] ?? Infinity : c[0] + 0.005) + 1e-3)))) fail('/data/list.json', `${id}: malformed market cell`);
     }
     for (const p of productRoutes) if (!ids.has(p)) { fail('/data/list.json', `no row for ${p}`); break; }
+    if (nuCells.size && !nBadges) fail("/", "prices not used in list.json but no warning badge on any page");
+    for (const [c, id] of homeBest) if (nuCells.has(`${c} ${id}`)) fail('/', `best-3 tile lists ${id}, whose ${c === 'e' ? 'Cardmarket' : 'TCGplayer'} price is not used`);
   }
 }
 

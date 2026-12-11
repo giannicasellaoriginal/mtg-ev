@@ -1,14 +1,14 @@
 /* ---- Design tokens (v0.4, direction "clean data"): neutral greys, one accent, numbers as heroes ---- */
 :root{color-scheme:light dark;
   --bg:#fbfbfa;--surface:#f2f2ef;--raised:#fff;--fg:#15171a;--muted:#5c626c;--faint:#80868f;--line:#e3e3df;--line2:#cbccc6;
-  --accent:#2a4fc4;--accent-soft:#e7ecfa;--accent2:#3d4148;--warn:#c2410c;
+  --accent:#2a4fc4;--accent-soft:#e7ecfa;--accent2:#3d4148;--warn:#c2410c;--nu:#7a4100;--nu-bg:#fdf1d3;--nu-line:#b07a12;
   --plot:#fff;--grid:#e8e8e4;--grid2:#cbccc6;
   --t-xs:.75rem;--t-sm:.875rem;--t-md:1.125rem;--t-lg:1.375rem;--t-xl:1.75rem;--t-2xl:clamp(2rem,4.5vw,2.75rem);--t-hero:clamp(3.25rem,9vw,5rem);
   --s1:.25rem;--s2:.5rem;--s3:.75rem;--s4:1rem;--s5:1.5rem;--s6:2rem;--s7:3rem;--s8:4.5rem;
   --w:960px;--r:6px}
 @media (prefers-color-scheme:dark){:root{
   --bg:#101114;--surface:#191b1f;--raised:#1f2227;--fg:#ecedef;--muted:#a3a9b2;--faint:#7c838d;--line:#26292f;--line2:#3a3e46;
-  --accent:#93abff;--accent-soft:#1c2442;--accent2:#c9ccd2;--warn:#fb923c;
+  --accent:#93abff;--accent-soft:#1c2442;--accent2:#c9ccd2;--warn:#fb923c;--nu:#f6c35b;--nu-bg:#2e2410;--nu-line:#a87a1c;
   --plot:#16181c;--grid:#2a2d33;--grid2:#41454e}}
 *{box-sizing:border-box}
 body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--fg);background:var(--bg);-webkit-font-smoothing:antialiased}
@@ -61,9 +61,20 @@ header{position:relative}
 .info summary::-webkit-details-marker{display:none}
 .info summary:hover,.info[open] summary{color:var(--accent)}
 .info summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.info .tip{position:absolute;left:0;right:0;z-index:2;max-width:34rem;margin-top:.4rem;padding:.75rem .9rem;background:var(--raised);color:var(--fg);border:1px solid var(--line2);border-radius:8px;box-shadow:0 8px 24px -6px rgb(0 0 0/.18);font-size:var(--t-sm);font-weight:400;line-height:1.5;letter-spacing:0;text-transform:none;text-align:left;white-space:normal}
-@media (prefers-color-scheme:dark){.info .tip{box-shadow:0 8px 28px -6px rgb(0 0 0/.6)}}
+:is(.info,.nub) .tip{position:absolute;left:0;right:0;z-index:2;max-width:34rem;margin-top:.4rem;padding:.75rem .9rem;background:var(--raised);color:var(--fg);border:1px solid var(--line2);border-radius:8px;box-shadow:0 8px 24px -6px rgb(0 0 0/.18);font-size:var(--t-sm);font-weight:400;line-height:1.5;letter-spacing:0;text-transform:none;text-align:left;white-space:normal}
+@media (prefers-color-scheme:dark){:is(.info,.nub) .tip{box-shadow:0 8px 28px -6px rgb(0 0 0/.6)}}
 .tip .more{display:block;margin-top:.5rem;font-weight:500}
+/* ---- Sealed price not used (lib/nu.ts, DECISIONS 105): one warning colour (amber, AA in light and dark), always
+   "⚠ words", a native <details> whose summary is the badge and whose tip says why ---- */
+.nub{display:inline-block;vertical-align:baseline}
+.nub summary{display:inline-flex;align-items:center;min-height:24px;list-style:none;cursor:pointer;padding:.05rem .45rem;border:1px solid var(--nu-line);border-radius:var(--r);background:var(--nu-bg);color:var(--nu);font-size:var(--t-xs);font-weight:600;line-height:1.3;white-space:nowrap}
+.nub summary::-webkit-details-marker{display:none}
+.nub summary span{margin-left:.3rem;font-weight:400}
+.nub summary:focus-visible{outline:2px solid var(--nu);outline-offset:1px}
+.nub[open] summary,.nub summary:hover{border-color:var(--nu)}
+.nubox{margin:var(--s4) 0;padding:var(--s3) var(--s4);border:2px solid var(--nu-line);border-radius:var(--r);background:var(--nu-bg);font-size:var(--t-sm);max-width:60rem}
+.nubox strong:first-child{color:var(--nu)}
+.nubox p{margin:0}
 /* ---- Footer ---- */
 footer{margin-top:var(--s8);padding-top:var(--s5);padding-bottom:var(--s7);border-top:1px solid var(--line);color:var(--faint);font-size:var(--t-xs);line-height:1.6}
 footer p{margin:.5rem 0;max-width:80ch}
