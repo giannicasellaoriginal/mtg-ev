@@ -32,7 +32,7 @@ Top values: **trust and transparency** (every number explained, never a guessed 
 DECISIONS 62), then looks.
 
 ## 2. Current state (update this section)
-- **Live: v0.6** (tag `v0.6`, 2026-12-10):
+- **Live: v0.6 + v0.7 R1** (tag `v0.6`, 2026-12-10; R1 merged 2026-12-11):
   - CHK home page (bulk threshold 0 default since v0.5.1), 14 pilot pages `/p/<id>/`, `/products/`, `/status/`.
   - Engine values every MTGJSON sealed product: 4,112 valued, 4,096 shown, 16 held back with reasons, 259 markets
     hidden (DECISIONS 77). Sample check 33/33 vs the independent reference (`pipeline/verify/sample_check.py`).
@@ -151,10 +151,13 @@ push to its own branch, never to `main`), and the report (≤ 25 lines, sent to 
      card from The List in 25% of packs"; "this deck includes a random Collector Booster Sample Pack"). Quinn
      spot-checks a sample of generated texts against the data. Put it in R1 if it fits, else its own round **R3b**
      right after R3, before v0.7 is tagged.
-   - **IN PROGRESS (PM3 night run 2026-12-11):** Iris4 (Opus) builds R1 on branch `v0.7-r1` (incl. MKC fix: "other cards
-     ≥ threshold" row under top-10 + per-part contributions); Ada6's `sellable_by` per slot is MERGED
-     (DECISIONS 82; MKC at 5 EUR: deck 36.97 + sample pack 3.44 = 40.41). Pack composition block = R3b. Data branch is old layout until the 12:30 UTC daily run (PM's
-     manual trigger of daily.yml was refused by the permission classifier); R1 falls back to pilots until then.
+   - **R1 DONE, merged and live (2026-12-11 01:56 UTC, @27b6542, DECISIONS 83, Iris4):** all product pages, set pages,
+     `/sets/`, search, sitemap, MKC fix ("other cards ≥ threshold" row + per-part values; Ada6 per-slot data, DECISIONS 82).
+     Live shows pilots only until the daily job pushes the new-layout `data` branch (12:30 UTC); then check /sets/ has
+     347 rows and sitemap ~4,467 URLs. Largest product page 107.5/110 KB: R3 rank line + R3b block must trim first.
+   - **IN PROGRESS:** Iris5 (Opus) R2 on `v0.7-r2` (+ fix "All 1 products" wording); Ada7 (Sonnet) R3b data half: a
+     `composition` field in product JSON on `v0.7-composition`. Then: R3 rankings + rank line + render composition
+     (Iris6), Quinn4 spot-checks composition texts, Pascal7 Lighthouse once on v0.7, tag v0.7.
    - R1 (Iris4): all 4,112 product pages live, default set pages, `/sets/` (return order), search, sitemap; remove
      `/cards/` and CHK home extras (home becomes the market page later in R2).
    - R2 (Iris): other `/sets/` sorts, set-page sorts, 60 KB home. R3: rankings + product rank line. R4: movers
