@@ -1,44 +1,34 @@
 ---
+// Interim home (v0.7 R1, DECISIONS 83): what the site is, the search, and the way into the lists. R2 replaces it with
+// the market-wide page (booster headline, histogram, newest sets).
 import Base from '../layouts/Base.astro';
-import Info from '../components/Info.astro';
-import MarketPanel from '../components/MarketPanel.astro';
-import Switches from '../components/Switches.astro';
-import { data } from '../lib/data';
-import { crossMarket } from '../lib/figures';
-const xm = crossMarket();
+import { prettyDate } from '../lib/format';
+import { index } from '../lib/products';
+import { sets } from '../lib/sets';
 
-const markets = Object.entries(data.markets) as [string, any][];
-const a = data.assumptions;
-// Values are the same number in each market's own currency (e.g. 2 = €2 on Cardmarket, $2 on TCGplayer).
-const choices: number[] = a.bulk_threshold_choices ?? [];
-const defaultT = markets[0][1].bulk_threshold;
+const nSets = sets().size;
+const nProducts = index.products.length;
 ---
 <Base
-  title="Champions of Kamigawa booster EV – mtg-ev"
-  description="Expected value and simulated value distribution of a Champions of Kamigawa (CHK) booster pack on Cardmarket (EUR) and TCGplayer (USD)."
+  title="mtg-ev – what Magic: The Gathering sealed products are worth"
+  description="What the cards inside Magic: The Gathering booster packs, boxes, bundles and decks are worth, against what a sealed one costs, on Cardmarket (EUR) and TCGplayer (USD)."
   path="/"
 >
-  <h1>{data.product.name} — expected value</h1>
+  <h1>Is opening Magic product worth it?</h1>
   <p class="lead">
-    What the cards in a {data.product.cards_per_pack}-card Champions of Kamigawa booster are worth, and what a sealed one costs, at today's
-    Cardmarket and TCGplayer prices. Tap ⓘ next to any number for what it means and why it matters.
-    <a href="/methodology/">Full methodology</a>. Other boosters, boxes and decks: <a href="/products/">all products</a>.
+    mtg-ev values Magic: The Gathering sealed products: what the cards inside a booster pack, box, bundle or deck are
+    worth on average, against what a sealed one costs, at today's Cardmarket and TCGplayer prices. Every number is
+    explained where it appears (tap ⓘ) and in the <a href="/methodology/">methodology</a>, and the data behind it is
+    published.
   </p>
-  <div class="built">
-    Data built {data.generated_at.replace('T', ' ').replace('Z', ' UTC')} from MTGJSON {data.sources.mtgjson_version}
-    <Info id="built" label="data built">
-      When the pipeline last ran, and the version of the MTGJSON data it used. The data is rebuilt automatically once a
-      day; prices in a panel can be a day older than the build because MTGJSON publishes them daily.
-    </Info>
-  </div>
-  <Switches markets={markets.map(([k, m]) => ({ k, label: m.label, currency: m.currency }))} choices={choices} defaultT={defaultT} />
-  {xm && (
-    <p class="note xm">
-      The two markets differ a lot: TCGplayer values are about {xm.evRatio.toFixed(1)}× Cardmarket's even after converting
-      euros to dollars. <a href="/methodology/#markets-differ">Why?</a>
-    </p>
-  )}
-  <div class="panels">
-    {markets.map(([k, m]) => <MarketPanel k={k} m={m} />)}
-  </div>
+  <p class="hl">
+    <strong>{nProducts.toLocaleString('en-US')}</strong> products of <strong>{nSets}</strong> sets, prices from {prettyDate(index.built)}.
+  </p>
+  <ul class="inside home-links">
+    <li><a href="/sets/">All sets</a>, compared by their booster pack; each set's page lists every product it sold.</li>
+    <li>Or search a product or set with the box at the top of the page.</li>
+    <li>An example: the <a href="/p/chk-booster-pack/">Champions of Kamigawa booster pack</a>, the product the site
+      started with.</li>
+  </ul>
+  <p class="note">No ads, no affiliate links. Figures are estimates, rebuilt once a day: see the <a href="/status/">pipeline status</a>.</p>
 </Base>

@@ -1,9 +1,10 @@
 ---
 // Market and bulk-threshold switches: radio buttons styled as segmented controls. CSS :has() hides the unpicked
 // market's panel (.mk-<market>) and the other thresholds' figures (.bk-<threshold>). No JavaScript.
-// Shared by the CHK page, every product page and the products index.
+// Shared by product pages and set pages.
 import Info from './Info.astro';
 import { money } from '../lib/format';
+import { SHORT } from '../lib/sets';
 
 interface Props {
   markets: { k: string; label: string; currency: string }[];
@@ -15,6 +16,8 @@ const { markets, choices = [], defaultT, defaultK = markets[0]?.k } = Astro.prop
 const switchCss = [
   ...choices.map((t) => `body:has(#bulk-${t}:checked) .bk:not(.bk-${t}){display:none}`),
   ...markets.map(({ k }) => `body:has(#mk-${k}:checked) .mk:not(.mk-${k}){display:none}`),
+  // Two-market list rows (set pages, siblings) use one-letter classes to stay within the row budget (DECISIONS 83).
+  ...markets.map(({ k }) => `body:has(#mk-${k}:checked) :is(${markets.filter((o) => o.k !== k && SHORT[o.k]).map((o) => '.' + SHORT[o.k]).join(',')}){display:none}`),
 ].join('\n');
 ---
 <style is:inline set:html={switchCss}></style>

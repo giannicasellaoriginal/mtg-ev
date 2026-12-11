@@ -1,0 +1,88 @@
+/* Product-page styles (v0.7 R1 split, DECISIONS 83): imported by components/ProductPanel.astro only. */
+.xm{margin:0 0 var(--s4)}
+/* ---- Market panel ---- */
+.panels{display:grid;gap:var(--s8);grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));margin-top:var(--s6)}
+main,.panel{position:relative}
+.panel h2{display:flex;align-items:baseline;gap:.4rem}
+.asof{color:var(--faint);font-size:var(--t-sm);margin:0 0 var(--s5)}
+/* Headline: booster price vs pack value */
+.deal{margin:0 0 var(--s7);padding:var(--s5) 0 var(--s6);border-block:1px solid var(--line)}
+.deal-ret{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3) var(--s6);margin:0 0 var(--s5)}
+.big{font-size:var(--t-hero);font-weight:700;letter-spacing:-.045em;line-height:.95;font-variant-numeric:tabular-nums}
+.deal-say{flex:1 1 18rem;max-width:32rem;font-size:var(--t-md);line-height:1.45;color:var(--muted)}
+.deal-say strong{color:var(--fg);font-weight:600;font-variant-numeric:tabular-nums}
+.cmp{display:grid;grid-template-columns:auto 1fr auto;gap:var(--s3) var(--s4);align-items:center;max-width:44rem}
+.cmp-l{font-size:var(--t-sm);color:var(--muted)}
+.cmp-t{display:block;height:.625rem;background:var(--surface);border-radius:2px}
+.cmp-b{display:block;height:100%;border-radius:2px}
+.cmp-price{background:var(--faint)}
+.cmp-ev{background:var(--accent)}
+.cmp-v{font-size:var(--t-sm);font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.deal-note{margin:var(--s5) 0 0;max-width:44rem}
+/* Figure tiles: hairline-ruled row, label above a big tabular number */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr));margin:0 0 var(--s6);border-top:1px solid var(--fg)}
+.stats>div{padding:var(--s3) var(--s4) var(--s3) 0}
+.stats>div+div{padding-left:var(--s4);border-left:1px solid var(--line)}
+.stats dt{font-size:var(--t-sm);color:var(--muted);line-height:1.35}
+.stats dd{margin:var(--s2) 0 0;font-size:var(--t-xl);font-weight:650;letter-spacing:-.025em;line-height:1.1;font-variant-numeric:tabular-nums}
+.tilelink{display:inline-block;margin-top:var(--s1);padding:.3rem 0;font-size:var(--t-sm);font-weight:400;letter-spacing:0}
+/* ---- Charts (inline SVG, themed by CSS vars). Accent = the main series; ink, dashed = the second. ---- */
+svg.hist,svg.spark{width:100%;max-width:720px;height:auto;display:block;margin:var(--s2) 0 var(--s3);overflow:visible}
+.hist text,.spark text{fill:var(--faint);font-size:11px;font-variant-numeric:tabular-nums}
+.hist .bar{fill:var(--accent)}
+.hist .grid,.spark .grid{stroke:var(--line);stroke-width:1}
+.hist .axis,.spark .axis{stroke:var(--line2);stroke-width:1}
+.hist .median{stroke:var(--fg);stroke-width:1.5}
+.hist .mean{stroke:var(--accent2);stroke-width:1.5;stroke-dasharray:4 3}
+.hist .lbl{fill:var(--fg);font-size:11.5px;font-weight:600}
+.spark .plot{fill:none}
+.spark .vweek{stroke:var(--line);stroke-width:.75;opacity:.6}
+.spark .vmonth{stroke:var(--line2);stroke-width:1}
+.spark .bf{fill:var(--fg);opacity:.04}
+.spark path{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.spark .full{stroke:var(--accent)}
+.spark .exb{stroke:var(--accent2);stroke-width:1.5;stroke-dasharray:4 3}
+.spark .full-pt{fill:var(--accent)}
+.spark .exb-pt{fill:var(--accent2)}
+/* Chart legends */
+.slegend{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s5);font-size:var(--t-sm);color:var(--muted);margin:0 0 var(--s2)}
+.slegend span{display:inline-flex;align-items:center;gap:.45rem}
+.slegend strong{color:var(--fg);font-weight:600;font-variant-numeric:tabular-nums}
+.sw{width:22px;height:8px}
+.sw-full{stroke:var(--accent);stroke-width:2.5}
+.sw-exb{stroke:var(--accent2);stroke-width:2;stroke-dasharray:4 3}
+.sw-med{stroke:var(--fg);stroke-width:2}
+.sw-bf{display:inline-block;width:14px;height:10px;background:var(--fg);opacity:.08;border-radius:2px}
+.sw-bar{display:inline-block;width:10px;height:10px;background:var(--accent);border-radius:1px}
+.legend{font-size:var(--t-sm);color:var(--muted);margin:var(--s1) 0 0}
+.top td:first-child{min-width:9.5rem}
+.top td:first-child a{color:var(--fg);text-decoration:underline;text-decoration-color:var(--line2);text-decoration-thickness:1px}
+.top td:first-child a:hover{color:var(--accent);text-decoration-color:currentColor}
+.shr i{display:inline-block;height:.5rem;background:var(--accent);border-radius:1px;margin-right:.5rem;vertical-align:.05em}
+.foil{display:inline-block;font-size:.625rem;font-weight:700;letter-spacing:.06em;color:var(--accent);background:var(--accent-soft);padding:.1rem .35rem;border-radius:3px;vertical-align:.12em;margin-left:.2rem}
+.foot{margin-top:var(--s5);font-size:var(--t-sm);color:var(--muted)}
+.foot summary{cursor:pointer}
+.foot summary:hover{color:var(--fg)}
+.foot table{margin-top:var(--s2)}
+/* ---- Where the value is: one stacked bar, accent tints from commons (light) to rares (full); foils in ink ---- */
+.split{display:flex;height:1rem;margin:0 0 var(--s3);max-width:44rem}
+.split .seg+.seg{border-left:2px solid var(--bg)}
+.seg-c{background:#c3cdee;background:color-mix(in srgb,var(--accent) 28%,var(--bg))}
+.seg-u{background:#8597dc;background:color-mix(in srgb,var(--accent) 58%,var(--bg))}
+.seg-r{background:var(--accent)}
+.seg-f{background:var(--accent2)}
+.split-legend{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s5);font-size:var(--t-sm);color:var(--muted)}
+.split-legend .dot{display:inline-block;width:.625rem;height:.625rem;border-radius:2px;margin-right:.4rem;vertical-align:-.03rem}
+.reliab{margin-top:var(--s5)}
+@media (max-width:600px){
+  .deal-ret{gap:var(--s3)}
+  .cmp{gap:var(--s2) var(--s3)}
+  .stats{grid-template-columns:1fr 1fr}
+  .stats>div,.stats>div+div{padding:var(--s3) var(--s3) var(--s3) 0;border-left:0;border-bottom:1px solid var(--line)}
+  .stats dd{font-size:var(--t-lg)}
+  .hist text,.spark text,.hist .lbl{font-size:14px}
+}
+.about{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:var(--s3) var(--s6);margin:0 0 var(--s4)}
+.quar{margin:var(--s6) 0;padding:var(--s5) 0;border-block:1px solid var(--line)}
+.reasons{margin:0;padding-left:1.1rem;font-weight:600}
+.slots td:first-child{min-width:10rem}

@@ -1,0 +1,15 @@
+---
+// Secret Lair pages 2, 3, ... (/s/sld/<n>/): 250 products a page, A-Z (DECISIONS 83).
+import SetPage from '../../../components/SetPage.astro';
+import { SLD, SLD_PAGE, sets } from '../../../lib/sets';
+
+export function getStaticPaths() {
+  const s = sets().get(SLD);
+  const pages = s ? Math.ceil(s.rows.length / SLD_PAGE) : 0;
+  return [...Array(Math.max(0, pages - 1))].map((_, i) => ({ params: { n: String(i + 2) } }));
+}
+const s = sets().get(SLD)!;
+const page = Number(Astro.params.n);
+const all = [...s.rows].sort((a, b) => a.name.localeCompare(b.name));
+---
+<SetPage s={s} list={all.slice((page - 1) * SLD_PAGE, page * SLD_PAGE)} page={page} pages={Math.ceil(all.length / SLD_PAGE)} />

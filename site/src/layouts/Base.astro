@@ -1,15 +1,14 @@
 ---
 import '../styles/site.css';
-import { data } from '../lib/data';
+import Search from '../components/Search.astro';
+import { status } from '../lib/products';
 import { pageJs } from '../lib/pagejs';
 
-// `files`: the data files this page is built from, linked in the footer (default: the CHK page's).
-interface Props { title: string; description: string; path: string; files?: [string, string][] }
-const {
-  title, description, path,
-  files = [['chk.json', '/data/chk.json'], ['daily history', '/data/history/chk.jsonl']],
-} = Astro.props;
-const navCurrent = (p: string) => (path === p || (p === '/products/' && path.startsWith('/p/')) ? 'page' : undefined);
+// `files`: the data files this page is built from, linked in the footer (default: the product index).
+// `canonical`: the default page of a variant (sort or market), as a path.
+interface Props { title: string; description: string; path: string; files?: [string, string][]; canonical?: string }
+const { title, description, path, files = [['index.json', '/data/index.json']], canonical } = Astro.props;
+const navCurrent = (p: string) => (path === p || (p === '/sets/' && /^\/(sets|s|p)\//.test(path)) ? 'page' : undefined);
 ---
 <!doctype html>
 <html lang="en">
@@ -19,16 +18,16 @@ const navCurrent = (p: string) => (path === p || (p === '/products/' && path.sta
   <title>{title}</title>
   <meta name="description" content={description} />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  {canonical && <link rel="canonical" href={`https://mtg-ev.pages.dev${canonical}`} />}
 </head>
 <body>
   <header>
     <a class="brand" href="/">mtg-ev</a>
     <nav>
-      <a href="/" aria-current={navCurrent('/')}>CHK booster</a>
-      <a href="/products/" aria-current={navCurrent('/products/')}>Products</a>
-      <a href="/cards/" aria-current={navCurrent('/cards/')}>All cards</a>
+      <a href="/sets/" aria-current={navCurrent('/sets/')}>Sets</a>
       <a href="/methodology/" aria-current={navCurrent('/methodology/')}>Methodology</a>
     </nav>
+    <Search azHref="/sets/" />
   </header>
   <main>
     <slot />
@@ -42,8 +41,7 @@ const navCurrent = (p: string) => (path === p || (p === '/products/' && path.sta
     </p>
     <p>
       Card data, booster definitions and prices from <a href="https://mtgjson.com/">MTGJSON</a>
-      (MIT License, version {data.sources.mtgjson_version}), which aggregates prices from Cardmarket and TCGplayer.
-      Cardmarket price check from Cardmarket's public price guide file{data.sources.cardmarket_guide ? ` (${data.sources.cardmarket_guide.date})` : ''}.
+      (MIT License{status?.mtgjson_version ? `, version ${status.mtgjson_version}` : ''}), which aggregates prices from Cardmarket and TCGplayer.
     </p>
     <p>
       mtg-ev is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards.
@@ -54,8 +52,8 @@ const navCurrent = (p: string) => (path === p || (p === '/products/' && path.sta
       Figures are estimates for information only, not financial advice.
     </p>
   </footer>
-  <!-- The only script on the site: closes an open ⓘ tip on a click or tap outside it, or on Esc. Without it the
-       tips still work (click the ⓘ again to close). -->
+  <!-- The only script on the site: closes an open ⓘ tip on a click or tap outside it, or on Esc, and runs the
+       search box. Without it the tips still work (click the ⓘ again) and the search box is an A-Z link. -->
   <script is:inline set:html={pageJs}></script>
 </body>
 </html>

@@ -17,11 +17,10 @@ const MiB = 1024 * 1024;
 // ---- Budgets (DECISIONS 62, 81). Uncompressed HTML bytes per page type; all hard. -------------------------------
 // A page type is named by typeOf(route). Types that don't exist yet are declared here so each build round is checked
 // automatically (v0.7 plan: docs/v0.7-proposal.md, "Pascal review and PM rulings").
-// Home stays at today's size until round R2 (new home, target 45 KB): then set it to 60. /products/ and /cards/ are
-// legacy: they go in R1 (/sets/ replaces /products/; DECISIONS 81), delete their lines then.
+// Home stays at 112 KB until round R2 (new home, target 45 KB): then set it to 60. R1 removed /products/ and /cards/
+// (DECISIONS 83).
 const HTML_BUDGET = {
   home: 112 * KB, // 110 + the 0.6 KB search script (DECISIONS 81); v0.7 R2: 60 KB
-  products: 60 * KB, cards: 215 * KB, // legacy, removed in R1
   methodology: 70 * KB, status: 50 * KB, notfound: 30 * KB,
   product: 110 * KB, // /p/<id>/: max 98.1 KB measured, ~101 KB with the v0.7 additions
   sets: 90 * KB, // /sets/ and /sets/<sort>-<eur|usd>/: 347 rows x 230 B
@@ -36,7 +35,7 @@ const HTML_BUDGET = {
 // Average bytes per list row (<tr> with <td>, per page) and the largest single row (2x the average budget).
 // Single-market rows are the market-in-the-URL lists; two-market rows carry both markets (CSS switch).
 const ROW_SINGLE = 230, ROW_TWO = 340;
-const ROW_BUDGET = { sets: ROW_SINGLE, rankhub: ROW_SINGLE, rank: ROW_SINGLE, rankall: ROW_SINGLE, movers: ROW_SINGLE, set: ROW_TWO, sld: ROW_TWO }; // /products/ (legacy, 583 B rows) has none
+const ROW_BUDGET = { sets: ROW_SINGLE, rankhub: ROW_SINGLE, rank: ROW_SINGLE, rankall: ROW_SINGLE, movers: ROW_SINGLE, set: ROW_TWO, sld: ROW_TWO };
 const JS_BUDGET = 1024; // total inline JS per page, bytes
 const FONT_BUDGET = 35 * 1024; // one woff2, bytes
 const MAX_FILES = 18000, WARN_FILES = 16000; // Cloudflare Pages free plan: 20,000
@@ -56,8 +55,6 @@ const TIP_NO_LINK_OK = ['data built']; // ⓘ tips allowed without a "How it's c
 
 const typeOf = (r) => {
   if (r === '/') return 'home';
-  if (r === '/products/') return 'products';
-  if (r === '/cards/') return 'cards';
   if (r === '/methodology/') return 'methodology';
   if (r === '/status/') return 'status';
   if (r === '/404') return 'notfound';
@@ -111,7 +108,7 @@ const idsOf = (html) => [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
 
 // Market panels and the CSS-only switches (one rule per radio, one panel per market, figures per threshold):
 // on home and on every product page that shows figures (a quarantined product has no switches and no panels).
-// The products index has the market switch only, with figures per market.
+// Set pages have the market switch only, with figures per market in one-letter classes (.e, .u; DECISIONS 83).
 const checkSwitches = (r, h, { panels = true, bulk = true } = {}) => {
   const css = [...h.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
   const radios = (name) => [...h.matchAll(new RegExp(`<input[^>]*name="${name}"[^>]*>`, 'g'))].map((m) => (m[0].match(/id="([^"]+)"/) || [])[1]);
@@ -120,7 +117,8 @@ const checkSwitches = (r, h, { panels = true, bulk = true } = {}) => {
   for (const id of mk) {
     const k = id.replace(/^mk-/, '');
     if (panels && !new RegExp(`class="panel mk mk-${k}\\b`).test(h)) fail(r, `missing market panel for "${k}"`);
-    if (!panels && !new RegExp(`class="mk mk-${k}\\b`).test(h)) fail(r, `no figures for market "${k}"`);
+    if (!panels && !new RegExp(`class="?${SHORT[k]}[\\s">]`).test(h)) fail(r, `no figures for market "${k}" (class "${SHORT[k]}")`);
+    if (!panels && !Object.entries(SHORT).every(([o, c]) => o === k || new RegExp(`body:has\\(#${id}:checked\\) :is\\([^)]*\\.${c}\\b`).test(css))) fail(r, `missing short-class switch rule for #${id}`);
     if (!css.includes(`body:has(#${id}:checked) .mk:not(.mk-${k})`)) fail(r, `missing switch rule for #${id}`);
   }
   const bk = radios('bulk');
@@ -139,9 +137,10 @@ const checkSwitches = (r, h, { panels = true, bulk = true } = {}) => {
 // ---- 2. One pass over the pages, one page in memory at a time. -------------------------------------------------
 const byType = new Map(); // type -> { n, bytes, max, maxRoute, rowMax }
 const pending = new Map(); // target route -> Set of fragments to verify after the pass
-const linkedProducts = new Set(); // product routes linked from /products/ or a set page
+const linkedProducts = new Set(); // product routes linked from a set page
 const productRoutes = [];
-let hasHome = false, hasProductsIndex = false, nRows = 0;
+const SHORT = { cardmarket: 'e', tcgplayer: 'u' }; // two-market row classes (src/lib/sets.ts)
+let hasHome = false, hasSets = false, nRows = 0;
 
 for (const [abs, rel] of htmlFiles) {
   const r = routeOf(rel);
@@ -160,7 +159,7 @@ for (const [abs, rel] of htmlFiles) {
   if (idSet.size !== ids.length) { const seen = new Set(); for (const id of ids) { if (seen.has(id)) fail(r, `duplicate id="${id}"`); seen.add(id); } }
 
   // Links: in-page #x and internal /path/#x must resolve to a file and an id on the target page.
-  const listPage = type === 'products' || type === 'set' || type === 'sld';
+  const listPage = type === 'set' || type === 'sld';
   for (const [, href] of html.matchAll(/\shref="([^"]*)"/g)) {
     if (/^(https?:)?\/\//.test(href) || /^(mailto|tel):/.test(href)) continue;
     const h = href.indexOf('#');
@@ -245,21 +244,38 @@ for (const [abs, rel] of htmlFiles) {
   // Trust: every page links to the methodology.
   if (r !== '/methodology/' && !/href="\/methodology\/(#[^"]*)?"/.test(html)) fail(r, 'no link to /methodology/');
 
-  // Switches: home, every product page that shows figures, the legacy products index.
-  if (r === '/') { hasHome = true; checkSwitches(r, html); }
+  // Switches: every product page that shows figures (CSS radios), set pages (market only, short classes), and the
+  // /sets/ lists (market in the URL: a pair of links, the current one marked).
+  if (r === '/') hasHome = true;
   else if (type === 'product') {
     productRoutes.push(r);
     if (/name="market"/.test(html)) checkSwitches(r, html);
     else if (!/Not available yet/.test(html)) fail(r, 'no market switch and no "Not available yet" reason');
-  } else if (type === 'products') { hasProductsIndex = true; checkSwitches(r, html, { panels: false, bulk: false }); }
+  } else if (type === 'set' || type === 'sld') {
+    checkSwitches(r, html, { panels: false, bulk: false });
+    if (!/Order: /.test(text(html))) fail(r, 'list does not name its order ("Order: …")');
+  } else if (type === 'sets') {
+    if (r === '/sets/') hasSets = true;
+    if (!/<p class="mklinks">[\s\S]*?aria-current="page"[\s\S]*?<\/p>/.test(html)) fail(r, 'no market links with the current one marked');
+    if (!/Order: /.test(text(html))) fail(r, 'list does not name its order ("Order: …")');
+  }
   if (type === 'home' && !/<header[\s\S]*?<\/header>/.test(html)) fail(r, 'no <header>');
 }
 
 // ---- 3. Cross-page checks. ---------------------------------------------------------------------------------------
 if (!hasHome) fail('/', 'home page missing');
+if (!hasSets) fail('/sets/', 'sets list missing');
 if (productRoutes.length === 0) fail('/p/', 'no product pages');
-// Every product page is reachable from a list: /products/ (legacy) or a set page (v0.7).
-for (const r of productRoutes) if (!linkedProducts.has(r)) fail(r, 'not linked from /products/ or a set page');
+// Every product page is reachable from its set page (v0.7).
+for (const r of productRoutes) if (!linkedProducts.has(r)) fail(r, 'not linked from a set page');
+
+// Sitemap: every URL is a page here, and every product page is listed.
+if (known.has('/sitemap.xml')) {
+  const locs = [...readFileSync(join(DIST, 'sitemap.xml'), 'utf8').matchAll(/<loc>https:\/\/mtg-ev\.pages\.dev([^<]*)<\/loc>/g)].map((m) => decodeURI(m[1]));
+  const inMap = new Set(locs);
+  for (const l of locs) if (!known.has(l)) fail('/sitemap.xml', `${l} is not a page`);
+  for (const r of productRoutes) if (!inMap.has(r)) { fail('/sitemap.xml', `no <url> for ${r}`); break; }
+} else fail('/sitemap.xml', 'missing');
 
 // Anchors on other pages: re-read only the target pages.
 for (const [target, frags] of pending) {
@@ -300,7 +316,7 @@ if (searchSize >= 0) {
     else if (p.includes('#')) { const s = pending.get(base) ?? new Map(); if (!s.has(p.split('#')[1])) s.set(p.split('#')[1], '/data/search.txt'); pending.set(base, s); }
   });
   for (const r of productRoutes) if (!inSearch.has(r)) fail('/data/search.txt', `no line for ${r}`);
-  // anchors named by search lines (set rows on the products index) are verified here, after the pass above.
+  // anchors named by search lines (none since R1: sets link set pages) are verified here, after the pass above.
   for (const [target, frags] of pending) {
     if (![...frags.values()].includes('/data/search.txt')) continue;
     const file = known.has(target + 'index.html') ? target + 'index.html' : target;
