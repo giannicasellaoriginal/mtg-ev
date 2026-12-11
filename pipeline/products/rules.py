@@ -13,7 +13,7 @@ from .model import CURRENCY, MARKETS
 CONSTANTS = ((S, ("MIN_PRICE", "MAX_VALUE_PER_PRICE", "MAX_MARKET_RATIO", "MAX_LOW_PER_PRICE", "MIN_PARTS_SHARE",
                   "MAX_PARTS_RATIO", "MAX_PRICE_PER_VALUE", "MIN_MARKETS_APART")),
              (P, ("THRESHOLDS", "HIDE_SHARE", "Z_MAX", "SPIKE_NOTE_SHARE")),
-             (spikes, ("AWAY_FROM_LOW", "AWAY_FROM_REF")),
+             (spikes, ("AWAY_FROM_LOW", "AWAY_FROM_REF", "LOW_FLAG_SHARE")),
              (mc, ("N", "SEED")))
 
 
@@ -50,6 +50,9 @@ def codes() -> dict:
                                       f"{S.MAX_PRICE_PER_VALUE:g}× what its cards are worth."},
             "markets_apart": {"label": "Markets apart", "why": f"The two markets' prices are {S.MIN_MARKETS_APART:g}"
                               f"–{S.MAX_MARKET_RATIO:g} times apart."},
+            "card_price_low": {"label": "Card prices far below their market", "why": f"Cards priced far below their "
+                               f"own market's signals would add {spikes.LOW_FLAG_SHARE:.0%} or more to the value at the "
+                               f"lowest of those signals; we keep the low prices, as we never raise one."},
         },
         "hidden_market": {
             "too_many_unpriced": {"label": f"too many cards without a price (over {hide} of the value estimated from "
@@ -81,6 +84,9 @@ def codes() -> dict:
             "other": {"label": "accessories and other non-card items count 0"},
             "card_price_replaced": {"label": f"a card price far from its own market's signals was replaced (named "
                                              f"when worth ≥ {P.SPIKE_NOTE_SHARE:.0%} of the value)"},
+            "card_price_kept_low": {"label": f"a card price far below its own market's signals was kept, not raised "
+                                             f"(named when worth ≥ {P.SPIKE_NOTE_SHARE:.0%} of the value at the lowest "
+                                             f"signal)"},
         },
     }
 

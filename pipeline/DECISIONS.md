@@ -10,9 +10,9 @@ and its long form goes to the history file. Never two versions of a rule.
 - **Missing price:** the other market's price for the same card and finish, converted at the day's ECB rate and
   marked `converted`; else 0. Another face's price stands in for a missing face (4, 52–54, 70).
 - **Price far from its own market (113, was 109):** a card price > 3× away from the market's cheapest offer AND > 2×
-  from its reference (Cardmarket 30-day average sale; TCGplayer median listing, tcgcsv), same day, above or below, is
-  replaced by the other market's price converted if that moves it toward them; else, above only, the lower signal.
-  Products name a replaced card worth ≥ 1% of their value. `products/spikes.py`.
+  from its reference (Cardmarket 30-day average sale; TCGplayer median listing, tcgcsv), same day. Above: replaced by
+  the other market's price converted if lower, else by the lower signal. Below: kept, never raised; noted, and "to
+  check" `card_price_low` if its lowest other signal adds ≥ 10% (`spikes.LOW_FLAG_SHARE`). Notes name cards ≥ 1%.
 - **Hidden market:** a market is not shown when over 10% (`product.HIDE_SHARE`) of its value is estimated from the
   other market, or over 10% of its expected cards have no price in either market, or its value is 0; both hidden =
   held back `too_many_unpriced` (52–54, 70, 112).

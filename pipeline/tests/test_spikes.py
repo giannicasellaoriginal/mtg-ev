@@ -11,6 +11,7 @@ import numpy as np
 import build_output as O
 from products import model
 from products import product as P
+from products import price_sanity as S
 from products import spikes as SP
 from products import world as Wd
 from products.sealed_prices import FixtureSealedPrices
@@ -75,12 +76,36 @@ def test_spike_without_other_market_falls_to_the_lower_signal():
     assert model.Pricer(W, "cardmarket").lookup((GUEST, "normal")) == (0.02, "own")
 
 
-def test_collapse_is_raised_only_on_the_other_markets_word():
-    low = {(GUEST, "normal"): (0.02, 799.0, 749.99)}
+LOW = {(GUEST, "normal"): (0.02, 799.0, 749.99)}   # a collapse: trend, cheapest offer, 30-day average sale
+
+
+def test_collapse_is_never_raised_and_its_floor_is_the_lowest_other_signal():
     W = world(cm={"normal": 0.02}, tcg={"normal": 750.0})
-    s = SP.apply(W, sig(cm=low))["cardmarket"][f"{GUEST}:normal"]
-    assert s["dir"] == "below" and s["used"] == "tcgplayer" and s["price"] == 690.93
-    assert SP.apply(world(cm={"normal": 0.02}, tcg={"foil": 1.0}), sig(cm=low))["cardmarket"] == {}   # no TCGplayer
+    assert SP.apply(W, sig(cm=LOW))["cardmarket"] == {} and W["prices"][GUEST]["cardmarket"]["normal"] == 0.02
+    assert W["price_low"]["cardmarket"] == {f"{GUEST}:normal": {"price": 0.02, "low": 799.0, "ref": 749.99,
+                                                                "other": 690.93, "floor": 690.93}}
+    W = world(cm={"normal": 0.02}, tcg={"foil": 1.0})                                      # no TCGplayer price
+    SP.apply(W, sig(cm=LOW))
+    assert W["price_low"]["cardmarket"][f"{GUEST}:normal"]["floor"] == 749.99
+    W = world(cm={"normal": 0.02}, tcg={"normal": 0.01})                                   # TCGplayer sides with it
+    SP.apply(W, sig(cm=LOW))
+    assert W["price_low"]["cardmarket"] == {}
+
+
+def test_kept_low_price_note_and_to_check_flag():
+    W = world(cm={"normal": 0.02}, tcg={"normal": 750.0})
+    SP.apply(W, sig(cm=LOW))
+    keys, ec = [(GUEST, "normal")], np.array([1.0])
+    notes, flag = SP.notes(W, "cardmarket", keys, ec, 100.0, P.SPIKE_NOTE_SHARE)          # adds 690.91: flagged
+    assert [n["code"] for n in notes] == ["card_price_kept_low"] and "we keep it" in notes[0]["message"]
+    assert flag == [{"code": "card_price_low", "market": "cardmarket", "value": 100.0, "added": 690.91,
+                     "message": flag[0]["message"]}] and "Belligerent Guest" in flag[0]["message"]
+    assert "card_price_low" in S.ENGINE_CODES
+    notes, flag = SP.notes(W, "cardmarket", keys, ec, 6909.0, P.SPIKE_NOTE_SHARE)          # adds 10.0%: flagged
+    assert flag
+    notes, flag = SP.notes(W, "cardmarket", keys, ec, 6909.0 * 1.01, P.SPIKE_NOTE_SHARE)   # under 10%: note only
+    assert len(notes) == 1 and flag == []
+    assert SP.notes(W, "cardmarket", keys, ec, 69093.1, P.SPIKE_NOTE_SHARE) == ([], [])    # floor under 1%: nothing
 
 
 def test_other_market_siding_with_the_price_keeps_it():

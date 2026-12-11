@@ -864,7 +864,7 @@ Not kept up to date: where this file and a current DECISIONS file disagree, the 
       older than a week. Replacement: the other market's price converted (a `converted` price, as before) when it moves
       the price toward its signals and is not itself an outlier; if the other market sides with our price, it stands.
       Without another market: above → the lower of the two signals (109 used `low`); below → no change.
-    - **Collapses are raised (the one exception to "never raised"):** a Cardmarket trend far below both its own
+    - **Collapses are raised (reversed below: "Never raise a price"):** a Cardmarket trend far below both its own
       cheapest offer and its own month of sales is not a price anyone sells at (Eldrazi Confluence, M3C: trend €0.02,
       cheapest offer €11.00, 30-day average sale €10.38, TCGplayer $56.79). On 254 Cardmarket collapses with a TCGplayer
       price, TCGplayer converted is a median 26× the trend; without the raise about 50 products are > 1% too low. A raise
@@ -883,6 +883,17 @@ Not kept up to date: where this file and a current DECISIONS file disagree, the 
     - **Data:** note code `card_price_replaced` (was `card_price_spike`), naming the market and both signals; card
       rows `spike: {<market>: {was, low, ref, dir, used, price}}`; status `counts_by_reason.card_price_spikes` by
       `<market>_<above|below>`.
+    - **Never raise a price (user, on Quinn's spot check):** a price far below its own market's signals is kept as
+      it is (two raises were implausible: BOT Ultra Magnus foil €58 → €377, above its €275 cheapest offer; BRR Helm of
+      the Host €88 → €587). Its floor = the lowest of its cheapest offer, its reference and the other market's price
+      converted. A product note `card_price_kept_low` names the card when it is worth ≥ 1% of the value at that floor;
+      the "to check" code `card_price_low` (an engine code) is set when the product's kept-low cards would add ≥ 10%
+      (`LOW_FLAG_SHARE`) at their floors. Counts (same cached inputs): 425 prices kept low (Cardmarket 315, TCGplayer
+      110); 862 replaced, all above (Cardmarket 488, TCGplayer 374); 58 products carry a kept-low note, 431 a
+      replaced note (was 468); 4 flagged (e.g. SLD Manufactured Grounds, WC03 Dave Humpherys deck); 63 product markets
+      move > 1%, all down (shown: Cardmarket 3,888 → 3,889, TCGplayer 3,966 → 3,968). M3C Eldrazi Incursion
+      Collector's Edition Cardmarket €378.66 → €313.67 (shown again); HOB Collector Booster €44.16 → €40.45; MB1
+      Convention Booster Box €305.70 → €281.29.
 114. **Three more "to check" codes (108's flag; figures unchanged; PM brief from Quinn's audit).**
     - `price_far_above_value`: a used sealed price > 10× (`MAX_PRICE_PER_VALUE`) the cards' value on that market
       (the mirror of `price_far_below_value`, which drops a price; this one only flags). `markets_apart`: both prices

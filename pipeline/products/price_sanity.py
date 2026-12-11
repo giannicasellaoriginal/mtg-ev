@@ -49,7 +49,7 @@ MIN_PARTS_SHARE = 0.5      # a container priced under this share of its parts' p
 MAX_PARTS_RATIO = 2.0      # DECISIONS 108: a container priced above this many times its contents bought separately: "to check"
 MAX_PRICE_PER_VALUE = 5.0   # DECISIONS 114: a used price above this many times the cards' value: "to check"
 MIN_MARKETS_APART = 2.0    # DECISIONS 114: both used prices (one currency) further apart than this: "to check"
-ENGINE_CODES = ()          # "to check" codes set by the engine per product (kept as written by to_check_docs)
+ENGINE_CODES = ("card_price_low",)   # "to check" codes set by the engine per product (DECISIONS 113; kept by to_check_docs)
 
 WARNING_CODES = ("illiquid",)   # DECISIONS 107: the price is used, with this warning (`pack_price.warning`)
 PER_PRODUCT = ("price_under_1", "price_far_below_value", "illiquid", "markets_disagree")
