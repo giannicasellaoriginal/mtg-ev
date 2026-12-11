@@ -1,6 +1,55 @@
-# Cloudflare Pages redirects (v0.7 R1, DECISIONS 83): the old lists are gone.
-/products/ /sets/ 301
-/products /sets/ 301
+# Cloudflare Pages redirects. First match wins.
+# v0.7 R1 (DECISIONS 83): the old lists are gone.
 /cards/ /p/chk-booster-pack/ 301
 /cards /p/chk-booster-pack/ 301
-/sets/return-eur/ /sets/ 301
+# v0.8 (DECISIONS 100): /sets/ and its orders, /rank/ and its lists, set-page orders are gone. The /sets/ list was
+# one row per set by its headline booster pack: the nearest view is booster packs in the same order and market.
+/sets/return-eur/ /products/ 301
+/sets/return-usd/ /products/?mkt=usd 301
+/sets/value-eur/ /products/?sort=value 301
+/sets/value-usd/ /products/?sort=value&mkt=usd 301
+/sets/price-eur/ /products/?sort=price 301
+/sets/price-usd/ /products/?sort=price&mkt=usd 301
+/sets/name-eur/ /products/?sort=name 301
+/sets/name-usd/ /products/?sort=name&mkt=usd 301
+/sets/newest-eur/ /products/?sort=newest 301
+/sets/newest-usd/ /products/?sort=newest&mkt=usd 301
+/sets/* /products/ 301
+/sets /products/ 301
+# /rank/<group>-<mkt>/ (top and bottom 50) and /all/[value/|price/][<n>/] (full lists): that type, order and market.
+/rank/packs-eur/all/value/* /products/?type=packs&sort=value 301
+/rank/packs-eur/all/price/* /products/?type=packs&sort=price 301
+/rank/packs-eur/* /products/?type=packs 301
+/rank/packs-usd/all/value/* /products/?type=packs&sort=value&mkt=usd 301
+/rank/packs-usd/all/price/* /products/?type=packs&sort=price&mkt=usd 301
+/rank/packs-usd/* /products/?type=packs&mkt=usd 301
+/rank/boxes-eur/all/value/* /products/?type=boxes&sort=value 301
+/rank/boxes-eur/all/price/* /products/?type=boxes&sort=price 301
+/rank/boxes-eur/* /products/?type=boxes 301
+/rank/boxes-usd/all/value/* /products/?type=boxes&sort=value&mkt=usd 301
+/rank/boxes-usd/all/price/* /products/?type=boxes&sort=price&mkt=usd 301
+/rank/boxes-usd/* /products/?type=boxes&mkt=usd 301
+/rank/bundles-eur/all/value/* /products/?type=bundles&sort=value 301
+/rank/bundles-eur/all/price/* /products/?type=bundles&sort=price 301
+/rank/bundles-eur/* /products/?type=bundles 301
+/rank/bundles-usd/all/value/* /products/?type=bundles&sort=value&mkt=usd 301
+/rank/bundles-usd/all/price/* /products/?type=bundles&sort=price&mkt=usd 301
+/rank/bundles-usd/* /products/?type=bundles&mkt=usd 301
+/rank/decks-eur/all/value/* /products/?type=decks&sort=value 301
+/rank/decks-eur/all/price/* /products/?type=decks&sort=price 301
+/rank/decks-eur/* /products/?type=decks 301
+/rank/decks-usd/all/value/* /products/?type=decks&sort=value&mkt=usd 301
+/rank/decks-usd/all/price/* /products/?type=decks&sort=price&mkt=usd 301
+/rank/decks-usd/* /products/?type=decks&mkt=usd 301
+/rank/collections-eur/all/value/* /products/?type=collections&sort=value 301
+/rank/collections-eur/all/price/* /products/?type=collections&sort=price 301
+/rank/collections-eur/* /products/?type=collections 301
+/rank/collections-usd/all/value/* /products/?type=collections&sort=value&mkt=usd 301
+/rank/collections-usd/all/price/* /products/?type=collections&sort=price&mkt=usd 301
+/rank/collections-usd/* /products/?type=collections&mkt=usd 301
+/rank/* /products/ 301
+/rank /products/ 301
+# Set pages sorted by return or name (/s/<set>/<order>/): the set page.
+/s/:code/return-eur/ /s/:code/ 301
+/s/:code/return-usd/ /s/:code/ 301
+/s/:code/name/ /s/:code/ 301

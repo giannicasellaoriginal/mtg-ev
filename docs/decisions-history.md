@@ -709,6 +709,27 @@ Not kept up to date: where this file and `DECISIONS.md` disagree, `DECISIONS.md`
       cross-check skipped after `no_offers`, `apply_parts_rule` on written files (product, index row, history,
       not-used list), parts from MTGJSON contents; the output invariant now re-applies every rule (`check_docs`).
 
+95. **v0.8 navigation sketch (Builder, branch `v08-sketch`, preview only; nothing removed yet).**
+    - **Nav:** `mtg-ev  Products  Methodology`; Status moved to the footer ("Pipeline status"). /sets/, /rank/ and set
+      sort pages still exist (unlinked from the nav) until the user's OK. The old `/products/ -> /sets/` redirects are gone.
+    - **`/`:** one sentence on what mtg-ev is, search, market switch, the typical-booster figure with its ⓘ (links now to
+      the packs list), one tile per product type with its count and its best 3 returns today under the rankings' rule
+      (lib/rank.ts: sealed price and value ≥ 1), each linking to `/products/?type=…`. Histogram, worst 5 and newest sets dropped.
+    - **`/products/`:** type tabs with counts (Packs · Boxes · Bundles · Decks · Collections · All, the groups of
+      lib/sets.ts), market, sort (return / value / price / name / newest) plus "Reverse order", filter (words matched in
+      product name, set name, set code; tab counts follow the filter), and a sentence stating type, market, order and
+      counts. Return order ranks only under the rankings' rule; products without the sorted figure follow, A–Z, and the
+      sentence says how many and why. 100 rows, then "Show 100 more". URL `?type=&sort=&rev=&mkt=&q=` holds the view.
+    - **Implementation:** first view (packs by return, both markets, CSS switch) rendered at build (lib/plist.ts), so it
+      works without JS. `public/products.js` (8.1 KB, deferred, same origin) fetches `/data/list.json` (544 KB, one row per
+      product: id, name, set, group, [value, price (0 = not used), return] per market, held flag) only on the first change
+      or when the URL asks for a view, so the default view loads no data.
+    - **check.mjs:** query strings ignored in link checks; one allow-listed external deferred script (`/products.js` on
+      `/products/`, ≤ 12 KB); `/data/list.json` ≤ 1 MiB with one well-formed row per product page; new page type
+      `products` (loose 120 KB guard); /products/ tabs, sort links, sentence and rows checked; nav and footer status link
+      checked; home links to the packs list and each type's list. Correctness checks unchanged.
+    - **Measured once (local, full data):** Lighthouse mobile `/` 95/96→fixed contrast/100/100, `/products/` 98/100/100/100,
+      CLS 0.000 both. Pages: home 25.4 KB, /products/ 59.0 KB.
 104. **A sealed price needs a liquid market (`illiquid`, replaces `no_offers` of 97).**
     - **Why (user, 2026-12-11):** "We have to create a rule for a liquid market, when the cheapest listing is
       comparable with the price trend." Example: LEA Alpha Booster Pack on Cardmarket, trend €2,500, cheapest offer
@@ -763,3 +784,18 @@ Not kept up to date: where this file and `DECISIONS.md` disagree, `DECISIONS.md`
       `no_offers` until the next daily run replaces it).
     - **Tests:** both cases, the 3× boundary, below-price offers allowed, unknown `low`, both markets, precedence
       over `markets_disagree`, the engine and the index row (`price_not_used: "illiquid"`).
+
+105–106. **v0.8 round 2: warning for sealed prices not used, and the "usable sealed price" filter (Builder, `v08-build`).**
+    - Rulings in DECISIONS 105 and 106. Code: `site/src/lib/nu.ts` (labels and one-line reasons; mirrored in
+      `public/products.js`), `ProductRow.astro` / `plist.ts rowHtml` (badge in the price cell), `p/[id].astro` (box),
+      `site.css` (`--nu`, `--nu-bg`, `--nu-line`; `.nub`, `.nubox`). `list.json` price slot: number, null, or the code.
+    - Colours (WCAG contrast): light text #7a4100 on #fdf1d3 7.2:1, border #b07a12 3.3:1; dark #f6c35b on #2e2410
+      9.4:1, border #a87a1c 4.9:1 on the page.
+    - Landing tiles: `ranks()` now also requires `!f.nu` (it already required a price ≥ 1, which a price not used never
+      has); `check.mjs` fails a tile that lists a product whose price on that market is not used (via list.json).
+    - check.mjs: every badge has ⚠ + label, a reason and the #price-sanity link; each product page with a price not
+      used has its box above the market panels (and none otherwise); list.json codes are known and carry no return.
+    - **Measured once (full data, local, Lighthouse mobile, P/A/BP/SEO, CLS):** `/` 100/100/100/100 0.000;
+      `/products/` 99/100/100/100 0.000; `/p/lea-alpha-booster-pack/` 100/100/100/100 0.000; `/s/lea/`
+      100/100/100/100 0.000. Sizes: home 53.4 KB, /products/ 63.3 KB, largest product page 97.4 KB, list.json 714 KB,
+      products.js 11.5 KB.

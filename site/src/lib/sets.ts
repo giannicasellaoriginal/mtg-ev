@@ -20,15 +20,43 @@ export const GROUPS: { key: string; label: string; cats: string[] }[] = [
   { key: 'decks', label: 'Decks', cats: ['deck', 'deck_box', 'multiple_decks'] },
   { key: 'collections', label: 'Collections', cats: ['box_set', 'subset', 'limited_aid_tool', 'kit'] },
 ];
-export const groupOf = (category: string) => {
+// v0.8 (DECISIONS 102): a `deck_box` whose name has the word "Case" or "Display" is a sealed case or display of decks
+// (157 of 169 on 2026-12-11, e.g. "… Commander Deck Display", "… Starter Kit Case"): it goes with Boxes & cases. The
+// other deck_box products (sets of decks, World Championship deck boxes) stay with Decks.
+const BOXED = /\b(case|display)\b/i;
+export const groupOf = (category: string, name = '') => {
+  if (category === 'deck_box' && BOXED.test(name)) return 1;
   const i = GROUPS.findIndex((g) => g.cats.includes(category));
   return i < 0 ? GROUPS.length - 1 : i;
 };
+
+// Bulk thresholds (DECISIONS 57, 99) and the class of a figure at one market and threshold in list rows and lines:
+// e0 e1 e2 e5 (Cardmarket), u0 … u5 (TCGplayer); the site-wide setting (components/Settings.astro) shows one.
+export const BK = [0, 1, 2, 5] as const;
+export const vc = (k: string, t: number) => SHORT[k] + t;
+// The variants of a line per threshold in one market: one (class e / u) when all four read the same, else four.
+export const perT = (k: string, sig: (t: number) => string) => {
+  const s = BK.map(sig);
+  return s.every((x) => x === s[0]) ? [{ cls: SHORT[k], t: 0 }] : BK.map((t) => ({ cls: vc(k, t), t }));
+};
+// A list cell whose figure depends on market and threshold, as compact HTML: one bare string when every variant reads
+// the same and has no digits ("–", "n/a"); else per market one <i class=e> when its four thresholds read the same,
+// or one <i class=e0> … <i class=e5> each. `attr`: extra attributes per variant (the return bar's style).
+export function vary(f: (k: string, t: number) => string, attr: (k: string, t: number) => string = () => ''): string {
+  const all = MARKETS.flatMap((k) => BK.map((t) => f(k, t) + attr(k, t)));
+  if (all.every((x) => x === all[0]) && !/\d/.test(all[0])) return all[0];
+  return MARKETS.map((k) => {
+    const xs = BK.map((t) => f(k, t)), as = BK.map((t) => attr(k, t));
+    if (xs.every((x, i) => x === xs[0] && as[i] === as[0])) return `<i class=${SHORT[k]}${as[0]}>${xs[0]}</i>`;
+    return BK.map((t, i) => `<i class=${vc(k, t)}${as[i]}>${xs[i]}</i>`).join('');
+  }).join('');
+}
 
 export interface Row {
   id: string; name: string; short: string; set: string; setName: string; released: string;
   category: string; subtype: string | null; type: string; group: number; status: string; reasons: string[];
   markets: Record<string, any>; // index.json figures per market: shown, value, pack_price, return, ...
+  sell: Record<string, Record<number, number | null>>; // per market, per bulk threshold 1/2/5: sellable value (4 dp)
   rnd: Record<string, boolean>; // per market: random contents (simulated: chart and chances), not fixed
 }
 
@@ -61,21 +89,36 @@ export function rows(): Row[] {
     const setName = p.set?.name ?? r.set;
     return {
       id: r.id, name: r.name, short: shorten(r.name, setName), set: r.set, setName, released: p.set?.released ?? '',
-      category: r.category, subtype: p.subtype ?? null, type: typeLabel(r.category, p.subtype), group: groupOf(r.category),
+      category: r.category, subtype: p.subtype ?? null, type: typeLabel(r.category, p.subtype), group: groupOf(r.category, r.name),
       status: r.status, reasons: (p.reasons ?? []).map((x: any) => String(x.message).replace(/^not available( yet)?:\s*/i, '')),
       markets: r.markets ?? {},
+      // index.json's sellable_1/_2/_5 (DECISIONS 99), else the product file's sellable_by, rounded as index.json is,
+      // so /products/ (list.json) and the pages built here use the very same numbers.
+      sell: Object.fromEntries(Object.keys(r.markets ?? {}).map((k) => [k, Object.fromEntries(BK.filter((t) => t > 0).map((t) => {
+        const v = r.markets[k]?.[`sellable_${t}`] ?? p.markets?.[k]?.sellable_by?.[String(t)];
+        return [t, v == null ? null : Math.round(v * 1e4) / 1e4];
+      }))])),
       rnd: Object.fromEntries(Object.entries(p.markets ?? {}).map(([k, m]: [string, any]) => [k, !!m?.mc?.n])),
     };
   });
   return _rows!;
 }
 
-// Figures of a row in one market, or null when the market isn't shown.
-export const fig = (r: Row, k: string) => {
+// Figures of a row in one market at bulk threshold t, or null when the market isn't shown. Threshold 0: index.json's
+// value and return. Above 0: the sellable value, and return = (sellable value − sealed price) ÷ sealed price (76).
+// `value0`: the value counting every card (the lists' ranking rule uses it at every threshold, DECISIONS 101).
+export const fig = (r: Row, k: string, t = 0) => {
   const m = r.markets[k];
   if (!m || m.shown === false || r.status !== 'ok') return null;
   const price = m.pack_price > 0 ? m.pack_price : null;
-  return { value: m.value as number, price, ret: price != null && m.return != null ? (m.return as number) : null, nu: price == null && m.price_not_used ? (m.price_not_used as string) : null };
+  const ret0 = price != null && m.return != null ? (m.return as number) : null;
+  const value = t ? r.sell[k]?.[t] ?? null : (m.value as number);
+  if (value == null) return null;
+  return {
+    value, value0: m.value as number, price,
+    ret: ret0 == null ? null : t ? (value - price!) / price! : ret0,
+    nu: price == null && m.price_not_used ? (m.price_not_used as string) : null,
+  };
 };
 
 export interface SetInfo { code: string; name: string; released: string; rows: Row[] }
@@ -116,47 +159,12 @@ export const fmtRet = (v: number) => `${v < 0 ? '−' : '+'}${Math.abs(Math.roun
 // Bar length: value ÷ sealed price, clamped to 0..2 (the bar is 200% wide, the price tick sits at 100%).
 export const ratio = (ret: number) => Math.max(0, Math.min(2, 1 + ret)).toFixed(2).replace(/^0\./, '.');
 
-// ---- Sort orders (v0.7 R2, DECISIONS 84). -------------------------------------------------------------------------
-// /sets/ in 5 orders x 2 markets, one page each (the market is in the URL). /sets/ itself is return on Cardmarket;
-// the other 9 carry rel=canonical to it and stay out of the sitemap.
-export const MKT: Record<string, string> = { cardmarket: 'eur', tcgplayer: 'usd' };
-export const LIST_SORTS = [
-  { key: 'return', label: 'Return', order: 'by return of the headline pack, best first' },
-  { key: 'value', label: 'Value', order: 'by value of the headline pack, highest first' },
-  { key: 'price', label: 'Price', order: 'by sealed price of the headline pack, cheapest first' },
-  { key: 'name', label: 'Name', order: 'A–Z by set name' },
-  { key: 'newest', label: 'Newest', order: 'by release date, newest first' },
-] as const;
-export const setsHref = (sort: string, k: string) => (sort === 'return' && k === 'cardmarket' ? '/sets/' : `/sets/${sort}-${MKT[k]}/`);
-export const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, 'en');
-export const newestFirst = (a: SetInfo, b: SetInfo) => b.released.localeCompare(a.released) || byName(a, b);
-
-// Set-page orders, only for sets with more than 12 products (PM approval 2026-12-10; Secret Lair excluded: it is
-// paginated A-Z and its return order lives in the rankings). Each order sorts within the type groups.
-export const SET_SORTS = [
-  { key: '', label: 'Type and price', order: 'by type, then by Cardmarket sealed price, cheapest first; products with no Cardmarket price last' },
-  { key: 'return-eur', label: 'Return (EUR)', order: 'by type, then by return on Cardmarket, best first; products with no Cardmarket return last' },
-  { key: 'return-usd', label: 'Return (USD)', order: 'by type, then by return on TCGplayer, best first; products with no TCGplayer return last' },
-  { key: 'name', label: 'Name', order: 'by type, then A–Z by name' },
-] as const;
-export const hasSorts = (s: SetInfo) => s.code !== SLD && s.rows.length > 12;
-export const setSortHref = (code: string, key: string) => setHref(code) + (key ? `${key}/` : '');
-const byReturn = (k: string) => (a: Row, b: Row) => {
-  const ra = fig(a, k)?.ret ?? -Infinity, rb = fig(b, k)?.ret ?? -Infinity;
-  return a.group - b.group || (ra !== rb ? rb - ra : byName(a, b));
-};
-export const sortSet = (s: SetInfo, key: string): Row[] =>
-  key === 'return-eur' ? [...s.rows].sort(byReturn('cardmarket'))
-  : key === 'return-usd' ? [...s.rows].sort(byReturn('tcgplayer'))
-  : key === 'name' ? [...s.rows].sort((a, b) => a.group - b.group || a.short.localeCompare(b.short, 'en') || byName(a, b))
-  : s.rows;
-
 // ---- Home headline (v0.7 R2, DECISIONS 84): every priced booster pack in one market. ------------------------------
 // A pack counts when it is a booster pack (any kind, collector included), passes its checks, its market is shown and
 // it has a sealed price there: exactly the packs whose return the product pages show. Median of an even count = the
 // mean of the two middle returns.
-export const packReturns = (k: string) => {
-  const rets = rows().filter((r) => r.category === 'booster_pack').map((r) => fig(r, k)?.ret).filter((v): v is number => v != null).sort((a, b) => a - b);
+export const packReturns = (k: string, t = 0) => {
+  const rets = rows().filter((r) => r.category === 'booster_pack').map((r) => fig(r, k, t)?.ret).filter((v): v is number => v != null).sort((a, b) => a - b);
   const n = rets.length;
   const median = n ? (n % 2 ? rets[(n - 1) / 2] : (rets[n / 2 - 1] + rets[n / 2]) / 2) : null;
   return { rets, n, median, pos: rets.filter((v) => v > 0).length };

@@ -39,14 +39,19 @@ if (r.status !== 0) errs.push('fixture build failed: ' + (r.stderr || r.stdout).
 else {
   const read = (f) => (existsSync(join(dist, f)) ? readFileSync(join(dist, f), 'utf-8') : '');
   const prod = read(`p/${ID}/index.html`);
-  need(prod.includes('<s>€0.02</s>') && prod.includes('not used: the sealed price €0.02 is under €1'), 'product page: struck price and reason missing');
+  need(prod.includes('<s>€0.02</s>') && prod.includes('but the sealed price €0.02 is under €1'), 'product page: struck price and reason missing');
   need(prod.includes('/methodology/#price-sanity'), 'product page: link to #price-sanity missing');
   need(!prod.includes('No sealed price on Cardmarket'), 'product page still says "No sealed price"');
   need(read('methodology/index.html').includes('id="price-sanity"'), 'methodology: #price-sanity missing');
   const stat = read('status/index.html');
   need(stat.includes('Sealed prices not used (1)') && stat.includes('the price is under 1'), 'status: not-used list missing');
-  need(read('s/2x2/index.html').includes('title="price not used"'), 'set page: "price not used" title missing');
+  need(/<div class="nubox mk mk-cardmarket"[^>]*>\s*<p><strong>⚠ Not a real price on Cardmarket: sealed price not used\.<\/strong>/.test(prod), 'product page: amber warning box missing');
+  need(prod.indexOf('class="nubox') < prod.indexOf('class="panel mk'), 'product page: warning box not above the figures');
+  need(read('s/2x2/index.html').includes('<details class="nub e" name=info><summary>⚠ Not a real price'), 'set page: ⚠ badge missing');
+  const L = JSON.parse(read('data/list.json') || '{"rows":[]}');
+  need(L.rows.find((x) => x[0] === ID)?.[4]?.[1] === 'price_under_1', 'list.json: code of the price not used missing');
+  if (errs.length) console.error((prod.match(/<div class="nubox[\s\S]*?<\/div>/) || ['(no box)'])[0]);
 }
 rmSync(tmp, { recursive: true, force: true });
 if (errs.length) { console.error('test-price-not-used FAIL:\n- ' + errs.join('\n- ')); process.exit(1); }
-console.log('test-price-not-used OK (fixture: not-used price on product page, set row, status, methodology)');
+console.log('test-price-not-used OK (fixture: not-used price: warning box on product page, ⚠ badge in set row, list.json code, status, methodology)');

@@ -194,10 +194,11 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
           </div>
         </div>
       ) : nu ? (
-        <div class="note">{label} lists <s>{money(nu.value, c)}</s> ({nu.measure}, {prettyDate(nu.date)}), {nu.message}. So the return isn't shown; the value of the cards is.
+        <div class="note">Sealed price <s>{money(nu.value, c)}</s> not used (the warning at the top says why), so the return isn't shown; the value of the cards is.
           <Info id={id('pack')} label="sealed price not used" more="price-sanity">
-            A sealed price is not used when it is clearly not a real price: under 1, far below what the cards inside are worth, or
-            far from the other market's. We keep it here so you can see what was ignored.
+            A sealed price is not used when it is not a price you could buy at: under 1, far below what the cards inside
+            are worth, no liquid market (no current offer, or the cheapest over 3× the price), far from the other market's,
+            or under half of what its sealed parts cost. We keep it here so you can see what was ignored.
           </Info></div>
       ) : (
         <div class="note">No sealed price on {label} today, so the return isn't shown; the value of the cards is.

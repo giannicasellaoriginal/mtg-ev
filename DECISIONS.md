@@ -46,8 +46,8 @@ When a ruling changes, edit it here; never leave two versions.
   no third-party requests; JavaScript allowed where it helps the reader, deferred, numbers render without it;
   `check.mjs` keeps correctness checks and flags a page type whose largest page doubles.
 - **Structure (93):** landing page `/`; one `/products/` list (type tabs with counts, search, market, sort, bulk
-  threshold); product pages `/p/<id>/`; plain set pages `/s/<set>/`; methodology; status. `/sets/` sort pages and
-  `/rank/` are removed with redirects in the v0.8 build. Sketch approved by the user 2026-12-11.
+  threshold); product pages `/p/<id>/`; plain set pages `/s/<set>/`; methodology; status. `/sets/`, its orders,
+  `/rank/` and set-page orders were removed in the v0.8 build, with 301 redirects (100). Sketch approved 2026-12-11.
 - Lists use the same row everywhere: name · set · sealed · value · return + value-vs-price bar (83).
 
 ## Sources and terms
@@ -63,11 +63,48 @@ When a ruling changes, edit it here; never leave two versions.
 - "Done" = visible and checked on the live site; `bash scripts/refresh_live.sh` re-runs the daily job and checks the
   live counts (98).
 
+106. **"Hide products without a usable sealed price" (user, 2026-12-11; Builder, v0.8 round 2):** a checkbox on
+    `/products/`, off by default, `&usable=1` in the URL. On the chosen market it hides every product whose sealed
+    price is not used (105) **and** every product with no sealed price there (incl. held back and market not shown):
+    the label says "sealed price", so both. Tab counts and the order sentence follow it; the sentence ends "Hidden: N
+    without a usable sealed price on <market>." JS only (the checkbox is hidden without JS, like the filter box).
+105. **Warning for a sealed price not used (user, 2026-12-11; Builder, v0.8 round 2):** in every list row (`/products/`,
+    set pages, "Also in this set") the price cell shows an amber badge "⚠ <label>" instead of the price, the return
+    shows "–"; the badge is a `<details>` whose tip gives one line on why and links to methodology #price-sanity.
+    Labels: `illiquid` / `no_offers` "No liquid market"; `price_below_parts` "Priced below its contents";
+    `price_under_1` / `price_far_below_value` "Not a real price"; `markets_disagree` "Markets disagree" (`lib/nu.ts`,
+    mirrored in `products.js`). Product page: an amber-bordered box above the figures with the pipeline's message, per
+    market (follows the setting). One warning colour (`--nu*`: text 7.2:1 light, 9.4:1 dark on its background),
+    always icon + words; returns keep the accent. Landing tiles never show one: the ranking rule excludes a price not
+    used, and `check.mjs` fails a tile that lists one. `list.json` carries the rule's code in place of the price.
 104. **Liquid market (user, 2026-12-11: "a rule for a liquid market, when the cheapest listing is comparable with the
     price trend"):** a sealed price is used only if the market shows a cheapest current offer (`low`) and it is at most
     **3×** the price (`price_sanity.MAX_LOW_PER_PRICE`, one constant; the 3 is also in the methodology and /status/
     texts). Code `illiquid`, both markets, after `price_far_below_value`, before `markets_disagree`; replaces
     `no_offers`. A cheapest offer far *below* the price is not a rule. Evidence and counts: history 104.
+103. **check.mjs after the speed rule (92; Builder, v0.8 build):** the per-type HTML budgets, row budgets, the 1 KB
+    inline-JS and one-script rules are gone; inline scripts are free and any same-origin deferred empty `<script src>`
+    is allowed. One loose guard: a page type fails when its largest page is > 2× its baseline in `check.mjs`
+    (measured on full data at this build). Correctness checks stay; new: the header setting on every page, figures per
+    market and threshold, `_redirects` targets exist and the removed lists stay removed, list.json cells of 6.
+102. **`deck_box` named Case or Display = Boxes & cases (Builder, v0.8 build):** a `deck_box` whose name has the word
+    "Case" or "Display" is a sealed display or case of decks (157 of 169 on 2026-12-11); it is listed with boxes and
+    cases (Boxes 629 → 786, Decks 1,155 → 998). The other 12 (sets of decks, World Championship deck boxes) stay
+    Decks. Other categories are unchanged (11 "Case" products in box_set / multiple_decks / subset stay where they are).
+101. **Lists at a bulk threshold (Builder, v0.8 build):** return at threshold t = (sellable value at t − sealed price)
+    ÷ sealed price, from index.json's `value` / `sellable_1|2|5` (4 dp, the same numbers in pages and list.json). The
+    ranking rule (86: sealed price and value ≥ 1) uses the value counting every card, so the same products rank at every
+    threshold and only their order changes. Product pages keep their rank line ("12th best return of 340 booster
+    packs"), now per market and threshold in the `/products/` order, linking to that type's list.
+100. **Site-wide setting and removals (Builder, v0.8 build):** market and bulk threshold are radio buttons in the
+    header of every page; CSS `:has()` rules show one market (`.mk-<k>`, `.e`/`.u`) and one threshold (`.bk-<t>`,
+    `.e0`…`.u5`) everywhere; every variant is in the HTML. A ~0.5 KB inline script right after them applies the stored
+    choice before first paint (localStorage `mtgev`, no cookie, nothing sent) and stores changes; on `/products/` a
+    `?mkt=` in the URL wins. Without JS the defaults (Cardmarket, 0) render and the switch works, except `/products/`
+    whose static rows are threshold 0 (it says so). `/products/` at a threshold above 0 hides its static rows (space
+    kept: no shift) until `products.js` renders from `list.json`. On phones its sort and filter fold behind "Sort and
+    filter". Removed `/sets/` (10 pages), `/rank/` (hub, group pages, full lists) and set-page orders, with 301
+    redirects to the matching `/products/?type=&sort=&mkt=` or to `/s/<set>/`.
 99. **v0.8 settings (user, 2026-12-11, answers to PM's questions):** market and bulk threshold are one site-wide
     setting in the header, applied to every value and return incl. lists, and **remembered between visits** in the
     reader's own browser (localStorage, no cookie, nothing sent); defaults Cardmarket / 0. **Set pages stay** as plain
@@ -75,3 +112,6 @@ When a ruling changes, edit it here; never leave two versions.
 98. **Workflow (PM3, 2026-12-11):** agents on branches in the main checkout, sequentially (worktree setup and junctions
     cost more than they saved); delete each branch after merging; `scripts/refresh_live.sh`; this file split into
     current rulings (here) and `docs/decisions-history.md`.
+95. **v0.8 sketch (Builder, 2026-12-11):** nav `Products · Methodology`, status in the footer; landing page with type
+    tiles (best 3 returns each); one `/products/` list (type tabs, market, sort, filter, URL holds the view), first
+    view rendered at build, `public/products.js` fetches `/data/list.json` only on change. Detail in the history file.

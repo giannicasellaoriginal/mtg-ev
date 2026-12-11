@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Post-build guard for site/dist: links, trust features, hard budgets. Zero dependencies.
+// Post-build guard for site/dist: links, trust features, correctness; one loose size guard per page type (DECISIONS
+// 92, 103). Zero dependencies.
 // Run: npm run build && npm run check   (exit code 1 on any failure)
 //
 // Built for ~14,500 files / ~400 MB (DECISIONS 81): files are listed once (a Set of paths), HTML pages are read one at
@@ -14,31 +15,21 @@ const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
 const KB = 1000;
 const MiB = 1024 * 1024;
 
-// ---- Budgets (DECISIONS 62, 81). Uncompressed HTML bytes per page type; all hard. -------------------------------
-// A page type is named by typeOf(route). Types that don't exist yet are declared here so each build round is checked
-// automatically (v0.7 plan, in git history: docs/v0.7-proposal.md).
-const HTML_BUDGET = {
-  home: 60 * KB, // v0.7 R2 home (DECISIONS 84): target ~45 KB
-  methodology: 70 * KB, status: 50 * KB, notfound: 30 * KB,
-  product: 110 * KB, // /p/<id>/: max 98.1 KB measured, ~101 KB with the v0.7 additions
-  sets: 90 * KB, // /sets/ and /sets/<sort>-<eur|usd>/: 347 rows x 230 B
-  set: 30 * KB, // /s/<set>/ and its sort variants: <= 37 products x 340 B
-  sld: 90 * KB, // /s/sld/ and /s/sld/<n>/: 250 rows x 330 B
-  rankhub: 30 * KB, // /rank/
-  rank: 40 * KB, // /rank/<group>-<eur|usd>/ top and bottom 50
-  rankall: 75 * KB, // /rank/<group>-<mkt>/all/, /all/2/ ...: 250 rows x 260 B
-  movers: 30 * KB, // /movers/<eur|usd>/
-  other: 30 * KB,
+// ---- Size guard (DECISIONS 92, 103): no per-type budgets; a page type fails only when its largest page is more than
+// twice its baseline below (uncompressed bytes, measured on full data at the v0.8 build, 2026-12-11). Re-measure and
+// update a baseline when a page grows on purpose.
+const BASELINE = {
+  home: 53 * KB, products: 62 * KB, methodology: 58 * KB, status: 39 * KB, notfound: 16 * KB,
+  product: 96 * KB, set: 41 * KB, sld: 144 * KB, other: 16 * KB,
 };
-// Average bytes per list row (<tr> with <td>, per page) and the largest single row (2x the average budget).
-// Single-market rows are the market-in-the-URL lists; two-market rows carry both markets (CSS switch).
-const ROW_SINGLE = 230, ROW_TWO = 340;
-const ROW_BUDGET = { sets: ROW_SINGLE, rankhub: ROW_SINGLE, rank: ROW_SINGLE, rankall: ROW_SINGLE, movers: ROW_SINGLE, set: ROW_TWO, sld: ROW_TWO };
-const JS_BUDGET = 1024; // total inline JS per page, bytes
+// External scripts (DECISIONS 92, 103): any same-origin file, deferred, with an empty body.
+const MAX_EXT_JS = 16 * KB; // per file (sanity: products.js is ~9 KB)
+const MAX_LIST = 1 * MiB; // /data/list.json
 const FONT_BUDGET = 35 * 1024; // one woff2, bytes
 const MAX_FILES = 18000, WARN_FILES = 16000; // Cloudflare Pages free plan: 20,000
 const MAX_DIST = 500 * 1e6, WARN_DIST = 450 * 1e6;
 const MAX_DATA_FILE = 2 * MiB; // any file under /data/
+const MAX_INDEX = 4 * MiB; // /data/index.json: ≤ 1 KB per product (docs/product-schema.md); 2.05 MiB on 2026-12-11
 const MAX_SEARCH = 400 * KB; // /data/search.txt
 // Footer legal text that must survive any redesign (whitespace-insensitive).
 const LEGAL = [
@@ -53,29 +44,27 @@ const TIP_NO_LINK_OK = ['data built']; // ⓘ tips allowed without a "How it's c
 
 const typeOf = (r) => {
   if (r === '/') return 'home';
+  if (r === '/products/') return 'products';
   if (r === '/methodology/') return 'methodology';
   if (r === '/status/') return 'status';
   if (r === '/404') return 'notfound';
   if (/^\/p\/[^/]+\/$/.test(r)) return 'product';
-  if (r === '/sets/' || r.startsWith('/sets/')) return 'sets';
   if (r === '/s/sld/' || r.startsWith('/s/sld/')) return 'sld';
   if (r.startsWith('/s/')) return 'set';
-  if (r === '/rank/') return 'rankhub';
-  if (r.startsWith('/rank/')) return /\/all\//.test(r) ? 'rankall' : 'rank';
-  if (r === '/movers/' || r.startsWith('/movers/')) return 'movers';
   return 'other';
 };
 
 const errors = [];
 let nErr = 0;
-const fail = (where, msg) => { nErr++; if (errors.length < 60) errors.push(`${where}: ${msg}`); };
+const fail = (where, msg) => { nErr++; if (errors.length < 60 && !errors.includes(`${where}: ${msg}`)) errors.push(`${where}: ${msg}`); };
 const warns = [];
 
 // ---- 1. List every file once (names and sizes only). -----------------------------------------------------------
 const known = new Set(); // every path a link may point to: files as written, pages as routes
 const htmlFiles = []; // [absolute path, rel path]
 const fontFiles = [], rasterFiles = [], jsFiles = [], bigData = [];
-let nFiles = 0, distBytes = 0, searchSize = -1;
+let nFiles = 0, distBytes = 0, searchSize = -1, listSize = -1;
+const jsSizes = new Map();
 const walk = (dir, relDir) => {
   const d = opendirSync(dir);
   let e;
@@ -92,8 +81,9 @@ const walk = (dir, relDir) => {
     }
     if (/\.(woff2?|ttf|otf|eot)$/i.test(e.name)) fontFiles.push([rel, size]);
     if (/\.(png|jpe?g|gif|webp|avif|bmp|ico)$/i.test(e.name) && !/favicon/i.test(rel)) rasterFiles.push(rel);
-    if (/\.js$/.test(e.name)) jsFiles.push(rel);
-    if (rel.startsWith('/data/') && size > MAX_DATA_FILE) bigData.push([rel, size]);
+    if (/\.js$/.test(e.name)) { jsFiles.push(rel); jsSizes.set(rel, size); }
+    if (rel === '/data/list.json') listSize = size;
+    if (rel.startsWith('/data/') && size > (rel === '/data/index.json' ? MAX_INDEX : MAX_DATA_FILE)) bigData.push([rel, size]);
     if (rel === '/data/search.txt') searchSize = size;
   }
   d.closeSync();
@@ -104,32 +94,39 @@ const routeOf = (rel) => rel.replace(/index\.html$/, '').replace(/\.html$/, '');
 const text = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").replace(/\s+/g, ' ');
 const idsOf = (html) => [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
 
-// Market panels and the CSS-only switches (one rule per radio, one panel per market, figures per threshold):
-// on home and on every product page that shows figures (a quarantined product has no switches and no panels).
-// Set pages have the market switch only, with figures per market in one-letter classes (.e, .u; DECISIONS 83).
-const checkSwitches = (r, h, { panels = true, bulk = true } = {}) => {
+// The site-wide setting (DECISIONS 99, 100): on every page, the header holds the market radios (2) and the bulk
+// radios (4), exactly one checked each, the stored-setting script, and the CSS rules that show one market and one
+// threshold. Pages with figures carry them per market (panels .mk-<k> or short classes .e/.u) and per threshold
+// (.bk-<t> in panels, .e<t>/.u<t> in rows and lines).
+const BULK = ['0', '1', '2', '5'];
+const checkSetting = (r, h) => {
+  const head = h.match(/<header[\s\S]*?<\/header>/)?.[0] ?? '';
+  const radios = (name) => [...head.matchAll(new RegExp(`<input[^>]*name="${name}"[^>]*>`, 'g'))].map((m) => m[0]);
+  const mk = radios('market'), bk = radios('bulk');
+  if (mk.map((x) => (x.match(/id="([^"]+)"/) || [])[1]).join() !== 'mk-cardmarket,mk-tcgplayer') fail(r, 'header: market radios are not Cardmarket, TCGplayer');
+  if (bk.map((x) => (x.match(/id="([^"]+)"/) || [])[1]).join() !== BULK.map((t) => `bulk-${t}`).join()) fail(r, 'header: bulk radios are not 0, 1, 2, 5');
+  if (mk.filter((x) => /\schecked/.test(x)).length !== 1 || bk.filter((x) => /\schecked/.test(x)).length !== 1) fail(r, 'header: expected exactly one checked radio per switch');
+  if (!/<input[^>]*id="mk-cardmarket"[^>]*checked/.test(head) || !/<input[^>]*id="bulk-0"[^>]*checked/.test(head)) fail(r, 'header: defaults are not Cardmarket and 0');
+  if (!/href="\/methodology\/#sellable-value"/.test(head)) fail(r, 'header: bulk threshold without its ⓘ to #sellable-value');
+  if (!/<script>[^<]*localStorage[^<]*<\/script>/.test(head)) fail(r, 'header: no stored-setting script');
+  if ((h.match(/name="(market|bulk)"/g) || []).length !== 6) fail(r, 'market or bulk radios outside the header');
   const css = [...h.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
-  const radios = (name) => [...h.matchAll(new RegExp(`<input[^>]*name="${name}"[^>]*>`, 'g'))].map((m) => (m[0].match(/id="([^"]+)"/) || [])[1]);
-  const mk = radios('market');
-  if (mk.length < 2) fail(r, `market switch: ${mk.length} radio(s), expected ≥ 2`);
-  for (const id of mk) {
-    const k = id.replace(/^mk-/, '');
+  for (const [k, o] of [['cardmarket', 'tcgplayer'], ['tcgplayer', 'cardmarket']]) {
+    if (!css.includes(`body:has(#mk-${k}:checked) .mk:not(.mk-${k})`)) fail(r, `missing switch rule for #mk-${k}`);
+    if (!css.includes(`body:has(#mk-${k}:checked) :is(.${SHORT[o]},${BULK.map((t) => `.${SHORT[o]}${t}`).join(',')})`)) fail(r, `missing short-class switch rule for #mk-${k}`);
+  }
+  for (const t of BULK) {
+    const others = BULK.filter((x) => x !== t);
+    if (!css.includes(`body:has(#bulk-${t}:checked) .bk:not(.bk-${t})`) || !css.includes(`body:has(#bulk-${t}:checked) :is(${['e', 'u'].flatMap((c) => others.map((x) => `.${c}${x}`)).join(',')})`)) fail(r, `missing switch rule for #bulk-${t}`);
+  }
+};
+// Figures per market (panels or short classes) and per threshold, on pages that show figures.
+const checkFigures = (r, h, { panels = false, perT = true } = {}) => {
+  for (const k of ['cardmarket', 'tcgplayer']) {
     if (panels && !new RegExp(`class="panel mk mk-${k}\\b`).test(h)) fail(r, `missing market panel for "${k}"`);
-    if (!panels && !new RegExp(`class="?${SHORT[k]}[\\s">]`).test(h)) fail(r, `no figures for market "${k}" (class "${SHORT[k]}")`);
-    if (!panels && !Object.entries(SHORT).every(([o, c]) => o === k || new RegExp(`body:has\\(#${id}:checked\\) :is\\([^)]*\\.${c}\\b`).test(css))) fail(r, `missing short-class switch rule for #${id}`);
-    if (!css.includes(`body:has(#${id}:checked) .mk:not(.mk-${k})`)) fail(r, `missing switch rule for #${id}`);
+    if (!panels && !new RegExp(`class="?(st )?${SHORT[k]}\\d?[\\s">]`).test(h)) fail(r, `no figures for market "${k}" (class "${SHORT[k]}")`);
   }
-  const bk = radios('bulk');
-  if (bulk) {
-    if (bk.length < 2) fail(r, `bulk switch: ${bk.length} radio(s), expected ≥ 2`);
-    for (const id of bk) {
-      const t = id.replace(/^bulk-/, '');
-      if (!css.includes(`body:has(#${id}:checked) .bk:not(.bk-${t})`)) fail(r, `missing switch rule for #${id}`);
-      if (!new RegExp(`class="[^"]*\\bbk-${t}\\b`).test(h)) fail(r, `no figures for bulk threshold ${t}`);
-    }
-  }
-  const nSwitches = (mk.length ? 1 : 0) + (bk.length ? 1 : 0);
-  if ((h.match(/<input[^>]*checked/g) || []).length !== nSwitches) fail(r, 'expected exactly one checked radio per switch');
+  if (perT) for (const t of BULK) if (!new RegExp(panels ? `class="[^"]*\\bbk-${t}\\b` : `class="?[eu]${t}[\\s">]`).test(h)) fail(r, `no figures for bulk threshold ${t}`);
 };
 
 // ---- 2. One pass over the pages, one page in memory at a time. -------------------------------------------------
@@ -139,10 +136,11 @@ const linkedProducts = new Set(); // product routes linked from a set page
 const productRoutes = [];
 let nComp = 0; // product pages with a composition block (DECISIONS 88)
 const SHORT = { cardmarket: 'e', tcgplayer: 'u' }; // two-market row classes (src/lib/sets.ts)
-let hasHome = false, hasSets = false, nRows = 0, hasRankHub = false;
-const rankRoutes = new Set(); // /rank/<group>-<mkt>/ and their /all/ pages (DECISIONS 86)
+let hasHome = false, hasProducts = false, nSetPerT = 0;
+const homeBest = [], nuCells = new Map(); let nBadges = 0; // DECISIONS 105
+const NU_CODES = ['price_under_1', 'price_far_below_value', 'illiquid', 'no_offers', 'markets_disagree', 'price_below_parts'];
+const productsLinked = new Set(); // product routes in the static rows of /products/
 const RANK_GROUPS = ['packs', 'boxes', 'bundles', 'decks', 'collections'];
-const setsRoutes = new Set(), setVariants = [], setDefaultsWithSorts = [];
 
 for (const [abs, rel] of htmlFiles) {
   const r = routeOf(rel);
@@ -150,7 +148,7 @@ for (const [abs, rel] of htmlFiles) {
   const html = raw.includes('<!--') ? raw.replace(/<!--[\s\S]*?-->/g, '') : raw;
   const type = typeOf(r);
   const size = Buffer.byteLength(raw);
-  const st = byType.get(type) ?? { n: 0, bytes: 0, max: 0, maxRoute: '', rowMax: 0, rowAvg: 0 };
+  const st = byType.get(type) ?? { n: 0, bytes: 0, max: 0, maxRoute: '' };
   byType.set(type, st);
   st.n++; st.bytes += size;
   if (size > st.max) { st.max = size; st.maxRoute = r; }
@@ -165,7 +163,7 @@ for (const [abs, rel] of htmlFiles) {
   for (const [, href] of html.matchAll(/\shref="([^"]*)"/g)) {
     if (/^(https?:)?\/\//.test(href) || /^(mailto|tel):/.test(href)) continue;
     const h = href.indexOf('#');
-    const path = h < 0 ? href : href.slice(0, h);
+    const path = (h < 0 ? href : href.slice(0, h)).replace(/\?.*$/, ''); // a query (/products/?type=…) is read by the page's script
     const frag = h < 0 ? undefined : href.slice(h + 1);
     const target = path === '' ? r : path;
     if (path && !known.has(path)) { fail(r, `broken internal link ${href}`); continue; }
@@ -189,35 +187,17 @@ for (const [abs, rel] of htmlFiles) {
       if (!/<a class="more" href="\/methodology\/#[^"]+"/.test(tip)) fail(r, `ⓘ tip "${label}" has no "How it's calculated" link`);
     }
 
-  // HTML budget per page type.
-  const budget = HTML_BUDGET[type];
-  if (size > budget) fail(r, `${type} HTML ${(size / KB).toFixed(1)} KB > budget ${budget / KB} KB`);
-
-  // Row budget: average bytes of <tr> with <td> on this page, and the largest row.
-  const rb = ROW_BUDGET[type];
-  if (rb) {
-    let n = 0, tot = 0, max = 0;
-    for (const [row] of html.matchAll(/<tr\b[^>]*>[\s\S]*?<\/tr>/g)) {
-      if (!row.includes('<td')) continue;
-      const b = Buffer.byteLength(row);
-      n++; tot += b; if (b > max) max = b;
-    }
-    if (n) {
-      nRows += n;
-      const avg = tot / n;
-      if (avg > st.rowAvg) st.rowAvg = avg;
-      if (max > st.rowMax) st.rowMax = max;
-      if (avg > rb) fail(r, `average row ${avg.toFixed(0)} B > budget ${rb} B (${n} rows)`);
-      if (max > 2 * rb) fail(r, `largest row ${max} B > ${2 * rb} B (2x the budget)`);
-    }
-  }
-
-  // JavaScript: at most one inline <script>, ≤ 1 KB, no src, no inline event handlers / javascript: URLs.
+  // JavaScript (DECISIONS 92, 103): inline scripts are free; an external script must be a same-origin file that
+  // exists, deferred, with an empty body; no inline event handlers / javascript: URLs.
   const scripts = html.includes('<script') ? [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)] : [];
-  if (scripts.length > 1) fail(r, `${scripts.length} <script> elements (max 1)`);
-  const js = scripts.reduce((t, s) => t + Buffer.byteLength(s[2].trim()), 0);
-  if (js > JS_BUDGET) fail(r, `inline JS ${js} B > ${JS_BUDGET} B`);
-  for (const s of scripts) if (/\ssrc=/.test(s[1])) fail(r, 'external <script src>');
+  for (const s of scripts) {
+    const src = (s[1].match(/\ssrc="([^"]*)"/) || [])[1];
+    if (src === undefined) continue;
+    if (!/^\/[^/]/.test(src)) fail(r, `<script src="${src}"> is not a same-origin path`);
+    else if (!/\sdefer\b/.test(s[1]) || s[2].trim()) fail(r, `<script src="${src}"> must be deferred and empty`);
+    else if (!known.has(src)) fail(r, `<script src="${src}">: no such file`);
+  }
+  if (r === '/products/' && !scripts.some((s) => s[1].includes('src="/products.js"'))) fail(r, 'missing <script defer src="/products.js">');
   if (/\son[a-z]+="/i.test(scripts.length ? html.replace(/<script[\s\S]*?<\/script>/g, '') : html)) fail(r, 'inline event handler attribute (counts as JS)');
   if (/href="javascript:/i.test(html)) fail(r, 'javascript: URL');
 
@@ -246,34 +226,58 @@ for (const [abs, rel] of htmlFiles) {
   // Trust: every page links to the methodology.
   if (r !== '/methodology/' && !/href="\/methodology\/(#[^"]*)?"/.test(html)) fail(r, 'no link to /methodology/');
 
-  // Switches: every product page that shows figures (CSS radios), set pages (market only, short classes), and the
-  // /sets/ lists (market in the URL: a pair of links, the current one marked).
-  // Sort variants (DECISIONS 84): a variant names its order, carries rel=canonical to its default, and its row of
-  // order links has every order once with the current one marked; a default page has no canonical.
+  checkSetting(r, html);
   const canon = (html.match(/<link rel="canonical" href="https:\/\/mtg-ev\.pages\.dev([^"]*)"/) || [])[1];
   if (canon && !known.has(canon)) fail(r, `rel=canonical to ${canon}: no such page`);
-  const linkRow = (label) => {
-    const p = html.match(new RegExp(`<p class="mklinks">${label}:[\\s\\S]*?</p>`));
-    return p ? { cur: (p[0].match(/aria-current="page"/g) || []).length, n: (p[0].match(/<a |<strong/g) || []).length } : null;
-  };
   if (r === '/') {
     hasHome = true;
     // Home (R2): CSS market switch with figures per market (.e/.u); the headline names booster packs, links to the
     // chart it summarises and explains itself (ⓘ to the methodology).
-    checkSwitches(r, html, { panels: false, bulk: false });
+    checkFigures(r, html);
     if (!/typical booster pack returns/.test(text(html))) fail(r, 'headline does not name "booster pack"');
-    // R3 (DECISIONS 86): the headline numbers link to the booster-pack ranking they summarise, per market.
-    for (const m of ['eur', 'usd']) if (!html.includes(`href="/rank/packs-${m}/`)) fail(r, `headline numbers do not link to the packs ranking (/rank/packs-${m}/)`);
+    for (const c of ['e', 'u']) for (const t of BULK) if (!new RegExp(`<div class="${c}${t}">[^<]*Today the typical booster pack returns`).test(html)) fail(r, `no typical-booster line for ${c}${t}`);
+    // v0.8 sketch (DECISIONS 95): the headline numbers link to the booster-pack list they summarise, per market; one
+    // tile per product type links to its list.
+    for (const q of ['type=packs"', 'type=packs&amp;mkt=usd"']) if (!html.includes(`href="/products/?${q}`)) fail(r, `headline numbers do not link to the packs list (/products/?${q.replace(/"$/, '')})`);
+    for (const g of RANK_GROUPS) if (!html.includes(`href="/products/?type=${g}"`)) fail(r, `no link to the ${g} list`);
     if (!/href="\/methodology\/#typical-booster"/.test(html)) fail(r, 'headline has no methodology link (#typical-booster)');
+    // Tiles' best 3 per market (checked against list.json below): never a product whose sealed price is not used (105).
+    for (const [, c, ol] of html.matchAll(/<div class="([eu])\d?">\s*<ol class="best">([\s\S]*?)<\/ol>/g))
+      for (const [, id] of ol.matchAll(/href="\/p\/([^"]+)\/"/g)) homeBest.push([c, id]);
+    if (!homeBest.length) fail(r, 'no best-3 products in the tiles');
+  } else if (type === 'products') {
+    // /products/ (DECISIONS 95): market switch; type tabs (6, counts, one current); sort links (5 + reverse, one
+    // current); the sentence that states type, market and order; static rows that link product pages.
+    hasProducts = true;
+    checkFigures(r, html, { perT: false });
+    const tabs = html.match(/<nav id="tabs"[\s\S]*?<\/nav>/)?.[0] ?? '';
+    const nt = (tabs.match(/<a /g) || []).length, ct = (tabs.match(/aria-current="page"/g) || []).length;
+    if (nt !== 6 || ct !== 1 || (tabs.match(/<span>[\d,]+<\/span>/g) || []).length !== 6) fail(r, `type tabs: ${nt} tabs, ${ct} current (expected 6 with counts, 1 current)`);
+    const so = html.match(/<p class="mklinks" id="sorts">[\s\S]*?<\/p>/)?.[0] ?? '';
+    if ((so.match(/data-s=/g) || []).length !== 5 || (so.match(/aria-current="page"/g) || []).length !== 1 || !/id="rev"/.test(so)) fail(r, 'sort links: expected 5, one current, and a reverse link');
+    const say = text(html.match(/<p id="say"[\s\S]*?<\/p>/)?.[0] ?? '');
+    for (const m of ['Cardmarket', 'TCGplayer']) if (!new RegExp(`Booster packs on ${m}, best return first, every card counts \\(bulk threshold 0\\): [\\d,]+ ranked by return`).test(say)) fail(r, `sentence does not state type, market (${m}), threshold and order`);
+    if (!/<label for="fold"[^>]*>Sort and filter<\/label>\s*<div class="pctl">/.test(html)) fail(r, 'no "Sort and filter" fold before the controls');
+    const more = html.match(/<button id="more"[^>]*>([^<]*)</);
+    if (!more || !/\shidden/.test(more[0]) || /Show (0|-\d+) more/.test(more[1])) fail(r, '"Show N more" button: must start hidden and never say 0');
+    if (!/href="\/methodology\/#rankings"/.test(html)) fail(r, 'no link to /methodology/#rankings');
+    for (const [, id] of html.matchAll(/<td><a href="(\/p\/[^"]+\/)"/g)) productsLinked.add(id);
+    if (productsLinked.size === 0) fail(r, 'no product rows');
   } else if (type === 'product') {
     productRoutes.push(r);
-    if (/name="market"/.test(html)) checkSwitches(r, html);
-    else if (!/Not available yet/.test(html)) fail(r, 'no market switch and no "Not available yet" reason');
-    // Rank line (DECISIONS 86): one per market on a page with figures (CSS switch classes), one plain line otherwise;
-    // each links to the rankings (the full-list row anchors are verified with the other cross-page anchors).
-    const rl = [...html.matchAll(/<p class="note rkl( [eu])?">([\s\S]*?)<\/p>/g)];
-    if (/name="market"/.test(html) ? !(rl.some((x) => x[1] === ' e') && rl.some((x) => x[1] === ' u')) : rl.length !== 1) fail(r, `rank line: ${rl.length} found`);
-    for (const x of rl) if (!/href="\/rank\//.test(x[2])) fail(r, 'rank line without a link to the rankings');
+    const figs = /class="panel mk/.test(html);
+    if (figs) checkFigures(r, html, { panels: true });
+    else if (!/Not available yet/.test(html)) fail(r, 'no market panels and no "Not available yet" reason');
+    // Rank line (DECISIONS 86, 101): on a page with figures, one per market (.e/.u) or per market and threshold
+    // (.e0 … .u5); one plain line otherwise; each links to its type's list on /products/.
+    const rl = [...html.matchAll(/<p class="note rkl( ([eu])(\d?))?">([\s\S]*?)<\/p>/g)];
+    if (figs) {
+      for (const c of ['e', 'u']) {
+        const mine = rl.filter((x) => x[2] === c);
+        if (!(mine.length === 1 && mine[0][3] === '' || mine.length === 4 && BULK.every((t) => mine.some((x) => x[3] === t)))) fail(r, `rank line for "${c}": ${mine.length} found (1 or one per threshold)`);
+      }
+    } else if (rl.length !== 1) fail(r, `rank line: ${rl.length} found`);
+    for (const x of rl) if (!/href="\/products\/\?type=(packs|boxes|bundles|decks|collections)(&amp;mkt=usd)?"/.test(x[4])) fail(r, 'rank line without a link to its type on /products/');
     // Composition (DECISIONS 88): a product whose data file has `composition` renders the block (with its methodology
     // link); a product without it shows no block (the contents list instead), so nothing is ever written by hand.
     const df = html.match(/href="(\/data\/products\/[^"]+\.json)"/);
@@ -284,71 +288,54 @@ for (const [abs, rel] of htmlFiles) {
     if (hasComp && !block) fail(r, '`composition` in the data file but no composition block');
     if (!hasComp && block) fail(r, 'composition block without `composition` in the data file');
     if (block) { nComp++; if (!/href="\/methodology\/#composition"/.test(html)) fail(r, 'composition block without its methodology link (#composition)'); }
-  } else if (type === 'set' || type === 'sld') {
-    checkSwitches(r, html, { panels: false, bulk: false });
-    if (!/Order: /.test(text(html))) fail(r, 'list does not name its order ("Order: …")');
-    const m = r.match(/^(\/s\/[^/]+\/)(return-eur|return-usd|name)\/$/);
-    const row = linkRow('Sort within each type');
-    if (m) {
-      setVariants.push(r);
-      if (canon !== m[1]) fail(r, `sort variant without rel=canonical to ${m[1]}`);
-      if (!row) fail(r, 'sort variant without its row of order links');
-    } else if (canon) fail(r, `default page with rel=canonical to ${canon}`);
-    if (row && (row.n !== 4 || row.cur !== 1)) fail(r, `order links: ${row.n} entries, ${row.cur} current (expected 4 and 1)`);
-    if (row && !m) setDefaultsWithSorts.push(r);
-  } else if (type === 'sets') {
-    if (r === '/sets/') hasSets = true;
-    setsRoutes.add(r);
-    const mk = linkRow('Market'), so = linkRow('Sort');
-    if (!mk || mk.cur !== 1 || mk.n !== 2) fail(r, 'no market links (2) with the current one marked');
-    if (!so || so.cur !== 1 || so.n !== 5) fail(r, 'no order links (5) with the current one marked');
-    if (!/Order: /.test(text(html))) fail(r, 'list does not name its order ("Order: …")');
-    if (r === '/sets/' ? canon : canon !== '/sets/') fail(r, r === '/sets/' ? 'canonical on the default list' : 'variant without rel=canonical to /sets/');
-  }
-  else if (type === 'rankhub') {
-    hasRankHub = true;
-    checkSwitches(r, html, { panels: false, bulk: false });
-    if (canon) fail(r, 'rankings hub with rel=canonical');
-    if (!/href="\/methodology\/#rankings"/.test(html)) fail(r, 'no link to /methodology/#rankings');
-  } else if (type === 'rank' || type === 'rankall') {
-    // Group page /rank/<g>-<mkt>/ and full lists /all/[<value|price>/][<n>/]: the rule and the count left out are
-    // stated; Group (5) and Market (2) links, Sort (3) on full lists, one current each; value/price lists carry
-    // rel=canonical to /all/, the rest none.
-    rankRoutes.add(r);
-    const m = r.match(/^\/rank\/([a-z]+)-(eur|usd)\/(?:all\/(?:(value|price)\/)?(?:(\d+)\/)?)?$/);
-    if (!m || !RANK_GROUPS.includes(m[1])) fail(r, 'unexpected ranking URL');
-    else {
-      const t = text(html);
-      if (!/ ranked on (Cardmarket|TCGplayer)/.test(t) || !/(not ranked: |Every one is ranked)/.test(t)) fail(r, 'eligibility rule or count of products not ranked missing');
-      if (!/Order: /.test(t)) fail(r, 'list does not name its order ("Order: …")');
-      if (!/href="\/methodology\/#rankings"/.test(html)) fail(r, 'no link to /methodology/#rankings');
-      const gr = linkRow('Group'), mk = linkRow('Market');
-      if (!gr || gr.n !== 5 || gr.cur !== 1) fail(r, 'no group links (5) with the current one marked');
-      if (!mk || mk.n !== 2 || mk.cur !== 1) fail(r, 'no market links (2) with the current one marked');
-      if (type === 'rankall') {
-        const so = linkRow('Sort');
-        if (!so || so.n !== 3 || so.cur !== 1) fail(r, 'no order links (3) with the current one marked');
-        const want = m[3] ? `/rank/${m[1]}-${m[2]}/all/` : undefined;
-        if (canon !== want) fail(r, want ? `order variant without rel=canonical to ${want}` : `default list with rel=canonical to ${canon}`);
-      } else if (canon) fail(r, `group page with rel=canonical to ${canon}`);
+    // Sealed price not used (DECISIONS 105): an amber box per such market at the top, before the market panels.
+    let pd = null;
+    try { pd = df ? JSON.parse(readFileSync(join(DIST, ...decodeURI(df[1]).split('/').filter(Boolean)), 'utf8')) : null; } catch {}
+    if (pd && pd.status === 'ok') for (const [k, m] of Object.entries(pd.markets ?? {})) {
+      const want = m && m.shown !== false && !(m.pack_price?.value > 0) && m.pack_price_not_used?.value > 0;
+      const at = html.indexOf(`<div class="nubox mk mk-${k}"`);
+      if (want && (at < 0 || at > html.indexOf('class="panel mk'))) fail(r, `${k}: sealed price not used but no warning box above the figures`);
+      if (!want && at >= 0) fail(r, `${k}: warning box without a price not used`);
     }
+  } else if (type === 'set' || type === 'sld') {
+    // A set whose figures read the same at every threshold (or are all held back) has no per-threshold classes;
+    // at least one set page must have them.
+    checkFigures(r, html, { perT: false });
+    if (/class="?[eu][0125][\s">]/.test(html)) nSetPerT++;
+    if (!/Order: /.test(text(html))) fail(r, 'list does not name its order ("Order: …")');
+    if (canon) fail(r, `set page with rel=canonical to ${canon}`);
   }
-  if (!/<nav>[\s\S]*?href="\/sets\/"[\s\S]*?href="\/rank\/"[\s\S]*?href="\/methodology\/"[\s\S]*?<\/nav>/.test(html)) fail(r, 'header nav is not Sets, Rankings, Methodology');
+  const nav = html.match(/<nav>([\s\S]*?)<\/nav>/)?.[1] ?? '';
+  if ([...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1]).join(' ') !== '/products/ /methodology/') fail(r, 'header nav is not Products, Methodology');
+  if (!/<footer[\s\S]*href="\/status\/"/.test(html)) fail(r, 'no link to /status/ in the footer');
   if (type === 'home' && !/<header[\s\S]*?<\/header>/.test(html)) fail(r, 'no <header>');
+  // Every "price not used" badge (DECISIONS 105): icon and words, one line why, a link to #price-sanity.
+  for (const [b] of html.matchAll(/<details class="?nub[\s\S]*?<\/details>/g)) {
+    nBadges++;
+    if (!/<summary>⚠ [A-Z][a-z]/.test(b) || !b.includes('href="/methodology/#price-sanity"') || !/role=note>Sealed price not used\. \S/.test(b)) { fail(r, 'price-not-used badge without ⚠ + label, reason or methodology link'); break; }
+  }
 }
 
 // ---- 3. Cross-page checks. ---------------------------------------------------------------------------------------
 if (!hasHome) fail('/', 'home page missing');
-if (!hasSets) fail('/sets/', 'sets list missing');
-if (!hasRankHub) fail('/rank/', 'rankings hub missing');
-for (const g of RANK_GROUPS) for (const m of ['eur', 'usd']) for (const p of ['', 'all/', 'all/value/', 'all/price/'])
-  if (!rankRoutes.has(`/rank/${g}-${m}/${p}`)) fail(`/rank/${g}-${m}/${p}`, 'ranking page missing');
-// The 10 lists: /sets/ plus 9 /sets/<sort>-<mkt>/ (return-eur is /sets/ itself).
-for (const s of ['return', 'value', 'price', 'name', 'newest']) for (const m of ['eur', 'usd'])
-  if (!(s === 'return' && m === 'eur') && !setsRoutes.has(`/sets/${s}-${m}/`)) fail(`/sets/${s}-${m}/`, 'sets list variant missing');
-// Each set page with order links has its 3 variants (the links themselves are checked as internal links above).
-const nSetVariants = setVariants.length;
-if (nSetVariants !== 3 * setDefaultsWithSorts.length) fail('/s/', `${nSetVariants} set sort variants for ${setDefaultsWithSorts.length} sets with orders (expected 3 each)`);
+if (!hasProducts) fail('/products/', 'products list missing');
+if (nSetPerT === 0) fail('/s/', 'no set page has figures per bulk threshold');
+for (const p of productsLinked) if (!productRoutes.includes(p)) fail('/products/', `row links ${p}: no such product page`);
+// v0.8 (DECISIONS 100): /sets/ and /rank/ are gone; their URLs redirect (public/_redirects). Every redirect target
+// without a placeholder is a page here, and the removed lists stay removed.
+for (const r of ['/sets/', '/rank/']) if (known.has(r) || known.has(r + 'index.html')) fail(r, 'removed list is back');
+if (known.has('/_redirects')) {
+  const lines = readFileSync(join(DIST, '_redirects'), 'utf8').split('\n').filter((l) => l.trim() && !l.startsWith('#'));
+  const from = new Set();
+  for (const l of lines) {
+    const [src, dst, code, ...x] = l.trim().split(/\s+/);
+    if (!dst || code !== '301' || x.length) { fail('/_redirects', `malformed line "${l}"`); continue; }
+    from.add(src);
+    const path = dst.replace(/\?.*$/, '');
+    if (!dst.includes(':') && !known.has(path)) fail('/_redirects', `${src} -> ${dst}: no such page`);
+  }
+  for (const s of ['/sets/', '/sets/value-usd/', '/rank/*', '/rank/packs-eur/*', '/s/:code/return-eur/']) if (![...from].some((f) => f === s || (f.endsWith('*') && s.startsWith(f.slice(0, -1))))) fail('/_redirects', `no redirect for ${s}`);
+} else fail('/_redirects', 'missing');
 if (productRoutes.length === 0) fail('/p/', 'no product pages');
 // Every product page is reachable from its set page (v0.7).
 for (const r of productRoutes) if (!linkedProducts.has(r)) fail(r, 'not linked from a set page');
@@ -376,7 +363,37 @@ for (const [f, size] of fontFiles) {
   if (!f.endsWith('.woff2')) fail(f, 'font must be woff2');
   if (size > FONT_BUDGET) fail(f, `font ${size} B > ${FONT_BUDGET} B`);
 }
-for (const f of jsFiles) fail(f, 'external JS file in dist');
+for (const f of jsFiles) {
+  if (jsSizes.get(f) > MAX_EXT_JS) fail(f, `${(jsSizes.get(f) / KB).toFixed(1)} KB > ${MAX_EXT_JS / KB} KB`);
+}
+// /data/list.json (DECISIONS 95): one row per product page, each id a product page, every market cell well formed.
+if (listSize < 0) fail('/data/list.json', 'missing');
+else {
+  if (listSize > MAX_LIST) fail('/data/list.json', `${(listSize / KB).toFixed(0)} KB > ${MAX_LIST / KB} KB`);
+  let L = null;
+  try { L = JSON.parse(readFileSync(join(DIST, 'data', 'list.json'), 'utf8')); } catch { fail('/data/list.json', 'not JSON'); }
+  if (L) {
+    const pr = new Set(productRoutes), ids = new Set();
+    if (JSON.stringify(L.groups) !== JSON.stringify(RANK_GROUPS)) fail('/data/list.json', 'groups differ from the five product types');
+    for (const row of L.rows) {
+      const [id, name, set, g, ...m] = row;
+      ids.add(`/p/${id}/`);
+      if (!pr.has(`/p/${id}/`)) { fail('/data/list.json', `${id}: no product page`); continue; }
+      if (typeof name !== 'string' || !L.sets[set] || !(g >= 0 && g < 5) || row.length !== 7) fail('/data/list.json', `${id}: malformed row`);
+      // Market cell (DECISIONS 100): [value (cents), price, return, value at bulk 1, 2, 5 (4 dp)], each ≤ the one before.
+      // Sealed price: a number > 0, null (none) or the code of a rule that set it aside (then no return; DECISIONS 105).
+      m.slice(0, 2).forEach((c, i) => {
+        if (!Array.isArray(c)) return;
+        if (typeof c[1] === 'string') { nuCells.set(`${'eu'[i]} ${id}`, c[1]); if (!NU_CODES.includes(c[1]) || c[2] !== null) fail('/data/list.json', `${id}: unknown price-not-used code ${c[1]} or a return with it`); }
+        else if (!(c[1] === null || c[1] > 0)) fail('/data/list.json', `${id}: sealed price ${c[1]}`);
+      });
+      for (const c of m.slice(0, 2)) if (c !== 0 && !(Array.isArray(c) && c.length === 6 && typeof c[0] === 'number' && c.slice(3).every((v, i) => v === null || (typeof v === 'number' && v <= (i ? c[2 + i] ?? Infinity : c[0] + 0.005) + 1e-3)))) fail('/data/list.json', `${id}: malformed market cell`);
+    }
+    for (const p of productRoutes) if (!ids.has(p)) { fail('/data/list.json', `no row for ${p}`); break; }
+    if (nuCells.size && !nBadges) fail("/", "prices not used in list.json but no warning badge on any page");
+    for (const [c, id] of homeBest) if (nuCells.has(`${c} ${id}`)) fail('/', `best-3 tile lists ${id}, whose ${c === 'e' ? 'Cardmarket' : 'TCGplayer'} price is not used`);
+  }
+}
 
 // Global guards.
 if (nFiles > MAX_FILES) fail('dist', `${nFiles} files > ${MAX_FILES} (Cloudflare Pages limit 20,000)`);
@@ -413,10 +430,12 @@ if (searchSize >= 0) {
 const secs = ((Date.now() - T0) / 1000).toFixed(1);
 const rss = Math.round(process.resourceUsage().maxRSS / 1024);
 const nPages = htmlFiles.length;
+for (const [t, s] of byType) if (s.max > 2 * (BASELINE[t] ?? BASELINE.other)) fail(s.maxRoute, `${t} page ${(s.max / KB).toFixed(1)} KB > 2x its baseline ${(BASELINE[t] ?? BASELINE.other) / KB} KB`);
 const biggest = [...byType]
-  .map(([t, s]) => `${t} ${s.n}p max ${(s.max / KB).toFixed(1)}/${HTML_BUDGET[t] / KB} KB${s.rowAvg ? ` row ${s.rowAvg.toFixed(0)}/${ROW_BUDGET[t]} B` : ''}`)
+  .map(([t, s]) => `${t} ${s.n}p max ${(s.max / KB).toFixed(1)} KB (${s.maxRoute})`)
   .join(' · ');
-const summary = `${nPages} pages (${nComp} composition blocks), ${nFiles} files, ${(distBytes / 1e6).toFixed(0)} MB${searchSize >= 0 ? `, search.txt ${(searchSize / KB).toFixed(0)} KB` : ''}; ${biggest}; ${secs} s, peak ${rss} MB`;
+const ext = [...jsSizes].map(([f, b]) => `${f} ${(b / KB).toFixed(1)} KB`).join(', ');
+const summary = `${nPages} pages (${nComp} composition blocks), ${nFiles} files, ${(distBytes / 1e6).toFixed(0)} MB${searchSize >= 0 ? `, search.txt ${(searchSize / KB).toFixed(0)} KB` : ''}${listSize >= 0 ? `, list.json ${(listSize / KB).toFixed(0)} KB` : ''}${ext ? `, ${ext}` : ''}; ${biggest}; ${secs} s, peak ${rss} MB`;
 for (const w of warns) console.warn(`check: WARN ${w}`);
 if (nErr) {
   console.error(`check: ${nErr} problem(s)\n  ` + errors.join('\n  ') + (nErr > errors.length ? `\n  … ${nErr - errors.length} more` : '') + `\n  (${summary})`);

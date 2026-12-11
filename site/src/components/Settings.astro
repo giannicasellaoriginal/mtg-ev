@@ -1,0 +1,44 @@
+---
+// The site-wide setting (v0.8, DECISIONS 99, 100): market and bulk threshold, in the header of every page. Radio
+// buttons styled as segmented controls; the CSS rules in styles/site.css ("Site-wide setting") show the figures of the
+// checked market and threshold everywhere on the page: product panels (.mk-<market>, .bk-<t>), list rows and lines
+// (.e/.u for a market, .e0 … .u5 for a market at one threshold). Without JS the defaults render and the switch works.
+// With JS, the tiny script below (inline, so it runs before the first paint: no layout shift) checks the reader's
+// stored choice (localStorage "mtgev", nothing sent) and stores every change. On /products/ a ?mkt= in the URL wins.
+import Info from './Info.astro';
+import { BULK_CHOICES, BULK_DEFAULT } from '../lib/products';
+
+const MK = [['cardmarket', 'Cardmarket', '€'], ['tcgplayer', 'TCGplayer', '$']];
+const js = String.raw`(()=>{const d=document;d.documentElement.classList.add('js');try{const L=localStorage,s=JSON.parse(L.getItem('mtgev')||'{}'),q=location.pathname=='/products/'&&new URLSearchParams(location.search).get('mkt'),m=q=='usd'?'tcgplayer':q=='eur'?'cardmarket':s.m;
+for(const i of['mk-'+m,'bulk-'+s.b]){const x=d.getElementById(i);if(x)x.checked=true}
+d.addEventListener('change',e=>{if(/^(market|bulk)$/.test(e.target.name))L.setItem('mtgev',JSON.stringify({m:d.querySelector('[name=market]:checked').value,b:d.querySelector('[name=bulk]:checked').value}))})}catch(e){}})()`;
+---
+<div class="prefs">
+  <fieldset class="bulkpick">
+    <legend>Market <Info id="mkpick" label="market" more="prices">
+      Which marketplace's prices every figure on the site uses: Cardmarket (mostly Europe, euros) or TCGplayer (mostly
+      North America, dollars). Each uses its own prices; nothing is converted, except a card with no price in one market.
+      Your choice is remembered in this browser only.
+    </Info></legend>
+    {MK.map(([k, label, sym]) => (
+      <>
+        <input type="radio" name="market" id={`mk-${k}`} value={k} checked={k === 'cardmarket'} />
+        <label for={`mk-${k}`}>{label} {sym}</label>
+      </>
+    ))}
+  </fieldset>
+  <fieldset class="bulkpick">
+    <legend>Bulk <Info id="bulkpick" label="bulk threshold" more="sellable-value">
+      Cards cheaper than this are "bulk": hard to sell one by one, so values and returns count them as worth nothing.
+      0 means nothing is bulk: every card counts. The amount is in the chosen market's currency. It applies to every
+      value, return and list on the site, and is remembered in this browser only.
+    </Info></legend>
+    {BULK_CHOICES.map((t) => (
+      <>
+        <input type="radio" name="bulk" id={`bulk-${t}`} value={t} checked={t === BULK_DEFAULT} />
+        <label for={`bulk-${t}`}>{MK.map(([k, , sym]) => <span class={`mk mk-${k}`}>{sym}{t}</span>)}</label>
+      </>
+    ))}
+  </fieldset>
+</div>
+<script is:inline set:html={js}></script>
