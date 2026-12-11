@@ -149,4 +149,4 @@ No schema bump (additive, like 87/97/104).
   `<market>_<above|below>`.
 - **New `to_check` codes** (114; same list, index row and status as 108): `price_far_above_value` `{code, market,
   price, value, ratio, message}` (used price > 5× the cards' value); `markets_apart` `{code, market: null, ratio,
-  message}` (both used prices 3–10× apart). Order: 108's, then 114's price checks.
+  message}` (both used prices 2–10× apart). Order: 108's, then 114's price checks.

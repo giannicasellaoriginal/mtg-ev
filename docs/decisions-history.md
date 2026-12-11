@@ -901,6 +901,8 @@ Not kept up to date: where this file and a current DECISIONS file disagree, the 
       normal, not something to check. Code, card / product `language` in the world (index back to format 3) and
       tests removed.
     - **`price_far_above_value` from 5× (user):** `MAX_PRICE_PER_VALUE` 10 → 5. Same inputs: 30 → 113 flags.
+    - **`markets_apart` from 2× (user):** `MIN_MARKETS_APART` 3 → 2, one threshold: 26 → 137 flags; only 3 of them
+      have the lower price under €3 (sealed prices under 1 are already not used), so no second tier.
 115. **Token-only products are held back (PM brief from Quinn's audit).** Already the engine's behaviour: tokens are
     not a counted deck board (71), so a product whose decks hold only tokens has no row to value and is quarantined
     `nothing_to_value`; now a ruling with its own test (`tests/test_nothing_to_value.py`). Today: 1 product, TMT Enemy

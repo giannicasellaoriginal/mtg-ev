@@ -26,12 +26,12 @@ def test_price_far_above_value():
     assert S.check_price_flags(item(cm=50.0, v_cm=0.0)) == {}                         # no card value: no verdict
 
 
-def test_markets_apart_between_3_and_10():
-    assert S.check_price_flags(item(cm=10.0, tc=10.0 * FX * 3)) == {}                   # exactly 3x: no
-    t, = S.check_price_flags(item(cm=10.0, tc=10.0 * FX * 3.5))["x"]
+def test_markets_apart_between_2_and_10():
+    assert S.check_price_flags(item(cm=10.0, tc=10.0 * FX * 2, v_tc=20.0)) == {}       # exactly 2x: no
+    t, = S.check_price_flags(item(cm=10.0, tc=10.0 * FX * 3.5, v_tc=20.0))["x"]
     assert t["code"] == "markets_apart" and t["market"] is None and t["ratio"] == 3.5
     assert "Cardmarket's €10.00 ($10.85 at the day's ECB rate) and TCGplayer's $37.99 differ 3.5-fold" in t["message"]
-    assert codes(S.check_price_flags(item(cm=30.0, tc=10.0))) == [("markets_apart", None)]   # either way round
+    assert codes(S.check_price_flags(item(cm=25.0, tc=10.0))) == [("markets_apart", None)]   # either way round
     assert S.check_price_flags(item(cm=10.0)) == {} and S.check_price_flags({"x": {**item(10.0, 99.0, v_tc=99.0)["x"], "fx": None}}) == {}
 
 
