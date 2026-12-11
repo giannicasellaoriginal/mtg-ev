@@ -24,8 +24,9 @@ When a ruling changes, edit it here; never leave two versions.
 - **Sealed prices:** Cardmarket guide trend (`mcmId`), TCGplayer Market Price via tcgcsv (61). A price that is clearly
   not real is **not used**: shown struck-through with its reason, no return computed, card value unchanged (87, 90).
   Rules, in order: `price_under_1`; `price_far_below_value` (cards worth ≥ 10× the price); `illiquid` (no liquid market,
-  both markets: no cheapest current offer, or it is > 3× the price; replaces `no_offers`, 104); `markets_disagree` (the two markets > 10× apart: neither used);
-  `price_below_parts` (under half the price of its sealed parts and under its card value) (87, 97, 104).
+  both markets: no cheapest current offer, or it is > 3× the price; replaces `no_offers`, 104; since 107 a **warning**:
+  the price is used); `markets_disagree` (the two markets > 10× apart: neither used);
+  `price_below_parts` (under half the price of its sealed parts and under its card value) (87, 97, 104, 107).
 - **Price checks compare a product only with identical products inside bundles,** never with "similar" products
   (user, 2026-12-11; ROADMAP v0.8b).
 
@@ -68,7 +69,10 @@ When a ruling changes, edit it here; never leave two versions.
     later. The pipeline flags a product it cannot explain; the price stays used and every figure stays. First check:
     `price_above_parts`: on a market, the sealed price is more than **2×** what its contents cost bought separately
     (its sealed parts' prices + the value of the loose cards not inside those parts), e.g. Bloomburrow Bundle €163
-    vs 9 Play Boosters at €6.63 + €11 of loose cards (2.3×). 33 products on 2026-12-11. The product page shows a
+    vs 9 Play Boosters at €6.63 + €11 of loose cards (2.3×). 38 products (40 market flags) on the full run of
+    2026-12-11 (prices of 12-10). A warned (illiquid) price counts as used for the container and its parts. Data:
+    product `to_check: [{code, market, price, contents_price, ratio, message}]`, index row `to_check: [codes]`,
+    status `counts.to_check` + `to_check: [{id, name, set, codes}]` (Ada). The product page shows a
     grey "To check" box with one line on why; `/products/` has a "Only products to check" filter. The user does the
     checking; findings come back as fixes or rulings. More checks can be added under the same flag.
 107. **Illiquid prices are shown and used, with the warning (user, 2026-12-11: "I want the user to be able to look
@@ -76,7 +80,10 @@ When a ruling changes, edit it here; never leave two versions.
     104/105 for `illiquid` only: the price stays `pack_price` (return and chance worth more computed) and carries the
     amber "No liquid market" warning in lists and on the product page; the "hide unusable" filter (106) still hides
     these rows. The other rules (`price_under_1`, `price_far_below_value`, `markets_disagree`, `price_below_parts`)
-    still drop the price. Many flagged rows are fine (user).
+    still drop the price. Many flagged rows are fine (user). A warned price counts as a used price for
+    `markets_disagree` and `price_below_parts` (checked as a container, and as a part's price): either may still
+    drop it, and its code then replaces the warning (Ada). Data: `pack_price.warning {code, message}`, index row
+    `price_warning: "illiquid"`.
 106. **"Hide products without a usable sealed price" (user, 2026-12-11; Builder, v0.8 round 2):** a checkbox on
     `/products/`, off by default, `&usable=1` in the URL. On the chosen market it hides every product whose sealed
     price is not used (105) **and** every product with no sealed price there (incl. held back and market not shown):

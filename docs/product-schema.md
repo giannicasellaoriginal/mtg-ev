@@ -119,3 +119,19 @@ parts sum to the product's, odds in [0, 1] and summing to 1.
 - **New `pack_price_not_used` code `illiquid`** (both markets; replaces `no_offers`): the price's `low` (cheapest
   current offer) is null, or more than 3× the price (`price_sanity.MAX_LOW_PER_PRICE`). The index row shows it as
   `markets.<m>.price_not_used: "illiquid"`. No new fields.
+
+## Changes in v0.8 (Ada): illiquid is a warning; the "to check" flag (DECISIONS 107, 108)
+No schema bump (additive, like 87/97/104).
+- **`markets.<m>.pack_price.warning`** (optional): `{code, message}` when the price is used but doubtful. Only code
+  today: `illiquid` (the cheapest current offer is missing or > 3× the price; no longer a `pack_price_not_used`
+  code). The price is used as normal: `return`, `share_worth_more*`, history, rankings. The message does not start
+  with "not used". A warned price counts as used for `markets_disagree` and `price_below_parts` (either may then drop
+  it, and then the warning goes: the not-used code replaces it).
+- **`index.json`** market rows: `price_warning: "illiquid"` when the above applies (absent otherwise; never together
+  with `price_not_used`). Row top level: `to_check: ["price_above_parts"]` (codes, each once) only when non-empty.
+- **`to_check`** (product document, top level, optional, absent when empty): `[{code, market, price, contents_price,
+  ratio, message}]`, one entry per market. Code `price_above_parts`: the used sealed price is more than 2×
+  (`price_sanity.MAX_PARTS_RATIO`) `contents_price` = Σ count × part's used price + max(0, product value − Σ count ×
+  part's value). `ratio` = price / contents_price (2 decimals), `contents_price` rounded to cents. No price changes.
+- **`status.json`**: `counts.price_warnings`, `counts_by_reason.price_warnings {code: n}`, `price_warnings: [{id,
+  market, code, value}]`; `counts.to_check`, `to_check: [{id, name, set, codes}]` (kept in `status_all.json`).

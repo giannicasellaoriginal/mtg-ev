@@ -799,3 +799,39 @@ Not kept up to date: where this file and `DECISIONS.md` disagree, `DECISIONS.md`
       `/products/` 99/100/100/100 0.000; `/p/lea-alpha-booster-pack/` 100/100/100/100 0.000; `/s/lea/`
       100/100/100/100 0.000. Sizes: home 53.4 KB, /products/ 63.3 KB, largest product page 97.4 KB, list.json 714 KB,
       products.js 11.5 KB.
+
+## v0.8 round 3 (Ada): illiquid prices used with a warning; the "to check" flag
+107. **`illiquid` is a warning, not a removal (user, 2026-12-11).**
+    - **Code:** `price_sanity.WARNING_CODES = ("illiquid",)`; `check` still returns it, `split` separates prices not
+      used from warned ones. The engine keeps the price as `pack_price` (return, share worth more as normal) with
+      `pack_price.warning = {code, message}`; index rows `price_warning: "illiquid"`; status `counts.price_warnings`,
+      `counts_by_reason.price_warnings`, `price_warnings: [{id, market, code, value}]` (kept in status_all.json).
+    - **Messages** no longer say "not used": "nobody offers it near this price on Cardmarket today (cheapest offer
+      €44,000.00, 17.6× the price trend): there may be no liquid market at this price"; with no offer: "nobody
+      offers it on Cardmarket today, so its price trend (€x) may not be a price you can buy at: there may be no liquid
+      market for it".
+    - **Interactions (decided by Ada):** a warned price is a used price everywhere: it is cross-checked with the other
+      market (`markets_disagree` then replaces the warning and both prices go), it is checked as a container and used
+      as a part's price by `price_below_parts` (which then replaces the warning), and it enters the "to check" flag.
+      Reason: the user wants these prices treated as real; a rule that would drop a real price should drop this one.
+    - **Counts (full offline run 2026-12-11, prices of 12-10, 3 workers, 3.1 GB peak, 4,097 ok):** warned 131
+      (Cardmarket 123, TCGplayer 8); not used 52: `price_below_parts` 27 (was 13: 13 containers that were illiquid are
+      now caught by the parts rule, and DDP Zendikar vs Eldrazi because its warned decks now count as parts),
+      `price_under_1` 19, `price_far_below_value` 4, `markets_disagree` 2 (KTK Intro Packs set of 5: its Cardmarket
+      €9.99 was illiquid, so TCGplayer's $299.99 is again not used, as under 87). Invariant: 0 violations.
+108. **The "to check" flag: `price_above_parts` (user, 2026-12-11).**
+    - **Rule** (`price_sanity.check_above_parts`, `build_products.apply_to_check`, after `apply_parts_rule`, on the
+      prices finally used): for a product with `parts`, on a market where its price is used and every part has a used
+      price: contents = Σ count × part price + max(0, product value − Σ count × part value); flag if price >
+      `MAX_PARTS_RATIO` (2) × contents. No price changes. Product `to_check: [{code, market, price, contents_price,
+      ratio, message}]`; index row `to_check: ["price_above_parts"]`; status `counts.to_check`, `to_check: [{id, name,
+      set, codes}]`.
+    - **Example:** Bloomburrow Bundle, Cardmarket €163.66 vs 9 Play Boosters + €11 of other cards = €70.53 (2.32×);
+      on the data branch's prices (12-11) €163.19 vs €70.80 (2.3×). TCGplayer 2.03× on 12-10 (1.93× on 12-11).
+    - **Counts (same run):** 38 products, 40 market flags. Highest: DDT Merfolk vs Goblins CM 4.5× (€28.87 vs
+      €6.42), M13 Intro Pack Mob Rule TCG 3.66×, M21 PW Deck Liliana CM 3.23×, RTR Holiday Gift Box CM 2.99×, TSP
+      Gift Box CM 2.94×, M19 PW Deck Liliana CM 2.78×, LTR Retail Tins One Ring / Galadriel TCG 2.69× / 2.49×, ZEN Fat
+      Pack CM 2.48×, BLB Tin Otter TCG 2.48×. The PM's 33 was an estimate; 38 re-applied to the data branch too.
+    - **Tests:** the Bloomburrow numbers and message, the 2× boundary, missing part price, loose value floored at 0,
+      two part kinds and markets, written files, prices after the parts rule; the output invariant re-derives
+      `to_check` and `price_warning`.
