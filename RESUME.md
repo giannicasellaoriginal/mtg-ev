@@ -165,10 +165,13 @@ push to its own branch, never to `main`), and the report (≤ 25 lines, sent to 
      14 pilots, merged @578f28c; non-pilots unverified).
    - **R3b DONE, merged and live (@bd49578, DECISIONS 88, Iris7):** composition block on product pages (fallback to the
      old list when the field is absent; the full data gets the field at the next daily run).
-   - **IN PROGRESS:** Ada8 (Opus) sealed-price sanity gate + composition wording on `v0.7-price-sanity`, DECISIONS 87;
-     Pascal7 (Sonnet) Lighthouse + totals on a full local build, `v0.7-measure`, DECISIONS 89. Then: merge both, check
-     live after the daily run (347 sets, sitemap ~4.5k URLs, composition blocks present, product max ≤ 100 KB), tag
-     v0.7, ask the user for v0.7 feedback. R4 movers from ~2026-12-18.
+   - **Price sanity MERGED (@e17ba87, DECISIONS 87, Ada8):** 25 implausible sealed prices on 24 products not used
+     (`pack_price` null + `pack_price_not_used{code,message}`); composition says "basic land" and "1 in N of these from X".
+     Effective from the next daily run. Site shows "no sealed price" for those until it renders the reason.
+   - **IN PROGRESS:** Pascal7 (Sonnet) Lighthouse + totals, `v0.7-measure`, DECISIONS 89. Then: small site task — render
+     `pack_price_not_used.message` on product pages (and count in /status/); check live after the daily run (347 sets,
+     sitemap ~4.5k URLs, composition blocks, product max ≤ 100 KB, the 24 products show the reason); tag v0.7; ask the
+     user for v0.7 feedback. R4 movers from ~2026-12-18.
    - R1 (Iris4): all 4,112 product pages live, default set pages, `/sets/` (return order), search, sitemap; remove
      `/cards/` and CHK home extras (home becomes the market page later in R2).
    - R2 (Iris): other `/sets/` sorts, set-page sorts, 60 KB home. R3: rankings + product rank line. R4: movers
