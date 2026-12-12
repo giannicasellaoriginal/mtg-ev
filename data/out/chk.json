@@ -6,19 +6,19 @@
   "booster_type": "draft",
   "cards_per_pack": 15
  },
- "generated_at": "2026-12-11T14:14:28Z",
+ "generated_at": "2026-12-12T13:53:41Z",
  "sources": {
-  "mtgjson_version": "5.3.0+20261210",
-  "mtgjson_date": "2026-12-10",
+  "mtgjson_version": "5.3.0+20261211",
+  "mtgjson_date": "2026-12-11",
   "cardmarket_guide": {
    "url": "https://downloads.s3.cardmarket.com/productCatalog/priceGuide/price_guide_1.json",
-   "created_at": "2026-12-11T02:42:26+0100",
-   "date": "2026-12-11",
+   "created_at": "2026-12-12T02:44:28+0100",
+   "date": "2026-12-12",
    "version": 1
   },
   "fx": {
-   "usd_per_eur": 1.0855,
-   "date": "2026-12-10",
+   "usd_per_eur": 1.082,
+   "date": "2026-12-11",
    "source": "European Central Bank euro reference rate",
    "url": "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml"
   }
@@ -135,130 +135,130 @@
   "cardmarket": {
    "label": "Cardmarket",
    "currency": "EUR",
-   "prices_as_of": "2026-12-10",
-   "prices_oldest": "2026-12-10",
+   "prices_as_of": "2026-12-11",
+   "prices_oldest": "2026-12-11",
    "bulk_threshold": 0.0,
    "price_basis": "Cardmarket Price Trend",
-   "ev_full": 5.808395385232744,
-   "ev_ex_bulk": 5.808395385232744,
+   "ev_full": 5.875176338268473,
+   "ev_ex_bulk": 5.875176338268473,
    "mc": {
     "n": 100000,
-    "mean": 5.8031149,
-    "std": 7.297434003526743,
-    "stderr": 0.023076512525905715,
-    "median": 3.22,
-    "p10": 1.6400000000000001,
-    "p90": 12.099999999999998,
+    "mean": 5.8707624,
+    "std": 7.3480519143114105,
+    "stderr": 0.023236580414384464,
+    "median": 3.25,
+    "p10": 1.6700000000000002,
+    "p90": 12.33100000000006,
     "prob_zero": 0.0,
     "prob_exceed": {
-     "1": 0.9998,
-     "2": 0.79202,
-     "5": 0.30665,
-     "10": 0.14615,
-     "20": 0.06177,
-     "50": 0.00275
+     "1": 0.99992,
+     "2": 0.80047,
+     "5": 0.30829,
+     "10": 0.14718,
+     "20": 0.06173,
+     "50": 0.00277
     },
     "histogram": {
      "scale": "log",
      "edges": [
-      0.92,
-      1.0192045577512716,
-      1.1291064462401796,
-      1.250859169776448,
-      1.3857406162403558,
-      1.5351664694926375,
-      1.700705068058505,
-      1.8840938660390378,
-      2.0872576690197837,
-      2.3123288363763685,
-      2.561669662015749,
-      2.8378971684560987,
-      3.1439105744781344,
-      3.482921724641885,
-      3.858488800049921,
-      4.274553664177299,
-      4.735483235741198,
-      5.246115322850181,
-      5.811809399497489,
-      6.438502857336437,
-      7.1327733231433506,
-      7.901907696037374,
-      8.75397862905559,
-      9.697929257815964,
-      10.743667065560254,
-      11.90216786976222,
-      13.18559102172,
-      14.607407028240512,
-      16.182538934902915,
-      17.927518954826592,
-      19.86066198688215,
-      22.002257844551853,
-      24.374784213028175,
-      27.003142569697896,
-      29.914919544177685,
-      33.14067646107445,
-      36.71427010444279,
-      40.67320807060797,
-      45.059042439053755,
-      49.9178058932517,
-      55.300494868853725,
-      61.26360480025708,
-      67.86972308336381,
-      75.18818597813161,
-      83.29580634561084,
-      92.27767985762377,
-      102.22807814087264,
-      113.25143822970712,
-      125.46345871261305,
-      138.99231407731926,
-      153.98
+      0.9700000000000001,
+      1.0734732458034406,
+      1.1879843396451277,
+      1.3147107268479508,
+      1.454955454888732,
+      1.6101605718132252,
+      1.7819219539062543,
+      1.9720057150805728,
+      2.182366366711832,
+      2.415166914645785,
+      2.672801100022569,
+      2.9579180126064264,
+      3.273449329704209,
+      3.622639460753272,
+      4.009078907536536,
+      4.43674118304676,
+      4.910023668613404,
+      5.4337928294001525,
+      6.0134342531955065,
+      6.654908027013783,
+      7.364810020909129,
+      8.15043970914539,
+      9.019875226084073,
+      9.982056428542794,
+      11.046876818702,
+      12.225285272745174,
+      13.52939862124408,
+      14.972626238881933,
+      16.569807924592116,
+      18.337366489846872,
+      20.293476624065118,
+      22.458251773475705,
+      24.853950954993646,
+      27.50520763164592,
+      30.43928300292837,
+      33.686346314518566,
+      37.27978506959279,
+      41.25654833145405,
+      45.65752664743556,
+      50.52797250059765,
+      55.917965612457245,
+      61.88292788116461,
+      68.48419324991133,
+      75.7896383651674,
+      83.87438050940746,
+      92.82154998472829,
+      102.72314488929125,
+      113.68097707571609,
+      125.80771901811909,
+      139.22806235206951,
+      154.07999999999998
      ],
      "counts": [
-      25,
-      238,
-      1107,
-      2155,
-      3626,
-      4774,
-      5278,
-      6006,
-      7002,
-      6290,
-      6116,
-      5948,
-      5658,
-      5093,
-      4808,
-      3668,
-      2787,
-      2226,
-      3004,
-      3280,
-      2526,
-      1477,
-      1522,
-      2837,
-      2284,
-      1344,
-      976,
-      498,
-      358,
-      890,
-      1021,
-      2320,
-      614,
-      296,
-      1183,
-      226,
-      106,
+      61,
+      349,
+      1260,
+      2504,
+      4176,
+      4891,
+      5827,
+      6414,
+      6635,
+      6423,
+      6241,
+      5629,
+      5317,
+      4793,
+      4500,
+      3581,
+      2807,
+      2081,
+      3179,
+      3171,
+      2196,
+      1260,
+      1951,
+      2415,
+      2194,
+      988,
+      898,
+      727,
+      827,
+      589,
+      1292,
+      2066,
+      564,
+      270,
+      1233,
+      158,
+      98,
       76,
-      81,
-      82,
+      95,
+      70,
       16,
-      53,
-      6,
-      63,
-      28,
+      54,
+      5,
+      65,
+      26,
       1,
       3,
       0,
@@ -266,214 +266,214 @@
       3
      ]
     },
-    "z_vs_analytic": 0.22882509767525422
+    "z_vs_analytic": 0.18995644753910162
    },
    "mc_ex_bulk": {
     "n": 100000,
-    "mean": 5.8031149,
-    "std": 7.297434003526743,
-    "stderr": 0.023076512525905715,
-    "median": 3.22,
-    "p10": 1.6400000000000001,
-    "p90": 12.099999999999998,
+    "mean": 5.8707624,
+    "std": 7.3480519143114105,
+    "stderr": 0.023236580414384464,
+    "median": 3.25,
+    "p10": 1.6700000000000002,
+    "p90": 12.33100000000006,
     "prob_zero": 0.0,
     "prob_exceed": {
-     "1": 0.9998,
-     "2": 0.79202,
-     "5": 0.30665,
-     "10": 0.14615,
-     "20": 0.06177,
-     "50": 0.00275
+     "1": 0.99992,
+     "2": 0.80047,
+     "5": 0.30829,
+     "10": 0.14718,
+     "20": 0.06173,
+     "50": 0.00277
     },
-    "z_vs_analytic": 0.22882509767525422
+    "z_vs_analytic": 0.18995644753910162
    },
    "bulk_variants": [
     {
      "threshold": 0.0,
-     "ev_ex_bulk": 5.808395385232744,
+     "ev_ex_bulk": 5.875176338268473,
      "mc_ex_bulk": {
       "n": 100000,
-      "mean": 5.8031149,
-      "std": 7.297434003526743,
-      "stderr": 0.023076512525905715,
-      "median": 3.22,
-      "p10": 1.6400000000000001,
-      "p90": 12.099999999999998,
+      "mean": 5.8707624,
+      "std": 7.3480519143114105,
+      "stderr": 0.023236580414384464,
+      "median": 3.25,
+      "p10": 1.6700000000000002,
+      "p90": 12.33100000000006,
       "prob_zero": 0.0,
       "prob_exceed": {
-       "1": 0.9998,
-       "2": 0.79202,
-       "5": 0.30665,
-       "10": 0.14615,
-       "20": 0.06177,
-       "50": 0.00275
+       "1": 0.99992,
+       "2": 0.80047,
+       "5": 0.30829,
+       "10": 0.14718,
+       "20": 0.06173,
+       "50": 0.00277
       },
-      "z_vs_analytic": 0.22882509767525422
+      "z_vs_analytic": 0.18995644753910162
      },
      "slots": {
       "common": {
-       "avg_value_ex_bulk": 0.10936363636363637,
-       "contribution_ex_bulk": 1.185814285714286,
+       "avg_value_ex_bulk": 0.1121818181818182,
+       "contribution_ex_bulk": 1.2163714285714289,
        "at_or_above_bulk": 110
       },
       "foilCommonOrBasic": {
-       "avg_value_ex_bulk": 1.211,
-       "contribution_ex_bulk": 0.1903,
+       "avg_value_ex_bulk": 1.2206923076923075,
+       "contribution_ex_bulk": 0.1918230769230769,
        "at_or_above_bulk": 130
       },
       "foilRare": {
-       "avg_value_ex_bulk": 16.369886363636365,
-       "contribution_ex_bulk": 0.23385551948051952,
+       "avg_value_ex_bulk": 16.38034090909091,
+       "contribution_ex_bulk": 0.23400487012987017,
        "at_or_above_bulk": 88
       },
       "foilUncommon": {
-       "avg_value_ex_bulk": 2.564831460674157,
-       "contribution_ex_bulk": 0.10992134831460673,
+       "avg_value_ex_bulk": 2.564943820224719,
+       "contribution_ex_bulk": 0.10992616372391652,
        "at_or_above_bulk": 89
       },
       "rare": {
-       "avg_value_ex_bulk": 2.620454545454545,
-       "contribution_ex_bulk": 2.58301948051948,
+       "avg_value_ex_bulk": 2.6396590909090913,
+       "contribution_ex_bulk": 2.6019496753246756,
        "at_or_above_bulk": 88
       },
       "uncommon": {
-       "avg_value_ex_bulk": 0.5091011235955055,
-       "contribution_ex_bulk": 1.505484751203852,
+       "avg_value_ex_bulk": 0.51438202247191,
+       "contribution_ex_bulk": 1.5211011235955054,
        "at_or_above_bulk": 89
       }
      }
     },
     {
      "threshold": 1.0,
-     "ev_ex_bulk": 4.063158153644109,
+     "ev_ex_bulk": 4.0802512518380505,
      "mc_ex_bulk": {
       "n": 100000,
-      "mean": 4.056209,
-      "std": 7.391102203206014,
-      "stderr": 0.023372717381219665,
-      "median": 1.57,
+      "mean": 4.0754066,
+      "std": 7.439230509144216,
+      "stderr": 0.02352491244790979,
+      "median": 1.48,
       "p10": 0.0,
-      "p90": 10.51,
-      "prob_zero": 0.37556,
+      "p90": 10.59,
+      "prob_zero": 0.38056,
       "prob_exceed": {
-       "1": 0.62426,
-       "2": 0.39953,
-       "5": 0.23671,
-       "10": 0.1132,
-       "20": 0.05277,
-       "50": 0.0025
+       "1": 0.61113,
+       "2": 0.43611,
+       "5": 0.23706,
+       "10": 0.11253,
+       "20": 0.05303,
+       "50": 0.00251
       },
-      "z_vs_analytic": 0.29731902930946286
+      "z_vs_analytic": 0.20593708260457083
      },
      "slots": {
       "common": {
-       "avg_value_ex_bulk": 0.01809090909090909,
-       "contribution_ex_bulk": 0.19615714285714286,
+       "avg_value_ex_bulk": 0.018727272727272728,
+       "contribution_ex_bulk": 0.20305714285714288,
        "at_or_above_bulk": 1
       },
       "foilCommonOrBasic": {
-       "avg_value_ex_bulk": 0.8151538461538461,
-       "contribution_ex_bulk": 0.12809560439560438,
+       "avg_value_ex_bulk": 0.8253076923076923,
+       "contribution_ex_bulk": 0.1296912087912088,
        "at_or_above_bulk": 17
       },
       "foilRare": {
-       "avg_value_ex_bulk": 16.341818181818184,
-       "contribution_ex_bulk": 0.2334545454545455,
+       "avg_value_ex_bulk": 16.35227272727273,
+       "contribution_ex_bulk": 0.23360389610389617,
        "at_or_above_bulk": 85
       },
       "foilUncommon": {
-       "avg_value_ex_bulk": 2.21438202247191,
-       "contribution_ex_bulk": 0.09490208667736758,
+       "avg_value_ex_bulk": 2.2147191011235954,
+       "contribution_ex_bulk": 0.09491653290529695,
        "at_or_above_bulk": 32
       },
       "rare": {
-       "avg_value_ex_bulk": 2.3779545454545454,
-       "contribution_ex_bulk": 2.343983766233766,
-       "at_or_above_bulk": 39
+       "avg_value_ex_bulk": 2.4094318181818184,
+       "contribution_ex_bulk": 2.375011363636364,
+       "at_or_above_bulk": 40
       },
       "uncommon": {
-       "avg_value_ex_bulk": 0.36067415730337077,
-       "contribution_ex_bulk": 1.066565008025682,
-       "at_or_above_bulk": 7
+       "avg_value_ex_bulk": 0.3530337078651685,
+       "contribution_ex_bulk": 1.0439711075441414,
+       "at_or_above_bulk": 6
       }
      }
     },
     {
      "threshold": 2.0,
-     "ev_ex_bulk": 3.4046858879884163,
+     "ev_ex_bulk": 3.64299276958996,
      "mc_ex_bulk": {
       "n": 100000,
-      "mean": 3.3990965,
-      "std": 7.40358340245855,
-      "stderr": 0.02341218639878807,
+      "mean": 3.6376567000000004,
+      "std": 7.479692078279759,
+      "stderr": 0.023652863164082476,
       "median": 0.0,
       "p10": 0.0,
-      "p90": 10.16,
-      "prob_zero": 0.6526,
+      "p90": 10.48,
+      "prob_zero": 0.58808,
       "prob_exceed": {
-       "1": 0.3474,
-       "2": 0.3474,
-       "5": 0.21583,
-       "10": 0.1014,
-       "20": 0.04982,
-       "50": 0.00243
+       "1": 0.41192,
+       "2": 0.41192,
+       "5": 0.22381,
+       "10": 0.10722,
+       "20": 0.05173,
+       "50": 0.00248
       },
-      "z_vs_analytic": 0.23873840286464926
+      "z_vs_analytic": 0.22559930918058033
      },
      "slots": {
       "common": {
-       "avg_value_ex_bulk": 0.0,
-       "contribution_ex_bulk": 0.0,
-       "at_or_above_bulk": 0
+       "avg_value_ex_bulk": 0.018727272727272728,
+       "contribution_ex_bulk": 0.20305714285714288,
+       "at_or_above_bulk": 1
       },
       "foilCommonOrBasic": {
-       "avg_value_ex_bulk": 0.6952307692307693,
-       "contribution_ex_bulk": 0.10925054945054946,
+       "avg_value_ex_bulk": 0.704,
+       "contribution_ex_bulk": 0.11062857142857142,
        "at_or_above_bulk": 6
       },
       "foilRare": {
-       "avg_value_ex_bulk": 16.213863636363637,
-       "contribution_ex_bulk": 0.2316266233766234,
+       "avg_value_ex_bulk": 16.224318181818184,
+       "contribution_ex_bulk": 0.23177597402597408,
        "at_or_above_bulk": 78
       },
       "foilUncommon": {
-       "avg_value_ex_bulk": 1.9883146067415727,
-       "contribution_ex_bulk": 0.0852134831460674,
+       "avg_value_ex_bulk": 1.9837078651685391,
+       "contribution_ex_bulk": 0.08501605136436596,
        "at_or_above_bulk": 18
       },
       "rare": {
-       "avg_value_ex_bulk": 2.1669318181818182,
-       "contribution_ex_bulk": 2.1359756493506494,
+       "avg_value_ex_bulk": 2.1895454545454545,
+       "contribution_ex_bulk": 2.1582662337662337,
        "at_or_above_bulk": 25
       },
       "uncommon": {
-       "avg_value_ex_bulk": 0.2849438202247191,
-       "contribution_ex_bulk": 0.8426195826645265,
+       "avg_value_ex_bulk": 0.288876404494382,
+       "contribution_ex_bulk": 0.8542487961476726,
        "at_or_above_bulk": 2
       }
      }
     },
     {
      "threshold": 5.0,
-     "ev_ex_bulk": 2.872310910157258,
+     "ev_ex_bulk": 2.9027186636397304,
      "mc_ex_bulk": {
       "n": 100000,
-      "mean": 2.8718983000000002,
-      "std": 7.385235515844661,
-      "stderr": 0.023354165286837668,
+      "mean": 2.9071376,
+      "std": 7.435468004807145,
+      "stderr": 0.023513014364498385,
       "median": 0.0,
       "p10": 0.0,
-      "p90": 9.14,
-      "prob_zero": 0.78812,
+      "p90": 9.66,
+      "prob_zero": 0.78732,
       "prob_exceed": {
-       "1": 0.21188,
-       "2": 0.21188,
-       "5": 0.21172,
-       "10": 0.09764,
-       "20": 0.04883,
-       "50": 0.00234
+       "1": 0.21268,
+       "2": 0.21268,
+       "5": 0.21252,
+       "10": 0.09761,
+       "20": 0.04977,
+       "50": 0.00237
       },
-      "z_vs_analytic": 0.017667518928216826
+      "z_vs_analytic": 0.18793576577495735
      },
      "slots": {
       "common": {
@@ -482,28 +482,28 @@
        "at_or_above_bulk": 0
       },
       "foilCommonOrBasic": {
-       "avg_value_ex_bulk": 0.6593846153846155,
-       "contribution_ex_bulk": 0.10361758241758243,
+       "avg_value_ex_bulk": 0.6681538461538462,
+       "contribution_ex_bulk": 0.1049956043956044,
        "at_or_above_bulk": 5
       },
       "foilRare": {
-       "avg_value_ex_bulk": 15.340681818181817,
-       "contribution_ex_bulk": 0.2191525974025974,
+       "avg_value_ex_bulk": 15.35715909090909,
+       "contribution_ex_bulk": 0.219387987012987,
        "at_or_above_bulk": 55
       },
       "foilUncommon": {
-       "avg_value_ex_bulk": 1.7169662921348312,
-       "contribution_ex_bulk": 0.07358426966292134,
+       "avg_value_ex_bulk": 1.7107865168539325,
+       "contribution_ex_bulk": 0.07331942215088282,
        "at_or_above_bulk": 10
       },
       "rare": {
-       "avg_value_ex_bulk": 1.81375,
-       "contribution_ex_bulk": 1.7878392857142855,
+       "avg_value_ex_bulk": 1.8374999999999997,
+       "contribution_ex_bulk": 1.8112499999999996,
        "at_or_above_bulk": 15
       },
       "uncommon": {
-       "avg_value_ex_bulk": 0.23269662921348314,
-       "contribution_ex_bulk": 0.6881171749598716,
+       "avg_value_ex_bulk": 0.23460674157303368,
+       "contribution_ex_bulk": 0.6937656500802568,
        "at_or_above_bulk": 1
       }
      }
@@ -515,10 +515,10 @@
      "foil": false,
      "cards": 110,
      "expected_count": 10.842857142857143,
-     "avg_value": 0.10936363636363637,
-     "contribution": 1.185814285714286,
-     "avg_value_ex_bulk": 0.10936363636363637,
-     "contribution_ex_bulk": 1.185814285714286,
+     "avg_value": 0.1121818181818182,
+     "contribution": 1.2163714285714289,
+     "avg_value_ex_bulk": 0.1121818181818182,
+     "contribution_ex_bulk": 1.2163714285714289,
      "at_or_above_bulk": 110,
      "missing_prices": 0
     },
@@ -527,10 +527,10 @@
      "foil": true,
      "cards": 130,
      "expected_count": 0.15714285714285714,
-     "avg_value": 1.211,
-     "contribution": 0.1903,
-     "avg_value_ex_bulk": 1.211,
-     "contribution_ex_bulk": 0.1903,
+     "avg_value": 1.2206923076923075,
+     "contribution": 0.1918230769230769,
+     "avg_value_ex_bulk": 1.2206923076923075,
+     "contribution_ex_bulk": 0.1918230769230769,
      "at_or_above_bulk": 130,
      "missing_prices": 0
     },
@@ -539,10 +539,10 @@
      "foil": true,
      "cards": 88,
      "expected_count": 0.014285714285714287,
-     "avg_value": 16.369886363636365,
-     "contribution": 0.23385551948051952,
-     "avg_value_ex_bulk": 16.369886363636365,
-     "contribution_ex_bulk": 0.23385551948051952,
+     "avg_value": 16.38034090909091,
+     "contribution": 0.23400487012987017,
+     "avg_value_ex_bulk": 16.38034090909091,
+     "contribution_ex_bulk": 0.23400487012987017,
      "at_or_above_bulk": 88,
      "missing_prices": 0
     },
@@ -551,10 +551,10 @@
      "foil": true,
      "cards": 89,
      "expected_count": 0.04285714285714286,
-     "avg_value": 2.564831460674157,
-     "contribution": 0.10992134831460673,
-     "avg_value_ex_bulk": 2.564831460674157,
-     "contribution_ex_bulk": 0.10992134831460673,
+     "avg_value": 2.564943820224719,
+     "contribution": 0.10992616372391652,
+     "avg_value_ex_bulk": 2.564943820224719,
+     "contribution_ex_bulk": 0.10992616372391652,
      "at_or_above_bulk": 89,
      "missing_prices": 0
     },
@@ -563,10 +563,10 @@
      "foil": false,
      "cards": 88,
      "expected_count": 0.9857142857142857,
-     "avg_value": 2.620454545454545,
-     "contribution": 2.58301948051948,
-     "avg_value_ex_bulk": 2.620454545454545,
-     "contribution_ex_bulk": 2.58301948051948,
+     "avg_value": 2.6396590909090913,
+     "contribution": 2.6019496753246756,
+     "avg_value_ex_bulk": 2.6396590909090913,
+     "contribution_ex_bulk": 2.6019496753246756,
      "at_or_above_bulk": 88,
      "missing_prices": 0
     },
@@ -575,10 +575,10 @@
      "foil": false,
      "cards": 89,
      "expected_count": 2.9571428571428573,
-     "avg_value": 0.5091011235955055,
-     "contribution": 1.505484751203852,
-     "avg_value_ex_bulk": 0.5091011235955055,
-     "contribution_ex_bulk": 1.505484751203852,
+     "avg_value": 0.51438202247191,
+     "contribution": 1.5211011235955054,
+     "avg_value_ex_bulk": 0.51438202247191,
+     "contribution_ex_bulk": 1.5211011235955054,
      "at_or_above_bulk": 89,
      "missing_prices": 0
     }
@@ -590,10 +590,10 @@
      "rarity": "uncommon",
      "sheet": "uncommon",
      "foil": false,
-     "price": 20.71,
+     "price": 20.88,
      "expected_copies": 0.033226324237560195,
-     "contribution": 0.6881171749598717,
-     "share": 0.11846941010753843
+     "contribution": 0.6937656500802568,
+     "share": 0.1180842259255018
     },
     {
      "name": "Minamo, School at Water's Edge",
@@ -604,7 +604,7 @@
      "price": 29.99,
      "expected_copies": 0.011201298701298702,
      "contribution": 0.33592694805194806,
-     "share": 0.05783472469970075
+     "share": 0.05717733880834497
     },
     {
      "name": "Shizo, Death's Storehouse",
@@ -615,7 +615,7 @@
      "price": 19.93,
      "expected_copies": 0.011201298701298702,
      "contribution": 0.22324188311688312,
-     "share": 0.03843434689113157
+     "share": 0.03799747790764639
     },
     {
      "name": "Desperate Ritual",
@@ -623,10 +623,10 @@
      "rarity": "common",
      "sheet": "common",
      "foil": false,
-     "price": 1.99,
+     "price": 2.06,
      "expected_copies": 0.09857142857142857,
-     "contribution": 0.19615714285714286,
-     "share": 0.03377131373595064
+     "contribution": 0.20305714285714288,
+     "share": 0.034561880557441735
     },
     {
      "name": "Kokusho, the Evening Star",
@@ -634,10 +634,10 @@
      "rarity": "rare",
      "sheet": "rare",
      "foil": false,
-     "price": 16.75,
+     "price": 16.61,
      "expected_copies": 0.011201298701298702,
-     "contribution": 0.18762175324675326,
-     "share": 0.03230182189796558
+     "contribution": 0.18605357142857143,
+     "share": 0.031667742501054016
     },
     {
      "name": "Ghostly Prison",
@@ -645,10 +645,10 @@
      "rarity": "uncommon",
      "sheet": "uncommon",
      "foil": false,
-     "price": 4.65,
+     "price": 4.83,
      "expected_copies": 0.033226324237560195,
-     "contribution": 0.15450240770465493,
-     "share": 0.026599843408983765
+     "contribution": 0.16048314606741573,
+     "share": 0.027315460307479583
     },
     {
      "name": "Marrow-Gnawer",
@@ -656,10 +656,10 @@
      "rarity": "rare",
      "sheet": "rare",
      "foil": false,
-     "price": 11.94,
+     "price": 13.35,
      "expected_copies": 0.011201298701298702,
-     "contribution": 0.1337435064935065,
-     "share": 0.023025895729057253
+     "contribution": 0.14953733766233765,
+     "share": 0.02545239990301451
     },
     {
      "name": "Shinka, the Bloodsoaked Keep",
@@ -667,10 +667,10 @@
      "rarity": "rare",
      "sheet": "rare",
      "foil": false,
-     "price": 10.16,
+     "price": 10.48,
      "expected_copies": 0.011201298701298702,
-     "contribution": 0.11380519480519481,
-     "share": 0.01959322450646748
+     "contribution": 0.11738961038961039,
+     "share": 0.0199806105605687
     },
     {
      "name": "Azusa, Lost but Seeking",
@@ -678,10 +678,10 @@
      "rarity": "rare",
      "sheet": "rare",
      "foil": false,
-     "price": 9.14,
+     "price": 9.66,
      "expected_copies": 0.011201298701298702,
-     "contribution": 0.10237987012987014,
-     "share": 0.017626188187904797
+     "contribution": 0.10820454545454546,
+     "share": 0.01841724217701275
     },
     {
      "name": "Eiganjo Castle",
@@ -689,21 +689,10 @@
      "rarity": "rare",
      "sheet": "rare",
      "foil": false,
-     "price": 9.13,
+     "price": 9.17,
      "expected_copies": 0.011201298701298702,
-     "contribution": 0.10226785714285716,
-     "share": 0.01760690351811497
-    },
-    {
-     "name": "Dosan the Falling Leaf",
-     "number": "205",
-     "rarity": "rare",
-     "sheet": "rare",
-     "foil": false,
-     "price": 8.61,
-     "expected_copies": 0.011201298701298702,
-     "contribution": 0.09644318181818182,
-     "share": 0.016604100689043798
+     "contribution": 0.1027159090909091,
+     "share": 0.01748303424049761
     },
     {
      "name": "Hall of the Bandit Lord",
@@ -711,10 +700,21 @@
      "rarity": "rare",
      "sheet": "rare",
      "foil": false,
-     "price": 8.52,
+     "price": 8.55,
      "expected_copies": 0.011201298701298702,
-     "contribution": 0.09543506493506493,
-     "share": 0.016430538660935325
+     "contribution": 0.09577110389610391,
+     "share": 0.01630097521878458
+    },
+    {
+     "name": "Dosan the Falling Leaf",
+     "number": "205",
+     "rarity": "rare",
+     "sheet": "rare",
+     "foil": false,
+     "price": 8.53,
+     "expected_copies": 0.011201298701298702,
+     "contribution": 0.09554707792207792,
+     "share": 0.016262844282600285
     },
     {
      "name": "Kiki-Jiki, Mirror Breaker",
@@ -722,10 +722,10 @@
      "rarity": "rare",
      "sheet": "rare",
      "foil": false,
-     "price": 8.05,
+     "price": 8.12,
      "expected_copies": 0.011201298701298702,
-     "contribution": 0.09017045454545455,
-     "share": 0.015524159180813306
+     "contribution": 0.09095454545454545,
+     "share": 0.015481160090822312
     },
     {
      "name": "Kodama's Reach",
@@ -733,10 +733,10 @@
      "rarity": "common",
      "sheet": "common",
      "foil": false,
-     "price": 0.77,
+     "price": 0.78,
      "expected_copies": 0.09857142857142857,
-     "contribution": 0.07590000000000001,
-     "share": 0.013067292249588941
+     "contribution": 0.0768857142857143,
+     "share": 0.013086537298448813
     },
     {
      "name": "Forbidden Orchard",
@@ -744,10 +744,10 @@
      "rarity": "rare",
      "sheet": "rare",
      "foil": false,
-     "price": 6.19,
+     "price": 6.05,
      "expected_copies": 0.011201298701298702,
-     "contribution": 0.06933603896103897,
-     "share": 0.011937210599904892
+     "contribution": 0.06776785714285714,
+     "share": 0.01153460819574815
     }
    ],
    "price_coverage": {
@@ -761,12 +761,12 @@
     "threshold": 0.5,
     "entries_judged": 594,
     "entries_total": 594,
-    "entries_disagree": 315,
-    "disagree_ev": 1.560282478195961,
-    "disagree_share": 0.2686253904413637,
-    "ev_median_measure": 5.762217521242801,
+    "entries_disagree": 312,
+    "disagree_ev": 1.5152411248863489,
+    "disagree_share": 0.2579056419152381,
+    "ev_median_measure": 5.818647672973095,
     "trend_matches_site_price": {
-     "matches": 418,
+     "matches": 492,
      "compared": 594
     }
    },
@@ -776,45 +776,45 @@
     "low": 15,
     "avg": 25.26,
     "avg30": null,
-    "date": "2026-12-11",
+    "date": "2026-12-12",
     "product": "Champions of Kamigawa Booster Pack",
     "product_id": 210047,
     "source": "Cardmarket price guide",
     "source_url": "https://www.cardmarket.com/en/Magic/Products/Search?searchString=Champions+of+Kamigawa+Booster+Pack",
-    "share_packs_worth_more": 0.02564,
+    "share_packs_worth_more": 0.02621,
     "share_packs_worth_more_by": {
-     "0": 0.02564,
-     "1": 0.02329,
-     "2": 0.02272,
-     "5": 0.02161
+     "0": 0.02621,
+     "1": 0.02335,
+     "2": 0.0231,
+     "5": 0.02162
     }
    }
   },
   "tcgplayer": {
    "label": "TCGplayer",
    "currency": "USD",
-   "prices_as_of": "2026-12-10",
-   "prices_oldest": "2026-12-10",
+   "prices_as_of": "2026-12-11",
+   "prices_oldest": "2026-12-11",
    "bulk_threshold": 0.0,
    "price_basis": "TCGplayer Market Price (Near Mint)",
-   "ev_full": 12.327940159559539,
-   "ev_ex_bulk": 12.327940159559539,
+   "ev_full": 12.328183822076799,
+   "ev_ex_bulk": 12.328183822076799,
    "mc": {
     "n": 100000,
-    "mean": 12.3377178,
-    "std": 16.262479485181625,
-    "stderr": 0.05142647557493642,
-    "median": 7.37,
-    "p10": 2.7700000000000005,
-    "p90": 26.79,
+    "mean": 12.337888300000001,
+    "std": 16.262567455993093,
+    "stderr": 0.05142675376306827,
+    "median": 7.370000000000001,
+    "p10": 2.78,
+    "p90": 26.759999999999998,
     "prob_zero": 0.0,
     "prob_exceed": {
      "1": 1.0,
-     "2": 0.9968,
-     "5": 0.64231,
-     "10": 0.36594,
-     "20": 0.15266,
-     "50": 0.02925
+     "2": 0.99693,
+     "5": 0.64268,
+     "10": 0.36636,
+     "20": 0.15234,
+     "50": 0.02923
     },
     "histogram": {
      "scale": "log",
@@ -823,8 +823,8 @@
       1.775594936871703,
       1.9828536980153633,
       2.2143050231153536,
-      2.4727728224737118,
-      2.7614106312064615,
+      2.472772822473712,
+      2.761410631206462,
       3.083740085153388,
       3.443693887941303,
       3.8456637934368603,
@@ -837,26 +837,26 @@
       8.329112516060178,
       9.301339630283763,
       10.387051291607529,
-      11.599494139877367,
+      11.599494139877372,
       12.953461047194496,
       14.46547160400213,
       16.15397367265885,
-      18.03956846763009,
-      20.14526190847447,
-      22.496745312353237,
+      18.039568467630097,
+      20.14526190847448,
+      22.49674531235325,
       25.12270885075891,
       28.055191594911598,
-      31.329972420685902,
-      34.98700654245282,
+      31.32997242068592,
+      34.98700654245283,
       39.07091300193486,
       43.631519059868126,
-      48.72446813253022,
-      54.41189869049516,
-      60.76320240277939,
+      48.72446813253024,
+      54.41189869049518,
+      60.76320240277942,
       67.85587077640609,
       75.77644062113662,
-      84.62154987487384,
-      94.49911667173727,
+      84.62154987487388,
+      94.49911667173733,
       105.52965603848126,
       117.84775028411299,
       131.60369102276215,
@@ -872,44 +872,44 @@
       396.95
      ],
      "counts": [
-      20,
-      241,
-      1424,
-      3495,
-      4685,
-      4482,
-      4543,
-      4891,
-      4810,
-      5408,
-      4240,
-      4209,
+      18,
+      235,
+      1394,
+      3469,
+      4689,
+      4494,
+      4558,
+      4930,
+      4799,
+      5358,
+      4254,
+      4237,
       3908,
-      4065,
-      5102,
-      4754,
-      5185,
-      5082,
-      3292,
-      2460,
-      2287,
-      2957,
-      3305,
-      1873,
-      2322,
-      1407,
-      1098,
-      1403,
-      623,
+      4069,
+      5093,
+      4742,
+      5198,
+      5091,
+      3287,
+      2475,
+      2283,
+      3053,
+      3247,
+      1845,
+      2321,
+      1396,
+      1102,
+      1404,
+      625,
       1393,
-      1814,
-      774,
-      1183,
-      525,
-      158,
+      1807,
+      783,
+      1175,
+      529,
+      157,
       130,
-      44,
-      78,
+      33,
+      89,
       39,
       24,
       57,
@@ -924,201 +924,201 @@
       23
      ]
     },
-    "z_vs_analytic": 0.19012853459525345
+    "z_vs_analytic": 0.18870485132918696
    },
    "mc_ex_bulk": {
     "n": 100000,
-    "mean": 12.3377178,
-    "std": 16.262479485181625,
-    "stderr": 0.05142647557493642,
-    "median": 7.37,
-    "p10": 2.7700000000000005,
-    "p90": 26.79,
+    "mean": 12.337888300000001,
+    "std": 16.262567455993093,
+    "stderr": 0.05142675376306827,
+    "median": 7.370000000000001,
+    "p10": 2.78,
+    "p90": 26.759999999999998,
     "prob_zero": 0.0,
     "prob_exceed": {
      "1": 1.0,
-     "2": 0.9968,
-     "5": 0.64231,
-     "10": 0.36594,
-     "20": 0.15266,
-     "50": 0.02925
+     "2": 0.99693,
+     "5": 0.64268,
+     "10": 0.36636,
+     "20": 0.15234,
+     "50": 0.02923
     },
-    "z_vs_analytic": 0.19012853459525345
+    "z_vs_analytic": 0.18870485132918696
    },
    "bulk_variants": [
     {
      "threshold": 0.0,
-     "ev_ex_bulk": 12.327940159559539,
+     "ev_ex_bulk": 12.328183822076799,
      "mc_ex_bulk": {
       "n": 100000,
-      "mean": 12.3377178,
-      "std": 16.262479485181625,
-      "stderr": 0.05142647557493642,
-      "median": 7.37,
-      "p10": 2.7700000000000005,
-      "p90": 26.79,
+      "mean": 12.337888300000001,
+      "std": 16.262567455993093,
+      "stderr": 0.05142675376306827,
+      "median": 7.370000000000001,
+      "p10": 2.78,
+      "p90": 26.759999999999998,
       "prob_zero": 0.0,
       "prob_exceed": {
        "1": 1.0,
-       "2": 0.9968,
-       "5": 0.64231,
-       "10": 0.36594,
-       "20": 0.15266,
-       "50": 0.02925
+       "2": 0.99693,
+       "5": 0.64268,
+       "10": 0.36636,
+       "20": 0.15234,
+       "50": 0.02923
       },
-      "z_vs_analytic": 0.19012853459525345
+      "z_vs_analytic": 0.18870485132918696
      },
      "slots": {
       "common": {
-       "avg_value_ex_bulk": 0.22318181818181815,
-       "contribution_ex_bulk": 2.419928571428571,
+       "avg_value_ex_bulk": 0.22372727272727272,
+       "contribution_ex_bulk": 2.425842857142857,
        "at_or_above_bulk": 110
       },
       "foilCommonOrBasic": {
-       "avg_value_ex_bulk": 3.438076923076923,
-       "contribution_ex_bulk": 0.5402692307692307,
+       "avg_value_ex_bulk": 3.4376153846153845,
+       "contribution_ex_bulk": 0.5401967032967032,
        "at_or_above_bulk": 130
       },
       "foilRare": {
-       "avg_value_ex_bulk": 36.092727272727274,
-       "contribution_ex_bulk": 0.5156103896103896,
+       "avg_value_ex_bulk": 36.10852272727273,
+       "contribution_ex_bulk": 0.515836038961039,
        "at_or_above_bulk": 88
       },
       "foilUncommon": {
-       "avg_value_ex_bulk": 6.4239325842696635,
-       "contribution_ex_bulk": 0.27531139646869984,
+       "avg_value_ex_bulk": 6.422808988764046,
+       "contribution_ex_bulk": 0.27526324237560196,
        "at_or_above_bulk": 89
       },
       "rare": {
-       "avg_value_ex_bulk": 5.829886363636363,
-       "contribution_ex_bulk": 5.746602272727272,
+       "avg_value_ex_bulk": 5.828409090909091,
+       "contribution_ex_bulk": 5.745146103896103,
        "at_or_above_bulk": 88
       },
       "uncommon": {
-       "avg_value_ex_bulk": 0.9570786516853932,
-       "contribution_ex_bulk": 2.830218298555377,
+       "avg_value_ex_bulk": 0.95561797752809,
+       "contribution_ex_bulk": 2.8258988764044948,
        "at_or_above_bulk": 89
       }
      }
     },
     {
      "threshold": 1.0,
-     "ev_ex_bulk": 10.135029054091975,
+     "ev_ex_bulk": 10.133572478083714,
      "mc_ex_bulk": {
       "n": 100000,
-      "mean": 10.142146,
-      "std": 16.35641787656275,
-      "stderr": 0.051723534851433106,
-      "median": 5.33,
+      "mean": 10.1406536,
+      "std": 16.356938320636882,
+      "stderr": 0.05172518064010209,
+      "median": 5.31,
       "p10": 0.0,
-      "p90": 24.869999999999997,
+      "p90": 24.86,
       "prob_zero": 0.14719,
       "prob_exceed": {
        "1": 0.84297,
        "2": 0.72071,
-       "5": 0.50648,
-       "10": 0.28352,
-       "20": 0.13955,
-       "50": 0.02649
+       "5": 0.50642,
+       "10": 0.28354,
+       "20": 0.1397,
+       "50": 0.02644
       },
-      "z_vs_analytic": 0.13759589185982318
+      "z_vs_analytic": 0.13689893063024625
      },
      "slots": {
       "common": {
-       "avg_value_ex_bulk": 0.09054545454545454,
-       "contribution_ex_bulk": 0.9817714285714285,
+       "avg_value_ex_bulk": 0.0910909090909091,
+       "contribution_ex_bulk": 0.9876857142857144,
        "at_or_above_bulk": 4
       },
       "foilCommonOrBasic": {
-       "avg_value_ex_bulk": 3.167615384615385,
-       "contribution_ex_bulk": 0.4977681318681319,
+       "avg_value_ex_bulk": 3.1673846153846155,
+       "contribution_ex_bulk": 0.49773186813186815,
        "at_or_above_bulk": 49
       },
       "foilRare": {
-       "avg_value_ex_bulk": 36.05613636363637,
-       "contribution_ex_bulk": 0.5150876623376625,
+       "avg_value_ex_bulk": 36.071931818181824,
+       "contribution_ex_bulk": 0.5153133116883118,
        "at_or_above_bulk": 83
       },
       "foilUncommon": {
-       "avg_value_ex_bulk": 6.173707865168539,
-       "contribution_ex_bulk": 0.2645874799357945,
+       "avg_value_ex_bulk": 6.17370786516854,
+       "contribution_ex_bulk": 0.26458747993579457,
        "at_or_above_bulk": 43
       },
       "rare": {
-       "avg_value_ex_bulk": 5.666136363636363,
-       "contribution_ex_bulk": 5.585191558441557,
+       "avg_value_ex_bulk": 5.663522727272727,
+       "contribution_ex_bulk": 5.582615259740259,
        "at_or_above_bulk": 57
       },
       "uncommon": {
-       "avg_value_ex_bulk": 0.7746067415730337,
-       "contribution_ex_bulk": 2.2906227929373997,
+       "avg_value_ex_bulk": 0.7729213483146068,
+       "contribution_ex_bulk": 2.285638844301766,
        "at_or_above_bulk": 10
       }
      }
     },
     {
      "threshold": 2.0,
-     "ev_ex_bulk": 9.478769678916589,
+     "ev_ex_bulk": 9.479082656388554,
      "mc_ex_bulk": {
       "n": 100000,
-      "mean": 9.485806499999999,
-      "std": 16.439157192157072,
-      "stderr": 0.05198517954075465,
-      "median": 4.83,
+      "mean": 9.4860585,
+      "std": 16.439803389850276,
+      "stderr": 0.051987222997283915,
+      "median": 4.8,
       "p10": 0.0,
-      "p90": 24.240000000000002,
+      "p90": 24.3,
       "prob_zero": 0.31716,
       "prob_exceed": {
        "1": 0.68284,
        "2": 0.68272,
        "5": 0.4742,
-       "10": 0.27173,
-       "20": 0.13763,
+       "10": 0.27169,
+       "20": 0.13764,
        "50": 0.02599
       },
-      "z_vs_analytic": 0.13536206175634696
+      "z_vs_analytic": 0.13418380919886147
      },
      "slots": {
       "common": {
-       "avg_value_ex_bulk": 0.07045454545454545,
-       "contribution_ex_bulk": 0.7639285714285714,
+       "avg_value_ex_bulk": 0.071,
+       "contribution_ex_bulk": 0.7698428571428572,
        "at_or_above_bulk": 2
       },
       "foilCommonOrBasic": {
-       "avg_value_ex_bulk": 2.8897692307692306,
-       "contribution_ex_bulk": 0.4541065934065934,
+       "avg_value_ex_bulk": 2.8895384615384616,
+       "contribution_ex_bulk": 0.4540703296703297,
        "at_or_above_bulk": 22
       },
       "foilRare": {
-       "avg_value_ex_bulk": 36.020227272727276,
-       "contribution_ex_bulk": 0.5145746753246754,
+       "avg_value_ex_bulk": 36.03602272727273,
+       "contribution_ex_bulk": 0.5148003246753248,
        "at_or_above_bulk": 81
       },
       "foilUncommon": {
-       "avg_value_ex_bulk": 5.991685393258428,
-       "contribution_ex_bulk": 0.2567865168539326,
+       "avg_value_ex_bulk": 5.991685393258429,
+       "contribution_ex_bulk": 0.25678651685393267,
        "at_or_above_bulk": 31
       },
       "rare": {
-       "avg_value_ex_bulk": 5.394431818181818,
-       "contribution_ex_bulk": 5.317368506493506,
+       "avg_value_ex_bulk": 5.391590909090908,
+       "contribution_ex_bulk": 5.3145681818181805,
        "at_or_above_bulk": 40
       },
       "uncommon": {
-       "avg_value_ex_bulk": 0.7344943820224719,
-       "contribution_ex_bulk": 2.1720048154093097,
+       "avg_value_ex_bulk": 0.7334831460674157,
+       "contribution_ex_bulk": 2.1690144462279295,
        "at_or_above_bulk": 8
       }
      }
     },
     {
      "threshold": 5.0,
-     "ev_ex_bulk": 8.130742198251188,
+     "ev_ex_bulk": 8.130474990458978,
      "mc_ex_bulk": {
       "n": 100000,
-      "mean": 8.1440883,
-      "std": 16.492450872085712,
-      "stderr": 0.05215370895422115,
+      "mean": 8.1436622,
+      "std": 16.492997645485932,
+      "stderr": 0.05215543800352984,
       "median": 0.0,
       "p10": 0.0,
       "p90": 22.94,
@@ -1131,12 +1131,12 @@
        "20": 0.13264,
        "50": 0.02485
       },
-      "z_vs_analytic": 0.2558993792853184
+      "z_vs_analytic": 0.2528443829793695
      },
      "slots": {
       "common": {
-       "avg_value_ex_bulk": 0.05054545454545454,
-       "contribution_ex_bulk": 0.5480571428571428,
+       "avg_value_ex_bulk": 0.050727272727272725,
+       "contribution_ex_bulk": 0.5500285714285714,
        "at_or_above_bulk": 1
       },
       "foilCommonOrBasic": {
@@ -1145,8 +1145,8 @@
        "at_or_above_bulk": 10
       },
       "foilRare": {
-       "avg_value_ex_bulk": 35.59295454545455,
-       "contribution_ex_bulk": 0.5084707792207793,
+       "avg_value_ex_bulk": 35.60875,
+       "contribution_ex_bulk": 0.5086964285714286,
        "at_or_above_bulk": 70
       },
       "foilUncommon": {
@@ -1155,8 +1155,8 @@
        "at_or_above_bulk": 18
       },
       "rare": {
-       "avg_value_ex_bulk": 4.922954545454545,
-       "contribution_ex_bulk": 4.852626623376623,
+       "avg_value_ex_bulk": 4.920454545454545,
+       "contribution_ex_bulk": 4.850162337662337,
        "at_or_above_bulk": 28
       },
       "uncommon": {
@@ -1173,10 +1173,10 @@
      "foil": false,
      "cards": 110,
      "expected_count": 10.842857142857143,
-     "avg_value": 0.22318181818181815,
-     "contribution": 2.419928571428571,
-     "avg_value_ex_bulk": 0.22318181818181815,
-     "contribution_ex_bulk": 2.419928571428571,
+     "avg_value": 0.22372727272727272,
+     "contribution": 2.425842857142857,
+     "avg_value_ex_bulk": 0.22372727272727272,
+     "contribution_ex_bulk": 2.425842857142857,
      "at_or_above_bulk": 110,
      "missing_prices": 0
     },
@@ -1185,10 +1185,10 @@
      "foil": true,
      "cards": 130,
      "expected_count": 0.15714285714285714,
-     "avg_value": 3.438076923076923,
-     "contribution": 0.5402692307692307,
-     "avg_value_ex_bulk": 3.438076923076923,
-     "contribution_ex_bulk": 0.5402692307692307,
+     "avg_value": 3.4376153846153845,
+     "contribution": 0.5401967032967032,
+     "avg_value_ex_bulk": 3.4376153846153845,
+     "contribution_ex_bulk": 0.5401967032967032,
      "at_or_above_bulk": 130,
      "missing_prices": 0
     },
@@ -1197,10 +1197,10 @@
      "foil": true,
      "cards": 88,
      "expected_count": 0.014285714285714287,
-     "avg_value": 36.092727272727274,
-     "contribution": 0.5156103896103896,
-     "avg_value_ex_bulk": 36.092727272727274,
-     "contribution_ex_bulk": 0.5156103896103896,
+     "avg_value": 36.10852272727273,
+     "contribution": 0.515836038961039,
+     "avg_value_ex_bulk": 36.10852272727273,
+     "contribution_ex_bulk": 0.515836038961039,
      "at_or_above_bulk": 88,
      "missing_prices": 0
     },
@@ -1209,10 +1209,10 @@
      "foil": true,
      "cards": 89,
      "expected_count": 0.04285714285714286,
-     "avg_value": 6.4239325842696635,
-     "contribution": 0.27531139646869984,
-     "avg_value_ex_bulk": 6.4239325842696635,
-     "contribution_ex_bulk": 0.27531139646869984,
+     "avg_value": 6.422808988764046,
+     "contribution": 0.27526324237560196,
+     "avg_value_ex_bulk": 6.422808988764046,
+     "contribution_ex_bulk": 0.27526324237560196,
      "at_or_above_bulk": 89,
      "missing_prices": 0
     },
@@ -1221,10 +1221,10 @@
      "foil": false,
      "cards": 88,
      "expected_count": 0.9857142857142857,
-     "avg_value": 5.829886363636363,
-     "contribution": 5.746602272727272,
-     "avg_value_ex_bulk": 5.829886363636363,
-     "contribution_ex_bulk": 5.746602272727272,
+     "avg_value": 5.828409090909091,
+     "contribution": 5.745146103896103,
+     "avg_value_ex_bulk": 5.828409090909091,
+     "contribution_ex_bulk": 5.745146103896103,
      "at_or_above_bulk": 88,
      "missing_prices": 0
     },
@@ -1233,10 +1233,10 @@
      "foil": false,
      "cards": 89,
      "expected_count": 2.9571428571428573,
-     "avg_value": 0.9570786516853932,
-     "contribution": 2.830218298555377,
-     "avg_value_ex_bulk": 0.9570786516853932,
-     "contribution_ex_bulk": 2.830218298555377,
+     "avg_value": 0.95561797752809,
+     "contribution": 2.8258988764044948,
+     "avg_value_ex_bulk": 0.95561797752809,
+     "contribution_ex_bulk": 2.8258988764044948,
      "at_or_above_bulk": 89,
      "missing_prices": 0
     }
@@ -1251,7 +1251,7 @@
      "price": 39.9,
      "expected_copies": 0.033226324237560195,
      "contribution": 1.3257303370786517,
-     "share": 0.10753867393253297
+     "share": 0.10753654846584855
     },
     {
      "name": "Minamo, School at Water's Edge",
@@ -1262,7 +1262,7 @@
      "price": 55.89,
      "expected_copies": 0.011201298701298702,
      "contribution": 0.6260405844155844,
-     "share": 0.050782253670344876
+     "share": 0.050781249975726105
     },
     {
      "name": "Desperate Ritual",
@@ -1270,10 +1270,10 @@
      "rarity": "common",
      "sheet": "common",
      "foil": false,
-     "price": 5.56,
+     "price": 5.58,
      "expected_copies": 0.09857142857142857,
-     "contribution": 0.5480571428571428,
-     "share": 0.044456505771741525
+     "contribution": 0.5500285714285714,
+     "share": 0.044615539431169346
     },
     {
      "name": "Shizo, Death's Storehouse",
@@ -1284,7 +1284,7 @@
      "price": 41.4,
      "expected_copies": 0.011201298701298702,
      "contribution": 0.4637337662337662,
-     "share": 0.037616484200255464
+     "share": 0.037615740722760076
     },
     {
      "name": "Marrow-Gnawer",
@@ -1292,10 +1292,10 @@
      "rarity": "rare",
      "sheet": "rare",
      "foil": false,
-     "price": 30.91,
+     "price": 30.86,
      "expected_copies": 0.011201298701298702,
-     "contribution": 0.3462321428571429,
-     "share": 0.028085157648065132
+     "contribution": 0.34567207792207794,
+     "share": 0.02803917291556464
     },
     {
      "name": "Kokusho, the Evening Star",
@@ -1306,7 +1306,7 @@
      "price": 28.55,
      "expected_copies": 0.011201298701298702,
      "contribution": 0.31979707792207795,
-     "share": 0.025940836326504676
+     "share": 0.02594032361436716
     },
     {
      "name": "Dosan the Falling Leaf",
@@ -1317,7 +1317,7 @@
      "price": 22.94,
      "expected_copies": 0.011201298701298702,
      "contribution": 0.25695779220779225,
-     "share": 0.02084353013415122
+     "share": 0.020843118168601845
     },
     {
      "name": "Ghostly Prison",
@@ -1328,7 +1328,7 @@
      "price": 7.64,
      "expected_copies": 0.033226324237560195,
      "contribution": 0.2538491171749599,
-     "share": 0.02059136513394867
+     "share": 0.02059095815235797
     },
     {
      "name": "Hall of the Bandit Lord",
@@ -1339,7 +1339,7 @@
      "price": 20.69,
      "expected_copies": 0.011201298701298702,
      "contribution": 0.23175487012987014,
-     "share": 0.018799155992832987
+     "share": 0.018798784433669228
     },
     {
      "name": "Masako the Humorless",
@@ -1350,7 +1350,7 @@
      "price": 20.07,
      "expected_copies": 0.011201298701298702,
      "contribution": 0.22481006493506495,
-     "share": 0.018235817340558628
+     "share": 0.01823545691559891
     },
     {
      "name": "Orochi Leafcaller",
@@ -1361,7 +1361,7 @@
      "price": 183.7,
      "expected_copies": 0.0012087912087912088,
      "contribution": 0.22205494505494505,
-     "share": 0.01801233151531446
+     "share": 0.018011975507478913
     },
     {
      "name": "Kodama's Reach",
@@ -1369,10 +1369,10 @@
      "rarity": "common",
      "sheet": "common",
      "foil": false,
-     "price": 2.19,
+     "price": 2.23,
      "expected_copies": 0.09857142857142857,
-     "contribution": 0.21587142857142858,
-     "share": 0.017510745978437763
+     "contribution": 0.2198142857142857,
+     "share": 0.01783022453969671
     },
     {
      "name": "Boseiju, Who Shelters All",
@@ -1383,7 +1383,7 @@
      "price": 16.6,
      "expected_copies": 0.011201298701298702,
      "contribution": 0.18594155844155846,
-     "share": 0.015082938109281178
+     "share": 0.01508263999994728
     },
     {
      "name": "Kiki-Jiki, Mirror Breaker",
@@ -1391,21 +1391,21 @@
      "rarity": "rare",
      "sheet": "rare",
      "foil": false,
-     "price": 16.45,
+     "price": 16.53,
      "expected_copies": 0.011201298701298702,
-     "contribution": 0.18426136363636364,
-     "share": 0.014946646499859962
+     "contribution": 0.18515746753246756,
+     "share": 0.0150190385059716
     },
     {
-     "name": "Azusa, Lost but Seeking",
-     "number": "201",
+     "name": "Shinka, the Bloodsoaked Keep",
+     "number": "282",
      "rarity": "rare",
      "sheet": "rare",
      "foil": false,
-     "price": 15.79,
+     "price": 15.59,
      "expected_copies": 0.011201298701298702,
-     "contribution": 0.1768685064935065,
-     "share": 0.014346963418406614
+     "contribution": 0.17462824675324676,
+     "share": 0.014164961301155306
     }
    ],
    "price_coverage": {
@@ -1422,7 +1422,7 @@
      "sheet": "foilCommonOrBasic",
      "from_market": "cardmarket",
      "from_price": 0.35,
-     "from_date": "2026-12-10",
+     "from_date": "2026-12-11",
      "price": 0.38
     },
     {
@@ -1432,7 +1432,7 @@
      "sheet": "foilCommonOrBasic",
      "from_market": "cardmarket",
      "from_price": 0.29,
-     "from_date": "2026-12-10",
+     "from_date": "2026-12-11",
      "price": 0.31
     },
     {
@@ -1442,7 +1442,7 @@
      "sheet": "foilCommonOrBasic",
      "from_market": "cardmarket",
      "from_price": 0.52,
-     "from_date": "2026-12-10",
+     "from_date": "2026-12-11",
      "price": 0.56
     },
     {
@@ -1452,7 +1452,7 @@
      "sheet": "foilCommonOrBasic",
      "from_market": "cardmarket",
      "from_price": 0.38,
-     "from_date": "2026-12-10",
+     "from_date": "2026-12-11",
      "price": 0.41
     }
    ],
@@ -1461,14 +1461,14 @@
     "measure": "Market Price",
     "low": 39.51,
     "mid": 52.0,
-    "date": "2026-12-10",
+    "date": "2026-12-11",
     "product": "Champions of Kamigawa Booster Pack",
     "product_id": 27330,
     "source": "TCGplayer via tcgcsv.com",
     "source_url": "https://www.tcgplayer.com/product/27330",
-    "share_packs_worth_more": 0.06159,
+    "share_packs_worth_more": 0.0616,
     "share_packs_worth_more_by": {
-     "0": 0.06159,
+     "0": 0.0616,
      "1": 0.04714,
      "2": 0.04396,
      "5": 0.03402
@@ -1494,11 +1494,11 @@
     "tcgplayer": 0.018728571428571428
    },
    "cm_guide": {
-    "trend": 0.23,
-    "avg1": 0.19,
+    "trend": 0.21,
+    "avg1": 0.1,
     "avg7": 0.1,
     "avg30": 0.12,
-    "spread": 0.5652,
+    "spread": 0.5238,
     "disagree": true
    }
   },
@@ -1511,11 +1511,11 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 0.06,
+    "cardmarket": 0.07,
     "tcgplayer": 0.17
    },
    "contributions": {
-    "cardmarket": 0.005914285714285714,
+    "cardmarket": 0.006900000000000001,
     "tcgplayer": 0.01675714285714286
    },
    "cm_guide": {
@@ -1545,11 +1545,11 @@
    },
    "cm_guide": {
     "trend": 0.1,
-    "avg1": 0.04,
-    "avg7": 0.08,
-    "avg30": 0.07,
-    "spread": 0.6,
-    "disagree": true
+    "avg1": 0.05,
+    "avg7": 0.07,
+    "avg30": 0.06,
+    "spread": 0.5,
+    "disagree": false
    }
   },
   {
@@ -1636,19 +1636,19 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 0.3,
+    "cardmarket": 0.32,
     "tcgplayer": 1.2
    },
    "contributions": {
-    "cardmarket": 0.02957142857142857,
+    "cardmarket": 0.03154285714285714,
     "tcgplayer": 0.11828571428571429
    },
    "cm_guide": {
-    "trend": 0.32,
-    "avg1": 0.33,
+    "trend": 0.3,
+    "avg1": 0.22,
     "avg7": 0.23,
     "avg30": 0.26,
-    "spread": 0.3125,
+    "spread": 0.2667,
     "disagree": false
    }
   },
@@ -1711,11 +1711,11 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 0.04,
+    "cardmarket": 0.06,
     "tcgplayer": 0.04
    },
    "contributions": {
-    "cardmarket": 0.003942857142857143,
+    "cardmarket": 0.005914285714285714,
     "tcgplayer": 0.003942857142857143
    },
    "cm_guide": {
@@ -1736,11 +1736,11 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 0.07,
+    "cardmarket": 0.16,
     "tcgplayer": 0.12
    },
    "contributions": {
-    "cardmarket": 0.006900000000000001,
+    "cardmarket": 0.01577142857142857,
     "tcgplayer": 0.011828571428571428
    },
    "cm_guide": {
@@ -1786,11 +1786,11 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 0.04,
+    "cardmarket": 0.03,
     "tcgplayer": 0.03
    },
    "contributions": {
-    "cardmarket": 0.003942857142857143,
+    "cardmarket": 0.002957142857142857,
     "tcgplayer": 0.002957142857142857
    },
    "cm_guide": {
@@ -1811,11 +1811,11 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 0.04,
+    "cardmarket": 0.05,
     "tcgplayer": 0.11
    },
    "contributions": {
-    "cardmarket": 0.003942857142857143,
+    "cardmarket": 0.004928571428571429,
     "tcgplayer": 0.010842857142857144
    },
    "cm_guide": {
@@ -1836,19 +1836,19 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 0.07,
+    "cardmarket": 0.09,
     "tcgplayer": 0.11
    },
    "contributions": {
-    "cardmarket": 0.006900000000000001,
+    "cardmarket": 0.008871428571428572,
     "tcgplayer": 0.010842857142857144
    },
    "cm_guide": {
-    "trend": 0.09,
-    "avg1": 0.24,
-    "avg7": 0.07,
+    "trend": 0.08,
+    "avg1": 0.02,
+    "avg7": 0.05,
     "avg30": 0.06,
-    "spread": 2.0,
+    "spread": 0.75,
     "disagree": true
    }
   },
@@ -1861,19 +1861,19 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 0.35,
+    "cardmarket": 0.37,
     "tcgplayer": 0.46
    },
    "contributions": {
-    "cardmarket": 0.034499999999999996,
+    "cardmarket": 0.03647142857142857,
     "tcgplayer": 0.04534285714285714
    },
    "cm_guide": {
     "trend": 0.37,
-    "avg1": 0.46,
-    "avg7": 0.4,
+    "avg1": 0.41,
+    "avg7": 0.42,
     "avg30": 0.35,
-    "spread": 0.2973,
+    "spread": 0.1892,
     "disagree": false
    }
   },
@@ -1911,11 +1911,11 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 0.41,
+    "cardmarket": 0.42,
     "tcgplayer": 0.28
    },
    "contributions": {
-    "cardmarket": 0.040414285714285715,
+    "cardmarket": 0.0414,
     "tcgplayer": 0.027600000000000003
    },
    "cm_guide": {
@@ -2045,11 +2045,11 @@
    },
    "cm_guide": {
     "trend": 0.1,
-    "avg1": 0.02,
+    "avg1": 0.14,
     "avg7": 0.1,
-    "avg30": 0.09,
-    "spread": 0.8,
-    "disagree": true
+    "avg30": 0.1,
+    "spread": 0.4,
+    "disagree": false
    }
   },
   {
@@ -2061,19 +2061,19 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 0.02,
+    "cardmarket": 0.03,
     "tcgplayer": 0.14
    },
    "contributions": {
-    "cardmarket": 0.0019714285714285715,
+    "cardmarket": 0.002957142857142857,
     "tcgplayer": 0.013800000000000002
    },
    "cm_guide": {
-    "trend": 0.03,
-    "avg1": 0.2,
-    "avg7": 0.12,
-    "avg30": 0.16,
-    "spread": 5.6667,
+    "trend": 0.07,
+    "avg1": 0.05,
+    "avg7": 0.11,
+    "avg30": 0.13,
+    "spread": 1.1429,
     "disagree": true
    }
   },
@@ -2086,11 +2086,11 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 0.32,
+    "cardmarket": 0.29,
     "tcgplayer": 0.38
    },
    "contributions": {
-    "cardmarket": 0.03154285714285714,
+    "cardmarket": 0.028585714285714284,
     "tcgplayer": 0.037457142857142856
    },
    "cm_guide": {
@@ -2119,12 +2119,12 @@
     "tcgplayer": 0.012814285714285716
    },
    "cm_guide": {
-    "trend": 0.08,
-    "avg1": 0.08,
-    "avg7": 0.07,
-    "avg30": 0.08,
-    "spread": 0.125,
-    "disagree": false
+    "trend": 0.1,
+    "avg1": 0.24,
+    "avg7": 0.08,
+    "avg30": 0.09,
+    "spread": 1.6,
+    "disagree": true
    }
   },
   {
@@ -2136,11 +2136,11 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 0.08,
+    "cardmarket": 0.06,
     "tcgplayer": 0.1
    },
    "contributions": {
-    "cardmarket": 0.007885714285714286,
+    "cardmarket": 0.005914285714285714,
     "tcgplayer": 0.009857142857142858
    },
    "cm_guide": {
@@ -2161,11 +2161,11 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 0.03,
+    "cardmarket": 0.04,
     "tcgplayer": 0.1
    },
    "contributions": {
-    "cardmarket": 0.002957142857142857,
+    "cardmarket": 0.003942857142857143,
     "tcgplayer": 0.009857142857142858
    },
    "cm_guide": {
@@ -2186,11 +2186,11 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 0.1,
+    "cardmarket": 0.08,
     "tcgplayer": 0.19
    },
    "contributions": {
-    "cardmarket": 0.009857142857142858,
+    "cardmarket": 0.007885714285714286,
     "tcgplayer": 0.018728571428571428
    },
    "cm_guide": {
@@ -2211,19 +2211,19 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 0.05,
+    "cardmarket": 0.04,
     "tcgplayer": 0.07
    },
    "contributions": {
-    "cardmarket": 0.004928571428571429,
+    "cardmarket": 0.003942857142857143,
     "tcgplayer": 0.006900000000000001
    },
    "cm_guide": {
     "trend": 0.04,
-    "avg1": 0.02,
+    "avg1": 0.05,
     "avg7": 0.08,
     "avg30": 0.05,
-    "spread": 1.5,
+    "spread": 1.0,
     "disagree": true
    }
   },
@@ -2236,19 +2236,19 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 0.08,
+    "cardmarket": 0.07,
     "tcgplayer": 0.08
    },
    "contributions": {
-    "cardmarket": 0.007885714285714286,
+    "cardmarket": 0.006900000000000001,
     "tcgplayer": 0.007885714285714286
    },
    "cm_guide": {
-    "trend": 0.07,
-    "avg1": 0.02,
-    "avg7": 0.04,
-    "avg30": 0.09,
-    "spread": 1.0,
+    "trend": 0.08,
+    "avg1": 0.11,
+    "avg7": 0.06,
+    "avg30": 0.1,
+    "spread": 0.625,
     "disagree": true
    }
   },
@@ -2261,20 +2261,20 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 0.04,
+    "cardmarket": 0.05,
     "tcgplayer": 0.1
    },
    "contributions": {
-    "cardmarket": 0.003942857142857143,
+    "cardmarket": 0.004928571428571429,
     "tcgplayer": 0.009857142857142858
    },
    "cm_guide": {
-    "trend": 0.05,
-    "avg1": 0.19,
+    "trend": 0.07,
+    "avg1": 0.1,
     "avg7": 0.08,
     "avg30": 0.07,
-    "spread": 2.8,
-    "disagree": true
+    "spread": 0.4286,
+    "disagree": false
    }
   },
   {
@@ -2336,19 +2336,19 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 0.12,
+    "cardmarket": 0.11,
     "tcgplayer": 0.2
    },
    "contributions": {
-    "cardmarket": 0.011828571428571428,
+    "cardmarket": 0.010842857142857144,
     "tcgplayer": 0.019714285714285715
    },
    "cm_guide": {
-    "trend": 0.11,
-    "avg1": 0.1,
-    "avg7": 0.13,
+    "trend": 0.1,
+    "avg1": 0.11,
+    "avg7": 0.14,
     "avg30": 0.13,
-    "spread": 0.2727,
+    "spread": 0.4,
     "disagree": false
    }
   },
@@ -2386,11 +2386,11 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 0.1,
+    "cardmarket": 0.11,
     "tcgplayer": 0.14
    },
    "contributions": {
-    "cardmarket": 0.009857142857142858,
+    "cardmarket": 0.010842857142857144,
     "tcgplayer": 0.013800000000000002
    },
    "cm_guide": {
@@ -2411,19 +2411,19 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 0.67,
+    "cardmarket": 0.58,
     "tcgplayer": 1.01
    },
    "contributions": {
-    "cardmarket": 0.06604285714285715,
+    "cardmarket": 0.05717142857142857,
     "tcgplayer": 0.09955714285714286
    },
    "cm_guide": {
-    "trend": 0.58,
-    "avg1": 0.38,
-    "avg7": 0.61,
-    "avg30": 0.67,
-    "spread": 0.5,
+    "trend": 0.6,
+    "avg1": 0.98,
+    "avg7": 0.63,
+    "avg30": 0.7,
+    "spread": 0.6333,
     "disagree": true
    }
   },
@@ -2461,20 +2461,20 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 0.18,
+    "cardmarket": 0.22,
     "tcgplayer": 0.27
    },
    "contributions": {
-    "cardmarket": 0.017742857142857144,
+    "cardmarket": 0.021685714285714287,
     "tcgplayer": 0.026614285714285715
    },
    "cm_guide": {
     "trend": 0.22,
-    "avg1": 0.29,
-    "avg7": 0.15,
-    "avg30": 0.16,
-    "spread": 0.6364,
-    "disagree": true
+    "avg1": 0.26,
+    "avg7": 0.18,
+    "avg30": 0.17,
+    "spread": 0.4091,
+    "disagree": false
    }
   },
   {
@@ -2511,11 +2511,11 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 0.04,
+    "cardmarket": 0.06,
     "tcgplayer": 0.08
    },
    "contributions": {
-    "cardmarket": 0.003942857142857143,
+    "cardmarket": 0.005914285714285714,
     "tcgplayer": 0.007885714285714286
    },
    "cm_guide": {
@@ -2544,11 +2544,11 @@
     "tcgplayer": 0.01675714285714286
    },
    "cm_guide": {
-    "trend": 0.02,
-    "avg1": 0.02,
+    "trend": 0.03,
+    "avg1": 0.05,
     "avg7": 0.03,
-    "avg30": 0.04,
-    "spread": 1.0,
+    "avg30": 0.03,
+    "spread": 0.6667,
     "disagree": true
    }
   },
@@ -2561,11 +2561,11 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 0.11,
+    "cardmarket": 0.1,
     "tcgplayer": 0.15
    },
    "contributions": {
-    "cardmarket": 0.010842857142857144,
+    "cardmarket": 0.009857142857142858,
     "tcgplayer": 0.014785714285714286
    },
    "cm_guide": {
@@ -2594,11 +2594,11 @@
     "tcgplayer": 0.017742857142857144
    },
    "cm_guide": {
-    "trend": 0.09,
-    "avg1": 0.03,
-    "avg7": 0.07,
+    "trend": 0.1,
+    "avg1": 0.24,
+    "avg7": 0.08,
     "avg30": 0.1,
-    "spread": 0.7778,
+    "spread": 1.6,
     "disagree": true
    }
   },
@@ -2694,11 +2694,11 @@
     "tcgplayer": 0.006900000000000001
    },
    "cm_guide": {
-    "trend": 0.05,
+    "trend": 0.04,
     "avg1": 0.02,
     "avg7": 0.04,
     "avg30": 0.06,
-    "spread": 0.8,
+    "spread": 1.0,
     "disagree": true
    }
   },
@@ -2745,10 +2745,10 @@
    },
    "cm_guide": {
     "trend": 0.05,
-    "avg1": 0.02,
-    "avg7": 0.03,
-    "avg30": 0.05,
-    "spread": 0.6,
+    "avg1": 0.11,
+    "avg7": 0.04,
+    "avg30": 0.06,
+    "spread": 1.4,
     "disagree": true
    }
   },
@@ -2836,11 +2836,11 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 0.11,
+    "cardmarket": 0.13,
     "tcgplayer": 0.23
    },
    "contributions": {
-    "cardmarket": 0.010842857142857144,
+    "cardmarket": 0.012814285714285716,
     "tcgplayer": 0.02267142857142857
    },
    "cm_guide": {
@@ -2911,19 +2911,19 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 0.06,
+    "cardmarket": 0.05,
     "tcgplayer": 0.23
    },
    "contributions": {
-    "cardmarket": 0.005914285714285714,
+    "cardmarket": 0.004928571428571429,
     "tcgplayer": 0.02267142857142857
    },
    "cm_guide": {
-    "trend": 0.05,
-    "avg1": 0.06,
-    "avg7": 0.07,
+    "trend": 0.08,
+    "avg1": 0.32,
+    "avg7": 0.1,
     "avg30": 0.1,
-    "spread": 1.0,
+    "spread": 3.0,
     "disagree": true
    }
   },
@@ -2936,11 +2936,11 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 0.09,
+    "cardmarket": 0.11,
     "tcgplayer": 0.12
    },
    "contributions": {
-    "cardmarket": 0.008871428571428572,
+    "cardmarket": 0.010842857142857144,
     "tcgplayer": 0.011828571428571428
    },
    "cm_guide": {
@@ -2961,11 +2961,11 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 0.13,
+    "cardmarket": 0.14,
     "tcgplayer": 0.16
    },
    "contributions": {
-    "cardmarket": 0.012814285714285716,
+    "cardmarket": 0.013800000000000002,
     "tcgplayer": 0.01577142857142857
    },
    "cm_guide": {
@@ -3019,12 +3019,12 @@
     "tcgplayer": 0.010842857142857144
    },
    "cm_guide": {
-    "trend": 0.07,
-    "avg1": 0.03,
-    "avg7": 0.06,
+    "trend": 0.08,
+    "avg1": 0.11,
+    "avg7": 0.07,
     "avg30": 0.08,
-    "spread": 0.7143,
-    "disagree": true
+    "spread": 0.5,
+    "disagree": false
    }
   },
   {
@@ -3086,11 +3086,11 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 0.05,
+    "cardmarket": 0.08,
     "tcgplayer": 0.06
    },
    "contributions": {
-    "cardmarket": 0.004928571428571429,
+    "cardmarket": 0.007885714285714286,
     "tcgplayer": 0.005914285714285714
    },
    "cm_guide": {
@@ -3120,11 +3120,11 @@
    },
    "cm_guide": {
     "trend": 0.06,
-    "avg1": 0.03,
-    "avg7": 0.03,
+    "avg1": 0.11,
+    "avg7": 0.04,
     "avg30": 0.06,
-    "spread": 0.5,
-    "disagree": false
+    "spread": 1.1667,
+    "disagree": true
    }
   },
   {
@@ -3186,19 +3186,19 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 0.08,
+    "cardmarket": 0.1,
     "tcgplayer": 0.22
    },
    "contributions": {
-    "cardmarket": 0.007885714285714286,
+    "cardmarket": 0.009857142857142858,
     "tcgplayer": 0.021685714285714287
    },
    "cm_guide": {
-    "trend": 0.1,
-    "avg1": 0.19,
-    "avg7": 0.09,
+    "trend": 0.09,
+    "avg1": 0.04,
+    "avg7": 0.08,
     "avg30": 0.08,
-    "spread": 1.1,
+    "spread": 0.5556,
     "disagree": true
    }
   },
@@ -3211,11 +3211,11 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 0.09,
+    "cardmarket": 0.12,
     "tcgplayer": 0.11
    },
    "contributions": {
-    "cardmarket": 0.008871428571428572,
+    "cardmarket": 0.011828571428571428,
     "tcgplayer": 0.010842857142857144
    },
    "cm_guide": {
@@ -3236,11 +3236,11 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 0.05,
+    "cardmarket": 0.07,
     "tcgplayer": 0.06
    },
    "contributions": {
-    "cardmarket": 0.004928571428571429,
+    "cardmarket": 0.006900000000000001,
     "tcgplayer": 0.005914285714285714
    },
    "cm_guide": {
@@ -3286,19 +3286,19 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 0.07,
+    "cardmarket": 0.06,
     "tcgplayer": 0.2
    },
    "contributions": {
-    "cardmarket": 0.006900000000000001,
+    "cardmarket": 0.005914285714285714,
     "tcgplayer": 0.019714285714285715
    },
    "cm_guide": {
-    "trend": 0.06,
-    "avg1": 0.02,
-    "avg7": 0.04,
+    "trend": 0.05,
+    "avg1": 0.03,
+    "avg7": 0.05,
     "avg30": 0.06,
-    "spread": 0.6667,
+    "spread": 0.6,
     "disagree": true
    }
   },
@@ -3311,11 +3311,11 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 0.07,
+    "cardmarket": 0.08,
     "tcgplayer": 0.17
    },
    "contributions": {
-    "cardmarket": 0.006900000000000001,
+    "cardmarket": 0.007885714285714286,
     "tcgplayer": 0.01675714285714286
    },
    "cm_guide": {
@@ -3386,11 +3386,11 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 0.12,
+    "cardmarket": 0.11,
     "tcgplayer": 0.17
    },
    "contributions": {
-    "cardmarket": 0.011828571428571428,
+    "cardmarket": 0.010842857142857144,
     "tcgplayer": 0.01675714285714286
    },
    "cm_guide": {
@@ -3420,10 +3420,10 @@
    },
    "cm_guide": {
     "trend": 0.06,
-    "avg1": 0.09,
-    "avg7": 0.1,
-    "avg30": 0.14,
-    "spread": 1.3333,
+    "avg1": 0.14,
+    "avg7": 0.11,
+    "avg30": 0.15,
+    "spread": 1.5,
     "disagree": true
    }
   },
@@ -3486,11 +3486,11 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 0.22,
+    "cardmarket": 0.2,
     "tcgplayer": 0.24
    },
    "contributions": {
-    "cardmarket": 0.021685714285714287,
+    "cardmarket": 0.019714285714285715,
     "tcgplayer": 0.023657142857142856
    },
    "cm_guide": {
@@ -3561,20 +3561,20 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 0.77,
-    "tcgplayer": 2.19
+    "cardmarket": 0.78,
+    "tcgplayer": 2.23
    },
    "contributions": {
-    "cardmarket": 0.07590000000000001,
-    "tcgplayer": 0.21587142857142858
+    "cardmarket": 0.0768857142857143,
+    "tcgplayer": 0.2198142857142857
    },
    "cm_guide": {
-    "trend": 0.78,
-    "avg1": 1.01,
-    "avg7": 0.83,
-    "avg30": 0.82,
-    "spread": 0.2949,
-    "disagree": false
+    "trend": 0.86,
+    "avg1": 1.29,
+    "avg7": 0.89,
+    "avg30": 0.83,
+    "spread": 0.5349,
+    "disagree": true
    }
   },
   {
@@ -3636,11 +3636,11 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 0.09,
+    "cardmarket": 0.1,
     "tcgplayer": 0.31
    },
    "contributions": {
-    "cardmarket": 0.008871428571428572,
+    "cardmarket": 0.009857142857142858,
     "tcgplayer": 0.03055714285714286
    },
    "cm_guide": {
@@ -3711,11 +3711,11 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 0.05,
+    "cardmarket": 0.06,
     "tcgplayer": 0.27
    },
    "contributions": {
-    "cardmarket": 0.004928571428571429,
+    "cardmarket": 0.005914285714285714,
     "tcgplayer": 0.026614285714285715
    },
    "cm_guide": {
@@ -3786,19 +3786,19 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 0.17,
+    "cardmarket": 0.15,
     "tcgplayer": 0.15
    },
    "contributions": {
-    "cardmarket": 0.01675714285714286,
+    "cardmarket": 0.014785714285714286,
     "tcgplayer": 0.014785714285714286
    },
    "cm_guide": {
-    "trend": 0.15,
-    "avg1": 0.03,
-    "avg7": 0.13,
-    "avg30": 0.15,
-    "spread": 0.8,
+    "trend": 0.22,
+    "avg1": 0.61,
+    "avg7": 0.2,
+    "avg30": 0.16,
+    "spread": 2.0455,
     "disagree": true
    }
   },
@@ -3811,11 +3811,11 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 0.04,
+    "cardmarket": 0.05,
     "tcgplayer": 0.09
    },
    "contributions": {
-    "cardmarket": 0.003942857142857143,
+    "cardmarket": 0.004928571428571429,
     "tcgplayer": 0.008871428571428572
    },
    "cm_guide": {
@@ -3836,11 +3836,11 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 0.1,
+    "cardmarket": 0.08,
     "tcgplayer": 0.14
    },
    "contributions": {
-    "cardmarket": 0.009857142857142858,
+    "cardmarket": 0.007885714285714286,
     "tcgplayer": 0.013800000000000002
    },
    "cm_guide": {
@@ -3886,19 +3886,19 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 1.99,
-    "tcgplayer": 5.56
+    "cardmarket": 2.06,
+    "tcgplayer": 5.58
    },
    "contributions": {
-    "cardmarket": 0.19615714285714286,
-    "tcgplayer": 0.5480571428571428
+    "cardmarket": 0.20305714285714288,
+    "tcgplayer": 0.5500285714285714
    },
    "cm_guide": {
-    "trend": 2.06,
-    "avg1": 2.37,
-    "avg7": 2.08,
-    "avg30": 2.09,
-    "spread": 0.1505,
+    "trend": 2.13,
+    "avg1": 2.57,
+    "avg7": 2.19,
+    "avg30": 2.1,
+    "spread": 0.2207,
     "disagree": false
    }
   },
@@ -3986,11 +3986,11 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 0.06,
+    "cardmarket": 0.05,
     "tcgplayer": 0.09
    },
    "contributions": {
-    "cardmarket": 0.005914285714285714,
+    "cardmarket": 0.004928571428571429,
     "tcgplayer": 0.008871428571428572
    },
    "cm_guide": {
@@ -4011,11 +4011,11 @@
    "finish": "normal",
    "expected_copies": 0.09857142857142857,
    "prices": {
-    "cardmarket": 0.07,
+    "cardmarket": 0.12,
     "tcgplayer": 0.12
    },
    "contributions": {
-    "cardmarket": 0.006900000000000001,
+    "cardmarket": 0.011828571428571428,
     "tcgplayer": 0.011828571428571428
    },
    "cm_guide": {
@@ -4169,11 +4169,11 @@
     "tcgplayer": 0.023657142857142856
    },
    "cm_guide": {
-    "trend": 0.07,
-    "avg1": 0.25,
+    "trend": 0.06,
+    "avg1": 0.06,
     "avg7": 0.1,
-    "avg30": 0.11,
-    "spread": 2.5714,
+    "avg30": 0.09,
+    "spread": 0.6667,
     "disagree": true
    }
   },
@@ -4372,7 +4372,7 @@
     "tcgplayer": {
      "from_market": "cardmarket",
      "from_price": 0.52,
-     "from_date": "2026-12-10",
+     "from_date": "2026-12-11",
      "price": 0.56
     }
    },
@@ -4555,7 +4555,7 @@
     "tcgplayer": {
      "from_market": "cardmarket",
      "from_price": 0.29,
-     "from_date": "2026-12-10",
+     "from_date": "2026-12-11",
      "price": 0.31
     }
    },
@@ -4685,11 +4685,11 @@
     "tcgplayer": 0.010625274725274724
    },
    "cm_guide": {
-    "trend": 5.64,
-    "avg1": 4.0,
-    "avg7": 5.29,
-    "avg30": 5.36,
-    "spread": 0.2908,
+    "trend": 5.41,
+    "avg1": 4.44,
+    "avg7": 5.06,
+    "avg30": 5.46,
+    "spread": 0.1885,
     "disagree": false
    }
   },
@@ -4777,11 +4777,11 @@
    "finish": "foil",
    "expected_copies": 0.0012087912087912088,
    "prices": {
-    "cardmarket": 0.86,
+    "cardmarket": 0.84,
     "tcgplayer": 2.75
    },
    "contributions": {
-    "cardmarket": 0.0010395604395604396,
+    "cardmarket": 0.0010153846153846153,
     "tcgplayer": 0.0033241758241758243
    },
    "cm_guide": {
@@ -4802,11 +4802,11 @@
    "finish": "foil",
    "expected_copies": 0.0012087912087912088,
    "prices": {
-    "cardmarket": 0.25,
+    "cardmarket": 0.29,
     "tcgplayer": 0.6
    },
    "contributions": {
-    "cardmarket": 0.0003021978021978022,
+    "cardmarket": 0.0003505494505494505,
     "tcgplayer": 0.0007252747252747253
    },
    "cm_guide": {
@@ -4838,7 +4838,7 @@
     "tcgplayer": {
      "from_market": "cardmarket",
      "from_price": 0.35,
-     "from_date": "2026-12-10",
+     "from_date": "2026-12-11",
      "price": 0.38
     }
    },
@@ -4935,20 +4935,20 @@
    "finish": "foil",
    "expected_copies": 0.0012087912087912088,
    "prices": {
-    "cardmarket": 0.56,
+    "cardmarket": 0.51,
     "tcgplayer": 11.27
    },
    "contributions": {
-    "cardmarket": 0.000676923076923077,
+    "cardmarket": 0.0006164835164835165,
     "tcgplayer": 0.013623076923076922
    },
    "cm_guide": {
     "trend": 0.51,
-    "avg1": 0.2,
-    "avg7": 0.48,
-    "avg30": 0.49,
-    "spread": 0.6078,
-    "disagree": true
+    "avg1": 0.62,
+    "avg7": 0.52,
+    "avg30": 0.5,
+    "spread": 0.2353,
+    "disagree": false
    }
   },
   {
@@ -5168,11 +5168,11 @@
     "tcgplayer": 0.004327472527472527
    },
    "cm_guide": {
-    "trend": 1.04,
-    "avg1": 0.48,
-    "avg7": 0.9,
-    "avg30": 1.08,
-    "spread": 0.5769,
+    "trend": 2.03,
+    "avg1": 10.0,
+    "avg7": 1.54,
+    "avg30": 1.27,
+    "spread": 4.3005,
     "disagree": true
    }
   },
@@ -5260,11 +5260,11 @@
    "finish": "foil",
    "expected_copies": 0.0012087912087912088,
    "prices": {
-    "cardmarket": 0.33,
+    "cardmarket": 0.35,
     "tcgplayer": 0.6
    },
    "contributions": {
-    "cardmarket": 0.0003989010989010989,
+    "cardmarket": 0.00042307692307692304,
     "tcgplayer": 0.0007252747252747253
    },
    "cm_guide": {
@@ -5511,11 +5511,11 @@
    "expected_copies": 0.0012087912087912088,
    "prices": {
     "cardmarket": 0.52,
-    "tcgplayer": 0.48
+    "tcgplayer": 0.52
    },
    "contributions": {
     "cardmarket": 0.0006285714285714286,
-    "tcgplayer": 0.0005802197802197801
+    "tcgplayer": 0.0006285714285714286
    },
    "cm_guide": {
     "trend": 0.52,
@@ -5736,11 +5736,11 @@
    "expected_copies": 0.0012087912087912088,
    "prices": {
     "cardmarket": 0.42,
-    "tcgplayer": 0.98
+    "tcgplayer": 0.95
    },
    "contributions": {
     "cardmarket": 0.0005076923076923076,
-    "tcgplayer": 0.0011846153846153847
+    "tcgplayer": 0.0011483516483516483
    },
    "cm_guide": {
     "trend": 0.42,
@@ -6135,11 +6135,11 @@
    "finish": "foil",
    "expected_copies": 0.0012087912087912088,
    "prices": {
-    "cardmarket": 0.3,
+    "cardmarket": 0.28,
     "tcgplayer": 0.24
    },
    "contributions": {
-    "cardmarket": 0.00036263736263736265,
+    "cardmarket": 0.0003384615384615385,
     "tcgplayer": 0.0002901098901098901
    },
    "cm_guide": {
@@ -6493,11 +6493,11 @@
     "tcgplayer": 0.0003142857142857143
    },
    "cm_guide": {
-    "trend": 0.31,
-    "avg1": 0.81,
-    "avg7": 0.35,
+    "trend": 0.29,
+    "avg1": 0.05,
+    "avg7": 0.34,
     "avg30": 0.23,
-    "spread": 1.871,
+    "spread": 1.0,
     "disagree": true
    }
   },
@@ -6611,11 +6611,11 @@
    "expected_copies": 0.0012087912087912088,
    "prices": {
     "cardmarket": 0.31,
-    "tcgplayer": 3.53
+    "tcgplayer": 3.5
    },
    "contributions": {
     "cardmarket": 0.0003747252747252747,
-    "tcgplayer": 0.004267032967032967
+    "tcgplayer": 0.004230769230769231
    },
    "cm_guide": {
     "trend": 0.31,
@@ -6643,11 +6643,11 @@
     "tcgplayer": 0.0013296703296703297
    },
    "cm_guide": {
-    "trend": 0.73,
-    "avg1": 1.75,
-    "avg7": 0.77,
-    "avg30": 0.59,
-    "spread": 1.589,
+    "trend": 0.67,
+    "avg1": 0.1,
+    "avg7": 0.7,
+    "avg30": 0.57,
+    "spread": 0.8955,
     "disagree": true
    }
   },
@@ -6660,11 +6660,11 @@
    "finish": "foil",
    "expected_copies": 0.0012087912087912088,
    "prices": {
-    "cardmarket": 1.09,
+    "cardmarket": 1.27,
     "tcgplayer": 6.5
    },
    "contributions": {
-    "cardmarket": 0.0013175824175824177,
+    "cardmarket": 0.0015351648351648352,
     "tcgplayer": 0.007857142857142858
    },
    "cm_guide": {
@@ -6836,11 +6836,11 @@
    "expected_copies": 0.0012087912087912088,
    "prices": {
     "cardmarket": 0.28,
-    "tcgplayer": 0.44
+    "tcgplayer": 0.4
    },
    "contributions": {
     "cardmarket": 0.0003384615384615385,
-    "tcgplayer": 0.0005318681318681319
+    "tcgplayer": 0.00048351648351648355
    },
    "cm_guide": {
     "trend": 0.28,
@@ -6868,11 +6868,11 @@
     "tcgplayer": 0.0006406593406593407
    },
    "cm_guide": {
-    "trend": 0.52,
-    "avg1": 0.78,
-    "avg7": 0.6,
+    "trend": 0.51,
+    "avg1": 0.44,
+    "avg7": 0.62,
     "avg30": 0.61,
-    "spread": 0.5,
+    "spread": 0.3529,
     "disagree": false
    }
   },
@@ -7110,11 +7110,11 @@
    "finish": "foil",
    "expected_copies": 0.0012087912087912088,
    "prices": {
-    "cardmarket": 19.97,
+    "cardmarket": 21.11,
     "tcgplayer": 73.38
    },
    "contributions": {
-    "cardmarket": 0.024139560439560438,
+    "cardmarket": 0.025517582417582417,
     "tcgplayer": 0.0887010989010989
    },
    "cm_guide": {
@@ -7185,11 +7185,11 @@
    "finish": "foil",
    "expected_copies": 0.0012087912087912088,
    "prices": {
-    "cardmarket": 0.24,
+    "cardmarket": 0.21,
     "tcgplayer": 0.8
    },
    "contributions": {
-    "cardmarket": 0.0002901098901098901,
+    "cardmarket": 0.0002538461538461538,
     "tcgplayer": 0.0009670329670329671
    },
    "cm_guide": {
@@ -7296,7 +7296,7 @@
     "tcgplayer": {
      "from_market": "cardmarket",
      "from_price": 0.38,
-     "from_date": "2026-12-10",
+     "from_date": "2026-12-11",
      "price": 0.41
     }
    },
@@ -7351,12 +7351,12 @@
     "tcgplayer": 0.00042307692307692304
    },
    "cm_guide": {
-    "trend": 0.54,
-    "avg1": 0.45,
-    "avg7": 0.61,
+    "trend": 0.51,
+    "avg1": 0.21,
+    "avg7": 0.63,
     "avg30": 0.34,
-    "spread": 0.5,
-    "disagree": false
+    "spread": 0.8235,
+    "disagree": true
    }
   },
   {
@@ -7543,11 +7543,11 @@
    "finish": "foil",
    "expected_copies": 0.00016233766233766236,
    "prices": {
-    "cardmarket": 3.29,
+    "cardmarket": 2.95,
     "tcgplayer": 11.0
    },
    "contributions": {
-    "cardmarket": 0.0005340909090909092,
+    "cardmarket": 0.000478896103896104,
     "tcgplayer": 0.001785714285714286
    },
    "cm_guide": {
@@ -7669,11 +7669,11 @@
    "expected_copies": 0.00016233766233766236,
    "prices": {
     "cardmarket": 14.04,
-    "tcgplayer": 50.0
+    "tcgplayer": 47.49
    },
    "contributions": {
     "cardmarket": 0.0022792207792207793,
-    "tcgplayer": 0.008116883116883118
+    "tcgplayer": 0.007709415584415586
    },
    "cm_guide": {
     "trend": 14.04,
@@ -8068,11 +8068,11 @@
    "finish": "foil",
    "expected_copies": 0.00016233766233766236,
    "prices": {
-    "cardmarket": 15.86,
+    "cardmarket": 16.33,
     "tcgplayer": 35.29
    },
    "contributions": {
-    "cardmarket": 0.002574675324675325,
+    "cardmarket": 0.0026509740259740263,
     "tcgplayer": 0.005728896103896105
    },
    "cm_guide": {
@@ -8219,11 +8219,11 @@
    "expected_copies": 0.00016233766233766236,
    "prices": {
     "cardmarket": 47.51,
-    "tcgplayer": 61.19
+    "tcgplayer": 61.47
    },
    "contributions": {
     "cardmarket": 0.0077126623376623385,
-    "tcgplayer": 0.00993344155844156
+    "tcgplayer": 0.009978896103896105
    },
    "cm_guide": {
     "trend": 47.51,
@@ -8943,11 +8943,11 @@
    "finish": "foil",
    "expected_copies": 0.00016233766233766236,
    "prices": {
-    "cardmarket": 2.43,
+    "cardmarket": 2.24,
     "tcgplayer": 4.33
    },
    "contributions": {
-    "cardmarket": 0.0003944805194805196,
+    "cardmarket": 0.0003636363636363637,
     "tcgplayer": 0.000702922077922078
    },
    "cm_guide": {
@@ -9069,11 +9069,11 @@
    "expected_copies": 0.00016233766233766236,
    "prices": {
     "cardmarket": 41.63,
-    "tcgplayer": 89.1
+    "tcgplayer": 93.15
    },
    "contributions": {
     "cardmarket": 0.006758116883116885,
-    "tcgplayer": 0.014464285714285716
+    "tcgplayer": 0.01512175324675325
    },
    "cm_guide": {
     "trend": 41.63,
@@ -9551,12 +9551,12 @@
     "tcgplayer": 0.005889610389610391
    },
    "cm_guide": {
-    "trend": 14.81,
-    "avg1": 4.89,
-    "avg7": 12.74,
-    "avg30": 13.09,
-    "spread": 0.6698,
-    "disagree": true
+    "trend": 15.5,
+    "avg1": 16.95,
+    "avg7": 12.93,
+    "avg30": 13.06,
+    "spread": 0.2594,
+    "disagree": false
    }
   },
   {
@@ -9568,11 +9568,11 @@
    "finish": "foil",
    "expected_copies": 0.00016233766233766236,
    "prices": {
-    "cardmarket": 39.03,
+    "cardmarket": 40.01,
     "tcgplayer": 41.71
    },
    "contributions": {
-    "cardmarket": 0.006336038961038962,
+    "cardmarket": 0.006495129870129871,
     "tcgplayer": 0.006771103896103897
    },
    "cm_guide": {
@@ -9694,11 +9694,11 @@
    "expected_copies": 0.00016233766233766236,
    "prices": {
     "cardmarket": 18.65,
-    "tcgplayer": 37.13
+    "tcgplayer": 36.7
    },
    "contributions": {
     "cardmarket": 0.003027597402597403,
-    "tcgplayer": 0.006027597402597404
+    "tcgplayer": 0.00595779220779221
    },
    "cm_guide": {
     "trend": 18.65,
@@ -10018,11 +10018,11 @@
    "finish": "foil",
    "expected_copies": 0.0004815409309791332,
    "prices": {
-    "cardmarket": 16.11,
+    "cardmarket": 15.56,
     "tcgplayer": 57.04
    },
    "contributions": {
-    "cardmarket": 0.007757624398073836,
+    "cardmarket": 0.007492776886035313,
     "tcgplayer": 0.027467094703049758
    },
    "cm_guide": {
@@ -10843,11 +10843,11 @@
    "finish": "foil",
    "expected_copies": 0.0004815409309791332,
    "prices": {
-    "cardmarket": 0.53,
+    "cardmarket": 0.5,
     "tcgplayer": 0.75
    },
    "contributions": {
-    "cardmarket": 0.0002552166934189406,
+    "cardmarket": 0.0002407704654895666,
     "tcgplayer": 0.00036115569823434994
    },
    "cm_guide": {
@@ -11218,11 +11218,11 @@
    "finish": "foil",
    "expected_copies": 0.0004815409309791332,
    "prices": {
-    "cardmarket": 2.35,
+    "cardmarket": 2.49,
     "tcgplayer": 8.99
    },
    "contributions": {
-    "cardmarket": 0.0011316211878009631,
+    "cardmarket": 0.0011990369181380418,
     "tcgplayer": 0.004329052969502408
    },
    "cm_guide": {
@@ -11393,11 +11393,11 @@
    "finish": "foil",
    "expected_copies": 0.0004815409309791332,
    "prices": {
-    "cardmarket": 1.1,
+    "cardmarket": 1.54,
     "tcgplayer": 4.17
    },
    "contributions": {
-    "cardmarket": 0.0005296950240770466,
+    "cardmarket": 0.0007415730337078652,
     "tcgplayer": 0.0020080256821829855
    },
    "cm_guide": {
@@ -11493,11 +11493,11 @@
    "finish": "foil",
    "expected_copies": 0.0004815409309791332,
    "prices": {
-    "cardmarket": 0.4,
+    "cardmarket": 0.42,
     "tcgplayer": 0.36
    },
    "contributions": {
-    "cardmarket": 0.0001926163723916533,
+    "cardmarket": 0.00020224719101123595,
     "tcgplayer": 0.00017335473515248795
    },
    "cm_guide": {
@@ -11526,11 +11526,11 @@
     "tcgplayer": 0.0008186195826645265
    },
    "cm_guide": {
-    "trend": 0.77,
-    "avg1": 0.99,
-    "avg7": 0.81,
-    "avg30": 0.73,
-    "spread": 0.3377,
+    "trend": 0.76,
+    "avg1": 0.54,
+    "avg7": 0.75,
+    "avg30": 0.72,
+    "spread": 0.2895,
     "disagree": false
    }
   },
@@ -11668,11 +11668,11 @@
    "finish": "foil",
    "expected_copies": 0.0004815409309791332,
    "prices": {
-    "cardmarket": 0.67,
+    "cardmarket": 0.66,
     "tcgplayer": 2.91
    },
    "contributions": {
-    "cardmarket": 0.00032263242375601926,
+    "cardmarket": 0.00031781701444622793,
     "tcgplayer": 0.0014012841091492778
    },
    "cm_guide": {
@@ -11894,11 +11894,11 @@
    "expected_copies": 0.0004815409309791332,
    "prices": {
     "cardmarket": 0.48,
-    "tcgplayer": 0.6
+    "tcgplayer": 0.5
    },
    "contributions": {
     "cardmarket": 0.00023113964686998393,
-    "tcgplayer": 0.0002889245585874799
+    "tcgplayer": 0.0002407704654895666
    },
    "cm_guide": {
     "trend": 0.48,
@@ -11943,11 +11943,11 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 0.13,
+    "cardmarket": 0.18,
     "tcgplayer": 0.29
    },
    "contributions": {
-    "cardmarket": 0.0014561688311688313,
+    "cardmarket": 0.002016233766233766,
     "tcgplayer": 0.003248376623376623
    },
    "cm_guide": {
@@ -11976,11 +11976,11 @@
     "tcgplayer": 0.026547077922077923
    },
    "cm_guide": {
-    "trend": 0.72,
-    "avg1": 0.58,
-    "avg7": 0.52,
-    "avg30": 0.66,
-    "spread": 0.2778,
+    "trend": 0.74,
+    "avg1": 0.82,
+    "avg7": 0.55,
+    "avg30": 0.67,
+    "spread": 0.3649,
     "disagree": false
    }
   },
@@ -12018,19 +12018,19 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 0.73,
+    "cardmarket": 0.89,
     "tcgplayer": 2.36
    },
    "contributions": {
-    "cardmarket": 0.008176948051948052,
+    "cardmarket": 0.009969155844155845,
     "tcgplayer": 0.026435064935064933
    },
    "cm_guide": {
-    "trend": 0.89,
-    "avg1": 0.59,
+    "trend": 0.86,
+    "avg1": 0.53,
     "avg7": 0.96,
-    "avg30": 0.67,
-    "spread": 0.4157,
+    "avg30": 0.72,
+    "spread": 0.5,
     "disagree": false
    }
   },
@@ -12043,19 +12043,19 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 8.05,
-    "tcgplayer": 16.45
+    "cardmarket": 8.12,
+    "tcgplayer": 16.53
    },
    "contributions": {
-    "cardmarket": 0.09017045454545455,
-    "tcgplayer": 0.18426136363636364
+    "cardmarket": 0.09095454545454545,
+    "tcgplayer": 0.18515746753246756
    },
    "cm_guide": {
-    "trend": 8.12,
-    "avg1": 8.26,
-    "avg7": 7.81,
-    "avg30": 8.11,
-    "spread": 0.0554,
+    "trend": 7.87,
+    "avg1": 7.0,
+    "avg7": 7.91,
+    "avg30": 8.13,
+    "spread": 0.1436,
     "disagree": false
    }
   },
@@ -12068,19 +12068,19 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 1.6,
+    "cardmarket": 1.48,
     "tcgplayer": 3.53
    },
    "contributions": {
-    "cardmarket": 0.017922077922077922,
+    "cardmarket": 0.016577922077922077,
     "tcgplayer": 0.03954058441558442
    },
    "cm_guide": {
-    "trend": 1.48,
-    "avg1": 0.74,
-    "avg7": 1.34,
-    "avg30": 1.3,
-    "spread": 0.5,
+    "trend": 1.53,
+    "avg1": 1.76,
+    "avg7": 1.36,
+    "avg30": 1.34,
+    "spread": 0.2745,
     "disagree": false
    }
   },
@@ -12093,19 +12093,19 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 1.73,
+    "cardmarket": 1.67,
     "tcgplayer": 5.41
    },
    "contributions": {
-    "cardmarket": 0.019378246753246755,
+    "cardmarket": 0.01870616883116883,
     "tcgplayer": 0.06059902597402598
    },
    "cm_guide": {
-    "trend": 1.67,
-    "avg1": 1.69,
-    "avg7": 1.56,
-    "avg30": 1.82,
-    "spread": 0.1557,
+    "trend": 1.64,
+    "avg1": 1.7,
+    "avg7": 1.49,
+    "avg30": 1.78,
+    "spread": 0.1768,
     "disagree": false
    }
   },
@@ -12143,19 +12143,19 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 3.05,
+    "cardmarket": 3.17,
     "tcgplayer": 15.34
    },
    "contributions": {
-    "cardmarket": 0.034163961038961035,
+    "cardmarket": 0.035508116883116884,
     "tcgplayer": 0.17182792207792208
    },
    "cm_guide": {
-    "trend": 3.17,
-    "avg1": 2.67,
-    "avg7": 3.36,
+    "trend": 3.22,
+    "avg1": 3.41,
+    "avg7": 3.45,
     "avg30": 3.18,
-    "spread": 0.2177,
+    "spread": 0.0839,
     "disagree": false
    }
   },
@@ -12168,20 +12168,20 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 0.32,
+    "cardmarket": 0.39,
     "tcgplayer": 0.38
    },
    "contributions": {
-    "cardmarket": 0.0035844155844155846,
+    "cardmarket": 0.004368506493506494,
     "tcgplayer": 0.004256493506493507
    },
    "cm_guide": {
-    "trend": 0.39,
-    "avg1": 0.33,
-    "avg7": 0.38,
-    "avg30": 0.28,
-    "spread": 0.2821,
-    "disagree": false
+    "trend": 0.45,
+    "avg1": 0.75,
+    "avg7": 0.46,
+    "avg30": 0.3,
+    "spread": 1.0,
+    "disagree": true
    }
   },
   {
@@ -12193,11 +12193,11 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 0.36,
+    "cardmarket": 0.35,
     "tcgplayer": 0.53
    },
    "contributions": {
-    "cardmarket": 0.004032467532467532,
+    "cardmarket": 0.0039204545454545455,
     "tcgplayer": 0.005936688311688312
    },
    "cm_guide": {
@@ -12219,11 +12219,11 @@
    "expected_copies": 0.011201298701298702,
    "prices": {
     "cardmarket": 0.39,
-    "tcgplayer": 0.44
+    "tcgplayer": 0.52
    },
    "contributions": {
     "cardmarket": 0.004368506493506494,
-    "tcgplayer": 0.004928571428571429
+    "tcgplayer": 0.005824675324675325
    },
    "cm_guide": {
     "trend": 0.39,
@@ -12243,11 +12243,11 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 0.26,
+    "cardmarket": 0.25,
     "tcgplayer": 0.38
    },
    "contributions": {
-    "cardmarket": 0.0029123376623376627,
+    "cardmarket": 0.0028003246753246754,
     "tcgplayer": 0.004256493506493507
    },
    "cm_guide": {
@@ -12276,12 +12276,12 @@
     "tcgplayer": 0.03909253246753247
    },
    "cm_guide": {
-    "trend": 1.4,
-    "avg1": 0.98,
-    "avg7": 1.25,
-    "avg30": 1.21,
-    "spread": 0.3,
-    "disagree": false
+    "trend": 1.25,
+    "avg1": 0.43,
+    "avg7": 1.16,
+    "avg30": 1.2,
+    "spread": 0.656,
+    "disagree": true
    }
   },
   {
@@ -12301,12 +12301,12 @@
     "tcgplayer": 0.04334902597402598
    },
    "cm_guide": {
-    "trend": 1.06,
-    "avg1": 1.99,
-    "avg7": 0.96,
-    "avg30": 1.03,
-    "spread": 0.9717,
-    "disagree": true
+    "trend": 1.11,
+    "avg1": 1.41,
+    "avg7": 1.1,
+    "avg30": 1.06,
+    "spread": 0.3153,
+    "disagree": false
    }
   },
   {
@@ -12318,19 +12318,19 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 5.1,
+    "cardmarket": 4.81,
     "tcgplayer": 14.11
    },
    "contributions": {
-    "cardmarket": 0.05712662337662337,
+    "cardmarket": 0.05387824675324675,
     "tcgplayer": 0.15805032467532468
    },
    "cm_guide": {
-    "trend": 4.81,
-    "avg1": 3.25,
-    "avg7": 4.26,
-    "avg30": 4.98,
-    "spread": 0.3597,
+    "trend": 4.73,
+    "avg1": 4.59,
+    "avg7": 3.84,
+    "avg30": 5.0,
+    "spread": 0.2452,
     "disagree": false
    }
   },
@@ -12351,11 +12351,11 @@
     "tcgplayer": 0.011201298701298702
    },
    "cm_guide": {
-    "trend": 0.42,
-    "avg1": 0.31,
-    "avg7": 0.4,
+    "trend": 0.47,
+    "avg1": 0.59,
+    "avg7": 0.46,
     "avg30": 0.46,
-    "spread": 0.3571,
+    "spread": 0.2766,
     "disagree": false
    }
   },
@@ -12368,11 +12368,11 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 0.41,
+    "cardmarket": 0.45,
     "tcgplayer": 0.76
    },
    "contributions": {
-    "cardmarket": 0.0045925324675324675,
+    "cardmarket": 0.005040584415584416,
     "tcgplayer": 0.008512987012987014
    },
    "cm_guide": {
@@ -12393,19 +12393,19 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 10.16,
+    "cardmarket": 10.48,
     "tcgplayer": 15.59
    },
    "contributions": {
-    "cardmarket": 0.11380519480519481,
+    "cardmarket": 0.11738961038961039,
     "tcgplayer": 0.17462824675324676
    },
    "cm_guide": {
-    "trend": 10.48,
-    "avg1": 12.66,
-    "avg7": 10.21,
-    "avg30": 10.95,
-    "spread": 0.2338,
+    "trend": 10.41,
+    "avg1": 8.95,
+    "avg7": 10.47,
+    "avg30": 10.72,
+    "spread": 0.17,
     "disagree": false
    }
   },
@@ -12418,19 +12418,19 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 0.99,
+    "cardmarket": 0.93,
     "tcgplayer": 2.53
    },
    "contributions": {
-    "cardmarket": 0.011089285714285715,
+    "cardmarket": 0.010417207792207794,
     "tcgplayer": 0.028339285714285713
    },
    "cm_guide": {
-    "trend": 0.93,
-    "avg1": 0.32,
-    "avg7": 1.11,
-    "avg30": 0.93,
-    "spread": 0.8495,
+    "trend": 1.04,
+    "avg1": 1.99,
+    "avg7": 1.14,
+    "avg30": 0.96,
+    "spread": 0.9904,
     "disagree": true
    }
   },
@@ -12443,19 +12443,19 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 0.48,
-    "tcgplayer": 1.08
+    "cardmarket": 0.47,
+    "tcgplayer": 1.09
    },
    "contributions": {
-    "cardmarket": 0.005376623376623376,
-    "tcgplayer": 0.012097402597402598
+    "cardmarket": 0.005264610389610389,
+    "tcgplayer": 0.012209415584415585
    },
    "cm_guide": {
-    "trend": 0.47,
-    "avg1": 0.41,
+    "trend": 0.43,
+    "avg1": 0.29,
     "avg7": 0.43,
     "avg30": 0.43,
-    "spread": 0.1277,
+    "spread": 0.3256,
     "disagree": false
    }
   },
@@ -12468,20 +12468,20 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 1.13,
+    "cardmarket": 1.06,
     "tcgplayer": 2.77
    },
    "contributions": {
-    "cardmarket": 0.012657467532467532,
+    "cardmarket": 0.011873376623376624,
     "tcgplayer": 0.031027597402597404
    },
    "cm_guide": {
-    "trend": 1.06,
-    "avg1": 0.25,
-    "avg7": 1.24,
-    "avg30": 1.02,
-    "spread": 0.934,
-    "disagree": true
+    "trend": 1.15,
+    "avg1": 1.39,
+    "avg7": 1.26,
+    "avg30": 1.04,
+    "spread": 0.3043,
+    "disagree": false
    }
   },
   {
@@ -12493,12 +12493,12 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 0.58,
-    "tcgplayer": 1.24
+    "cardmarket": 0.53,
+    "tcgplayer": 1.25
    },
    "contributions": {
-    "cardmarket": 0.006496753246753246,
-    "tcgplayer": 0.01388961038961039
+    "cardmarket": 0.005936688311688312,
+    "tcgplayer": 0.014001623376623376
    },
    "cm_guide": {
     "trend": 0.53,
@@ -12518,11 +12518,11 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 2.71,
+    "cardmarket": 2.57,
     "tcgplayer": 6.08
    },
    "contributions": {
-    "cardmarket": 0.03035551948051948,
+    "cardmarket": 0.02878733766233766,
     "tcgplayer": 0.06810389610389611
    },
    "cm_guide": {
@@ -12543,19 +12543,19 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 0.34,
+    "cardmarket": 0.45,
     "tcgplayer": 0.55
    },
    "contributions": {
-    "cardmarket": 0.0038084415584415587,
+    "cardmarket": 0.005040584415584416,
     "tcgplayer": 0.006160714285714287
    },
    "cm_guide": {
-    "trend": 0.45,
-    "avg1": 0.25,
-    "avg7": 0.43,
+    "trend": 0.48,
+    "avg1": 0.55,
+    "avg7": 0.46,
     "avg30": 0.33,
-    "spread": 0.4444,
+    "spread": 0.4583,
     "disagree": false
    }
   },
@@ -12568,20 +12568,20 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 1.08,
+    "cardmarket": 1.02,
     "tcgplayer": 4.19
    },
    "contributions": {
-    "cardmarket": 0.012097402597402598,
+    "cardmarket": 0.011425324675324675,
     "tcgplayer": 0.04693344155844156
    },
    "cm_guide": {
-    "trend": 1.02,
-    "avg1": 0.84,
+    "trend": 0.87,
+    "avg1": 0.3,
     "avg7": 0.98,
     "avg30": 1.2,
-    "spread": 0.3529,
-    "disagree": false
+    "spread": 1.0345,
+    "disagree": true
    }
   },
   {
@@ -12601,11 +12601,11 @@
     "tcgplayer": 0.003696428571428572
    },
    "cm_guide": {
-    "trend": 0.18,
-    "avg1": 0.2,
-    "avg7": 0.18,
-    "avg30": 0.2,
-    "spread": 0.1111,
+    "trend": 0.19,
+    "avg1": 0.25,
+    "avg7": 0.23,
+    "avg30": 0.21,
+    "spread": 0.3158,
     "disagree": false
    }
   },
@@ -12618,11 +12618,11 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 0.32,
+    "cardmarket": 0.35,
     "tcgplayer": 1.04
    },
    "contributions": {
-    "cardmarket": 0.0035844155844155846,
+    "cardmarket": 0.0039204545454545455,
     "tcgplayer": 0.01164935064935065
    },
    "cm_guide": {
@@ -12643,19 +12643,19 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 9.13,
-    "tcgplayer": 13.75
+    "cardmarket": 9.17,
+    "tcgplayer": 13.71
    },
    "contributions": {
-    "cardmarket": 0.10226785714285716,
-    "tcgplayer": 0.15401785714285715
+    "cardmarket": 0.1027159090909091,
+    "tcgplayer": 0.1535698051948052
    },
    "cm_guide": {
-    "trend": 9.17,
-    "avg1": 10.93,
-    "avg7": 8.84,
-    "avg30": 9.01,
-    "spread": 0.2279,
+    "trend": 8.59,
+    "avg1": 4.99,
+    "avg7": 8.71,
+    "avg30": 9.0,
+    "spread": 0.4668,
     "disagree": false
    }
   },
@@ -12668,11 +12668,11 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 0.34,
+    "cardmarket": 0.37,
     "tcgplayer": 0.6
    },
    "contributions": {
-    "cardmarket": 0.0038084415584415587,
+    "cardmarket": 0.004144480519480519,
     "tcgplayer": 0.006720779220779221
    },
    "cm_guide": {
@@ -12718,20 +12718,20 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 3.9,
+    "cardmarket": 3.96,
     "tcgplayer": 8.91
    },
    "contributions": {
-    "cardmarket": 0.04368506493506494,
+    "cardmarket": 0.04435714285714286,
     "tcgplayer": 0.09980357142857144
    },
    "cm_guide": {
-    "trend": 3.96,
-    "avg1": 4.0,
-    "avg7": 4.12,
-    "avg30": 4.07,
-    "spread": 0.0404,
-    "disagree": false
+    "trend": 3.61,
+    "avg1": 1.69,
+    "avg7": 3.38,
+    "avg30": 3.99,
+    "spread": 0.6371,
+    "disagree": true
    }
   },
   {
@@ -12743,11 +12743,11 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 0.6,
+    "cardmarket": 0.59,
     "tcgplayer": 1.88
    },
    "contributions": {
-    "cardmarket": 0.006720779220779221,
+    "cardmarket": 0.006608766233766233,
     "tcgplayer": 0.021058441558441558
    },
    "cm_guide": {
@@ -12768,20 +12768,20 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 0.72,
+    "cardmarket": 0.69,
     "tcgplayer": 1.4
    },
    "contributions": {
-    "cardmarket": 0.008064935064935065,
+    "cardmarket": 0.007728896103896103,
     "tcgplayer": 0.015681818181818182
    },
    "cm_guide": {
-    "trend": 0.69,
-    "avg1": 0.49,
-    "avg7": 0.71,
+    "trend": 0.62,
+    "avg1": 0.4,
+    "avg7": 0.73,
     "avg30": 0.72,
-    "spread": 0.3333,
-    "disagree": false
+    "spread": 0.5323,
+    "disagree": true
    }
   },
   {
@@ -12794,11 +12794,11 @@
    "expected_copies": 0.011201298701298702,
    "prices": {
     "cardmarket": 0.18,
-    "tcgplayer": 0.28
+    "tcgplayer": 0.29
    },
    "contributions": {
     "cardmarket": 0.002016233766233766,
-    "tcgplayer": 0.003136363636363637
+    "tcgplayer": 0.003248376623376623
    },
    "cm_guide": {
     "trend": 0.18,
@@ -12843,19 +12843,19 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 0.4,
+    "cardmarket": 0.38,
     "tcgplayer": 0.68
    },
    "contributions": {
-    "cardmarket": 0.004480519480519481,
+    "cardmarket": 0.004256493506493507,
     "tcgplayer": 0.007616883116883117
    },
    "cm_guide": {
-    "trend": 0.38,
-    "avg1": 0.19,
-    "avg7": 0.35,
+    "trend": 0.41,
+    "avg1": 0.55,
+    "avg7": 0.38,
     "avg30": 0.35,
-    "spread": 0.5,
+    "spread": 0.4878,
     "disagree": false
    }
   },
@@ -12868,11 +12868,11 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 1.02,
+    "cardmarket": 0.95,
     "tcgplayer": 1.71
    },
    "contributions": {
-    "cardmarket": 0.011425324675324675,
+    "cardmarket": 0.010641233766233766,
     "tcgplayer": 0.019154220779220778
    },
    "cm_guide": {
@@ -12893,11 +12893,11 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 0.38,
+    "cardmarket": 0.4,
     "tcgplayer": 0.48
    },
    "contributions": {
-    "cardmarket": 0.004256493506493507,
+    "cardmarket": 0.004480519480519481,
     "tcgplayer": 0.005376623376623376
    },
    "cm_guide": {
@@ -12926,12 +12926,12 @@
     "tcgplayer": 0.022290584415584416
    },
    "cm_guide": {
-    "trend": 1.63,
-    "avg1": 2.01,
-    "avg7": 1.45,
+    "trend": 1.52,
+    "avg1": 0.7,
+    "avg7": 1.4,
     "avg30": 1.38,
-    "spread": 0.3865,
-    "disagree": false
+    "spread": 0.5395,
+    "disagree": true
    }
   },
   {
@@ -12943,19 +12943,19 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 2.83,
+    "cardmarket": 2.86,
     "tcgplayer": 8.56
    },
    "contributions": {
-    "cardmarket": 0.031699675324675325,
+    "cardmarket": 0.032035714285714285,
     "tcgplayer": 0.09588311688311689
    },
    "cm_guide": {
-    "trend": 2.86,
-    "avg1": 3.06,
+    "trend": 2.95,
+    "avg1": 3.75,
     "avg7": 2.87,
-    "avg30": 2.91,
-    "spread": 0.0699,
+    "avg30": 2.92,
+    "spread": 0.2983,
     "disagree": false
    }
   },
@@ -12968,11 +12968,11 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 0.87,
+    "cardmarket": 0.85,
     "tcgplayer": 1.23
    },
    "contributions": {
-    "cardmarket": 0.009745129870129871,
+    "cardmarket": 0.009521103896103895,
     "tcgplayer": 0.013777597402597402
    },
    "cm_guide": {
@@ -12993,11 +12993,11 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 1.41,
+    "cardmarket": 1.39,
     "tcgplayer": 1.13
    },
    "contributions": {
-    "cardmarket": 0.01579383116883117,
+    "cardmarket": 0.015569805194805194,
     "tcgplayer": 0.012657467532467532
    },
    "cm_guide": {
@@ -13018,20 +13018,20 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 0.21,
+    "cardmarket": 0.18,
     "tcgplayer": 0.26
    },
    "contributions": {
-    "cardmarket": 0.002352272727272727,
+    "cardmarket": 0.002016233766233766,
     "tcgplayer": 0.0029123376623376627
    },
    "cm_guide": {
-    "trend": 0.18,
-    "avg1": 0.2,
+    "trend": 0.17,
+    "avg1": 0.15,
     "avg7": 0.19,
-    "avg30": 0.25,
-    "spread": 0.3889,
-    "disagree": false
+    "avg30": 0.24,
+    "spread": 0.5294,
+    "disagree": true
    }
   },
   {
@@ -13051,11 +13051,11 @@
     "tcgplayer": 0.0030243506493506495
    },
    "cm_guide": {
-    "trend": 0.21,
-    "avg1": 0.15,
-    "avg7": 0.16,
+    "trend": 0.22,
+    "avg1": 0.24,
+    "avg7": 0.17,
     "avg30": 0.24,
-    "spread": 0.4286,
+    "spread": 0.3182,
     "disagree": false
    }
   },
@@ -13068,11 +13068,11 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 0.22,
+    "cardmarket": 0.19,
     "tcgplayer": 0.4
    },
    "contributions": {
-    "cardmarket": 0.0024642857142857144,
+    "cardmarket": 0.0021282467532467535,
     "tcgplayer": 0.004480519480519481
    },
    "cm_guide": {
@@ -13093,19 +13093,19 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 1.6,
-    "tcgplayer": 4.83
+    "cardmarket": 1.5,
+    "tcgplayer": 4.8
    },
    "contributions": {
-    "cardmarket": 0.017922077922077922,
-    "tcgplayer": 0.05410227272727273
+    "cardmarket": 0.016801948051948054,
+    "tcgplayer": 0.05376623376623377
    },
    "cm_guide": {
-    "trend": 1.5,
-    "avg1": 0.79,
-    "avg7": 1.58,
-    "avg30": 1.52,
-    "spread": 0.5267,
+    "trend": 1.56,
+    "avg1": 2.5,
+    "avg7": 1.55,
+    "avg30": 1.6,
+    "spread": 0.609,
     "disagree": true
    }
   },
@@ -13118,19 +13118,19 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 11.94,
-    "tcgplayer": 30.91
+    "cardmarket": 13.35,
+    "tcgplayer": 30.86
    },
    "contributions": {
-    "cardmarket": 0.1337435064935065,
-    "tcgplayer": 0.3462321428571429
+    "cardmarket": 0.14953733766233765,
+    "tcgplayer": 0.34567207792207794
    },
    "cm_guide": {
-    "trend": 13.35,
-    "avg1": 14.58,
-    "avg7": 14.16,
-    "avg30": 11.3,
-    "spread": 0.2457,
+    "trend": 14.13,
+    "avg1": 15.41,
+    "avg7": 14.11,
+    "avg30": 11.46,
+    "spread": 0.2795,
     "disagree": false
    }
   },
@@ -13144,11 +13144,11 @@
    "expected_copies": 0.011201298701298702,
    "prices": {
     "cardmarket": 1.05,
-    "tcgplayer": 1.49
+    "tcgplayer": 1.5
    },
    "contributions": {
     "cardmarket": 0.011761363636363638,
-    "tcgplayer": 0.016689935064935064
+    "tcgplayer": 0.016801948051948054
    },
    "cm_guide": {
     "trend": 1.05,
@@ -13168,19 +13168,19 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 0.3,
+    "cardmarket": 0.24,
     "tcgplayer": 0.59
    },
    "contributions": {
-    "cardmarket": 0.0033603896103896105,
+    "cardmarket": 0.002688311688311688,
     "tcgplayer": 0.006608766233766233
    },
    "cm_guide": {
-    "trend": 0.24,
-    "avg1": 0.15,
-    "avg7": 0.21,
-    "avg30": 0.31,
-    "spread": 0.6667,
+    "trend": 0.37,
+    "avg1": 1.37,
+    "avg7": 0.42,
+    "avg30": 0.36,
+    "spread": 2.7297,
     "disagree": true
    }
   },
@@ -13193,19 +13193,19 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 0.83,
+    "cardmarket": 0.9,
     "tcgplayer": 1.71
    },
    "contributions": {
-    "cardmarket": 0.009297077922077922,
+    "cardmarket": 0.010081168831168831,
     "tcgplayer": 0.019154220779220778
    },
    "cm_guide": {
-    "trend": 0.9,
-    "avg1": 1.22,
-    "avg7": 1.32,
-    "avg30": 1.09,
-    "spread": 0.4667,
+    "trend": 0.93,
+    "avg1": 1.39,
+    "avg7": 1.17,
+    "avg30": 1.11,
+    "spread": 0.4946,
     "disagree": false
    }
   },
@@ -13218,11 +13218,11 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 4.16,
+    "cardmarket": 3.73,
     "tcgplayer": 20.07
    },
    "contributions": {
-    "cardmarket": 0.0465974025974026,
+    "cardmarket": 0.041780844155844155,
     "tcgplayer": 0.22481006493506495
    },
    "cm_guide": {
@@ -13243,19 +13243,19 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 0.64,
-    "tcgplayer": 1.37
+    "cardmarket": 0.55,
+    "tcgplayer": 1.36
    },
    "contributions": {
-    "cardmarket": 0.007168831168831169,
-    "tcgplayer": 0.015345779220779222
+    "cardmarket": 0.006160714285714287,
+    "tcgplayer": 0.015233766233766235
    },
    "cm_guide": {
-    "trend": 0.55,
-    "avg1": 0.38,
-    "avg7": 0.5,
-    "avg30": 0.63,
-    "spread": 0.4545,
+    "trend": 0.51,
+    "avg1": 0.37,
+    "avg7": 0.44,
+    "avg30": 0.62,
+    "spread": 0.4902,
     "disagree": false
    }
   },
@@ -13268,11 +13268,11 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 0.53,
+    "cardmarket": 0.49,
     "tcgplayer": 0.75
    },
    "contributions": {
-    "cardmarket": 0.005936688311688312,
+    "cardmarket": 0.005488636363636364,
     "tcgplayer": 0.008400974025974027
    },
    "cm_guide": {
@@ -13293,11 +13293,11 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 0.4,
+    "cardmarket": 0.35,
     "tcgplayer": 1.63
    },
    "contributions": {
-    "cardmarket": 0.004480519480519481,
+    "cardmarket": 0.0039204545454545455,
     "tcgplayer": 0.018258116883116883
    },
    "cm_guide": {
@@ -13343,11 +13343,11 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 2.01,
+    "cardmarket": 2.21,
     "tcgplayer": 8.02
    },
    "contributions": {
-    "cardmarket": 0.022514610389610386,
+    "cardmarket": 0.02475487012987013,
     "tcgplayer": 0.08983441558441559
    },
    "cm_guide": {
@@ -13368,11 +13368,11 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 0.92,
+    "cardmarket": 1.0,
     "tcgplayer": 2.16
    },
    "contributions": {
-    "cardmarket": 0.010305194805194805,
+    "cardmarket": 0.011201298701298702,
     "tcgplayer": 0.024194805194805196
    },
    "cm_guide": {
@@ -13401,11 +13401,11 @@
     "tcgplayer": 0.0029123376623376627
    },
    "cm_guide": {
-    "trend": 0.16,
-    "avg1": 0.14,
-    "avg7": 0.17,
+    "trend": 0.15,
+    "avg1": 0.1,
+    "avg7": 0.12,
     "avg30": 0.16,
-    "spread": 0.1875,
+    "spread": 0.4,
     "disagree": false
    }
   },
@@ -13418,11 +13418,11 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 0.64,
+    "cardmarket": 0.66,
     "tcgplayer": 0.9
    },
    "contributions": {
-    "cardmarket": 0.007168831168831169,
+    "cardmarket": 0.007392857142857144,
     "tcgplayer": 0.010081168831168831
    },
    "cm_guide": {
@@ -13443,19 +13443,19 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 4.91,
+    "cardmarket": 5.09,
     "tcgplayer": 8.73
    },
    "contributions": {
-    "cardmarket": 0.05499837662337663,
+    "cardmarket": 0.057014610389610386,
     "tcgplayer": 0.09778733766233767
    },
    "cm_guide": {
-    "trend": 5.09,
-    "avg1": 6.0,
-    "avg7": 4.74,
-    "avg30": 4.64,
-    "spread": 0.2672,
+    "trend": 4.9,
+    "avg1": 4.15,
+    "avg7": 4.62,
+    "avg30": 4.65,
+    "spread": 0.1531,
     "disagree": false
    }
   },
@@ -13468,11 +13468,11 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 0.22,
+    "cardmarket": 0.19,
     "tcgplayer": 0.42
    },
    "contributions": {
-    "cardmarket": 0.0024642857142857144,
+    "cardmarket": 0.0021282467532467535,
     "tcgplayer": 0.004704545454545454
    },
    "cm_guide": {
@@ -13493,19 +13493,19 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 9.14,
-    "tcgplayer": 15.79
+    "cardmarket": 9.66,
+    "tcgplayer": 15.52
    },
    "contributions": {
-    "cardmarket": 0.10237987012987014,
-    "tcgplayer": 0.1768685064935065
+    "cardmarket": 0.10820454545454546,
+    "tcgplayer": 0.17384415584415586
    },
    "cm_guide": {
-    "trend": 9.66,
-    "avg1": 11.45,
-    "avg7": 9.35,
-    "avg30": 8.73,
-    "spread": 0.2816,
+    "trend": 9.39,
+    "avg1": 8.2,
+    "avg7": 9.37,
+    "avg30": 8.77,
+    "spread": 0.1267,
     "disagree": false
    }
   },
@@ -13518,20 +13518,20 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 1.04,
+    "cardmarket": 1.01,
     "tcgplayer": 5.99
    },
    "contributions": {
-    "cardmarket": 0.01164935064935065,
+    "cardmarket": 0.011313311688311688,
     "tcgplayer": 0.06709577922077922
    },
    "cm_guide": {
-    "trend": 1.01,
-    "avg1": 1.62,
-    "avg7": 1.24,
-    "avg30": 1.45,
-    "spread": 0.604,
-    "disagree": true
+    "trend": 1.1,
+    "avg1": 1.65,
+    "avg7": 1.37,
+    "avg30": 1.43,
+    "spread": 0.5,
+    "disagree": false
    }
   },
   {
@@ -13543,19 +13543,19 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 5.27,
+    "cardmarket": 5.07,
     "tcgplayer": 8.13
    },
    "contributions": {
-    "cardmarket": 0.05903084415584415,
+    "cardmarket": 0.05679058441558442,
     "tcgplayer": 0.09106655844155845
    },
    "cm_guide": {
-    "trend": 5.07,
-    "avg1": 4.27,
-    "avg7": 5.08,
-    "avg30": 5.08,
-    "spread": 0.1598,
+    "trend": 5.03,
+    "avg1": 3.98,
+    "avg7": 4.85,
+    "avg30": 4.97,
+    "spread": 0.2087,
     "disagree": false
    }
   },
@@ -13593,11 +13593,11 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 0.99,
+    "cardmarket": 1.2,
     "tcgplayer": 7.24
    },
    "contributions": {
-    "cardmarket": 0.011089285714285715,
+    "cardmarket": 0.013441558441558442,
     "tcgplayer": 0.0810974025974026
    },
    "cm_guide": {
@@ -13618,11 +13618,11 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 0.22,
+    "cardmarket": 0.2,
     "tcgplayer": 0.69
    },
    "contributions": {
-    "cardmarket": 0.0024642857142857144,
+    "cardmarket": 0.0022402597402597403,
     "tcgplayer": 0.007728896103896103
    },
    "cm_guide": {
@@ -13643,11 +13643,11 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 2.2,
+    "cardmarket": 2.01,
     "tcgplayer": 6.42
    },
    "contributions": {
-    "cardmarket": 0.024642857142857147,
+    "cardmarket": 0.022514610389610386,
     "tcgplayer": 0.07191233766233766
    },
    "cm_guide": {
@@ -13668,19 +13668,19 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 8.61,
+    "cardmarket": 8.53,
     "tcgplayer": 22.94
    },
    "contributions": {
-    "cardmarket": 0.09644318181818182,
+    "cardmarket": 0.09554707792207792,
     "tcgplayer": 0.25695779220779225
    },
    "cm_guide": {
-    "trend": 8.53,
-    "avg1": 6.39,
-    "avg7": 8.71,
-    "avg30": 8.51,
-    "spread": 0.272,
+    "trend": 8.62,
+    "avg1": 9.45,
+    "avg7": 8.32,
+    "avg30": 8.62,
+    "spread": 0.1311,
     "disagree": false
    }
   },
@@ -13693,11 +13693,11 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 0.42,
+    "cardmarket": 0.39,
     "tcgplayer": 0.74
    },
    "contributions": {
-    "cardmarket": 0.004704545454545454,
+    "cardmarket": 0.004368506493506494,
     "tcgplayer": 0.008288961038961038
    },
    "cm_guide": {
@@ -13718,12 +13718,12 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 2.34,
-    "tcgplayer": 5.47
+    "cardmarket": 2.59,
+    "tcgplayer": 5.53
    },
    "contributions": {
-    "cardmarket": 0.02621103896103896,
-    "tcgplayer": 0.06127110389610389
+    "cardmarket": 0.029011363636363634,
+    "tcgplayer": 0.06194318181818182
    },
    "cm_guide": {
     "trend": 2.59,
@@ -13743,12 +13743,12 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 0.32,
-    "tcgplayer": 0.42
+    "cardmarket": 0.28,
+    "tcgplayer": 0.43
    },
    "contributions": {
-    "cardmarket": 0.0035844155844155846,
-    "tcgplayer": 0.004704545454545454
+    "cardmarket": 0.003136363636363637,
+    "tcgplayer": 0.004816558441558442
    },
    "cm_guide": {
     "trend": 0.28,
@@ -13768,11 +13768,11 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 0.25,
+    "cardmarket": 0.31,
     "tcgplayer": 0.41
    },
    "contributions": {
-    "cardmarket": 0.0028003246753246754,
+    "cardmarket": 0.0034724025974025973,
     "tcgplayer": 0.0045925324675324675
    },
    "cm_guide": {
@@ -13793,19 +13793,19 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 8.52,
+    "cardmarket": 8.55,
     "tcgplayer": 20.69
    },
    "contributions": {
-    "cardmarket": 0.09543506493506493,
+    "cardmarket": 0.09577110389610391,
     "tcgplayer": 0.23175487012987014
    },
    "cm_guide": {
-    "trend": 8.55,
-    "avg1": 6.2,
-    "avg7": 7.67,
-    "avg30": 7.73,
-    "spread": 0.2749,
+    "trend": 8.52,
+    "avg1": 8.43,
+    "avg7": 7.34,
+    "avg30": 7.78,
+    "spread": 0.1385,
     "disagree": false
    }
   },
@@ -13818,11 +13818,11 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 1.19,
+    "cardmarket": 1.25,
     "tcgplayer": 4.53
    },
    "contributions": {
-    "cardmarket": 0.013329545454545455,
+    "cardmarket": 0.014001623376623376,
     "tcgplayer": 0.05074188311688312
    },
    "cm_guide": {
@@ -13893,11 +13893,11 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 0.55,
+    "cardmarket": 0.5,
     "tcgplayer": 1.0
    },
    "contributions": {
-    "cardmarket": 0.006160714285714287,
+    "cardmarket": 0.005600649350649351,
     "tcgplayer": 0.011201298701298702
    },
    "cm_guide": {
@@ -13918,11 +13918,11 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 2.97,
+    "cardmarket": 3.07,
     "tcgplayer": 4.86
    },
    "contributions": {
-    "cardmarket": 0.03326785714285715,
+    "cardmarket": 0.03438798701298701,
     "tcgplayer": 0.054438311688311695
    },
    "cm_guide": {
@@ -13943,19 +13943,19 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 16.75,
+    "cardmarket": 16.61,
     "tcgplayer": 28.55
    },
    "contributions": {
-    "cardmarket": 0.18762175324675326,
+    "cardmarket": 0.18605357142857143,
     "tcgplayer": 0.31979707792207795
    },
    "cm_guide": {
-    "trend": 16.61,
-    "avg1": 14.43,
-    "avg7": 16.46,
-    "avg30": 15.58,
-    "spread": 0.1312,
+    "trend": 17.6,
+    "avg1": 22.31,
+    "avg7": 16.83,
+    "avg30": 15.83,
+    "spread": 0.3682,
     "disagree": false
    }
   },
@@ -13968,19 +13968,19 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 0.88,
+    "cardmarket": 0.75,
     "tcgplayer": 1.63
    },
    "contributions": {
-    "cardmarket": 0.009857142857142858,
+    "cardmarket": 0.008400974025974027,
     "tcgplayer": 0.018258116883116883
    },
    "cm_guide": {
-    "trend": 0.75,
-    "avg1": 0.2,
-    "avg7": 0.94,
-    "avg30": 0.82,
-    "spread": 0.9867,
+    "trend": 0.73,
+    "avg1": 0.3,
+    "avg7": 0.89,
+    "avg30": 0.8,
+    "spread": 0.8082,
     "disagree": true
    }
   },
@@ -13993,19 +13993,19 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 5.72,
+    "cardmarket": 5.83,
     "tcgplayer": 16.6
    },
    "contributions": {
-    "cardmarket": 0.06407142857142857,
+    "cardmarket": 0.06530357142857143,
     "tcgplayer": 0.18594155844155846
    },
    "cm_guide": {
     "trend": 5.83,
-    "avg1": 4.8,
-    "avg7": 5.53,
-    "avg30": 6.08,
-    "spread": 0.2196,
+    "avg1": 5.72,
+    "avg7": 5.55,
+    "avg30": 6.09,
+    "spread": 0.0926,
     "disagree": false
    }
   },
@@ -14018,11 +14018,11 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 0.16,
+    "cardmarket": 0.17,
     "tcgplayer": 0.32
    },
    "contributions": {
-    "cardmarket": 0.0017922077922077923,
+    "cardmarket": 0.0019042207792207794,
     "tcgplayer": 0.0035844155844155846
    },
    "cm_guide": {
@@ -14043,11 +14043,11 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 0.57,
+    "cardmarket": 0.56,
     "tcgplayer": 1.38
    },
    "contributions": {
-    "cardmarket": 0.0063847402597402595,
+    "cardmarket": 0.006272727272727274,
     "tcgplayer": 0.015457792207792207
    },
    "cm_guide": {
@@ -14068,11 +14068,11 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 0.23,
+    "cardmarket": 0.27,
     "tcgplayer": 0.45
    },
    "contributions": {
-    "cardmarket": 0.0025762987012987013,
+    "cardmarket": 0.0030243506493506495,
     "tcgplayer": 0.005040584415584416
    },
    "cm_guide": {
@@ -14093,19 +14093,19 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 6.19,
+    "cardmarket": 6.05,
     "tcgplayer": 11.03
    },
    "contributions": {
-    "cardmarket": 0.06933603896103897,
+    "cardmarket": 0.06776785714285714,
     "tcgplayer": 0.12355032467532467
    },
    "cm_guide": {
-    "trend": 6.05,
-    "avg1": 6.68,
-    "avg7": 6.03,
-    "avg30": 6.49,
-    "spread": 0.1074,
+    "trend": 6.16,
+    "avg1": 7.78,
+    "avg7": 6.56,
+    "avg30": 6.58,
+    "spread": 0.263,
     "disagree": false
    }
   },
@@ -14118,20 +14118,20 @@
    "finish": "normal",
    "expected_copies": 0.011201298701298702,
    "prices": {
-    "cardmarket": 5.11,
+    "cardmarket": 5.27,
     "tcgplayer": 8.15
    },
    "contributions": {
-    "cardmarket": 0.05723863636363637,
+    "cardmarket": 0.05903084415584415,
     "tcgplayer": 0.09129058441558442
    },
    "cm_guide": {
-    "trend": 5.27,
-    "avg1": 8.25,
-    "avg7": 5.7,
-    "avg30": 4.98,
-    "spread": 0.6205,
-    "disagree": true
+    "trend": 5.37,
+    "avg1": 4.35,
+    "avg7": 5.54,
+    "avg30": 4.79,
+    "spread": 0.2216,
+    "disagree": false
    }
   },
   {
@@ -14143,19 +14143,19 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 20.71,
+    "cardmarket": 20.88,
     "tcgplayer": 39.9
    },
    "contributions": {
-    "cardmarket": 0.6881171749598717,
+    "cardmarket": 0.6937656500802568,
     "tcgplayer": 1.3257303370786517
    },
    "cm_guide": {
-    "trend": 20.88,
-    "avg1": 20.18,
-    "avg7": 20.86,
-    "avg30": 21.01,
-    "spread": 0.0398,
+    "trend": 21.26,
+    "avg1": 24.04,
+    "avg7": 21.11,
+    "avg30": 21.13,
+    "spread": 0.1378,
     "disagree": false
    }
   },
@@ -14268,11 +14268,11 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 0.17,
+    "cardmarket": 0.21,
     "tcgplayer": 0.13
    },
    "contributions": {
-    "cardmarket": 0.005648475120385234,
+    "cardmarket": 0.006977528089887641,
     "tcgplayer": 0.004319422150882825
    },
    "cm_guide": {
@@ -14318,11 +14318,11 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 0.18,
+    "cardmarket": 0.19,
     "tcgplayer": 0.19
    },
    "contributions": {
-    "cardmarket": 0.005980738362760835,
+    "cardmarket": 0.006313001605136437,
     "tcgplayer": 0.006313001605136437
    },
    "cm_guide": {
@@ -14351,11 +14351,11 @@
     "tcgplayer": 0.003987158908507224
    },
    "cm_guide": {
-    "trend": 0.09,
-    "avg1": 0.02,
+    "trend": 0.07,
+    "avg1": 0.1,
     "avg7": 0.09,
     "avg30": 0.14,
-    "spread": 1.3333,
+    "spread": 1.0,
     "disagree": true
    }
   },
@@ -14368,19 +14368,19 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 0.14,
+    "cardmarket": 0.13,
     "tcgplayer": 0.21
    },
    "contributions": {
-    "cardmarket": 0.004651685393258428,
+    "cardmarket": 0.004319422150882825,
     "tcgplayer": 0.006977528089887641
    },
    "cm_guide": {
     "trend": 0.13,
-    "avg1": 0.05,
+    "avg1": 0.24,
     "avg7": 0.12,
     "avg30": 0.18,
-    "spread": 1.0,
+    "spread": 0.9231,
     "disagree": true
    }
   },
@@ -14393,20 +14393,20 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 0.33,
+    "cardmarket": 0.3,
     "tcgplayer": 0.47
    },
    "contributions": {
-    "cardmarket": 0.010964686998394865,
+    "cardmarket": 0.009967897271268058,
     "tcgplayer": 0.015616372391653291
    },
    "cm_guide": {
     "trend": 0.3,
-    "avg1": 0.03,
-    "avg7": 0.26,
+    "avg1": 0.22,
+    "avg7": 0.21,
     "avg30": 0.23,
-    "spread": 0.9,
-    "disagree": true
+    "spread": 0.3,
+    "disagree": false
    }
   },
   {
@@ -14418,19 +14418,19 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 1.51,
+    "cardmarket": 1.47,
     "tcgplayer": 3.73
    },
    "contributions": {
-    "cardmarket": 0.0501717495987159,
+    "cardmarket": 0.048842696629213485,
     "tcgplayer": 0.12393418940609953
    },
    "cm_guide": {
-    "trend": 1.47,
-    "avg1": 1.39,
-    "avg7": 1.25,
-    "avg30": 1.25,
-    "spread": 0.1497,
+    "trend": 1.38,
+    "avg1": 0.99,
+    "avg7": 1.2,
+    "avg30": 1.26,
+    "spread": 0.2826,
     "disagree": false
    }
   },
@@ -14443,19 +14443,19 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 4.65,
+    "cardmarket": 4.83,
     "tcgplayer": 7.64
    },
    "contributions": {
-    "cardmarket": 0.15450240770465493,
+    "cardmarket": 0.16048314606741573,
     "tcgplayer": 0.2538491171749599
    },
    "cm_guide": {
-    "trend": 4.83,
-    "avg1": 4.61,
-    "avg7": 4.77,
-    "avg30": 4.69,
-    "spread": 0.0455,
+    "trend": 5.03,
+    "avg1": 6.24,
+    "avg7": 4.79,
+    "avg30": 4.72,
+    "spread": 0.3022,
     "disagree": false
    }
   },
@@ -14468,11 +14468,11 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 0.09,
+    "cardmarket": 0.14,
     "tcgplayer": 0.21
    },
    "contributions": {
-    "cardmarket": 0.0029903691813804173,
+    "cardmarket": 0.004651685393258428,
     "tcgplayer": 0.006977528089887641
    },
    "cm_guide": {
@@ -14501,11 +14501,11 @@
     "tcgplayer": 0.006645264847512039
    },
    "cm_guide": {
-    "trend": 0.13,
-    "avg1": 0.49,
+    "trend": 0.12,
+    "avg1": 0.05,
     "avg7": 0.15,
     "avg30": 0.14,
-    "spread": 2.7692,
+    "spread": 0.8333,
     "disagree": true
    }
   },
@@ -14568,11 +14568,11 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 0.15,
+    "cardmarket": 0.16,
     "tcgplayer": 0.19
    },
    "contributions": {
-    "cardmarket": 0.004983948635634029,
+    "cardmarket": 0.0053162118780096315,
     "tcgplayer": 0.006313001605136437
    },
    "cm_guide": {
@@ -14593,11 +14593,11 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 0.4,
+    "cardmarket": 0.47,
     "tcgplayer": 0.4
    },
    "contributions": {
-    "cardmarket": 0.013290529695024079,
+    "cardmarket": 0.015616372391653291,
     "tcgplayer": 0.013290529695024079
    },
    "cm_guide": {
@@ -14643,20 +14643,20 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 0.84,
-    "tcgplayer": 2.18
+    "cardmarket": 0.8,
+    "tcgplayer": 2.19
    },
    "contributions": {
-    "cardmarket": 0.027910112359550564,
-    "tcgplayer": 0.07243338683788123
+    "cardmarket": 0.026581059390048158,
+    "tcgplayer": 0.07276565008025683
    },
    "cm_guide": {
-    "trend": 0.8,
-    "avg1": 0.33,
-    "avg7": 0.67,
-    "avg30": 0.73,
-    "spread": 0.5875,
-    "disagree": true
+    "trend": 0.81,
+    "avg1": 0.87,
+    "avg7": 0.66,
+    "avg30": 0.74,
+    "spread": 0.2593,
+    "disagree": false
    }
   },
   {
@@ -14668,11 +14668,11 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 0.13,
+    "cardmarket": 0.14,
     "tcgplayer": 0.26
    },
    "contributions": {
-    "cardmarket": 0.004319422150882825,
+    "cardmarket": 0.004651685393258428,
     "tcgplayer": 0.00863884430176565
    },
    "cm_guide": {
@@ -14693,20 +14693,20 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 0.13,
+    "cardmarket": 0.15,
     "tcgplayer": 0.21
    },
    "contributions": {
-    "cardmarket": 0.004319422150882825,
+    "cardmarket": 0.004983948635634029,
     "tcgplayer": 0.006977528089887641
    },
    "cm_guide": {
-    "trend": 0.15,
-    "avg1": 0.25,
+    "trend": 0.14,
+    "avg1": 0.12,
     "avg7": 0.18,
     "avg30": 0.18,
-    "spread": 0.6667,
-    "disagree": true
+    "spread": 0.4286,
+    "disagree": false
    }
   },
   {
@@ -14743,20 +14743,20 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 0.33,
-    "tcgplayer": 1.75
+    "cardmarket": 0.29,
+    "tcgplayer": 1.74
    },
    "contributions": {
-    "cardmarket": 0.010964686998394865,
-    "tcgplayer": 0.05814606741573034
+    "cardmarket": 0.009635634028892457,
+    "tcgplayer": 0.05781380417335474
    },
    "cm_guide": {
-    "trend": 0.29,
-    "avg1": 0.38,
-    "avg7": 0.32,
-    "avg30": 0.42,
-    "spread": 0.4483,
-    "disagree": false
+    "trend": 0.3,
+    "avg1": 0.5,
+    "avg7": 0.31,
+    "avg30": 0.43,
+    "spread": 0.6667,
+    "disagree": true
    }
   },
   {
@@ -14793,20 +14793,20 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 0.2,
+    "cardmarket": 0.21,
     "tcgplayer": 0.18
    },
    "contributions": {
-    "cardmarket": 0.006645264847512039,
+    "cardmarket": 0.006977528089887641,
     "tcgplayer": 0.005980738362760835
    },
    "cm_guide": {
-    "trend": 0.21,
-    "avg1": 0.19,
-    "avg7": 0.11,
-    "avg30": 0.16,
-    "spread": 0.4762,
-    "disagree": false
+    "trend": 0.18,
+    "avg1": 0.07,
+    "avg7": 0.1,
+    "avg30": 0.15,
+    "spread": 0.6111,
+    "disagree": true
    }
   },
   {
@@ -14843,11 +14843,11 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 0.09,
+    "cardmarket": 0.13,
     "tcgplayer": 0.26
    },
    "contributions": {
-    "cardmarket": 0.0029903691813804173,
+    "cardmarket": 0.004319422150882825,
     "tcgplayer": 0.00863884430176565
    },
    "cm_guide": {
@@ -14868,20 +14868,20 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 0.15,
+    "cardmarket": 0.16,
     "tcgplayer": 0.23
    },
    "contributions": {
-    "cardmarket": 0.004983948635634029,
+    "cardmarket": 0.0053162118780096315,
     "tcgplayer": 0.007642054574638845
    },
    "cm_guide": {
-    "trend": 0.16,
-    "avg1": 0.3,
-    "avg7": 0.21,
+    "trend": 0.19,
+    "avg1": 0.21,
+    "avg7": 0.22,
     "avg30": 0.2,
-    "spread": 0.875,
-    "disagree": true
+    "spread": 0.1579,
+    "disagree": false
    }
   },
   {
@@ -14918,11 +14918,11 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 0.14,
+    "cardmarket": 0.13,
     "tcgplayer": 0.11
    },
    "contributions": {
-    "cardmarket": 0.004651685393258428,
+    "cardmarket": 0.004319422150882825,
     "tcgplayer": 0.0036548956661316217
    },
    "cm_guide": {
@@ -14968,11 +14968,11 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 0.21,
+    "cardmarket": 0.22,
     "tcgplayer": 0.28
    },
    "contributions": {
-    "cardmarket": 0.006977528089887641,
+    "cardmarket": 0.007309791332263243,
     "tcgplayer": 0.009303370786516855
    },
    "cm_guide": {
@@ -15001,12 +15001,12 @@
     "tcgplayer": 0.0036548956661316217
    },
    "cm_guide": {
-    "trend": 0.08,
-    "avg1": 0.06,
-    "avg7": 0.09,
-    "avg30": 0.08,
-    "spread": 0.375,
-    "disagree": false
+    "trend": 0.1,
+    "avg1": 0.23,
+    "avg7": 0.11,
+    "avg30": 0.09,
+    "spread": 1.4,
+    "disagree": true
    }
   },
   {
@@ -15043,19 +15043,19 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 0.1,
-    "tcgplayer": 0.2
+    "cardmarket": 0.09,
+    "tcgplayer": 0.22
    },
    "contributions": {
-    "cardmarket": 0.0033226324237560197,
-    "tcgplayer": 0.006645264847512039
+    "cardmarket": 0.0029903691813804173,
+    "tcgplayer": 0.007309791332263243
    },
    "cm_guide": {
     "trend": 0.09,
-    "avg1": 0.02,
-    "avg7": 0.06,
-    "avg30": 0.1,
-    "spread": 0.8889,
+    "avg1": 0.1,
+    "avg7": 0.05,
+    "avg30": 0.11,
+    "spread": 0.6667,
     "disagree": true
    }
   },
@@ -15076,11 +15076,11 @@
     "tcgplayer": 0.0036548956661316217
    },
    "cm_guide": {
-    "trend": 0.14,
-    "avg1": 0.1,
-    "avg7": 0.11,
-    "avg30": 0.09,
-    "spread": 0.3571,
+    "trend": 0.13,
+    "avg1": 0.07,
+    "avg7": 0.13,
+    "avg30": 0.1,
+    "spread": 0.4615,
     "disagree": false
    }
   },
@@ -15118,19 +15118,19 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 0.39,
+    "cardmarket": 0.42,
     "tcgplayer": 0.53
    },
    "contributions": {
-    "cardmarket": 0.012958266452648477,
+    "cardmarket": 0.013955056179775282,
     "tcgplayer": 0.017609951845906906
    },
    "cm_guide": {
-    "trend": 0.42,
-    "avg1": 0.77,
-    "avg7": 0.28,
-    "avg30": 0.37,
-    "spread": 1.1667,
+    "trend": 0.39,
+    "avg1": 0.12,
+    "avg7": 0.25,
+    "avg30": 0.35,
+    "spread": 0.6923,
     "disagree": true
    }
   },
@@ -15151,11 +15151,11 @@
     "tcgplayer": 0.0053162118780096315
    },
    "cm_guide": {
-    "trend": 0.08,
-    "avg1": 0.25,
-    "avg7": 0.07,
-    "avg30": 0.08,
-    "spread": 2.25,
+    "trend": 0.12,
+    "avg1": 0.39,
+    "avg7": 0.1,
+    "avg30": 0.09,
+    "spread": 2.5,
     "disagree": true
    }
   },
@@ -15202,11 +15202,11 @@
    },
    "cm_guide": {
     "trend": 0.11,
-    "avg1": 0.09,
-    "avg7": 0.15,
+    "avg1": 0.15,
+    "avg7": 0.16,
     "avg30": 0.14,
-    "spread": 0.5455,
-    "disagree": true
+    "spread": 0.4545,
+    "disagree": false
    }
   },
   {
@@ -15218,19 +15218,19 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 1.07,
+    "cardmarket": 1.09,
     "tcgplayer": 2.41
    },
    "contributions": {
-    "cardmarket": 0.03555216693418941,
+    "cardmarket": 0.03621669341894061,
     "tcgplayer": 0.08007544141252007
    },
    "cm_guide": {
-    "trend": 1.09,
-    "avg1": 0.26,
-    "avg7": 0.93,
+    "trend": 1.01,
+    "avg1": 0.4,
+    "avg7": 1.02,
     "avg30": 0.82,
-    "spread": 0.7615,
+    "spread": 0.6139,
     "disagree": true
    }
   },
@@ -15243,20 +15243,20 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 1.57,
-    "tcgplayer": 4.92
+    "cardmarket": 1.5,
+    "tcgplayer": 4.87
    },
    "contributions": {
-    "cardmarket": 0.05216532905296951,
-    "tcgplayer": 0.16347351524879616
+    "cardmarket": 0.04983948635634029,
+    "tcgplayer": 0.16181219903691815
    },
    "cm_guide": {
-    "trend": 1.5,
-    "avg1": 0.66,
+    "trend": 1.44,
+    "avg1": 1.0,
     "avg7": 1.4,
-    "avg30": 1.37,
-    "spread": 0.56,
-    "disagree": true
+    "avg30": 1.36,
+    "spread": 0.3056,
+    "disagree": false
    }
   },
   {
@@ -15318,20 +15318,20 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 0.16,
+    "cardmarket": 0.18,
     "tcgplayer": 0.22
    },
    "contributions": {
-    "cardmarket": 0.0053162118780096315,
+    "cardmarket": 0.005980738362760835,
     "tcgplayer": 0.007309791332263243
    },
    "cm_guide": {
-    "trend": 0.18,
-    "avg1": 0.16,
-    "avg7": 0.18,
-    "avg30": 0.18,
-    "spread": 0.1111,
-    "disagree": false
+    "trend": 0.19,
+    "avg1": 0.33,
+    "avg7": 0.2,
+    "avg30": 0.19,
+    "spread": 0.7368,
+    "disagree": true
    }
   },
   {
@@ -15343,11 +15343,11 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 0.06,
+    "cardmarket": 0.08,
     "tcgplayer": 0.21
    },
    "contributions": {
-    "cardmarket": 0.001993579454253612,
+    "cardmarket": 0.0026581059390048158,
     "tcgplayer": 0.006977528089887641
    },
    "cm_guide": {
@@ -15376,12 +15376,12 @@
     "tcgplayer": 0.006645264847512039
    },
    "cm_guide": {
-    "trend": 0.12,
-    "avg1": 0.04,
+    "trend": 0.1,
+    "avg1": 0.05,
     "avg7": 0.07,
     "avg30": 0.09,
-    "spread": 0.6667,
-    "disagree": true
+    "spread": 0.5,
+    "disagree": false
    }
   },
   {
@@ -15393,19 +15393,19 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 0.14,
+    "cardmarket": 0.13,
     "tcgplayer": 0.22
    },
    "contributions": {
-    "cardmarket": 0.004651685393258428,
+    "cardmarket": 0.004319422150882825,
     "tcgplayer": 0.007309791332263243
    },
    "cm_guide": {
-    "trend": 0.13,
-    "avg1": 0.15,
+    "trend": 0.11,
+    "avg1": 0.05,
     "avg7": 0.09,
     "avg30": 0.16,
-    "spread": 0.5385,
+    "spread": 1.0,
     "disagree": true
    }
   },
@@ -15501,11 +15501,11 @@
     "tcgplayer": 0.007642054574638845
    },
    "cm_guide": {
-    "trend": 0.29,
-    "avg1": 0.49,
-    "avg7": 0.31,
-    "avg30": 0.21,
-    "spread": 0.9655,
+    "trend": 0.28,
+    "avg1": 0.1,
+    "avg7": 0.3,
+    "avg30": 0.2,
+    "spread": 0.7143,
     "disagree": true
    }
   },
@@ -15544,11 +15544,11 @@
    "expected_copies": 0.033226324237560195,
    "prices": {
     "cardmarket": 0.06,
-    "tcgplayer": 0.22
+    "tcgplayer": 0.23
    },
    "contributions": {
     "cardmarket": 0.001993579454253612,
-    "tcgplayer": 0.007309791332263243
+    "tcgplayer": 0.007642054574638845
    },
    "cm_guide": {
     "trend": 0.06,
@@ -15568,19 +15568,19 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 0.1,
+    "cardmarket": 0.08,
     "tcgplayer": 0.24
    },
    "contributions": {
-    "cardmarket": 0.0033226324237560197,
+    "cardmarket": 0.0026581059390048158,
     "tcgplayer": 0.007974317817014447
    },
    "cm_guide": {
-    "trend": 0.08,
-    "avg1": 0.03,
-    "avg7": 0.1,
-    "avg30": 0.16,
-    "spread": 1.625,
+    "trend": 0.12,
+    "avg1": 0.48,
+    "avg7": 0.13,
+    "avg30": 0.17,
+    "spread": 3.0,
     "disagree": true
    }
   },
@@ -15601,11 +15601,11 @@
     "tcgplayer": 0.0053162118780096315
    },
    "cm_guide": {
-    "trend": 0.09,
-    "avg1": 0.05,
+    "trend": 0.08,
+    "avg1": 0.1,
     "avg7": 0.05,
     "avg30": 0.13,
-    "spread": 0.8889,
+    "spread": 1.0,
     "disagree": true
    }
   },
@@ -15626,11 +15626,11 @@
     "tcgplayer": 0.008306581059390049
    },
    "cm_guide": {
-    "trend": 0.31,
-    "avg1": 0.12,
-    "avg7": 0.15,
-    "avg30": 0.29,
-    "spread": 0.6129,
+    "trend": 0.3,
+    "avg1": 0.35,
+    "avg7": 0.16,
+    "avg30": 0.3,
+    "spread": 0.6333,
     "disagree": true
    }
   },
@@ -15643,11 +15643,11 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 0.23,
+    "cardmarket": 0.21,
     "tcgplayer": 0.32
    },
    "contributions": {
-    "cardmarket": 0.007642054574638845,
+    "cardmarket": 0.006977528089887641,
     "tcgplayer": 0.010632423756019263
    },
    "cm_guide": {
@@ -15676,12 +15676,12 @@
     "tcgplayer": 0.00863884430176565
    },
    "cm_guide": {
-    "trend": 0.15,
-    "avg1": 0.15,
-    "avg7": 0.1,
+    "trend": 0.14,
+    "avg1": 0.05,
+    "avg7": 0.09,
     "avg30": 0.11,
-    "spread": 0.3333,
-    "disagree": false
+    "spread": 0.6429,
+    "disagree": true
    }
   },
   {
@@ -15693,11 +15693,11 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 0.19,
+    "cardmarket": 0.21,
     "tcgplayer": 0.25
    },
    "contributions": {
-    "cardmarket": 0.006313001605136437,
+    "cardmarket": 0.006977528089887641,
     "tcgplayer": 0.008306581059390049
    },
    "cm_guide": {
@@ -15726,12 +15726,12 @@
     "tcgplayer": 0.01030016051364366
    },
    "cm_guide": {
-    "trend": 0.11,
-    "avg1": 0.15,
+    "trend": 0.1,
+    "avg1": 0.04,
     "avg7": 0.11,
     "avg30": 0.11,
-    "spread": 0.3636,
-    "disagree": false
+    "spread": 0.7,
+    "disagree": true
    }
   },
   {
@@ -15768,11 +15768,11 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 0.08,
+    "cardmarket": 0.07,
     "tcgplayer": 0.1
    },
    "contributions": {
-    "cardmarket": 0.0026581059390048158,
+    "cardmarket": 0.002325842696629214,
     "tcgplayer": 0.0033226324237560197
    },
    "cm_guide": {
@@ -15793,11 +15793,11 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 0.06,
+    "cardmarket": 0.07,
     "tcgplayer": 0.11
    },
    "contributions": {
-    "cardmarket": 0.001993579454253612,
+    "cardmarket": 0.002325842696629214,
     "tcgplayer": 0.0036548956661316217
    },
    "cm_guide": {
@@ -15818,19 +15818,19 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 0.38,
+    "cardmarket": 0.35,
     "tcgplayer": 0.41
    },
    "contributions": {
-    "cardmarket": 0.012626003210272874,
+    "cardmarket": 0.011629213483146068,
     "tcgplayer": 0.013622792937399679
    },
    "cm_guide": {
-    "trend": 0.35,
-    "avg1": 0.03,
-    "avg7": 0.34,
-    "avg30": 0.24,
-    "spread": 0.9143,
+    "trend": 0.3,
+    "avg1": 0.04,
+    "avg7": 0.31,
+    "avg30": 0.23,
+    "spread": 0.9,
     "disagree": true
    }
   },
@@ -15843,11 +15843,11 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 0.08,
+    "cardmarket": 0.1,
     "tcgplayer": 0.17
    },
    "contributions": {
-    "cardmarket": 0.0026581059390048158,
+    "cardmarket": 0.0033226324237560197,
     "tcgplayer": 0.005648475120385234
    },
    "cm_guide": {
@@ -15943,11 +15943,11 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 0.15,
+    "cardmarket": 0.14,
     "tcgplayer": 0.27
    },
    "contributions": {
-    "cardmarket": 0.004983948635634029,
+    "cardmarket": 0.004651685393258428,
     "tcgplayer": 0.008971107544141254
    },
    "cm_guide": {
@@ -16001,11 +16001,11 @@
     "tcgplayer": 0.0026581059390048158
    },
    "cm_guide": {
-    "trend": 0.12,
-    "avg1": 0.02,
-    "avg7": 0.09,
-    "avg30": 0.07,
-    "spread": 0.8333,
+    "trend": 0.14,
+    "avg1": 0.21,
+    "avg7": 0.1,
+    "avg30": 0.08,
+    "spread": 0.9286,
     "disagree": true
    }
   },
@@ -16018,19 +16018,19 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 0.12,
+    "cardmarket": 0.09,
     "tcgplayer": 0.15
    },
    "contributions": {
-    "cardmarket": 0.003987158908507224,
+    "cardmarket": 0.0029903691813804173,
     "tcgplayer": 0.004983948635634029
    },
    "cm_guide": {
-    "trend": 0.09,
+    "trend": 0.07,
     "avg1": 0.02,
-    "avg7": 0.06,
+    "avg7": 0.05,
     "avg30": 0.12,
-    "spread": 1.1111,
+    "spread": 1.4286,
     "disagree": true
    }
   },
@@ -16043,19 +16043,19 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 1.01,
-    "tcgplayer": 2.52
+    "cardmarket": 0.98,
+    "tcgplayer": 2.53
    },
    "contributions": {
-    "cardmarket": 0.0335585874799358,
-    "tcgplayer": 0.0837303370786517
+    "cardmarket": 0.03256179775280899,
+    "tcgplayer": 0.08406260032102729
    },
    "cm_guide": {
-    "trend": 0.98,
+    "trend": 1.03,
     "avg1": 0.85,
-    "avg7": 0.95,
-    "avg30": 0.99,
-    "spread": 0.1429,
+    "avg7": 0.92,
+    "avg30": 0.92,
+    "spread": 0.1748,
     "disagree": false
    }
   },
@@ -16077,11 +16077,11 @@
    },
    "cm_guide": {
     "trend": 0.14,
-    "avg1": 0.02,
-    "avg7": 0.13,
+    "avg1": 0.16,
+    "avg7": 0.15,
     "avg30": 0.15,
-    "spread": 0.9286,
-    "disagree": true
+    "spread": 0.1429,
+    "disagree": false
    }
   },
   {
@@ -16093,11 +16093,11 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 0.23,
+    "cardmarket": 0.3,
     "tcgplayer": 0.22
    },
    "contributions": {
-    "cardmarket": 0.007642054574638845,
+    "cardmarket": 0.009967897271268058,
     "tcgplayer": 0.007309791332263243
    },
    "cm_guide": {
@@ -16118,19 +16118,19 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 0.15,
+    "cardmarket": 0.14,
     "tcgplayer": 0.26
    },
    "contributions": {
-    "cardmarket": 0.004983948635634029,
+    "cardmarket": 0.004651685393258428,
     "tcgplayer": 0.00863884430176565
    },
    "cm_guide": {
     "trend": 0.14,
-    "avg1": 0.16,
-    "avg7": 0.14,
+    "avg1": 0.15,
+    "avg7": 0.13,
     "avg30": 0.16,
-    "spread": 0.1429,
+    "spread": 0.2143,
     "disagree": false
    }
   },
@@ -16143,20 +16143,20 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 0.87,
-    "tcgplayer": 2.07
+    "cardmarket": 0.9,
+    "tcgplayer": 2.01
    },
    "contributions": {
-    "cardmarket": 0.02890690208667737,
-    "tcgplayer": 0.0687784911717496
+    "cardmarket": 0.029903691813804176,
+    "tcgplayer": 0.06678491171749598
    },
    "cm_guide": {
-    "trend": 0.9,
-    "avg1": 0.25,
-    "avg7": 0.92,
-    "avg30": 0.77,
-    "spread": 0.7444,
-    "disagree": true
+    "trend": 0.88,
+    "avg1": 0.59,
+    "avg7": 0.81,
+    "avg30": 0.76,
+    "spread": 0.3295,
+    "disagree": false
    }
   },
   {
@@ -16193,11 +16193,11 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 0.17,
+    "cardmarket": 0.19,
     "tcgplayer": 0.28
    },
    "contributions": {
-    "cardmarket": 0.005648475120385234,
+    "cardmarket": 0.006313001605136437,
     "tcgplayer": 0.009303370786516855
    },
    "cm_guide": {
@@ -16218,19 +16218,19 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 0.11,
+    "cardmarket": 0.1,
     "tcgplayer": 0.17
    },
    "contributions": {
-    "cardmarket": 0.0036548956661316217,
+    "cardmarket": 0.0033226324237560197,
     "tcgplayer": 0.005648475120385234
    },
    "cm_guide": {
-    "trend": 0.1,
-    "avg1": 0.05,
-    "avg7": 0.08,
-    "avg30": 0.12,
-    "spread": 0.7,
+    "trend": 0.17,
+    "avg1": 0.69,
+    "avg7": 0.15,
+    "avg30": 0.13,
+    "spread": 3.2941,
     "disagree": true
    }
   },
@@ -16243,11 +16243,11 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 0.1,
+    "cardmarket": 0.11,
     "tcgplayer": 0.25
    },
    "contributions": {
-    "cardmarket": 0.0033226324237560197,
+    "cardmarket": 0.0036548956661316217,
     "tcgplayer": 0.008306581059390049
    },
    "cm_guide": {
@@ -16268,11 +16268,11 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 0.1,
+    "cardmarket": 0.09,
     "tcgplayer": 0.21
    },
    "contributions": {
-    "cardmarket": 0.0033226324237560197,
+    "cardmarket": 0.0029903691813804173,
     "tcgplayer": 0.006977528089887641
    },
    "cm_guide": {
@@ -16293,12 +16293,12 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 0.59,
-    "tcgplayer": 0.94
+    "cardmarket": 0.53,
+    "tcgplayer": 0.93
    },
    "contributions": {
-    "cardmarket": 0.019603531300160515,
-    "tcgplayer": 0.031232744783306583
+    "cardmarket": 0.017609951845906906,
+    "tcgplayer": 0.030900481540930985
    },
    "cm_guide": {
     "trend": 0.53,
@@ -16343,19 +16343,19 @@
    "finish": "normal",
    "expected_copies": 0.033226324237560195,
    "prices": {
-    "cardmarket": 1.58,
-    "tcgplayer": 1.82
+    "cardmarket": 1.65,
+    "tcgplayer": 1.77
    },
    "contributions": {
-    "cardmarket": 0.05249759229534511,
-    "tcgplayer": 0.060471910112359556
+    "cardmarket": 0.05482343499197432,
+    "tcgplayer": 0.058810593900481545
    },
    "cm_guide": {
-    "trend": 1.65,
-    "avg1": 1.57,
-    "avg7": 1.87,
-    "avg30": 1.93,
-    "spread": 0.2182,
+    "trend": 1.62,
+    "avg1": 1.99,
+    "avg7": 1.86,
+    "avg30": 1.95,
+    "spread": 0.2284,
     "disagree": false
    }
   }
