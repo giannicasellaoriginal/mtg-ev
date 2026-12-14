@@ -42,7 +42,7 @@ jobs:
 
       # Downloads younger than inputs.FRESH_HOURS are reused, older ones fetched again; one cache saved per day.
       - name: Cached inputs
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: pipeline/cache
           key: pipeline-inputs-${{ steps.day.outputs.day }}
