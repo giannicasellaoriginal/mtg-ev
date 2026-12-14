@@ -189,5 +189,5 @@ threshold 5 ≤ 2 ≤ 1):
   would count in the first or last bin. Edges are not listed, to keep the file small.
 - `pack_price.share_worth_more_by` was already per threshold; **`index.json`** market rows add `share_worth_more_1`,
   `_2`, `_5` next to `share_worth_more` (null when it is).
-- **`rules.json`** thresholds add `spikes.SUPPORT_RATIO` (1.5), `spikes.SUPPORT_COUNT` (2), `spikes.MIN_GAP` (0.25):
+- **`rules.json`** thresholds add `spikes.SUPPORT_RATIO` (1.5), `spikes.MIN_GAP` (0.25):
   DECISIONS 113's refinement (a Cardmarket price backed by recent sales, or a change under 0.25, is not replaced).

@@ -59,14 +59,18 @@ def test_signals_need_todays_row():
 
 
 def test_recent_sales_back_a_cardmarket_price():
-    """>= 2 of trend, avg7, avg within 1.5x of the price: no verdict (trend is the price itself, so one more)."""
+    """avg7 AND avg both within 1.5x of the price: no verdict (trend is the price itself, so it does not count)."""
     W = world(cm={"normal": 1.2})
     row = {"trend": 1.2, "low": 0.3, "avg30": 0.5}
+    hit = {(GUEST, "normal"): (1.2, 0.3, 0.5)}
     assert SP.cm_signals(W, {582227: {**row, "avg7": 1.04, "avg": 1.04}}) == {}          # a rise the sales follow
-    assert SP.cm_signals(W, {582227: {**row, "avg7": 0.8, "avg": 0.1}}) == {}            # exactly 1.5x: backed
-    assert SP.cm_signals(W, {582227: {**row, "avg7": 1.8, "avg": 0.1}}) == {}
-    assert SP.cm_signals(W, {582227: {**row, "avg7": 0.79, "avg": 1.81}}) == {(GUEST, "normal"): (1.2, 0.3, 0.5)}
-    assert SP.supported(1.2, 1.2, None, 0) is False and SP.supported(1.2, 1.2, 1.0) is True
+    assert SP.cm_signals(W, {582227: {**row, "avg7": 0.8, "avg": 1.8}}) == {}            # exactly 1.5x: backed
+    assert SP.cm_signals(W, {582227: {**row, "avg7": 0.8, "avg": 0.1}}) == hit           # one of the two: a spike
+    assert SP.cm_signals(W, {582227: {**row, "avg7": 0.79, "avg": 1.2}}) == hit
+    assert SP.cm_signals(W, {582227: {**row, "avg7": 1.2}}) == hit                       # no avg: not backed
+    W = world()                                       # Belligerent Guest: avg7 7.30 agrees, avg 0.04 does not
+    g = {582227: {"trend": 9.5, "low": 0.02, "avg30": 1.76, "avg1": 80, "avg7": 7.3, "avg": 0.04}}
+    assert SP.cm_signals(W, g) == {(GUEST, "normal"): (9.5, 0.02, 1.76)}
 
 
 def test_a_gap_under_a_quarter_is_ignored():

@@ -10,8 +10,8 @@ and its long form goes to the history file. Never two versions of a rule.
 - **Missing price:** the other market's price for the same card and finish, converted at the day's ECB rate and
   marked `converted`; else 0. Another face's price stands in for a missing face (4, 52–54, 70).
 - **Price far from its own market (113, was 109):** a card price > 3× away from the market's cheapest offer AND > 2×
-  from its reference (Cardmarket 30-day average sale; TCGplayer median listing), same day; not when ≥ 2 of Cardmarket's
-  trend, avg7, avg are within 1.5× of it (sales back it) or the change is < 0.25 EUR/USD. Above: replaced by the other
+  from its reference (Cardmarket 30-day average sale; TCGplayer median listing), same day; not when Cardmarket's avg7
+  AND avg are both within 1.5× of it (sales back it) or the change is < 0.25 EUR/USD. Above: replaced by the other
   market's price converted if lower, else the lower signal. Below: kept, never raised; noted, "to check"
   `card_price_low` if its lowest other signal adds ≥ 10% (`spikes.LOW_FLAG_SHARE`). Notes name cards ≥ 1%.
 - **Hidden market:** a market is not shown when over 10% (`product.HIDE_SHARE`) of its value is estimated from the

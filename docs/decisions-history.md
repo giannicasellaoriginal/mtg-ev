@@ -942,17 +942,18 @@ Not kept up to date: where this file and a current DECISIONS file disagree, the 
     checks that every code the engine's source can emit has a label and no label is stale. Figures unchanged.
 
 ## v0.8 data round 2 (Ada): spike refinement, distributions per threshold
-113 (refinement; user, on Quinn's Q-spike recommendations 1 and 3). **A Cardmarket price backed by recent sales is
-    not an outlier:** ≥ 2 (`spikes.SUPPORT_COUNT`) of trend, avg7, avg within 1.5× (`SUPPORT_RATIO`) of the price
-    (trend is the price, so one of avg7 / avg is enough). **A detection changing the price by < 0.25
-    (`MIN_GAP`, EUR or USD: one rule for both markets) is ignored**, above and below.
-    - **Counts (cached inputs of 12-10, every card):** Cardmarket replaced 505 → 31 (151 dropped as backed by sales,
-      323 as a gap < €0.25), kept low 315 → 241; TCGplayer replaced 374 → 372, kept low 110 → 102 (gap only).
-      198 Cardmarket and 13 TCGplayer product values move > 1%, all upward (prices no longer replaced).
-    - **Examples:** LEA Demonic Hordes trend €1,637.69 (avg7 €1,492.83) kept, was €735.75; WWK Jace, the Mind
-      Sculptor foil €569.32 kept, was €204.47; PVOW Investigator's Journal foil €0.79 → €0.64 no longer applied (gap).
-      VOW Belligerent Guest (109's own case: trend €9.50, avg7 €7.30 from one €80 sale, avg €0.04, low €0.02) is now
-      kept at €9.50: VOW Theme Booster Red €11.37 → €21.70.
+113 (refinement; user, on Quinn's Q-spike recommendations 1 and 3; made stricter by the PM). **A Cardmarket price
+    backed by recent sales is not an outlier:** avg7 AND avg both within 1.5× (`spikes.SUPPORT_RATIO`) of the price.
+    **A detection changing the price by < 0.25 (`MIN_GAP`, EUR or USD: one rule for both markets) is ignored**, above
+    and below.
+    - **First version (≥ 2 of trend, avg7, avg), replaced:** trend is the price itself, so one of avg7 / avg was
+      enough; it kept 109's own case, VOW Belligerent Guest (trend €9.50, avg7 €7.30 from one €80 sale, avg €0.04),
+      and raised VOW Theme Booster Red €11.37 → €21.70. The PM required both, under "never raise a price on a guess".
+    - **Counts (cached inputs of 12-10, every card):** Cardmarket replaced 505 → 144 (38 dropped as backed by sales,
+      323 as a gap < €0.25), kept low 315 → 250; TCGplayer replaced 374 → 372, kept low 110 → 103 (gap only).
+    - **Examples:** Belligerent Guest and LEA Demonic Hordes (avg €3,999 disagrees) are still replaced; TOR Petradon
+      foil €26.06 kept (was €17.28); PVOW Investigator's Journal foil €0.79 → €0.64 no longer applied (gap). HOB
+      Welcome Deck White Cardmarket €19.36 → €34.50, shown again; VOW Theme Booster Red unchanged at €11.37.
 119. **Distributions at every bulk threshold (user: "everything follows the bulk threshold").** The simulation already
     valued every draw at thresholds 0, 1, 2, 5 (median, p10, p90, zero share, share worth more than the price); it now
     also publishes the histogram and the "chance worth more than" tails per threshold, from the same draws. Thresholds
