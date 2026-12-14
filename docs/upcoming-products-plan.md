@@ -74,7 +74,7 @@ Hand-added products (not in MTGJSON) are out of scope for now (user, 2026-12-14)
   typical-booster figure. They are not held back for unpriced cards (that check is for released products).
 - On release day the product becomes a normal product automatically (date passed).
 
-## U3. Look and feel (Builder sketch on a preview first; user feedback before building)
+## U3. Look and feel (sketch built 14 Dec; **U4 overrides it where they differ**)
 An estimate must never look like a measured value. Every place an upcoming product appears says so in words, not
 only with colour. Existing colours only.
 
@@ -121,6 +121,33 @@ only with colour. Existing colours only.
 **U3.7 Methodology**
 - A short section: what "upcoming" means, the cheapest-printing rule, new cards at 0, no pre-order prices, and why
   the value is a floor.
+
+## U4. Changes after the sketch (user, 14 Dec)
+**Decided**
+- **Own page `/upcoming/`:** upcoming products live only there, never on `/products/` (its Upcoming tab goes). Same
+  list as `/products/`: type and quick tabs, sort, search, market, bulk threshold. Top menu gets "Upcoming".
+- **Sealed column = official price** (the product's real cost), so upcoming rows get a **return, written "≥ +30%"**
+  with the Estimate pill (the value is a floor, so the return is too); ranked only among upcoming products.
+- **Grey tag by the name:** "Upcoming" before release, "Just released" after; in lists, the home box, the product page.
+- **Bulk threshold applies** to upcoming values and returns like everywhere (cards under it count 0).
+- **Store link:** "See on Secret Lair store" (EU page on the Cardmarket panel, US on TCGplayer) where regular
+  products have "See on <market>". None when the product has no store row.
+- **Lifecycle:** release date passed → stays on `/upcoming/` tagged "Just released", same valuation (cheapest
+  released printing; its own new printings now count as released) and official price still read. It **moves to the
+  regular products when either market has a usable sealed price** (the normal price rules); the other market then
+  shows "No price" as usual. **No time limit.** Products without contents stay listed until contents appear.
+- **Home:** the "Coming soon" box stays (name + tag, date, "≥ value", "≥ return" when there is an official price) with
+  "All N upcoming →" to `/upcoming/`. **Set pages:** no upcoming rows; one line "N upcoming products in this set →"
+  to `/upcoming/?q=<set code>`.
+
+**Build (branch `upcoming`, in order)**
+1. Ada (data): stage field (`upcoming` / `just_released`), the move rule, values and official returns per bulk
+   threshold, store URLs per market in the output, official price read while on the page; `/upcoming/`'s list data
+   apart from `list.json`. Before → after on the 12 drops; tests per rule.
+2. Builder (site): `/upcoming/` reusing the `/products/` list code (no copy), Sealed/Return columns, tags, store
+   link, home box, set-page line, menu; remove the Upcoming tab and upcoming rows from `/products/` and set pages;
+   split `check.mjs` (476 lines) before adding checks.
+3. Preview → user feedback → methodology section (U3.7) → merge.
 
 ## Order
 Merge `next` → new branch → U2 data + U1b official price file (Ada) and a U3 sketch with the Star Trek drops
