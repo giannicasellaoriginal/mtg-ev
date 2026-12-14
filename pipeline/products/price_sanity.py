@@ -53,6 +53,7 @@ MIN_MARKETS_APART = 2.0    # DECISIONS 114: both used prices (one currency) furt
 ENGINE_CODES = ("card_price_low",)   # "to check" codes set by the engine per product (DECISIONS 113; kept by to_check_docs)
 
 WARNING_CODES = ("illiquid",)   # DECISIONS 107: the price is used, with this warning (`pack_price.warning`)
+CROSS_CHECKED = WARNING_CODES + ("no_offer",)   # still compared across markets; markets_disagree replaces them (123)
 PER_PRODUCT = ("price_under_1", "price_far_below_value", "no_offer", "illiquid", "markets_disagree")
 CROSS_PRODUCT = ("price_below_parts",)
 
@@ -98,7 +99,7 @@ def check(prices: dict, values: dict, usd_per_eur: float | None, facts: dict | N
                                  f"{money(m, f['low'])}, {k:.1f}× the {MEASURE[m]}): there may be no liquid market "
                                  f"at this price"}
     cm, tc = prices.get("cardmarket"), prices.get("tcgplayer")
-    dropped = {m for m, x in out.items() if x["code"] not in WARNING_CODES}
+    dropped = {m for m, x in out.items() if x["code"] not in CROSS_CHECKED}
     if cm is not None and tc is not None and usd_per_eur and not ({"cardmarket", "tcgplayer"} & dropped):
         ratio = cm * usd_per_eur / tc
         if not (1 / MAX_MARKET_RATIO <= ratio <= MAX_MARKET_RATIO):
@@ -107,7 +108,7 @@ def check(prices: dict, values: dict, usd_per_eur: float | None, facts: dict | N
                    f"day's ECB rate) and TCGplayer's {money('tcgplayer', tc)} differ {k:.0f}-fold; we can't tell "
                    f"which is right, so neither is used")
             for m in ("cardmarket", "tcgplayer"):
-                out[m] = {"code": "markets_disagree", "message": msg}   # replaces an `illiquid` warning
+                out[m] = {"code": "markets_disagree", "message": msg}   # replaces `illiquid` / `no_offer`
     return out
 
 

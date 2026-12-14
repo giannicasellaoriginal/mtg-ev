@@ -41,8 +41,8 @@ and its long form goes to the history file. Never two versions of a rule.
 - **Source:** Cardmarket guide trend by `mcmId`; TCGplayer Market Price via tcgcsv (61).
 - **Not used** (struck through, reason shown, no return; card value unchanged), in order: `price_under_1`;
   `price_far_below_value` (cards ≥ 10× the price); `no_offer` (no cheapest current offer on the market, 123);
-  `markets_disagree` (markets > 10× apart: neither used); `price_below_parts` (under half its sealed parts and under
-  its card value) (87, 90, 97). A price not used is never cross-checked with the other market.
+  `markets_disagree` (markets > 10× apart: neither used; also checked against a `no_offer` or `illiquid` price, which
+  it replaces); `price_below_parts` (under half its sealed parts and under its card value) (87, 90, 97).
 - **Warning, price still used:** `illiquid` = the cheapest current offer is > 3× the price
   (`price_sanity.MAX_LOW_PER_PRICE`). Data: `pack_price.warning`, index `price_warning` (104, 107).
 - **To check (108):** a temporary debug flag for the user, figures unchanged. `price_above_parts`: sealed price > 2×

@@ -1046,15 +1046,16 @@ Not kept up to date: where this file and a current DECISIONS file disagree, the 
     code `no_offer` (label "No one selling it"): struck through, no return or rank on that market, and not a usable
     price for the just-released move (121). The `illiquid` warning (107) keeps only its other half (cheapest offer >
     3× the price). TCGplayer has the same signal (tcgcsv `lowPrice`) but never lacks it: 0 of 163,948 rows with a
-    market price. Like any not-used price, it is no longer cross-checked with the other market (`markets_disagree`).
+    market price. Unlike the other not-used codes it is still cross-checked with the other market (conservative,
+    user via PM): `markets_disagree` replaces it, so no other product's price changes.
     - **Counts (data branch of 14 Dec):** 106 Cardmarket prices on 106 products (103 ranked today); 89 products lose
       their only usable price; 4 prices leave a home "Best returns" top 3 (6 of 48 tile lists change); the typical
       Cardmarket booster pack return moves −28.35% → −27.89% at threshold 0 (513 → 499 packs), −53.09% → −51.47% at
       1; TCGplayer unchanged. The cheapest-offer-above-3× half (28 prices) stays a warning.
     - **Examples:** DDT Goblins Deck €3.01, no offer, +879% → not used; DDT Merfolk Deck €3.41, +613% → not used;
       GNT Magic Set €24.54, +255% → not used (all three were in a top 3).
-    - **Cross-check side effect:** 1 product, KTK Intro Packs Set of 5: Cardmarket €9.99 (no offer) and TCGplayer
-      $299.99 were both `markets_disagree`; now Cardmarket is `no_offer` and the TCGplayer price is used.
+    - **Why still cross-checked:** without it, KTK Intro Packs Set of 5 (Cardmarket €9.99 with no offer, TCGplayer
+      $299.99, both `markets_disagree`) would have had its TCGplayer price used; it stays not used on both markets.
 
 ## Items 95–111 as written (newest first), moved from DECISIONS.md on 2026-12-11
 

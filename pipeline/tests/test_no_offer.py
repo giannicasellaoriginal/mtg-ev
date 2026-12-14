@@ -33,8 +33,10 @@ def test_no_offer_is_not_used():
     assert got[TC]["code"] == "no_offer" and "TCGplayer" in got[TC]["message"] and "market price" in got[TC]["message"]
     # an earlier rule wins
     assert S.check({CM: 0.02}, {CM: 5.0}, 1.1, {CM: {"low": None, "avg": None}})[CM]["code"] == "price_under_1"
-    # a price not used is not cross-checked: the other market's price stands on its own (as after price_under_1)
-    got = S.check({CM: 3.0, TC: 300.0}, {CM: 5.0, TC: 5.0}, 1.0, {CM: {"low": None, "avg": None}})
+    # still cross-checked (conservative): KTK Intro Packs Set of 5, Cardmarket 9.99 with no offer vs TCGplayer 299.99
+    got = S.check({CM: 9.99, TC: 299.99}, {CM: 5.0, TC: 5.0}, 1.0, {CM: {"low": None, "avg": None}})
+    assert {m: x["code"] for m, x in got.items()} == {CM: "markets_disagree", TC: "markets_disagree"}
+    got = S.check({CM: 3.0, TC: 4.0}, {CM: 5.0, TC: 5.0}, 1.0, {CM: {"low": None, "avg": None}})
     assert {m: x["code"] for m, x in got.items()} == {CM: "no_offer"}
 
 
