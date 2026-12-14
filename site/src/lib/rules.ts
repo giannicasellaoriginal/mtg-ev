@@ -25,3 +25,5 @@ export const codeOf = (code: string, ...groups: string[]): { label: string; why:
 // Every code of a group as a plain object (label, why).
 export const groupCodes = (...groups: string[]) =>
   Object.fromEntries(groups.flatMap((g) => Object.keys(rules.codes[g] ?? {}).map((c) => [c, codeOf(c, g)])));
+// Quick-filter groups of /products/ ("main", "secret_lair") and their labels; none in older data.
+export const groupLabels: Record<string, string> = Object.fromEntries(Object.entries(rules.groups ?? {}).map(([k, g]: [string, any]) => [k, g.label]));

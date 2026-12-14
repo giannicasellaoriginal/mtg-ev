@@ -2,12 +2,13 @@
 // One market's figures on a product page, below its verdict (PanelVerdict) (schema 3, docs/product-schema.md);
 // every tip links to the methodology section that explains the figure.
 import Histogram from './Histogram.astro';
+import CardTags from './CardTags.astro';
 import Info from './Info.astro';
 import Sparkline from './Sparkline.astro';
 import { chance, money, pct, prettyDate, rarityLetter } from '../lib/format';
 import { th } from '../lib/rules';
 import { fixText, partLabel, slotLabel } from '../lib/products';
-import { bkCls, cardUrl, chanceThresholds, finishOf, panelBase, perOf, slotGroups, topRecon } from '../lib/panel';
+import { bkCls, cardUrl, chanceThresholds, panelBase, perOf, slotGroups, topRecon } from '../lib/panel';
 
 interface Props { p: any; k: string; cards: (key: string) => any; history: any[]; noun: { one: string; many: string } }
 const { p, k, cards, history, noun } = Astro.props;
@@ -55,7 +56,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
               <tbody>
                 {unpriced.map((u: any) => (
                   <tr>
-                    <td>{cardLink(u.key) ? <a href={cardLink(u.key)} target="_blank" rel="noopener">{u.name}</a> : u.name}{finishOf(u.key) !== 'normal' && <span class="foil">{finishOf(u.key)?.toUpperCase()}</span>}</td>
+                    <td>{cardLink(u.key) ? <a href={cardLink(u.key)} target="_blank" rel="noopener">{u.name}</a> : u.name}<CardTags k={u.key} row={card(u.key)} /></td>
                     <td class="nw">{per(u.expected_copies)}</td>
                     <td>{u.converted_price != null ? money(u.converted_price, c) : 'none'}</td>
                   </tr>
@@ -235,10 +236,9 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
           <tbody>
             {top.map((t: any) => {
               const r = card(t.key);
-              const f = finishOf(t.key);
               return (
                 <tr>
-                  <td>{cardLink(t.key) ? <a href={cardLink(t.key)} target="_blank" rel="noopener" title={`See this card on ${k === "tcgplayer" ? "TCGplayer" : "Cardmarket"}`}>{t.name}</a> : t.name} {f !== 'normal' && <span class="foil">{f?.toUpperCase()}</span>}</td>
+                  <td>{cardLink(t.key) ? <a href={cardLink(t.key)} target="_blank" rel="noopener" title={`See this card on ${k === "tcgplayer" ? "TCGplayer" : "Cardmarket"}`}>{t.name}</a> : t.name}<CardTags k={t.key} row={r} /></td>
                   <td class="rar">{r ? rarityLetter(r.rarity) : ''}</td>
                   <td title={t.converted ? `No ${label} price: ${other} price converted` : undefined}>{t.converted ? '≈' : ''}{money(t.price, c)}</td>
                   <td class="nw">{per(t.expected_copies)}</td>
@@ -272,7 +272,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
               <thead><tr><th>Card</th><th>No.</th><th>Found in</th><th>{other} price, converted</th></tr></thead>
               <tbody>
                 {unpriced.map((u: any) => (
-                  <tr><td>{u.name}{finishOf(u.key) !== 'normal' && <span class="foil">{finishOf(u.key)?.toUpperCase()}</span>}</td><td>{fixText(String(u.number ?? ''))}</td><td class="nw">{per(u.expected_copies)}</td><td>{u.converted_price != null ? money(u.converted_price, c) : 'none'}</td></tr>
+                  <tr><td>{u.name}<CardTags k={u.key} row={card(u.key)} /></td><td>{fixText(String(u.number ?? ''))}</td><td class="nw">{per(u.expected_copies)}</td><td>{u.converted_price != null ? money(u.converted_price, c) : 'none'}</td></tr>
                 ))}
               </tbody>
             </table>

@@ -3,7 +3,7 @@
 // already applied the stored setting, or the URL's ?mkt=, before this runs). The data loads on the first change, or at
 // once when the URL or the setting asks for another view than the static one (booster packs by return, threshold 0),
 // so a reader who only reads the first view loads nothing. The rules are those of src/lib/plist.ts, which renders the
-// first view without JS. The URL (?type=&sort=&rev=&mkt=&q=&usable=) holds the view; the threshold lives in the setting.
+// first view without JS. The URL (?type=&group=&tocheck=&sort=&rev=&mkt=&q=&usable=) holds the view; the threshold lives in the setting.
 // usable=1 (DECISIONS 106): hide products without a usable sealed price on the chosen market (none, or not used).
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -15,18 +15,22 @@
     price: ['cheapest first', 'most expensive first'], name: ['A–Z', 'Z–A'], newest: ['newest first', 'oldest first'],
   };
   const MKT = { eur: ['Cardmarket', 'EUR', '€1', 'cardmarket'], usd: ['TCGplayer', 'USD', '$1', 'tcgplayer'] };
-  // Bulk thresholds and the labels of the sealed prices not used come from rules.json, as data-bk / data-nu on the table.
-  const STEP = 100, BK = JSON.parse(body.closest('table').dataset.bk), NU = JSON.parse(body.closest('table').dataset.nu);
-  const badge = (c) => {
-    const { label: l, why: w } = NU[c] || { label: c.replace(/_/g, ' '), why: '' };
-    return `<details class=nub name=info><summary>⚠ ${l}<span aria-hidden=true> ⓘ</span></summary><div class=tip role=note>Sealed price not used. ${w} <a class=more href="/methodology/#price-sanity">Which prices are not used →</a></div></details>`;
+  // Bulk thresholds and the badge words (templates and rules.json labels, lib/badge.ts) come as data-bk / data-badge.
+  const STEP = 100, BK = JSON.parse(body.closest('table').dataset.bk), B = JSON.parse(body.closest('table').dataset.badge);
+  const fill = (tpl, v) => tpl.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
+  // The one badge for "no number": kind none | nu | hid | held (same as badge() and struck() of lib/badge.ts).
+  const badge = (kind, code = '') => {
+    const k = B.kinds[kind], c = B.codes[kind]?.[code] || { label: code.replace(/_/g, ' '), why: '' }, l = esc(c.label || k.dflt || '');
+    return fill(B.tpl, { g: k.g, c: '', s: k.s ?? k.pre + l.replace(/\s*\(.*$/, ''), t: fill(k.t, { why: esc(c.why || c.label || k.dflt || '') }) });
   };
+  const struck = (x) => fill(B.struck, { x, c: '' });
   const P = new URLSearchParams(location.search);
   const mktNow = () => ($('mk-tcgplayer')?.checked ? 'usd' : 'eur');
   const bkNow = () => +(document.querySelector('[name=bulk]:checked')?.value || 0);
   const st = {
     type: TITLE[P.get('type')] ? P.get('type') : 'packs', sort: SORT[P.get('sort')] ? P.get('sort') : 'return',
     rev: P.get('rev') === '1', mkt: mktNow(), t: bkNow(), q: (P.get('q') || '').trim().slice(0, 80), u: P.get('usable') === '1',
+    g: P.get('group') || '', c: P.get('tocheck') === '1',
   };
   let D = null, loading = null, n = STEP, live = false;
   const C = new Intl.Collator('en'), nf = {};
@@ -44,6 +48,8 @@
   const urlFor = (s) => {
     const u = new URLSearchParams();
     if (s.type !== 'packs') u.set('type', s.type);
+    if (s.g) u.set('group', s.g);
+    if (s.c) u.set('tocheck', '1');
     if (s.sort !== 'return') u.set('sort', s.sort);
     if (s.rev) u.set('rev', '1');
     if (s.mkt !== 'eur') u.set('mkt', s.mkt);
@@ -53,20 +59,22 @@
     return '/products/' + (q ? '?' + q : '');
   };
 
-  // A market cell at the current threshold: [value, sealed price, return] (value null: no figure at that threshold).
-  // Market cell in list.json: [value, price, return, value at 1, at 2, at 5]; return at t = (value at t − price) ÷ price.
+  // A market cell at the current threshold: [value, sealed price, return, value at 0, price not used, its return]
+  // (value null: no figure at that threshold). Market cell in list.json: [value, price, return, value at 1, at 2, at 5,
+  // (price not used, its return)]; return at t = (value at t − price) ÷ price. The price is a reason code when not used.
   const at = (m) => {
-    if (!m || !st.t) return m;
-    const v = m[2 + BK.indexOf(st.t)];
-    return [v, m[1], v == null || m[2] == null ? null : (v - m[1]) / m[1], m[0]];
+    if (!Array.isArray(m)) return m;
+    const v = st.t ? m[2 + BK.indexOf(st.t)] : m[0], up = m[6], r = (p, r0) => (!st.t ? r0 : v == null || r0 == null ? null : (v - p) / p);
+    return [v, m[1], r(m[1], m[2]), m[0], up, r(up, m[7])];
   };
   // Sort key of a row in the current order, or null when the row has no such figure (listed after, A-Z). The return
-  // order ranks under the ranking rule: price and value counting every card (m[0] of the cell) at least 1.
+  // order ranks under the ranking rule: price and value (counting every card, m[3] of the cell) at least 1; a price
+  // not used ranks by the return it would give (m[5], DECISIONS 117), its price held to the same minimum.
   const keyOf = (r, mi) => {
-    const m0 = r[4 + mi], m = at(m0);
-    if (st.sort === 'return') return m && m[2] != null && m[1] >= 1 && m0[0] >= 1 ? -Math.round(m[2] * 1000) : null;
-    if (st.sort === 'value') return m && m[0] != null ? -Math.round(m[0] * 100) : null;
-    if (st.sort === 'price') return m && m[1] > 0 ? Math.round(m[1] * 100) : null;
+    const m = at(r[4 + mi]);
+    if (st.sort === 'return') { const v = m?.[2] ?? m?.[5]; return v != null && (typeof m[1] === 'number' ? m[1] : m[4]) >= 1 && m[3] >= 1 ? -Math.round(v * 1000) : null; }
+    if (st.sort === 'value') return Array.isArray(m) && m[0] != null ? -Math.round(m[0] * 100) : null;
+    if (st.sort === 'price') return Array.isArray(m) && m[1] > 0 ? Math.round(m[1] * 100) : null;
     if (st.sort === 'newest') return D.sets[r[2]]?.[1] || null;
     return 0;
   };
@@ -76,46 +84,57 @@
   const row = (r, mi, cur) => {
     const m = at(r[4 + mi]);
     let h = `<tr><td><a href="/p/${esc(r[0])}/">${esc(r[1])}</a><td><abbr title="${esc(D.sets[r[2]]?.[0] ?? r[2])}">${esc(r[2])}</abbr>`;
-    if (r[6]) return h + '<td colspan=3 class=na>held back</tr>';
-    if (!m || m[0] == null) return h + '<td colspan=3 class=na title="not shown on this market">n/a</tr>';
-    h += m[1] > 0 ? `<td>${money(m[1], cur)}` : typeof m[1] === 'string' ? `<td>${badge(m[1])}` : '<td class=na>–';
+    if (r[6]) return h + `<td colspan=3 class=na>${badge('held', typeof r[6] === 'string' ? r[6] : '')}</tr>`;
+    if (!Array.isArray(m) || m[0] == null) return h + `<td colspan=3 class=na>${badge('hid', typeof m === 'string' ? m : '')}</tr>`;
+    h += m[1] > 0 ? `<td>${money(m[1], cur)}` : typeof m[1] === 'string' ? `<td>${badge('nu', m[1])}${m[4] > 0 ? ' ' + struck(money(m[4], cur)) : ''}` : `<td>${badge('none')}`;
     h += `<td>${money(m[0], cur)}`;
-    return h + (m[2] != null ? `<td><span style=--v:${ratio(m[2])}>${ret(m[2])}</span></tr>` : '<td class=na>–</tr>');
+    const v = m[2] ?? m[5];
+    return h + (v == null ? '<td></tr>' : `<td><span style=--v:${ratio(v)}>${m[2] != null ? ret(v) : struck(ret(v))}</span></tr>`);
   };
 
   const render = () => {
     const [label, cur, one] = MKT[st.mkt], bulk = st.t ? `cards under ${money0(st.t, cur)} count as 0 (bulk threshold ${money0(st.t, cur)})` : 'every card counts (bulk threshold 0)', mi = st.mkt === 'eur' ? 0 : 1, w = words();
     const found = w.length ? D.rows.filter((r) => w.every((x) => hay(r).includes(x))) : D.rows;
     // Usable sealed price on the chosen market: a number (not a reason code, not null; held back and n/a cells are 0).
-    const hit = st.u ? found.filter((r) => r[4 + mi] && r[4 + mi][1] > 0) : found;
+    const hit = st.u ? found.filter((r) => r[4 + mi][1] > 0) : found;
+    // Quick filters (bit i of r[7] = D.quick[i]): a group chip (one at a time) and "to check".
+    const bit = (q) => { const i = D.quick.indexOf(q); return i < 0 ? 0 : 1 << i; };
+    const gOk = (r) => !st.g || r[7] & bit(st.g), cOk = (r) => !st.c || r[7] & bit('to_check');
+    const gi = D.groups.indexOf(st.type), ofType = gi < 0 ? hit : hit.filter((r) => r[3] === gi);
     const counts = D.groups.map(() => 0);
-    for (const r of hit) counts[r[3]]++;
+    for (const r of hit) if (gOk(r) && cOk(r)) counts[r[3]]++;
     for (const a of document.querySelectorAll('#tabs a')) {
       const t = a.dataset.t;
       a.lastElementChild.textContent = num(t === 'all' ? hit.length : counts[D.groups.indexOf(t)]);
       a.href = urlFor({ ...st, type: t });
       if (t === st.type) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     }
+    for (const a of document.querySelectorAll('#chips a')) {
+      const q = a.dataset.q, on = q === 'to_check' ? st.c : st.g === q;
+      a.lastElementChild.textContent = num(ofType.filter((r) => (q === 'to_check' ? gOk(r) : cOk(r)) && r[7] & bit(q)).length);
+      a.href = urlFor(q === 'to_check' ? { ...st, c: !st.c } : { ...st, g: on ? '' : q });
+      if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+    }
     for (const a of document.querySelectorAll('#sorts a[data-s]')) {
       a.href = urlFor({ ...st, sort: a.dataset.s, rev: false });
       if (a.dataset.s === st.sort) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     }
     $('rev').href = urlFor({ ...st, rev: !st.rev });
-    const gi = D.groups.indexOf(st.type);
-    const list = gi < 0 ? hit : hit.filter((r) => r[3] === gi);
+    const list = ofType.filter((r) => gOk(r) && cOk(r));
     const dir = st.rev ? -1 : 1, ranked = [], rest = [];
     for (const r of list) { const k = keyOf(r, mi); (k == null ? rest : ranked).push([k, r]); }
     ranked.sort((a, b) => (typeof a[0] === 'string' ? C.compare(b[0], a[0]) : a[0] - b[0]) * dir || byName(a[1], b[1]) * (st.sort === 'name' ? dir : 1));
     rest.sort((a, b) => byName(a[1], b[1]));
     const all = ranked.concat(rest), shown = Math.min(n, all.length);
-    const off = st.u ? (gi < 0 ? found.length : found.filter((r) => r[3] === gi).length) - list.length : 0;
+    const off = st.u ? found.filter((r) => (gi < 0 || r[3] === gi) && gOk(r) && cOk(r)).length - list.length : 0;
     body.innerHTML = all.slice(0, shown).map((x) => row(x[1], mi, cur)).join('');
-    const T = TITLE[st.type], a = ranked.length, b = rest.length;
+    const T = TITLE[st.type] + ([...document.querySelectorAll('#chips a[aria-current]')].map((x) => x.dataset.l).join(', ').replace(/^(.+)$/, ' ($1)')), a = ranked.length, b = rest.length;
+    const sk = st.sort === 'return' ? ranked.filter((x) => typeof at(x[1][4 + mi])?.[1] === 'string').length : 0;
     const what = { return: 'ranked by return', value: 'with a value there', price: 'with a sealed price there', newest: 'with a release date' }[st.sort];
     const why = { return: st.u ? `not ranked (price or value under ${one})` : `not ranked (no sealed price there, or price or value under ${one})`, value: 'without one (not shown there, or held back)', price: 'without one', newest: 'without one' }[st.sort];
     const hid = off ? ` Hidden: ${num(off)} without a usable sealed price on ${label}.` : '';
     say.textContent = !all.length ? (st.q ? `No ${T.toLowerCase()} match “${st.q}”. Try All, or fewer words.` : `No ${T.toLowerCase()} shown.`) + hid
-      : `${T} on ${label}${st.q ? ` matching “${st.q}”` : ''}, ${SORT[st.sort][+st.rev]}, ${bulk}` + (what ? `: ${num(a)} ${what}` + (b ? `, then ${num(b)} ${why}, A–Z` : '') : '')
+      : `${T} on ${label}${st.q ? ` matching “${st.q}”` : ''}, ${SORT[st.sort][+st.rev]}, ${bulk}` + (what ? `: ${num(a)} ${what}` + (sk ? ` (${num(sk)} of them by the return of a sealed price not used, struck through)` : '') + (b ? `, then ${num(b)} ${why}, A–Z` : '') : '')
         + `. Showing ${num(shown)} of ${num(all.length)}.` + hid;
     more.hidden = shown >= all.length;
     if (!more.hidden) more.textContent = `Show ${Math.min(STEP, all.length - shown)} more`;
@@ -148,6 +167,7 @@
     e.preventDefault(); f(a); n = STEP; go();
   });
   click('#tabs', (a) => { st.type = a.dataset.t; });
+  click('#chips', (a) => { const q = a.dataset.q; if (q === 'to_check') st.c = !st.c; else st.g = st.g === q ? '' : q; });
   click('#sorts', (a) => { if (a.id === 'rev') st.rev = !st.rev; else { st.sort = a.dataset.s; st.rev = false; } });
   more.addEventListener('click', () => { n += STEP; go(); });
   const us = $('usable');
@@ -159,5 +179,5 @@
   let t;
   pq.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { st.q = pq.value.trim().slice(0, 80); n = STEP; go(); }, 150); });
   more.hidden = !(+more.dataset.left > 0);
-  if (st.type !== 'packs' || st.sort !== 'return' || st.rev || st.q || st.t || st.u) go();
+  if (st.type !== 'packs' || st.sort !== 'return' || st.rev || st.q || st.t || st.u || st.g || st.c) go();
 })();

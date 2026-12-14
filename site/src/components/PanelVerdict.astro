@@ -5,9 +5,11 @@ import Info from './Info.astro';
 import { money, oneIn, pct, prettyDate, times } from '../lib/format';
 import { th } from '../lib/rules';
 import { dealsOf, panelBase } from '../lib/panel';
+import { badge, struck } from '../lib/badge';
+import { fmtRet } from '../lib/sets';
 
-interface Props { p: any; k: string; noun: { one: string; many: string } }
-const { p, k, noun } = Astro.props;
+interface Props { p: any; k: string; noun: { one: string; many: string }; uret?: number | null }
+const { p, k, noun, uret } = Astro.props; // uret: the return a price not used would give (index `unused_return`)
 const { m, c, label, id, other, fxText, cov, mc, variants, pp } = panelBase(p, k);
 const nu = !pp && m.pack_price_not_used?.value > 0 ? m.pack_price_not_used : null; // DECISIONS 87/90
 const deals = dealsOf(variants, pp);
@@ -18,7 +20,7 @@ const reason = (m.reasons ?? []).map((r: any) => r.message.replace(/^not availab
   <h2 id={id('h')}>{label} <span class="muted">({c})</span></h2>
   {!m.shown ? (
     <div class="deal">
-      <p class="kicker">Not shown</p>
+      <div class="kicker"><Fragment set:html={badge('hid', m.reasons?.[0]?.code ?? '')} /></div>
       <div class="deal-say">Not available on {label}: {reason}.
         <Info id={id('hidden')} label="not available" more="hidden-markets">
           When cards with no {label} price carry more than {pct(th('HIDE_SHARE'), 0)} of the value (estimated with their {other} price,
@@ -68,14 +70,14 @@ const reason = (m.reasons ?? []).map((r: any) => r.message.replace(/^not availab
           </div>
         </div>
       ) : nu ? (
-        <div class="note">Sealed price <s>{money(nu.value, c)}</s> not used (the warning at the top says why), so the return isn't shown; the value of the cards is.
+        <div class="note"><Fragment set:html={badge('nu', nu.code)} /> Sealed price <Fragment set:html={struck(money(nu.value, c))} />{uret != null && <>, return <Fragment set:html={struck(fmtRet(uret))} /></>} not used (the warning at the top says why): that return is what the price would give, not a result we stand behind. The value of the cards is.
           <Info id={id('pack')} label="sealed price not used" more="price-sanity">
             A sealed price is not used when it is not a price you could buy at: under {th('MIN_PRICE')}, the cards inside worth {times(th('MAX_VALUE_PER_PRICE'))} the price or
             more, far from the other market's ({times(th('MAX_MARKET_RATIO'))} or more), or under {pct(th('MIN_PARTS_SHARE'), 0)} of what its sealed parts cost.
             (No liquid market, the cheapest offer over {times(th('MAX_LOW_PER_PRICE'))} the price, only warns.) We keep it here so you can see what was ignored.
           </Info></div>
       ) : (
-        <div class="note">No sealed price on {label} today, so the return isn't shown; the value of the cards is.
+        <div class="note"><Fragment set:html={badge('none')} /> No sealed price on {label} today, so the return isn't shown; the value of the cards is.
           <Info id={id('pack')} label="sealed price" more="pack-price">
             The sealed price comes from {label}'s own price data. When it has none for this product, the page shows only
             what the cards inside are worth.

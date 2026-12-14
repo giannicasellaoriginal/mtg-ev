@@ -42,20 +42,25 @@ export const perT = (k: string, sig: (t: number) => string) => {
 };
 // A list cell whose figure depends on market and threshold, as compact HTML: one bare string when every variant reads
 // the same and has no digits ("–", "n/a"); else per market one <i class=e> when its four thresholds read the same,
-// or one <i class=e0> … <i class=e5> each. `attr`: extra attributes per variant (the return bar's style).
+// or one <i class=e0> … <i class=e5> each. `attr`: extra attributes per variant (the return bar's style). A badge
+// (lib/badge.ts, starts with <details) is not phrasing content: it takes the variant's class instead of the <i>.
 export function vary(f: (k: string, t: number) => string, attr: (k: string, t: number) => string = () => ''): string {
   const all = MARKETS.flatMap((k) => BK.map((t) => f(k, t) + attr(k, t)));
   if (all.every((x) => x === all[0]) && !/\d/.test(all[0])) return all[0];
+  const wrap = (cls: string, x: string, a: string) => (x.startsWith('<details class="') ? x.replace('<details class="', `<details class="${cls} `) : `<i class=${cls}${a}>${x}</i>`);
   return MARKETS.map((k) => {
     const xs = BK.map((t) => f(k, t)), as = BK.map((t) => attr(k, t));
-    if (xs.every((x, i) => x === xs[0] && as[i] === as[0])) return `<i class=${SHORT[k]}${as[0]}>${xs[0]}</i>`;
-    return BK.map((t, i) => `<i class=${vc(k, t)}${as[i]}>${xs[i]}</i>`).join('');
+    if (xs.every((x, i) => x === xs[0] && as[i] === as[0])) return wrap(SHORT[k], xs[0], as[0]);
+    return BK.map((t, i) => wrap(vc(k, t), xs[i], as[i])).join('');
   }).join('');
 }
 
 export interface Row {
   id: string; name: string; short: string; set: string; setName: string; released: string;
   category: string; subtype: string | null; type: string; group: number; status: string; reasons: string[];
+  held: string; // code of the first reason a held-back product failed a check ('' if none)
+  hid: Record<string, string>; // per market not shown: code of its reason ('' if none)
+  groups: string[]; toCheck: boolean; // quick filters of /products/ (index row `groups`, `to_check`)
   markets: Record<string, any>; // index.json figures per market: shown, value, pack_price, return, ...
   sell: Record<string, Record<number, number | null>>; // per market, per bulk threshold 1/2/5: sellable value (4 dp)
   rnd: Record<string, boolean>; // per market: random contents (simulated: chart and chances), not fixed
@@ -92,6 +97,9 @@ export function rows(): Row[] {
       id: r.id, name: r.name, short: shorten(r.name, setName), set: r.set, setName, released: p.set?.released ?? '',
       category: r.category, subtype: p.subtype ?? null, type: typeLabel(r.category, p.subtype), group: groupOf(r.category, r.name),
       status: r.status, reasons: (p.reasons ?? []).map((x: any) => String(x.message).replace(/^not available( yet)?:\s*/i, '')),
+      held: p.reasons?.[0]?.code ?? '',
+      hid: Object.fromEntries(Object.entries(p.markets ?? {}).filter(([, m]: [string, any]) => m?.shown === false).map(([k, m]: [string, any]) => [k, m.reasons?.[0]?.code ?? ''])),
+      groups: r.groups ?? [], toCheck: (r.to_check ?? []).length > 0,
       markets: r.markets ?? {},
       // index.json's sellable_1/_2/_5 (DECISIONS 99), else the product file's sellable_by, rounded as index.json is,
       // so /products/ (list.json) and the pages built here use the very same numbers.
@@ -108,6 +116,7 @@ export function rows(): Row[] {
 // Figures of a row in one market at bulk threshold t, or null when the market isn't shown. Threshold 0: index.json's
 // value and return. Above 0: the sellable value, and return = (sellable value − sealed price) ÷ sealed price (76).
 // `value0`: the value counting every card (the lists' ranking rule uses it at every threshold, DECISIONS 101).
+// A price not used (117): `nu` its code, `up` the price and `uret` the return it would give (`unused_*`, else null).
 export const fig = (r: Row, k: string, t = 0) => {
   const m = r.markets[k];
   if (!m || m.shown === false || r.status !== 'ok') return null;
@@ -115,10 +124,12 @@ export const fig = (r: Row, k: string, t = 0) => {
   const ret0 = price != null && m.return != null ? (m.return as number) : null;
   const value = t ? r.sell[k]?.[t] ?? null : (m.value as number);
   if (value == null) return null;
+  const nu = price == null && m.price_not_used ? (m.price_not_used as string) : null;
+  const up = nu && m.unused_price > 0 ? (m.unused_price as number) : null;
   return {
     value, value0: m.value as number, price,
     ret: ret0 == null ? null : t ? (value - price!) / price! : ret0,
-    nu: price == null && m.price_not_used ? (m.price_not_used as string) : null,
+    nu, up, uret: up == null || m.unused_return == null ? null : t ? (value - up) / up : (m.unused_return as number),
   };
 };
 

@@ -1,0 +1,15 @@
+---
+// At most two pills after a card name (DECISIONS 118): the finish (the data's `finish_label`, else FOIL / ETCHED from
+// the card key; none for normal), then the frame (`frame`). The full words are in each pill's title.
+import { finishOf } from '../lib/panel';
+
+interface Props { k: string; row?: any }
+const { k, row } = Astro.props;
+const fin = finishOf(k);
+const finish = row?.finish_label ?? (fin === 'foil' ? 'Foil' : fin === 'etched' ? 'Etched' : null);
+const tags = [
+  finish && { t: finish, title: row?.finish_label ? `Finish: ${finish}` : fin === 'etched' ? 'Etched foil finish' : 'Foil finish' },
+  row?.frame && { t: row.frame, title: `Card frame: ${row.frame}` },
+].filter(Boolean) as { t: string; title: string }[];
+---
+{tags.map((x) => <>{' '}<span class="tag" title={x.title}>{x.t}</span></>)}

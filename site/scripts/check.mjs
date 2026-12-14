@@ -309,10 +309,15 @@ for (const [abs, rel] of htmlFiles) {
   if ([...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1]).join(' ') !== '/products/ /methodology/') fail(r, 'header nav is not Products, Methodology');
   if (!/<footer[\s\S]*href="\/status\/"/.test(html)) fail(r, 'no link to /status/ in the footer');
   if (type === 'home' && !/<header[\s\S]*?<\/header>/.test(html)) fail(r, 'no <header>');
-  // Every "price not used" badge (DECISIONS 105): icon and words, one line why, a link to #price-sanity.
-  for (const [b] of html.matchAll(/<details class="?nub[\s\S]*?<\/details>/g)) {
-    nBadges++;
-    if (!/<summary>⚠ [A-Z][a-z]/.test(b) || !b.includes('href="/methodology/#price-sanity"') || !/role=note>Sealed price not used\. \S/.test(b)) { fail(r, 'price-not-used badge without ⚠ + label, reason or methodology link'); break; }
+  // Every badge for no number (DECISIONS 105, 117): amber "⚠ Price not used: label" with a link to #price-sanity; grey
+  // (class g) "No price" or "Not shown: reason"; each with its ⓘ, one tip and a methodology link.
+  for (const [b] of html.matchAll(/<details class="[^"]*\bnub\b[\s\S]*?<\/details>/g)) {
+    const amber = !/^<details class="[^"]*\bg\b/.test(b);
+    if (amber) nBadges++;
+    const ok = /<span aria-hidden=true> ⓘ<\/span><\/summary><div class=tip role=note>\S[^<]*[\s\S]*href="\/methodology\/#[\w-]+"/.test(b)
+      && (amber ? /<summary>⚠ Price not used: [A-Za-z]/.test(b) && b.includes('href="/methodology/#price-sanity"') && /role=note>Sealed price not used\. \S/.test(b)
+        : /<summary>(No price|Not shown: \S[^<]*)<span/.test(b));
+    if (!ok) { fail(r, 'badge without its words, ⓘ, reason or methodology link: ' + b.slice(0, 160)); break; }
   }
 }
 
@@ -379,7 +384,7 @@ else {
       const [id, name, set, g, ...m] = row;
       ids.add(`/p/${id}/`);
       if (!pr.has(`/p/${id}/`)) { fail('/data/list.json', `${id}: no product page`); continue; }
-      if (typeof name !== 'string' || !L.sets[set] || !(g >= 0 && g < 5) || row.length !== 7) fail('/data/list.json', `${id}: malformed row`);
+      if (typeof name !== 'string' || !L.sets[set] || !(g >= 0 && g < 5) || row.length !== 8) fail('/data/list.json', `${id}: malformed row`);
       // Market cell (DECISIONS 100): [value (cents), price, return, value at bulk 1, 2, 5 (4 dp)], each ≤ the one before.
       // Sealed price: a number > 0, null (none) or the code of a rule that set it aside (then no return; DECISIONS 105).
       m.slice(0, 2).forEach((c, i) => {
@@ -387,7 +392,8 @@ else {
         if (typeof c[1] === 'string') { nuCells.set(`${'eu'[i]} ${id}`, c[1]); if (!NU_CODES.includes(c[1]) || c[2] !== null) fail('/data/list.json', `${id}: unknown price-not-used code ${c[1]} or a return with it`); }
         else if (!(c[1] === null || c[1] > 0)) fail('/data/list.json', `${id}: sealed price ${c[1]}`);
       });
-      for (const c of m.slice(0, 2)) if (c !== 0 && !(Array.isArray(c) && c.length === 6 && typeof c[0] === 'number' && c.slice(3).every((v, i) => v === null || (typeof v === 'number' && v <= (i ? c[2 + i] ?? Infinity : c[0] + 0.005) + 1e-3)))) fail('/data/list.json', `${id}: malformed market cell`);
+      // A market not shown is 0 (absent) or the code of its reason; a price not used adds its price and return (8 long).
+      for (const c of m.slice(0, 2)) if (c !== 0 && typeof c !== 'string' && !(Array.isArray(c) && (c.length === 6 || c.length === 8 && typeof c[1] === 'string' && c[6] > 0) && typeof c[0] === 'number' && c.slice(3, 6).every((v, i) => v === null || (typeof v === 'number' && v <= (i ? c[2 + i] ?? Infinity : c[0] + 0.005) + 1e-3)))) fail('/data/list.json', `${id}: malformed market cell`);
     }
     for (const p of productRoutes) if (!ids.has(p)) { fail('/data/list.json', `no row for ${p}`); break; }
     if (nuCells.size && !nBadges) fail("/", "prices not used in list.json but no warning badge on any page");

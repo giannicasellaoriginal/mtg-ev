@@ -15,9 +15,9 @@ import { safeStem } from '../../lib/safename.js';
 import {
   MARKET_LABEL, cardRow, historyOf, index, insideList, nounOf, product, typeLabel,
 } from '../../lib/products';
-import { CUR, SHORT, SLD, perT, setHref, sets } from '../../lib/sets';
+import { CUR, SHORT, SLD, fig, perT, setHref, sets } from '../../lib/sets';
 import { GROUP_NOUN, TYPE_TITLE, groupKey, ordinal, standing, typeHref, whyNot } from '../../lib/plist';
-import { NU_HREF, nuOf } from '../../lib/nu';
+import { NU_HREF, nuOf } from '../../lib/badge';
 
 export function getStaticPaths() {
   return index.products.map((r: any) => ({ params: { id: r.id } }));
@@ -98,8 +98,8 @@ const desc = quarantined
   {nuBoxes.map((b) => (
     <div class={`nubox mk mk-${b.k}`} role="note">
       <p><strong>⚠ {b.label} on {b.mkt}: sealed price not used.</strong> {b.mkt} lists <s>{b.price}</s> ({b.measure},
-        {b.date}), but {b.msg}. So no return is shown and the product is not ranked; the value of the cards below is
-        unchanged. <a href={NU_HREF}>Which prices are not used →</a></p>
+        {b.date}), but {b.msg}. So it does not count as a return: lists show the return it would give struck through, and the
+        product is left out of the home tiles and rank lines. The value of the cards below is unchanged. <a href={NU_HREF}>Which prices are not used →</a></p>
     </div>
   ))}
   {toCheck.length > 0 && (
@@ -123,7 +123,7 @@ const desc = quarantined
     </section>
   ) : (
     <div class="panels">
-      {marketKeys.map((k) => <PanelVerdict p={p} k={k} noun={noun} />)}
+      {marketKeys.map((k) => <PanelVerdict p={p} k={k} noun={noun} uret={fig(self, k)?.uret} />)}
     </div>
   )}
 

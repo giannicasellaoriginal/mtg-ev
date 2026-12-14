@@ -1,7 +1,7 @@
 # site/: site area guide (Builder)
 
 Read this, then `site/DECISIONS.md` (site rulings). Data you read: `docs/product-schema.md`. You do not need
-`RESUME.md`, `pipeline/` code, or `docs/decisions-history.md` (open the history only to learn why a rule exists).
+`PLAN.md`, `pipeline/` code, or `docs/decisions-history.md` (open the history only to learn why a rule exists).
 Never change a number or an explanation for looks; if data is missing, ask the PM (it is pipeline work).
 
 ## Map
@@ -14,9 +14,9 @@ Never change a number or an explanation for looks; if data is missing, ask the P
 | `src/pages/s/[code].astro`, `s/sld/[n].astro`, `components/SetPage.astro` | set pages |
 | `src/pages/methodology.astro`, `status.astro` | methodology (CHK worked example) and status |
 | `src/pages/data/*` | the public JSON/text endpoints |
-| `src/lib/` | data loading (`products.ts`, `datadir.js`), `rules.ts` (thresholds and labels from `rules.json`), lists (`plist.ts`, `sets.ts`), price-not-used labels (`nu.ts`), formatting |
+| `src/lib/` | data loading (`products.ts`, `datadir.js`), `rules.ts` (thresholds and labels from `rules.json`), lists (`plist.ts`, `sets.ts`), the one "no number" badge (`badge.ts`, `cells.ts`), formatting |
 | `src/styles/` | `site.css` (tokens, layout, setting rules), `panel.css`, `home.css`, `prose.css` |
-| `scripts/` | `fetch-data.mjs` (prebuild), `check.mjs` + `test-price-not-used.mjs` (`npm run check`) |
+| `scripts/` | `fetch-data.mjs` (prebuild), `check.mjs` + `test-price-not-used.mjs` (fixture: struck price, ranking) (`npm run check`) |
 
 ## Work loop
 - `cd site && npm run build && npm run check` (~25 s on the sample, the default for test builds).

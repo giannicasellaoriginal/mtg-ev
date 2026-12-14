@@ -28,11 +28,17 @@ and its long form goes to the history file. Never two versions of a rule.
   defaults Cardmarket / 0; `?mkt=` wins on `/products/` (99, 100).
 - **Lists at a threshold:** return from index `value` / `sellable_1|2|5`; ranking eligibility (sealed price and value
   ≥ 1) uses the full value, so only the order changes with the threshold (86, 101).
-- **Price not used:** amber badge "⚠ <label>" instead of the price, return "–", tip links to methodology
-  #price-sanity; product page: amber box with the pipeline's message per market. `illiquid` shows price and return
-  plus the amber "No liquid market" warning. Labels and whys from `rules.json` via `lib/nu.ts` (105, 107, 116).
+- **One badge for "no number" (117):** `lib/badge.ts`, the same in `products.js` (templates and rules.json labels as
+  `data-badge`): grey "No price"; amber "⚠ Price not used: <reason>" with the unused price and its return struck
+  through (`<s>`, "not used" for screen readers); grey "Not shown: <reason>" (market hidden, or product held back). Each
+  with ⓘ and a methodology link. `illiquid` shows price and return plus the amber "No liquid market" warning (105, 107, 116).
+- **Struck returns in lists (117):** the return order ranks a price not used by `unused_return` (price held to the
+  usual minimum of 1), so it is not pushed to the bottom; home tiles, rank lines and medians use real returns only.
 - **"Hide products without a usable sealed price"** checkbox on `/products/`, off by default, `&usable=1` (106).
-- **To check (108):** grey "To check" box on product pages (each code's label and why from `rules.json`); "Only products to check" filter on `/products/` (planned).
+- **To check (108):** grey "To check" box on product pages (each code's label and why from `rules.json`); chip "To check" on `/products/` (below).
+- **Quick filters (117):** chips "Main boosters" / "Secret Lair" (rules.json `groups`, one at a time, `?group=`) and "To check"
+  (`?tocheck=1`) on `/products/`, with counts; they combine with type, sort, search; list.json `quick` + a bit per row.
+- **Card tags (118):** at most two pills after a card name (`CardTags.astro`): finish (`finish_label`, else FOIL / ETCHED), then `frame`; full words in the title.
 - **Rules (116):** every threshold, market name and code label is read from `rules.json` (`lib/rules.ts`: data dir, else
   `data/out/`; the build fails if missing); methodology and tips build their numbers from it; `products.js` gets them as `data-*`.
 - **Shop links (111):** a "See on <market> ↗" button under the product title (the title is plain text) and card names

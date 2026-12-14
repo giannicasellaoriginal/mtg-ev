@@ -60,9 +60,11 @@ const lists = { toCheck: Object.values(groupCodes('to_check')), warning: Object.
     </p>
     <h3 id="price-sanity">Sealed prices that are not used</h3>
     <p>
-      A market's sealed price that is clearly not a real price is kept on the product page, struck through with the
-      reason, but not used: no return, no chance of beating it, no ranking and no median. The cards' value is unchanged.
-      Lists show an amber badge in its place naming the reason (⚠ {[...new Set(Object.values(groupCodes('not_used')).map((c: any) => c.label))].join(', ⚠ ')}); the product page has
+      A market's sealed price that is clearly not a real price is kept, struck through with the reason, but not used:
+      no return counted, no chance of beating it, no place in the home page's best returns, the rank lines or the median.
+      The cards' value is unchanged. Lists show an amber badge naming the reason (⚠ Price not used: {[...new Set(Object.values(groupCodes('not_used')).map((c: any) => c.label))].join(', ')}),
+      the price and the return it would give both struck through; the list of all products ranks such a product by that
+      struck return, so you can judge it yourself; the product page has
       an amber box at the top with the full reason. The list of all products can hide these products. Four rules,
       checked per market in this order:
     </p>
