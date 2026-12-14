@@ -28,7 +28,6 @@ def apply_parts_rule(rows: list[dict], out: Path) -> int:
             mk["pack_price_not_used"] = {**price_sanity.raw_fields(mk["pack_price"]), **v}
             mk["pack_price"] = None
             x["parts_check"]["prices"][m] = None       # for the "to check" flag (108): no longer a used price
-            x["price_warnings"] = [w for w in x.get("price_warnings", []) if w["market"] != m]
             x["prices_not_used"].append({"market": m, "code": v["code"], "value": mk["pack_price_not_used"]["value"]})
             if x.get("history_line") and m in x["history_line"]["markets"]:
                 x["history_line"]["markets"][m]["pack_price"] = None

@@ -43,8 +43,9 @@ and its long form goes to the history file. Never two versions of a rule.
   `price_far_below_value` (cards ≥ 10× the price); `no_offer` (no cheapest current offer on the market, 123);
   `markets_disagree` (markets > 10× apart: neither used; also checked against a `no_offer` or `illiquid` price, which
   it replaces); `price_below_parts` (under half its sealed parts and under its card value) (87, 90, 97).
-- **Warning, price still used:** `illiquid` = the cheapest current offer is > 3× the price
-  (`price_sanity.MAX_LOW_PER_PRICE`). Data: `pack_price.warning`, index `price_warning` (104, 107).
+- **Floor (124, user):** a market's sealed price is "never lower than the cheapest listing, no exceptions": raised to
+  the market's cheapest current offer (`low`) first (`price_sanity.lift`), every rule then judges the raised price;
+  nothing marks the lift in the data. Replaces 107's `illiquid` warning (gone).
 - **To check (108):** a temporary debug flag for the user, figures unchanged. `price_above_parts`: sealed price > 2×
   its contents bought separately. `price_far_above_value`: a used price > 5× the card value; `markets_apart`: both
   used prices 2–10× apart (114). Data: product `to_check`, index `to_check`, status `to_check`. New checks go here.

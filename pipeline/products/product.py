@@ -239,13 +239,13 @@ def _value(W: dict, uuid: str, sealed_prices, n: int, seed: int, simulate: bool,
         if simulate and has_random(tree):
             sim, sim_se = mc.simulate(tree, V, kidx, n, seed)
 
-        # DECISIONS 87/97: a sealed price that fails the sanity rules is not used (kept, with the reason);
-        # DECISIONS 107: one that fails only `illiquid` is used, with a warning
-        raw_pp = {m: (sealed_prices.get(p, m) if sealed_prices and not coming else None) for m in MARKETS}
-        not_used, warned = price_sanity.split(price_sanity.check({m: (x or {}).get("value") for m, x in raw_pp.items()},
+        # DECISIONS 124: never below the cheapest current offer; 87/97/123: a price failing the rules is not used
+        raw_pp = {m: price_sanity.lift(sealed_prices.get(p, m) if sealed_prices and not coming else None)
+                  for m in MARKETS}
+        not_used = price_sanity.check({m: (x or {}).get("value") for m, x in raw_pp.items()},
                                       {m: float(exact[STRIDE * i]) for i, m in enumerate(MARKETS)},
                                       W["snapshot"].get("ecb_usd_per_eur"),
-                                      {m: {k: x[k] for k in ("low", "avg") if k in x} for m, x in raw_pp.items() if x}))
+                                      {m: {k: x[k] for k in ("low", "avg") if k in x} for m, x in raw_pp.items() if x})
 
         for i, m in enumerate(MARKETS):
             v = price_vec[m]
@@ -264,8 +264,6 @@ def _value(W: dict, uuid: str, sealed_prices, n: int, seed: int, simulate: bool,
                 pp = None
             if pp:
                 pp = dict(pp)
-                if m in warned:
-                    pp["warning"] = warned[m]
                 if sim is not None:
                     pp["share_worth_more"] = float((sim[STRIDE * i] >= pp["value"]).mean())
                     pp["share_worth_more_by"] = {f"{t:g}": float((sim[STRIDE * i + 1 + j] >= pp["value"]).mean())

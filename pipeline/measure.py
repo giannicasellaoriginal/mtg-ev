@@ -8,7 +8,7 @@
 rules are re-applied to written product documents (`--docs <out folder>`, default the `data` branch). Any other
 constant, or `--engine`: every product is revalued twice from the saved world (inputs.py), exact values only (no
 simulation, so no z_check), on at most 3 workers. Prints the counts per change (status, shown market, not-used /
-warning / to-check code), the product markets whose value moves by more than 1%, and 3 examples per change.
+to-check code), the product markets whose value moves by more than 1%, and 3 examples per change.
 """
 
 from __future__ import annotations
@@ -79,8 +79,7 @@ def judge(sums: list[dict]) -> dict:
             for s in sums]
     verdict = S.check_docs(docs)
     for d in docs:
-        not_used = S.split(verdict.get(d["id"], {}))[0]
-        for m in not_used:
+        for m in verdict.get(d["id"], {}):
             d["markets"][m]["pack_price"] = None
     flags = S.to_check_docs(docs)
     out = {}
@@ -89,8 +88,7 @@ def judge(sums: list[dict]) -> dict:
         out[s["id"]] = {"status": s["status"], "reason": s["reason"],
                         "to_check": sorted({t["code"] for t in flags.get(s["id"], [])}),
                         "markets": {m: {"shown": x["shown"], "value": x["value"], "price": (x["raw"] or {}).get("value"),
-                                        "not_used": v[m]["code"] if m in v and v[m]["code"] not in S.WARNING_CODES else None,
-                                        "warning": v[m]["code"] if m in v and v[m]["code"] in S.WARNING_CODES else None}
+                                        "not_used": v[m]["code"] if m in v else None}
                                     for m, x in s["markets"].items()}}
     return out
 
@@ -149,9 +147,8 @@ def changes(b: dict, a: dict) -> list[tuple[str, str]]:
         what = f"price {price(x)}, value {val(x)} -> {val(y)}"
         if x.get("shown") != y.get("shown"):
             out.append((f"{m} shown {x.get('shown')} -> {y.get('shown')}", what))
-        for k in ("not_used", "warning"):
-            if x.get(k) != y.get(k):
-                out.append((f"{m} {k} {x.get(k) or '-'} -> {y.get(k) or '-'}", what))
+        if x.get("not_used") != y.get("not_used"):
+            out.append((f"{m} not_used {x.get('not_used') or '-'} -> {y.get('not_used') or '-'}", what))
         if x.get("value") and y.get("value") is not None and abs(y["value"] / x["value"] - 1) > VALUE_MOVE:
             out.append((f"{m} value moves > {VALUE_MOVE:.0%}", what))
     for c in sorted(set(b["to_check"]) ^ set(a["to_check"])):
@@ -169,7 +166,7 @@ def totals(res: dict) -> Counter:
         c.update(f"to_check {t}" for t in r["to_check"])
         for m, x in r["markets"].items():
             c[f"{m} shown {x['shown']}"] += 1
-            c.update(f"{m} {k} {x[k]}" for k in ("not_used", "warning") if x[k])
+            c.update([f"{m} not_used {x['not_used']}"] if x["not_used"] else [])
     return c
 
 

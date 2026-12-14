@@ -32,7 +32,7 @@ here and never restates them.
 schema: 3
 thresholds: {"<module>.<CONSTANT>": value}   e.g. "price_sanity.MAX_VALUE_PER_PRICE": 10.0, "product.HIDE_SHARE": 0.1,
             "product.THRESHOLDS": [0, 1, 2, 5] (bulk), "montecarlo.N": 100000 (names as in measure.py --set)
-codes: {group: {code: {label, why?}}}   groups: not_used, warning, to_check (label + why, one sentence each),
+codes: {group: {code: {label, why?}}}   groups: not_used, to_check (label + why, one sentence each),
        hidden_market, quarantine, skipped, notes (label only)
 markets: {market: {name, currency, symbol, measure, price_basis}}
 ```
@@ -141,20 +141,18 @@ parts sum to the product's, odds in [0, 1] and summing to 1.
 
 ## Changes in v0.8 (Ada): illiquid is a warning; the "to check" flag (DECISIONS 107, 108)
 No schema bump (additive, like 87/97/104).
-- **`markets.<m>.pack_price.warning`** (optional): `{code, message}` when the price is used but doubtful. Only code
-  today: `illiquid` (the cheapest current offer is > 3× the price; no longer a `pack_price_not_used` code). A missing
-  cheapest offer is the `pack_price_not_used` code `no_offer` (DECISIONS 123, message "not used: no one is selling it
-  on <market> right now …"; index `price_not_used: "no_offer"`, `unused_price`, `unused_return` as for the others). The price is used as normal: `return`, `share_worth_more*`, history, rankings. The message does not start
-  with "not used". A warned price counts as used for `markets_disagree` and `price_below_parts` (either may then drop
-  it, and then the warning goes: the not-used code replaces it).
-- **`index.json`** market rows: `price_warning: "illiquid"` when the above applies (absent otherwise; never together
-  with `price_not_used`). Row top level: `to_check: ["price_above_parts"]` (codes, each once) only when non-empty.
+- **Sealed price floor (DECISIONS 124; replaces 107's warning):** `pack_price.value` (and `pack_price_not_used.value`)
+  is never lower than its own `low` (the market's cheapest current offer): the price trend / market price is raised to
+  it, with no marker in the data, before every rule judges it. `pack_price.warning`, index `price_warning`, status
+  `price_warnings` and the `illiquid` code and rules.json `warning` group are gone. A missing cheapest offer is the
+  `pack_price_not_used` code `no_offer` (DECISIONS 123, message "not used: no one is selling it on <market> right now
+  …"; index `price_not_used: "no_offer"`, `unused_price`, `unused_return` as for the others).
+- **`index.json`** row top level: `to_check: ["price_above_parts"]` (codes, each once) only when non-empty.
 - **`to_check`** (product document, top level, optional, absent when empty): `[{code, market, price, contents_price,
   ratio, message}]`, one entry per market. Code `price_above_parts`: the used sealed price is more than 2×
   (`price_sanity.MAX_PARTS_RATIO`) `contents_price` = Σ count × part's used price + max(0, product value − Σ count ×
   part's value). `ratio` = price / contents_price (2 decimals), `contents_price` rounded to cents. No price changes.
-- **`status.json`**: `counts.price_warnings`, `counts_by_reason.price_warnings {code: n}`, `price_warnings: [{id,
-  market, code, value}]`; `counts.to_check`, `to_check: [{id, name, set, codes}]` (kept in `status_all.json`).
+- **`status.json`**: `counts.to_check`, `to_check: [{id, name, set, codes}]` (kept in `status_all.json`).
 
 ## Changes in v0.8 (Ada): unused price, groups, card labels (DECISIONS 117, 118)
 - **`index.json`** market rows: `unused_price` and `unused_return` ((value - price) / price, as `return`) next to

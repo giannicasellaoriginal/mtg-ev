@@ -67,8 +67,6 @@ def index_row(res: P.Result) -> dict:
             if nu.get("value"):            # DECISIONS 117: the struck-through price and the return it would give
                 mk[m]["unused_price"] = nu["value"]
                 mk[m]["unused_return"] = r((x["value"] - nu["value"]) / nu["value"]) if x["shown"] else None
-        if pp.get("warning"):              # DECISIONS 107: the price is used, with a warning
-            mk[m]["price_warning"] = pp["warning"]["code"]
         if x.get("official_price"):        # DECISIONS 122
             mk[m]["official_price"] = x["official_price"]["value"]
             mk[m]["official_return"] = r(x["official_price"]["return"])

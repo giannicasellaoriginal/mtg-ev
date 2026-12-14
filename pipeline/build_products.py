@@ -143,8 +143,6 @@ def evaluate_one(task: tuple) -> dict:
             "prices_not_used": [{"market": m, "code": x["pack_price_not_used"]["code"],
                                  "value": x["pack_price_not_used"]["value"]}
                                 for m, x in d["markets"].items() if x.get("pack_price_not_used")],
-            "price_warnings": [{"market": m, "code": x["pack_price"]["warning"]["code"], "value": x["pack_price"]["value"]}
-                               for m, x in d["markets"].items() if (x.get("pack_price") or {}).get("warning")],
             "line": f"{res.seconds:6.2f}s  {pid:52} {d['kind'] or '-':9} {d['status']:11} {vals} "
                     f"{'; '.join(x['message'] for x in d['reasons'])}",
             "parts_check": {"name": d["name"], "parts": [(q["count"], q["id"]) for q in parts or []], "fx": W["snapshot"].get("ecb_usd_per_eur"),

@@ -1,4 +1,4 @@
-# Decisions history (items 1–123)
+# Decisions history (items 1–124)
 
 The full record, oldest first, as written at the time. Item numbers are stable; code cites them as "DECISIONS N". Current rulings: `pipeline/DECISIONS.md` (data) and `site/DECISIONS.md` (site). Read this file only to learn why a ruling exists.
 Not kept up to date: where this file and a current DECISIONS file disagree, the current one wins.
@@ -1056,6 +1056,19 @@ Not kept up to date: where this file and a current DECISIONS file disagree, the 
       GNT Magic Set €24.54, +255% → not used (all three were in a top 3).
     - **Why still cross-checked:** without it, KTK Intro Packs Set of 5 (Cardmarket €9.99 with no offer, TCGplayer
       $299.99, both `markets_disagree`) would have had its TCGplayer price used; it stays not used on both markets.
+124. **Sealed price floor (user, 14 Dec, option (c) of Ada's measurement: "never lower than the cheapest listing, no
+    exceptions"; the cheapest listing is what the market offers, the trend only a fallback).** Each market's sealed
+    price is raised to that market's cheapest current offer (Cardmarket guide `low`, tcgcsv `lowPrice`) before any
+    rule; the rules judge the raised price. The `illiquid` warning (107: offer > 3× the price) is removed, with
+    `pack_price.warning`, index `price_warning`, status `price_warnings`, rules.json `warning` and
+    `MAX_LOW_PER_PRICE`. Nothing in the data marks a lift (user: the site does not say it).
+    - **Counts (data branch of 14 Dec, against the rules in force incl. 123):** Cardmarket 669 prices lifted (median
+      ×1.17; 36 over 3×, 10 over 10×), TCGplayer 895 (median ×1.09, max ×9.0); 1,513 returns change; 9 prices change
+      used / not used (7 placeholders of €0.02 under `price_under_1` or far below value become used at their cheapest
+      listing; IKO Theme Booster Monsters' TCGplayer $45.77 becomes `markets_disagree`); 18 prices leave a home top 3,
+      21 enter; typical booster pack return Cardmarket −27.89% → −29.18%, TCGplayer −43.10% → −45.20% (threshold 0).
+    - **Examples:** LEA Alpha Starter Deck €0.02 (not used) → €82,999.95 used; 2ED Unlimited Starter Deck €0.02 →
+      €12,500; ONE Draft Booster Box Case TCGplayer $1,328 → $12,000; LEA Alpha Booster Pack €2,500 → €44,000.
 
 ## Items 95–111 as written (newest first), moved from DECISIONS.md on 2026-12-11
 

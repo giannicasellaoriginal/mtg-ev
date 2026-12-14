@@ -11,7 +11,7 @@ from . import product as P
 from . import spikes
 from .model import CURRENCY, MARKETS
 
-CONSTANTS = ((S, ("MIN_PRICE", "MAX_VALUE_PER_PRICE", "MAX_MARKET_RATIO", "MAX_LOW_PER_PRICE", "MIN_PARTS_SHARE",
+CONSTANTS = ((S, ("MIN_PRICE", "MAX_VALUE_PER_PRICE", "MAX_MARKET_RATIO", "MIN_PARTS_SHARE",
                   "MAX_PARTS_RATIO", "MAX_PRICE_PER_VALUE", "MIN_MARKETS_APART")),
              (P, ("THRESHOLDS", "HIDE_SHARE", "Z_MAX", "SPIKE_NOTE_SHARE")),
              (spikes, ("AWAY_FROM_LOW", "AWAY_FROM_REF", "LOW_FLAG_SHARE", "SUPPORT_RATIO", "MIN_GAP")),
@@ -40,11 +40,6 @@ def codes() -> dict:
             "price_below_parts": {"label": "Priced below its contents", "why": f"The price is under "
                                   f"{S.MIN_PARTS_SHARE:.0%} of what the sealed products inside cost, so it is most "
                                   f"likely the price of one part, or stale."},
-        },
-        "warning": {
-            "illiquid": {"label": "No liquid market", "why": f"Nobody offers it near this price today (the cheapest "
-                         f"offer is over {S.MAX_LOW_PER_PRICE:g}× the price), so it may not be a price you can buy "
-                         f"at."},
         },
         "to_check": {
             "price_above_parts": {"label": "Priced above its contents", "why": f"The price is over "

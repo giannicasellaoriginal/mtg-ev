@@ -24,7 +24,6 @@ def test_no_offer_is_not_used():
     got = S.check({CM: 3.01, TC: None}, {CM: 27.89}, 1.0855, {CM: {"low": None, "avg": None}})
     assert got[CM]["code"] == "no_offer" and "€3.01" in got[CM]["message"]
     assert got[CM]["message"].startswith("not used: no one is selling it on Cardmarket right now")
-    assert S.split(got) == (got, {})
     assert S.check({CM: 3.01}, {CM: 27.89}, 1.1, {CM: {"avg": None}}) == {}          # low unknown: no verdict
     # NCC Maestros Massacre (minimal packaging): no offer today, an average of 37.81 -> not used all the same
     assert S.check({CM: 37.81}, {CM: 79.8}, 1.1, {CM: {"low": None, "avg": 37.81}})[CM]["code"] == "no_offer"

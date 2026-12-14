@@ -74,8 +74,8 @@ class FakePrices(FixtureSealedPrices):
 
     def get(self, product, market):
         pp = super().get(product, market)
-        if pp and market in self.override:
-            pp = {**pp, "value": self.override[market]}
+        if pp and market in self.override:   # the cheapest offer at the price: no lift (DECISIONS 124)
+            pp = {**pp, "value": self.override[market], "low": self.override[market]}
         return pp
 
 
@@ -108,51 +108,6 @@ def test_engine_markets_disagree(W):
     assert {d["markets"][m]["pack_price_not_used"]["code"] for m in (CM, TC)} == {"markets_disagree"}
 
 
-# --- DECISIONS 104/107: the cheapest offer far above the price (no offer at all: test_no_offer.py) -------------
-def test_illiquid_cheapest_offer_far_above():
-    # LEA Alpha Booster Pack, Cardmarket 2026-12-11: trend 2,500, cheapest offer 44,000 -> +49% before the rule
-    got = S.check({CM: 2500.0, TC: None}, {CM: 3726.9}, 1.0855, {CM: {"low": 44000.0, "avg": None}})
-    msg = got[CM]["message"]
-    assert got[CM]["code"] == "illiquid" and msg == (
-        "nobody offers it near this price on Cardmarket today (cheapest offer €44,000.00, 17.6× the price trend): "
-        "there may be no liquid market at this price")
-    k = S.MAX_LOW_PER_PRICE
-    assert S.check({CM: 10.0}, {CM: 5.0}, 1.1, {CM: {"low": 10.0 * k}}) == {}             # exactly 3x: comparable
-    assert S.check({CM: 10.0}, {CM: 5.0}, 1.1, {CM: {"low": 10.0 * k + 0.01}})[CM]["code"] == "illiquid"
-    assert S.check({CM: 10.0}, {CM: 5.0}, 1.1, {CM: {"low": 0.5}}) == {}     # cheapest far BELOW the price: not a rule
-    # ONE Draft Booster Box Case, TCGplayer: market price 1,328, lowest listing 12,000
-    got = S.check({TC: 1328.0}, {TC: 1539.3}, 1.1, {TC: {"low": 12000.0}})
-    assert got[TC]["code"] == "illiquid" and "$12,000.00" in got[TC]["message"] and "9.0× the market price" in got[TC]["message"]
-    # far above the price AND the markets disagree: since 107 the warned price is cross-checked, neither is used
-    got = S.check({CM: 10.0, TC: 500.0}, {CM: 5.0, TC: 5.0}, 1.0, {CM: {"low": 100.0}, TC: {"low": 450.0}})
-    assert {m: x["code"] for m, x in got.items()} == {CM: "markets_disagree", TC: "markets_disagree"}
-
-
-def test_engine_illiquid_is_a_warning(W):
-    """DECISIONS 107: an illiquid price is used (return and chance worth more as normal) and carries the warning."""
-    uuid = GOLDEN["products"]["MKM-play-pack"]["sealed_uuid"]
-
-    class Thin(FixtureSealedPrices):
-        def get(self, product, market):
-            pp = super().get(product, market)
-            return {**pp, "low": pp["value"] * 4} if pp and market == CM else pp
-
-    ok = P.evaluate(W, uuid, FixtureSealedPrices(W), n=2000).doc
-    d = P.evaluate(W, uuid, Thin(W), n=2000).doc
-    pp, pp0 = d["markets"][CM]["pack_price"], ok["markets"][CM]["pack_price"]
-    assert "pack_price_not_used" not in d["markets"][CM]
-    assert pp["warning"]["code"] == "illiquid" and "4.0× the price trend" in pp["warning"]["message"]
-    assert pp["return"] == pp0["return"] and pp["share_worth_more"] == pp0["share_worth_more"]
-    assert pp["share_worth_more_by"] == pp0["share_worth_more_by"]
-    assert "warning" not in d["markets"][TC]["pack_price"]
-    row = O.index_row(P.Result(d["id"], d))
-    r = row["markets"][CM]
-    assert r["price_warning"] == "illiquid" and "price_not_used" not in r
-    assert r["pack_price"] == pp["value"] and r["return"] is not None and r["share_worth_more"] is not None
-    assert "price_warning" not in row["markets"][TC] and "to_check" not in row
-    assert S.raw_fields(pp).keys().isdisjoint({"warning", "return", "share_worth_more"})
-
-
 def parts_items(box, pair, box_value, n=6):
     return {"ddj-display": {"parts": [(n, "ddj-pair")], "prices": {CM: box}, "values": {CM: box_value}},
             "ddj-pair": {"parts": [], "prices": {CM: pair}, "values": {CM: 54.0}}}
@@ -178,8 +133,8 @@ def test_price_below_parts():
 def test_parts_rule_in_written_docs(tmp_path):
     """build_products.apply_parts_rule: the container's file, index row, history line and not-used list change."""
     import history
-    # the real lowest offer (289.90) is over 3x the trend, so `illiquid` (104) would win; 199.90 isolates this rule
-    pp = {"value": 79.95, "measure": "Price Trend", "low": 199.9, "avg": None, "date": "2026-12-11",
+    # the real lowest offer (289.90) would lift the price (124); an offer at the price isolates this rule
+    pp = {"value": 79.95, "measure": "Price Trend", "low": 79.95, "avg": None, "date": "2026-12-11",
           "source": "Cardmarket price guide", "source_url": "u", "return": 3.09, "share_worth_more": 1.0,
           "share_worth_more_by": {"0": 1.0}}
     mk = {"shown": True, "value": 326.7, "sellable_by": {"2": 300.0}, "pack_price": pp}
@@ -208,18 +163,18 @@ def test_parts_rule_in_written_docs(tmp_path):
         == {"ddj-display": {CM: S.check_parts(parts_items(79.95, 34.15, 326.7))["ddj-display"][CM]}}
 
 
-def test_warned_price_counts_as_used_for_parts():
-    """DECISIONS 107: an illiquid-warned price is checked against its parts and serves as a part's price."""
+def test_parts_rule_judges_lifted_prices():
+    """DECISIONS 124: the parts rule compares the prices actually used, each lifted to its cheapest offer."""
     def doc(i, value, price, low=None, parts=()):
         pp = {"value": price, **({"low": low} if low is not None else {})}
         return {"id": i, "markets": {CM: {"value": value, "pack_price": pp}},
                 "parts": [{"count": c, "id": q} for c, q in parts]}
-    # container warned (cheapest offer 4x), under half its parts and under its value -> price_below_parts wins
+    # container lifted to 320 (its cheapest offer): no longer under half its parts (204.90)
     got = S.check_docs([doc("box", 326.7, 79.95, low=320.0, parts=[(6, "pair")]), doc("pair", 54.0, 34.15)])
-    assert got["box"][CM]["code"] == "price_below_parts" and "pair" not in got
-    # part warned: still a used price for the container's check
+    assert got == {}
+    # part lifted to 140: the container's 79.95 is under half of 6 x 140 -> price_below_parts
     got = S.check_docs([doc("box", 326.7, 79.95, parts=[(6, "pair")]), doc("pair", 54.0, 34.15, low=140.0)])
-    assert got["box"][CM]["code"] == "price_below_parts" and got["pair"][CM]["code"] == "illiquid"
+    assert got["box"][CM]["code"] == "price_below_parts" and "pair" not in got
     # a dropped part (price_under_1) is not a used price: no comparison
     got = S.check_docs([doc("box", 326.7, 79.95, parts=[(6, "pair")]), doc("pair", 54.0, 0.5)])
     assert "box" not in got and got["pair"][CM]["code"] == "price_under_1"
@@ -329,16 +284,10 @@ def test_no_published_return_from_a_failing_price():
     every = S.check_docs(docs)
     flags = S.to_check_docs(docs)
     for d in docs:
-        failing, warned = S.split(every.get(d["id"], {}))
+        failing = every.get(d["id"], {})
         assert d.get("to_check", []) == flags.get(d["id"], []), d["id"]                # DECISIONS 108
         assert rows[d["id"]].get("to_check") == (list(dict.fromkeys(t["code"] for t in flags[d["id"]])) if d["id"] in flags else None)
         for m, x in d["markets"].items():
-            w = (x.get("pack_price") or {}).get("warning")                              # DECISIONS 107
-            assert (m in warned) == bool(w), (d["id"], m)
-            if w:
-                assert w["code"] == warned[m]["code"] and rows[d["id"]]["markets"][m]["price_warning"] == w["code"]
-            else:
-                assert "price_warning" not in rows[d["id"]]["markets"][m], (d["id"], m)
             assert (m in failing) == bool(x.get("pack_price_not_used")), (d["id"], m)
             if m in failing:
                 assert x.get("pack_price") is None, (d["id"], m)
