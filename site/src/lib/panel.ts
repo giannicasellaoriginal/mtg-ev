@@ -2,6 +2,9 @@
 import { money, oneIn } from './format';
 import { BULK_CHOICES, MARKET_LABEL, fixText } from './products';
 
+// One threshold's simulated distribution (DECISIONS 119): 0 is the full value's (mc itself), others mc.sellable_by.<t>.
+const distOf = (mc: any, t: number) => (mc?.n ? (t === 0 ? mc : mc.sellable_by?.[t]) : null);
+
 // Bulk variants: one per threshold, shown by the bulk switch.
 export const bulkVariants = (m: any, c: string) => BULK_CHOICES.filter((t) => m.sellable_by?.[t] != null).map((t) => ({
   key: `${t}`,
@@ -10,8 +13,26 @@ export const bulkVariants = (m: any, c: string) => BULK_CHOICES.filter((t) => m.
   sellable: m.sellable_by[t],
   bulkShare: m.value ? 1 - m.sellable_by[t] / m.value : 0,
   none: m.mc?.zero_share_by?.[t],
+  dist: distOf(m.mc, t),
 }));
 type Variant = ReturnType<typeof bulkVariants>[number];
+
+// Histogram input at a threshold (same shape as mc): shared log range for 1/2/5; null if the data lacks it.
+export const chartOf = (mc: any, v: Variant, value: number) => {
+  if (v.key === '0') return { ...mc, mean: value };
+  const d = v.dist, r = mc.sellable_hist_range;
+  if (!d?.hist_shares || !r) return null;
+  const n = d.hist_shares.length;
+  const edges = Array.from({ length: n + 1 }, (_, i) => r[0] * (r[1] / r[0]) ** (i / n));
+  return { n: mc.n, mean: v.sellable, median: d.median, p10: d.p10, p90: d.p90, hist: { edges, shares: d.hist_shares } };
+};
+
+// The variants a block can show, each with its own `.bk-<t>` class; a threshold the data lacks falls back to the 0
+// block (older data, never an estimate).
+export const covering = <T extends Variant>(variants: T[], ok: (v: T) => boolean) => {
+  const miss = variants.filter((v) => !ok(v)).map((v) => v.key);
+  return variants.filter(ok).map((v) => (v.key === '0' ? { ...v, cls: bkCls(['0', ...miss]) } : v));
+};
 
 // What both halves of a market panel (PanelVerdict, ProductPanel) start from.
 export const panelBase = (p: any, k: string) => {
