@@ -216,14 +216,16 @@ its price guide, TCGplayer from tcgcsv (mapping in `pipeline/DECISIONS.md`); the
 
 ## Changes in the upcoming round (Ada): upcoming products, official prices (DECISIONS 121, 122)
 No schema bump (additive). An **upcoming** product has a release date (its own, else its set's) after the build date;
-on its release day it becomes a normal product and these fields go (U4's `just_released` stage: pending, see below).
+from its release day it is **just released** (stage below) when released on or after 2026-12-15
+(`upcoming.JUST_RELEASED_SINCE`) and neither market has a usable sealed price (`pack_price` non-null after the
+not-used rules, judged on its normal valuation); with one it becomes a normal product and these fields go. Both
+stages are valued, listed and read for official prices the same way.
 - **`index.json`** rows of upcoming products: `upcoming: {release: "YYYY-MM-DD", stage, priced: true | false, store?}`.
-  `stage`: `"upcoming"` (release after the build date) or `"just_released"` (release passed, still on `/upcoming/`;
-  not produced yet). `store` (optional): `{cardmarket?: <EU store page URL>, tcgplayer?: <US store page URL>}` from
+  `stage`: `"upcoming"` (release after the build date) or `"just_released"` (release passed, still on `/upcoming/`). `store` (optional): `{cardmarket?: <EU store page URL>, tcgplayer?: <US store page URL>}` from
   `pipeline/official_prices.csv`, present whenever the product has a row there (read or not). Two kinds:
   - **valued** (card contents known): a normal row (`status` "ok", or "quarantined" with `priced: false` on an engine
     failure), values from reprints (below). `pack_price`, `return`, `share_worth_more*` are always null: no sealed
-    market price is used before release. Market rows add `official_price` (number) and `official_return`
+    market price is used while on the page. Market rows add `official_price` (number) and `official_return`
     ((value − official_price) ÷ official_price, 4 dp) when an official price was read; absent otherwise. The return at
     bulk threshold t is (`sellable_t` − `official_price`) ÷ `official_price`, as for `unused_return`.
   - **listed** (no card contents yet): `{id, name, set, set_name, category, kind: null, status: "upcoming", groups,

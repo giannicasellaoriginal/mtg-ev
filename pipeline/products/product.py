@@ -11,7 +11,8 @@ import numpy as np
 from . import montecarlo as mc
 from . import price_sanity, spikes, upcoming
 from .composition import MAX_SIZE, composition
-from .model import (CURRENCY, MARKETS, MAX_DEPTH, ONLINE_SUBTYPES, UNPRICED, Fixed, Group, Pack, Pricer, Quarantine, Variable, compile_product, has_random,
+from .tree_doc import _key, contents_doc
+from .model import (CURRENCY, MARKETS, MAX_DEPTH, ONLINE_SUBTYPES, UNPRICED, Group, Pack, Pricer, Quarantine, compile_product, has_random,
                     linear_rows, list_in_token_slot, tree_value)
 
 SCHEMA = 3
@@ -86,46 +87,6 @@ def kind_of(tree: Group) -> str:
     return "composite" if has_random(tree) else "fixed"
 
 
-def _key(k) -> str:
-    return f"{k[0]}:{k[1]}"
-
-
-def contents_doc(W: dict, node, ids: dict) -> dict | list:
-    if isinstance(node, Group):
-        return [{"count": c, "label": lab, "item": contents_doc(W, n, ids)} for c, lab, n in node.items]
-    if isinstance(node, Variable):
-        return {"one_of": [{"probability": round(p, 9), "contents": contents_doc(W, n, ids)} for p, n in node.options]}
-    if isinstance(node, Pack):
-        return {"pack": node.key, "name": node.name, "configs": len(node.config_probs),
-                "sheet_columns": ["sheet", "foil", "cards", "expected_draws", "fixed", "allowDuplicates",
-                                  "balanceColors"],
-                "sheets": [[s.name, s.foil, len(s.keys), round(node.expected_draws(s), 9), s.fixed, s.allow_dup,
-                            s.balance] for s in node.sheets]}
-    if len(node.entries) == 1 and node.entries[0][0] == "card":
-        return {"card": _key(node.entries[0][1])}
-    return {"deck": node.label, "cards": sum(c for _, _, c in node.entries),
-            "boards": sorted({slot for slot, _, _ in node.entries})}   # card list: sets/<set>.json "decks"
-
-
-def structure(node, sheets: dict | None = None, decks: dict | None = None) -> tuple[dict, dict]:
-    """Sheet and deck membership of a compiled tree: {"SET/code:sheet": [[key, weight]]}, {deck: [[slot, key, n]]}."""
-    sheets = {} if sheets is None else sheets
-    decks = {} if decks is None else decks
-    if isinstance(node, Group):
-        for _, label, n in node.items:
-            if isinstance(n, Fixed) and label.startswith("deck "):
-                decks[label[5:]] = [[slot, _key(k), c] for slot, k, c in n.entries]
-            else:
-                structure(n, sheets, decks)
-    elif isinstance(node, Variable):
-        for _, n in node.options:
-            structure(n, sheets, decks)
-    elif isinstance(node, Pack):
-        for sh in node.sheets:
-            sheets[f"{node.key}:{sh.name}"] = [[_key(k), int(w)] for k, w in zip(sh.keys, sh.weights)]
-    return sheets, decks
-
-
 def prices_dates(W: dict) -> dict:
     """{market: the date of the file its card prices come from} (DECISIONS 120); Quinn's fixture has MTGJSON's one."""
     snap = W["snapshot"]
@@ -182,9 +143,20 @@ class Result:
 
 def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SEED, simulate: bool = True,
              pid: str | None = None, today: str | None = None) -> Result:
-    p = W["sealed"].get(uuid)
+    """DECISIONS 121: a product on the upcoming page is valued from reprints; a just released one only until either
+    market has a usable sealed price, judged on its normal valuation (then it is a normal product)."""
     today = today or upcoming.today_utc()
-    coming = upcoming.release_if_upcoming(W, p, today) if p else None   # DECISIONS 121
+    page = upcoming.page_stage(W, W["sealed"].get(uuid), today)
+    if page and page[1] == upcoming.STAGES[1]:
+        res = _value(W, uuid, sealed_prices, n, seed, simulate, pid, today, None)
+        if upcoming.has_usable_price(res.doc):
+            return res
+    return _value(W, uuid, sealed_prices, n, seed, simulate, pid, today, page)
+
+
+def _value(W: dict, uuid: str, sealed_prices, n: int, seed: int, simulate: bool, pid: str | None, today: str,
+           coming: tuple | None) -> Result:
+    p = W["sealed"].get(uuid)
     pid = pid or (product_id(W, uuid) if p else uuid)
     st = (W["sets"].get(p["setCode"]) if p else None) or {}
     doc = {
@@ -201,7 +173,7 @@ def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SE
         "markets": {},
     }
     if coming:
-        doc["upcoming"] = {"release": coming, "stage": upcoming.STAGES[0]}
+        doc["upcoming"] = {"release": coming[0], "stage": coming[1]}
     try:
         tree, notes = compile_product(W, uuid)
         doc["notes"] = [{"code": c, "message": m} for c, m in notes]

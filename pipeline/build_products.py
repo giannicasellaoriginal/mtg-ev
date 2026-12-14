@@ -35,6 +35,7 @@ from products import product as P
 from products import rules
 from products import world as Wd
 from products.groups import groups_of
+from products.tree_doc import structure
 from products.sealed_prices import FixtureSealedPrices
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -132,7 +133,7 @@ def evaluate_one(task: tuple) -> dict:
         history.upsert(C["out"] / "history" / f"{safe_stem(pid)}.jsonl", line)
     part = None
     if res.keys:
-        sheets, decks = P.structure(res.tree)
+        sheets, decks = structure(res.tree)
         part = {"keys": res.keys, "prices": res.prices, "sources": res.sources, "sheets": sheets, "decks": decks,
                 "origins": res.origins}
     vals = "  ".join(f"{m[:3]} {x['value']:.2f}{'' if x['shown'] else ' (hidden)'}" for m, x in d["markets"].items())
@@ -211,14 +212,15 @@ def _run_tasks(tasks: list, W: dict, sp, out: Path, n: int, write_history: bool,
 
 
 def upcoming_listed(W: dict, skipped: list, built: str) -> list[tuple]:
-    """(uuid, release, groups) of the upcoming products with no card contents yet: list entries only (DECISIONS 121)."""
+    """(uuid, (release, stage), groups) of the products on the upcoming page with no card contents: list entries only
+    (DECISIONS 121)."""
     out = []
     for s in skipped:
         p = W["sealed"][s["uuid"]]
-        release = upcoming.release_if_upcoming(W, p, built)
-        if release and s["reason"]["code"] == "no_card_contents":
+        page = upcoming.page_stage(W, p, built)
+        if page and s["reason"]["code"] == "no_card_contents":
             st = W["sets"].get(p["setCode"]) or {}
-            out.append((s["uuid"], release, groups_of({**p, "set": {"type": st.get("type")}})))
+            out.append((s["uuid"], page, groups_of({**p, "set": {"type": st.get("type")}})))
     return out
 
 
@@ -266,8 +268,8 @@ def build(uuids: list[str], W: dict, sp, out: Path, n: int, load_s: float, write
     if n_check:
         print(f"to check (DECISIONS 108, 114): {n_check} products with a price-based flag")
 
-    listed = [upcoming.list_row(W, u, ids[u], release, g, official.entries.get(u, {}).get("store"))
-              for u, release, g in listed]
+    listed = [upcoming.list_row(W, u, ids[u], page, g, official.entries.get(u, {}).get("store"))
+              for u, page, g in listed]
     sizes = _write_outputs(rows, listed, tables, out, built, W)
     status = status_doc(rows, skipped, W, sp, len(uuids), built, load_s, prefetch_s, t_wall, workers, peaks)
     status["counts"]["upcoming"] = {"valued": sum(1 for x in rows if x["index_row"].get("upcoming")),

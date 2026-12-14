@@ -106,8 +106,8 @@ class OfficialPrices:
     def read(self) -> None:
         for row in self.rows:
             p = self.W["sealed"].get(row["uuid"])
-            if not p or not upcoming.release_if_upcoming(self.W, p, self.today):
-                continue                    # past its release date (or unknown): not read
+            if not upcoming.page_stage(self.W, p, self.today):
+                continue                    # not on the upcoming page: not read
             for col, m in URL_MARKET.items():
                 url = (row.get(col) or "").strip()
                 if not url:

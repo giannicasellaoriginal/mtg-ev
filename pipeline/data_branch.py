@@ -51,7 +51,7 @@ def upcoming_ids() -> list[str]:
     with contextlib.redirect_stdout(sys.stderr):   # stdout carries the ids only
         W, _, _ = load_live(offline=True, quiet=True)
     today = upcoming.today_utc()
-    return [P.product_id(W, u) for u, p in W["sealed"].items() if upcoming.release_if_upcoming(W, p, today)]
+    return [P.product_id(W, u) for u, p in W["sealed"].items() if upcoming.page_stage(W, p, today)]
 
 
 def sample(base: Path, out: Path, extra: list[str] = ()) -> list[str]:

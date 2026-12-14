@@ -18,6 +18,7 @@ Read this, then `pipeline/DECISIONS.md` (data rulings). Output format: `docs/pro
 | `products/nodes.py` | tree nodes (`Pack`, `SheetModel`, `Fixed`, `Group`, `Variable`), `Quarantine`, exact draw maths, `linear_rows`, `tree_value` |
 | `products/pricer.py` | `MARKETS`, `CURRENCY`, `OTHER`; `Pricer`: own, other face, converted price of a card key |
 | `products/product.py` | one product → its document, or a quarantine with reasons |
+| `products/tree_doc.py` | a compiled tree as published data: product `contents`, set file sheets and decks |
 | `products/montecarlo.py` | simulation (value distribution, z-check) |
 | `products/composition.py` | plain-English pack composition |
 | `products/composition_words.py` | small text helpers and the plain-text rendering of a composition (DECISIONS 85) |

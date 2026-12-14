@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 from .pricer import MARKETS
 
 STAGES = ("upcoming", "just_released")   # index `upcoming.stage` (U4): before / after the release date
+JUST_RELEASED_SINCE = "2026-12-15"        # only products released on or after it can be just released (DECISIONS 121)
 
 
 def today_utc() -> str:
@@ -24,10 +25,19 @@ def release_date(W: dict, p: dict) -> str | None:
     return p.get("releaseDate") or (W["sets"].get(p.get("setCode")) or {}).get("releaseDate")
 
 
-def release_if_upcoming(W: dict, p: dict, today: str) -> str | None:
-    """The product's release date when it is after `today`, else None (released or undated: a normal product)."""
-    d = release_date(W, p)
-    return d if d and d > today else None
+def page_stage(W: dict, p: dict | None, today: str) -> tuple[str, str] | None:
+    """(release, stage) of a product on the upcoming page: "upcoming" when released after `today`, "just_released"
+    when released from JUST_RELEASED_SINCE to `today` (it leaves the page once it has a usable sealed price,
+    product.evaluate); None otherwise (a normal product)."""
+    d = release_date(W, p) if p else None
+    if d and d > today:
+        return d, STAGES[0]
+    return (d, STAGES[1]) if d and d >= JUST_RELEASED_SINCE else None
+
+
+def has_usable_price(doc: dict) -> bool:
+    """Either market has a sealed price in use after the not-used rules (a warned price counts)."""
+    return any((mk.get("pack_price") or {}).get("value") is not None for mk in doc["markets"].values())
 
 
 def _out(d: str | None, today: str) -> bool:
@@ -101,12 +111,12 @@ def card_origins(W: dict, keys: list, today: str) -> list[dict]:
     return out
 
 
-def list_row(W: dict, uuid: str, pid: str, release: str, groups: list, store: dict | None = None) -> dict:
+def list_row(W: dict, uuid: str, pid: str, page: tuple, groups: list, store: dict | None = None) -> dict:
     """The index row of an upcoming product that cannot be valued (no card contents yet): a list entry only."""
     p = W["sealed"][uuid]
     st = W["sets"].get(p.get("setCode")) or {}
     return {"id": pid, "name": p.get("name"), "set": p.get("setCode"), "set_name": st.get("name"),
             "category": p.get("category"), "kind": None,
             "status": "upcoming", "groups": groups, "markets": {},
-            "upcoming": {"release": release, "stage": STAGES[0], "priced": False,
+            "upcoming": {"release": page[0], "stage": page[1], "priced": False,
                          **({"store": store} if store else {})}}

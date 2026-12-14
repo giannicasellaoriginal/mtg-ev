@@ -1025,10 +1025,20 @@ Not kept up to date: where this file and a current DECISIONS file disagree, the 
       the store's short product URLs of the neighbouring ids (US 1255840–1255851, EU 1255853–1255864), whose redirects
       name each product; none was guessed from a name alone. Read the same day: $29.99 / €34.99 non-foil, $39.99 /
       €44.99 foil; the US pages of New Worlds Foil and tlhIngan maH! Foil carried no price (no official USD price).
-    - **U4 step 1 (user, 14 Dec):** index and product `upcoming.stage` ("upcoming"; "just_released" not produced
-      until the move rule's scope is settled), `upcoming.store` {market: store page} from the mapping file whether or
+    - **U4 step 1 (user, 14 Dec):** index and product `upcoming.stage` ("upcoming" / "just_released"), `upcoming.store` {market: store page} from the mapping file whether or
       not a price was read, `official_price.return_by` per bulk threshold (Lower Decks, Cardmarket €34.99: −28.0% /
       −30.2% / −38.2% / −50.9% at 0 / 1 / 2 / 5; TCGplayer $29.99: −6.3% / −9.5% / −20.2% / −20.2%). Values unchanged.
+    - **Just released (user, 14 Dec: option (a) of Ada's question; "usable" as Ada proposed):** a released product
+      stays on the upcoming page only when released on or after 2026-12-15 (`JUST_RELEASED_SINCE`), so the 617
+      released products with no usable price today (2019–2026, 572 with no price at all) never come back; no stored
+      state, no time limit. It moves as soon as either market has a usable sealed price, judged on its normal
+      valuation (the product is valued normally first; without a usable price it is valued again from reprints, where
+      its own printings now count as released). The parts rule (97) runs after the build, so it cannot move a product
+      back: 22 products on the full data lose every price to it, all released long before 2026-12-15, so 0 in scope;
+      left as is. **Check on the 12 drops with a build date of 17 Dec (cached prices of 12–13 Dec):** 10 stay "just
+      released" with unchanged values; both Assimilation drops move to the regular products at once, on tcgcsv's
+      market price $149.99 / $199.99 (a pre-release listing, used under the normal rules; value $61.59 / $61.62 with
+      the new printings' own TCGplayer prices, Cardmarket no price).
 
 ## Items 95–111 as written (newest first), moved from DECISIONS.md on 2026-12-11
 

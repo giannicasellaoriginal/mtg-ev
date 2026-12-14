@@ -52,11 +52,16 @@ and its long form goes to the history file. Never two versions of a rule.
   give on the full value), only next to `price_not_used`; `pack_price`, `return` and rankings stay null.
 
 ## Upcoming products
-- **Upcoming (121):** release date (the product's own, else its set's) after the build date (`products/upcoming.py`).
+- **Upcoming (121):** release date (the product's own, else its set's) after the build date (`products/upcoming.py`);
+  **just released (U4):** released on or after `upcoming.JUST_RELEASED_SINCE` (2026-12-15) and neither market has a
+  usable sealed price (`pack_price` after the not-used rules; a warned price counts), judged on its normal valuation.
+  No time limit. Both stay on the upcoming page (`upcoming.stage`) and are valued as below; the first usable price
+  makes it a normal product. The parts rule (97) runs after the move: none in scope today (22 older products lose
+  every price to it).
   With card contents: each card at the cheapest released printing of the same card (oracle id) on that market, any
   set and finish, never converted; none → 0 (`new` if no released printing). Printing released = set released and,
   if decks list it, one of them released. No sealed market price, never held back; without contents: index row only.
-  Index `upcoming.stage` "upcoming" (U4; "just_released" pending the PM's answer on which released products stay).
+  Without contents, listed while on the page.
 - **Official price (122):** `pipeline/official_prices.csv` rows, store page JSON-LD offer read once a day while
   upcoming; USD → TCGplayer, EUR → Cardmarket, else none; return = (value − official) ÷ official at every bulk
   threshold (`return_by`). Each row's pages are the product's store links (`upcoming.store`), read or not (U4).
