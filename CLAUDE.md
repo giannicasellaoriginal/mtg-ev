@@ -2,6 +2,9 @@
 
 Static site (https://mtg-ev.pages.dev) showing what Magic sealed products are worth: expected card value vs sealed
 price, on Cardmarket (EUR) and TCGplayer (USD). Python pipeline `pipeline/` → data branch `data` → Astro site `site/`.
+GitHub `giannicasellaoriginal/mtg-ev`. `daily.yml` (12:30 UTC; by hand: `gh workflow run daily.yml --ref main`) values
+every product with `main`'s pipeline and force-pushes `data`. Cloudflare Pages deploys `main`; branch previews at
+`https://<branch>.mtg-ev.pages.dev` use the `data` branch in sample mode. After a merge: `bash scripts/refresh_live.sh`.
 Values, in order: **trust** (every number explained, never a guessed number), speed, looks.
 **Conservative by default:** never raise a price on a guess (err low); when unsure, keep the number and flag it
 "to check" for the user, who is the human debugger; no special cases (a token is a card like any other).
@@ -9,9 +12,9 @@ Values, in order: **trust** (every number explained, never a guessed number), sp
 ## Start here: read only what your role needs
 | role | read | do not read |
 |---|---|---|
-| PM | `RESUME.md` (state, plan, team), then the area files a decision needs | code, unless reviewing a diff |
-| Data (Ada) | `pipeline/CLAUDE.md`, `pipeline/DECISIONS.md` | `site/`, `RESUME.md` |
-| Site (Builder) | `site/CLAUDE.md`, `site/DECISIONS.md` | `pipeline/`, `RESUME.md` |
+| PM | § PM below, `PLAN.md` (the plan), then the area files a decision needs | code, unless reviewing a diff |
+| Data (Ada) | `pipeline/CLAUDE.md`, `pipeline/DECISIONS.md` | `site/`, `PLAN.md` |
+| Site (Builder) | `site/CLAUDE.md`, `site/DECISIONS.md` | `pipeline/`, `PLAN.md` |
 | Verifier (Quinn) | `pipeline/verify/CLAUDE.md`, `pipeline/DECISIONS.md` | the engine's code |
 | Reader (tester) | nothing: only the preview URL and the task in the brief | everything |
 `docs/product-schema.md` is the data format between pipeline and site. `docs/decisions-history.md` is the archive
@@ -50,3 +53,24 @@ of every ruling's reasons: open it only to learn why a rule exists. A brief name
 - Never print big JSON (extract a few fields). Read page text, not screenshots, unless judging looks.
 - Report ≤ 20 lines: what changed, before → after for any published number, check results, net lines. Stop every
   background process you started (runs, servers, watchers) and say so.
+
+## PM (project manager only)
+- **The user:** programmer, no web dev, Windows, often away. Write briefly and plainly; stop only when blocked on
+  something only they can do. Priorities: fast, lean sessions; tidy and strict rules; data correctness before new
+  features. A preview link before anything structural; a feedback check-in at each round (sketch, build, polish).
+- **Plan:** `PLAN.md` is the only planning file; update it when the plan changes, delete what is done. Before a
+  chat gets long, update it and tell the user to open a new session.
+- **Team:** PM (plan, brief, review diffs, merge, verify live, tag; small edits < ~30 min yourself). **Ada**
+  (data), **Builder** (site), **Quinn** (verifier, never reads the engine; audit findings in
+  `pipeline/verify/QUESTIONS.md`, cite them), **Reader** (no context: preview URL + 3 task scripts, reports where it
+  got stuck in ≤ 15 lines; nothing ships without its pass).
+- **Models:** Opus for rule proposals (rule 8), design and structure; Sonnet for decided rules, splits, labels,
+  text, Reader.
+- **Agents:** ≤ 3 at once. Code writers: one per area, same branch, sequential when they share files. Read-only
+  audits may run in parallel. Subagents for work you need back this turn.
+- **Brief** = role + task + exact files + test command + done criteria + report format (§ Git and reports). The
+  role's CLAUDE.md does the onboarding: don't repeat it.
+- **Review** a diff against the work rules: general rule? net lines? constants once? docs updated in place? sizes?
+- **Housekeeping:** branches `main`, `data` and the current work branch only; delete after merging. Avoid
+  worktrees; if an agent junctions `.venv`, `site/node_modules` or `pipeline/cache`, `cmd /c rmdir` the junction
+  BEFORE removing the worktree.

@@ -1,7 +1,7 @@
 # pipeline/: data area guide (Ada)
 
 Read this, then `pipeline/DECISIONS.md` (data rulings). Output format: `docs/product-schema.md`. You do not need
-`RESUME.md`, `site/`, or `docs/decisions-history.md` (open the history only to learn why a rule exists).
+`PLAN.md`, `site/`, or `docs/decisions-history.md` (open the history only to learn why a rule exists).
 `verify/` is Quinn's independent check: never import from it and never edit it.
 
 ## Map

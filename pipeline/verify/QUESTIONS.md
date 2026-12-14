@@ -193,12 +193,3 @@ reference's choice is given.
 - **Recommend:** (1) a CM price is a spike only if the recent sales avg1/avg7 do not support it (≥ 2 of trend, avg7, avg
   within 1.5× of it = not a spike); (2) a replacement never exceeds the market's cheapest offer × 1.0 on a "below"
   case: flag, don't raise (as already planned); (3) ignore when the gap is under €0.25.
-
-## Q-basics. Basic-land art value (Open)
-
-- 996 products take > 20% of their value from basic lands, 289 > 50% (audit). Prices look real: median €0.45, trend ÷
-  cheapest offer median 4.5. Re-confirmed on 3 examples (CM share of EV, sheets × price): ust-booster-pack 69% (UST
-  Mountain #215 foil €29.61, low €27, avg30 €27.76), ons-tournament-pack-display 35% (ONS Island #338 foil €3.69,
-  avg30 €3.45), sum-summer-magic-booster-pack 35% (SUM Swamp #298 €380, avg30 €304, low €500).
-- Real prices of special printings, not bulk errors; but a pack value led by a land the buyer cannot choose is hard to read.
-- **Recommend:** keep the numbers; add a general product note "N% of the value is basic lands" when the share > 20%.

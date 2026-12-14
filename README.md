@@ -8,7 +8,7 @@ Live at https://mtg-ev.pages.dev/.
   check lives in `pipeline/verify/`. Inputs: MTGJSON, Cardmarket price guide, tcgcsv, ECB rates.
 - `site/`: Astro. Reads the pipeline output at build time.
 - `CLAUDE.md`: where to start and the work rules; `pipeline/DECISIONS.md` and `site/DECISIONS.md`: rulings in force;
-  `docs/decisions-history.md`: their full record; `RESUME.md`: state and plan.
+  `docs/decisions-history.md`: their full record; `PLAN.md`: the plan.
 
 **Updates:** `.github/workflows/daily.yml` (12:30 UTC) values every product and force-pushes the output to the orphan
 `data` branch; Cloudflare Pages builds `main` from it.
