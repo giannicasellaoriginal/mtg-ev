@@ -1,6 +1,6 @@
 ---
 // /products/ (v0.8, DECISIONS 93, 95, 100): the one list of every product. Type tabs (quick tabs first) with counts, sort and order,
-// filter, "Hide products without a usable sealed price" (DECISIONS 106) (folded behind "Sort and filter" on phones); market and bulk threshold come from the site-wide setting in the
+// filter, "Hide products without a usable sealed price" (DECISIONS 106); market and bulk threshold come from the site-wide setting in the
 // header. One sentence states what is shown and in what order. Rendered here: booster packs by return in both markets
 // at bulk threshold 0, first 100 rows; public/products.js takes over on the first change, or at once when the setting
 // or the URL asks for another view (the static rows are then hidden, keeping their space: no layout shift).
@@ -33,8 +33,6 @@ const SORTS = [['return', 'Return'], ['value', 'Value'], ['price', 'Price'], ['n
   <nav id="tabs" class="tabs" aria-label="Product type">{TYPES.map((t) => (
     <a href={t === T ? '/products/' : `/products/?type=${t}`} data-t={t} data-title={TYPE_TITLE[t]} aria-current={t === T ? 'page' : undefined}>{TYPE_TAB[t]} <span>{typeCount(t).toLocaleString('en-US')}</span></a>
   ))}</nav>
-  <input type="checkbox" id="fold" class="fold" />
-  <label for="fold" class="foldb">Sort and filter</label>
   <div class="pctl">
     <p class="mklinks" id="sorts">Sort: {SORTS.map(([s, label]) => (
       <a href={s === 'return' ? '/products/' : `/products/?sort=${s}`} data-s={s} aria-current={s === 'return' ? 'page' : undefined}>{label}</a>
@@ -96,20 +94,12 @@ const SORTS = [['return', 'Return'], ['value', 'Value'], ['price', 'Price'], ['n
 html.js body:has(#bulk-0:not(:checked)) :is(#pt tbody.st,#say span){visibility:hidden}
 .nojs{display:none}
 html:not(.js) body:has(#bulk-0:not(:checked)) .nojs{display:block}
-.fold{display:none}
-.foldb{display:none}
 @media (max-width:600px){
   .tabs{gap:.4rem;margin-top:var(--s4)}
   .tabs a{padding:.35rem .6rem}
   .pctl .mklinks{gap:.4rem}
   .pctl .mklinks a{padding:.3rem .55rem}
   #pq{max-width:none}
-  .fold{display:block;position:absolute;opacity:0;width:1px;height:1px}
-  .foldb{display:inline-block;margin:var(--s4) 0 var(--s2);padding:.4rem .8rem;border:1px solid var(--accent);border-radius:var(--r);font-size:var(--t-sm);font-weight:500;cursor:pointer;color:var(--accent);background:none}
-  .foldb::after{content:" ▾"}
-  .fold:checked+.foldb::after{content:" ▴"}
-  .fold:focus-visible+.foldb{outline:2px solid var(--accent);outline-offset:2px}
-  .fold:not(:checked)+.foldb+.pctl{display:none}
 }
 .more{background:none;font:inherit;font-size:var(--t-sm);color:var(--accent);cursor:pointer;margin:var(--s4) 0}
 </style>
