@@ -20,9 +20,12 @@ import { groupLabels } from './rules';
 export const STEP = 100;
 export const MIN_VALUE = 1;
 export const MIN_PRICE = 1;
-export const TYPES = [...GROUPS.map((g) => g.key), 'all'];
-export const TYPE_TAB: Record<string, string> = { packs: 'Packs', boxes: 'Boxes', bundles: 'Bundles', decks: 'Decks', collections: 'Collections', all: 'All' };
-export const TYPE_TITLE: Record<string, string> = { packs: 'Booster packs', boxes: 'Boxes and cases', bundles: 'Bundles', decks: 'Decks', collections: 'Collections', all: 'All products' };
+// Quick tabs (DECISIONS 117): the groups of rules.json `groups` and "to check", in this order (list.json `quick`).
+export const QUICK: [string, string][] = [...Object.entries(groupLabels), ['to_check', 'To check']];
+// The tabs of /products/ in order (quick tabs first) and their labels; TYPE_TITLE names the tab in sentences.
+export const TYPES = [...QUICK.map(([q]) => q), ...GROUPS.map((g) => g.key), 'all'];
+export const TYPE_TAB: Record<string, string> = { ...Object.fromEntries(QUICK), packs: 'Packs', boxes: 'Boxes', bundles: 'Bundles', decks: 'Decks', collections: 'Collections', all: 'All' };
+export const TYPE_TITLE: Record<string, string> = { ...Object.fromEntries(QUICK), packs: 'Booster packs', boxes: 'Boxes and cases', bundles: 'Bundles', decks: 'Decks', collections: 'Collections', all: 'All products' };
 // Group names in sentences ("12th best return of 515 booster packs").
 export const GROUP_NOUN: Record<string, { one: string; many: string }> = {
   packs: { one: 'booster pack', many: 'booster packs' },
@@ -33,16 +36,11 @@ export const GROUP_NOUN: Record<string, { one: string; many: string }> = {
 };
 export const MK: Record<string, string> = { cardmarket: 'eur', tcgplayer: 'usd' };
 export const groupKey = (r: Row) => GROUPS[r.group].key;
-// A type (packs…, all) or a rules.json group (main, secret_lair) as a set of rows.
-export const inType = (r: Row, t: string) => t === 'all' || groupKey(r) === t || r.groups.includes(t);
-export const typeCount = (t: string) => rows().filter((r) => inType(r, t)).length;
-// Quick filters (DECISIONS 117): the groups of rules.json `groups` and "to check", in this order (list.json `quick`).
-export const QUICK: [string, string][] = [...Object.entries(groupLabels), ['to_check', 'To check']];
-// "Only main boosters", "Only Secret Lair": the label's first letter lowercased unless another word is capitalised.
-export const onlyLabel = (q: string, label: string) => q === 'to_check' ? 'Only products to check' : `Only ${/\s[A-Z]/.test(label) ? label : label.charAt(0).toLowerCase() + label.slice(1)}`;
 export const inQuick = (r: Row, q: string) => (q === 'to_check' ? r.toCheck : r.groups.includes(q));
-export const quickCount = (q: string, t: string) => rows().filter((r) => (t === 'all' || groupKey(r) === t) && inQuick(r, q)).length;
-export const typeHref = (t: string, k = 'cardmarket') => `/products/?${t in groupLabels ? `type=all&group=${t}` : `type=${t}`}${k === 'cardmarket' ? '' : `&mkt=${MK[k]}`}`;
+// A tab's rows: a product type, a quick tab or all.
+export const inType = (r: Row, t: string) => t === 'all' || groupKey(r) === t || inQuick(r, t);
+export const typeCount = (t: string) => rows().filter((r) => inType(r, t)).length;
+export const typeHref = (t: string, k = 'cardmarket') => `/products/?type=${t}${k === 'cardmarket' ? '' : `&mkt=${MK[k]}`}`;
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
 // One market of a row: [value, sealed price (the reason's code, e.g. "illiquid", when not used; null = none), return, value at 1, at 2, at 5] (the

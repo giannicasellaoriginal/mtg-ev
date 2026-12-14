@@ -30,7 +30,7 @@ const tileOf = (g: string, title: string, noun: { one: string; many: string }) =
   })),
 });
 const tiles = [
-  ...(MAIN in groupLabels ? [tileOf(MAIN, groupLabels[MAIN], { one: 'main booster', many: 'main boosters' })] : []),
+  ...(MAIN in groupLabels ? [tileOf(MAIN, TYPE_TITLE[MAIN], { one: 'main booster', many: 'main boosters' })] : []),
   ...GROUPS.map((g) => tileOf(g.key, TYPE_TITLE[g.key], GROUP_NOUN[g.key])),
 ];
 ---
