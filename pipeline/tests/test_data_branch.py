@@ -40,3 +40,4 @@ def test_sample_lists_ids_and_copies_only_their_history(tmp_path):
         (base / "history" / f"{stem}.jsonl").write_text(stem)
     assert db.sample(base, out) == ["a", "con"]
     assert sorted(p.name for p in (out / "history").iterdir()) == ["a.jsonl", "con_.jsonl"]
+    assert db.sample(base, tmp_path / "out2", ["con", "upcoming", "upcoming"]) == ["a", "con", "upcoming"]

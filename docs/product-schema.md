@@ -222,8 +222,9 @@ on its release day it becomes a normal product and these fields go.
     failure), values from reprints (below). `pack_price`, `return`, `share_worth_more*` are always null: no sealed
     market price is used before release. Market rows add `official_price` (number) and `official_return`
     ((value − official_price) ÷ official_price, 4 dp) when an official price was read; absent otherwise.
-  - **listed** (no card contents yet): `{id, name, set, category, kind: null, status: "upcoming", groups,
-    markets: {}, upcoming: {release, priced: false}}`; no product file, no history. They also stay in status.json
+  - **listed** (no card contents yet): `{id, name, set, set_name, category, kind: null, status: "upcoming", groups,
+    markets: {}, upcoming: {release, priced: false}}`; `set_name` = MTGJSON set name (valued products carry it in
+    their product file's `set.name`); no product file, no history. They also stay in status.json
     `skipped` (`no_card_contents`).
   Upcoming rows never enter rankings, best returns, the typical-booster figure or rank lines (the site filters on
   `upcoming`).

@@ -83,3 +83,11 @@ def test_a_printing_is_released_when_one_deck_listing_it_is():
     W = world()
     W["decks"]["OLD/E"] = {"releaseDate": OLD, "mainBoard": [{"uuid": "n"}]}
     assert {"n", "a1", "a2", "b1"} == upcoming.released_printings(W, TODAY)
+
+
+def test_a_listed_row_names_its_set():
+    W = world()
+    W["sets"]["NEW"]["name"] = "New Set"
+    row = upcoming.list_row(W, "S", "new-drop", NEW, [])
+    assert row["set_name"] == "New Set" and row["status"] == "upcoming" and row["upcoming"] == {"release": NEW,
+                                                                                               "priced": False}

@@ -4,7 +4,8 @@ that main keeps for the site's /status/ page (DECISIONS 78).
     python pipeline/data_branch.py seed  <all_out>     # before --all: copy the pilots' history from data/out
     python pipeline/data_branch.py slim  <all_out> [<dest>]  # after --all: write data/out/status_all.json (or <dest>)
     python pipeline/data_branch.py sample <base> <out>  # preview-data.yml: print the ids of the sample <base> (written
-                                                       # by site/scripts/fetch-data.mjs) and copy their history to <out>
+                                                       # by site/scripts/fetch-data.mjs) and of every upcoming product
+                                                       # (cached inputs), and copy their history to <out>
 
 The data branch holds <all_out> as is (index.json, products/, sets/, cards/, history/, status.json): the complete
 pipeline output in one tree.
@@ -12,6 +13,7 @@ pipeline output in one tree.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import shutil
 import sys
@@ -40,9 +42,22 @@ def seed(all_out: Path, main_out: Path = MAIN_OUT) -> None:
         (all_out / name).unlink(missing_ok=True)
 
 
-def sample(base: Path, out: Path) -> list[str]:
-    """A branch preview values only the sample's products (DECISIONS 96); their past days come from `base`."""
+def upcoming_ids() -> list[str]:
+    """Product ids of every upcoming product of the world (DECISIONS 121), which main's data may not hold yet."""
+    from inputs import load_live
+    from products import product as P
+    from products import upcoming
+
+    with contextlib.redirect_stdout(sys.stderr):   # stdout carries the ids only
+        W, _, _ = load_live(offline=True, quiet=True)
+    today = upcoming.today_utc()
+    return [P.product_id(W, u) for u, p in W["sealed"].items() if upcoming.release_if_upcoming(W, p, today)]
+
+
+def sample(base: Path, out: Path, extra: list[str] = ()) -> list[str]:
+    """A branch preview values only the sample's products (DECISIONS 96) and `extra`; past days come from `base`."""
     ids = [p["id"] for p in json.loads((base / "index.json").read_text(encoding="utf-8"))["products"]]
+    ids = list(dict.fromkeys(ids + list(extra)))
     (out / "history").mkdir(parents=True, exist_ok=True)
     for i in ids:
         f = base / "history" / f"{safe_stem(i)}.jsonl"
@@ -68,7 +83,7 @@ def main(argv: list[str]) -> int:
     if argv[0] == "seed":
         seed(all_out)
     elif argv[0] == "sample":
-        print("\n".join(sample(all_out, Path(argv[2]))))
+        print("\n".join(sample(all_out, Path(argv[2]), upcoming_ids())))
     else:
         dest = Path(argv[2]) if len(argv) == 3 else STATUS_ALL
         status = json.loads((all_out / "status.json").read_text(encoding="utf-8"))

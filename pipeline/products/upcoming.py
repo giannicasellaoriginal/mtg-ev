@@ -102,5 +102,7 @@ def card_origins(W: dict, keys: list, today: str) -> list[dict]:
 def list_row(W: dict, uuid: str, pid: str, release: str, groups: list) -> dict:
     """The index row of an upcoming product that cannot be valued (no card contents yet): a list entry only."""
     p = W["sealed"][uuid]
-    return {"id": pid, "name": p.get("name"), "set": p.get("setCode"), "category": p.get("category"), "kind": None,
+    st = W["sets"].get(p.get("setCode")) or {}
+    return {"id": pid, "name": p.get("name"), "set": p.get("setCode"), "set_name": st.get("name"),
+            "category": p.get("category"), "kind": None,
             "status": "upcoming", "groups": groups, "markets": {}, "upcoming": {"release": release, "priced": False}}
