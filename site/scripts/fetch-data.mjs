@@ -35,7 +35,7 @@ function fallback(why) {
 }
 
 // Sample mode (DECISIONS 96): branch previews and agents' test builds use ~220 products (the sets below, every
-// held-back product, every product with a sealed price not used) so a build takes seconds, not minutes. On by default
+// held-back product, every product with a sealed price not used, every upcoming product) so a build takes seconds, not minutes. On by default
 // on Cloudflare preview builds (CF_PAGES_BRANCH set and not main); MTGEV_SAMPLE=1 forces it, MTGEV_SAMPLE=0 turns it off.
 // The full index stays beside it as index.full.json. main always builds with every product.
 const SAMPLE_SETS = new Set(['CHK', 'MKM', 'MKC', 'BLB', 'BLC', 'DDT', 'DD1', 'EVG', 'MH2', '2X2', 'KLD', 'M10', 'JMP', 'ONS', 'FDN', 'DSK', 'FRA', 'LEA']);
@@ -48,7 +48,7 @@ function sample(dir) {
   writeFileSync(resolve(dir, 'index.full.json'), JSON.stringify(idx));
   const notUsed = (p) => Object.values(p.markets || {}).some((m) => m && (m.price_not_used || m.pack_price_not_used));
   const n = idx.products.length;
-  idx.products = idx.products.filter((p) => SAMPLE_SETS.has(p.set) || p.status !== 'ok' || notUsed(p));
+  idx.products = idx.products.filter((p) => SAMPLE_SETS.has(p.set) || p.status !== 'ok' || p.upcoming || notUsed(p));
   writeFileSync(file, JSON.stringify(idx));
   console.log(`fetch-data: sample mode, ${idx.products.length} of ${n} products (MTGEV_SAMPLE=0 for all)`);
 }

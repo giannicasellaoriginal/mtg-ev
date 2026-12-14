@@ -137,6 +137,7 @@ const productRoutes = [];
 let nComp = 0; // product pages with a composition block (DECISIONS 88)
 const SHORT = { cardmarket: 'e', tcgplayer: 'u' }; // two-market row classes (src/lib/sets.ts)
 let hasHome = false, hasProducts = false, nSetPerT = 0;
+const soonIds = [], upIds = new Set(); // upcoming: home box ids; ids of upcoming rows in list.json
 const homeBest = [], nuCells = new Map(); let nBadges = 0; // DECISIONS 105
 const NU_CODES = ['price_under_1', 'price_far_below_value', 'illiquid', 'no_offers', 'markets_disagree', 'price_below_parts'];
 const productsLinked = new Set(); // product routes in the static rows of /products/
@@ -268,12 +269,21 @@ for (const [abs, rel] of htmlFiles) {
   } else if (type === 'product') {
     productRoutes.push(r);
     const figs = /class="panel mk/.test(html);
-    if (figs) checkFigures(r, html, { panels: true });
-    else if (!/Not available yet/.test(html)) fail(r, 'no market panels and no "Not available yet" reason');
+    // Upcoming (DECISIONS 121): the banner; no rank, chart, chances or shop link; every value "at least" with the pill.
+    const upbox = /<div class="upbox"/.test(html), listedPage = upbox && /Contents not published yet/.test(html);
+    if (figs) checkFigures(r, html, { panels: true, perT: !upbox });
+    else if (!/Not available yet/.test(html) && !listedPage) fail(r, 'no market panels and no "Not available yet" reason');
+    if (upbox) {
+      if (!/Not on sale yet: release \d+ \w+ \d{4}/.test(html)) fail(r, 'upcoming page without its release banner');
+      if (/Value over time|worth more than|See on |class="big"|class="note rkl/.test(html)) fail(r, 'upcoming page shows a chart, chance, rank, shop link or plain return');
+      const says = (html.match(/Cards inside: at least /g) || []).length, pills = (html.match(/Cards inside: at least <strong>[^<]*<\/strong><span class=est>Estimate<\/span>/g) || []).length;
+      if (says !== pills || (figs && !says)) fail(r, `upcoming values: ${says} "at least" figures, ${pills} with the Estimate pill`);
+    }
     // Rank line (DECISIONS 86, 101): on a page with figures, one per market (.e/.u) or per market and threshold
     // (.e0 … .u5); one plain line otherwise; each links to its type's list on /products/.
     const rl = [...html.matchAll(/<p class="note rkl( ([eu])(\d?))?">([\s\S]*?)<\/p>/g)];
-    if (figs) {
+    if (upbox) { if (rl.length) fail(r, 'upcoming product with a rank line'); }
+    else if (figs) {
       for (const c of ['e', 'u']) {
         const mine = rl.filter((x) => x[2] === c);
         if (!(mine.length === 1 && mine[0][3] === '' || mine.length === 4 && BULK.every((t) => mine.some((x) => x[3] === t)))) fail(r, `rank line for "${c}": ${mine.length} found (1 or one per threshold)`);
@@ -302,10 +312,21 @@ for (const [abs, rel] of htmlFiles) {
   } else if (type === 'set' || type === 'sld') {
     // A set whose figures read the same at every threshold (or are all held back) has no per-threshold classes;
     // at least one set page must have them.
-    checkFigures(r, html, { perT: false });
+    if (!/This set is not released yet/.test(html)) checkFigures(r, html, { perT: false }); // a set of listed products has no figures
     if (/class="?[eu][0125][\s">]/.test(html)) nSetPerT++;
     if (!/Order: /.test(text(html))) fail(r, 'list does not name its order ("Order: …")');
     if (canon) fail(r, `set page with rel=canonical to ${canon}`);
+  }
+  // Upcoming rows (DECISIONS 121): "–" or "≥ value" with the Estimate pill, never a return or a bar.
+  if (html.includes('Upcoming · '))
+    for (const [row] of html.matchAll(/<tr>[\s\S]*?<\/tr>/g)) {
+      if (!row.includes('Upcoming · ')) continue;
+      if (!(/<td>–<td>/.test(row) || (row.includes('<span class=est>Estimate</span>') && row.includes('aria-hidden=true>≥ '))) || /\d%|<s>|style=--v/.test(row)) { fail(r, `upcoming row without "≥ value" and the Estimate pill, or with a return: ${text(row).trim().slice(0, 80)}`); break; }
+    }
+  if (r === '/') {
+    const soon = html.match(/<section class="soon"[\s\S]*?<\/section>/)?.[0] ?? '';
+    if (soon && (!/href="\/products\/\?type=upcoming"/.test(soon) || (soon.match(/<li>/g) || []).length > 6)) fail(r, '"Coming soon": more than 6 rows or no link to the Upcoming tab');
+    for (const [, id] of soon.matchAll(/href="\/p\/([^"]+)\/"/g)) soonIds.push(id);
   }
   const nav = html.match(/<nav>([\s\S]*?)<\/nav>/)?.[1] ?? '';
   if ([...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1]).join(' ') !== '/products/ /methodology/') fail(r, 'header nav is not Products, Methodology');
@@ -318,7 +339,7 @@ for (const [abs, rel] of htmlFiles) {
     if (amber) nBadges++;
     const ok = /<span aria-hidden=true> ⓘ<\/span><\/summary><div class=tip role=note>\S[^<]*[\s\S]*href="\/methodology\/#[\w-]+"/.test(b)
       && (amber ? /<summary>⚠ Price not used: [A-Za-z]/.test(b) && b.includes('href="/methodology/#price-sanity"') && /role=note>Sealed price not used\. \S/.test(b)
-        : /<summary>(No price|Not shown: \S[^<]*)<span/.test(b));
+        : /<summary>(No price|Not shown: \S[^<]*|Upcoming · \d+ \w+)<span/.test(b));
     if (!ok) { fail(r, 'badge without its words, ⓘ, reason or methodology link: ' + b.slice(0, 160)); break; }
   }
 }
@@ -386,7 +407,8 @@ else {
       const [id, name, set, g, ...m] = row;
       ids.add(`/p/${id}/`);
       if (!pr.has(`/p/${id}/`)) { fail('/data/list.json', `${id}: no product page`); continue; }
-      if (typeof name !== 'string' || !L.sets[set] || !(g >= 0 && g < 5) || row.length !== 8) fail('/data/list.json', `${id}: malformed row`);
+      if (typeof name !== 'string' || !L.sets[set] || !(g >= 0 && g < 5) || (row.length !== 8 && row.length !== 9)) fail('/data/list.json', `${id}: malformed row`);
+      if (row[8]) { upIds.add(id); if (!/^\d{4}-\d\d-\d\d$/.test(row[8]) || m.slice(0, 2).some((c) => Array.isArray(c) && (c[1] !== null || c[2] !== null))) fail('/data/list.json', `${id}: upcoming row with a date not YYYY-MM-DD, a sealed price or a return`); }
       // Market cell (DECISIONS 100): [value (cents), price, return, value at bulk 1, 2, 5 (4 dp)], each ≤ the one before.
       // Sealed price: a number > 0, null (none) or the code of a rule that set it aside (then no return; DECISIONS 105).
       m.slice(0, 2).forEach((c, i) => {
@@ -399,6 +421,8 @@ else {
     }
     for (const p of productRoutes) if (!ids.has(p)) { fail('/data/list.json', `no row for ${p}`); break; }
     if (nuCells.size && !nBadges) fail("/", "prices not used in list.json but no warning badge on any page");
+    for (const [, id] of homeBest) if (upIds.has(id)) fail('/', `best-3 tile lists upcoming product ${id}`);
+    for (const id of soonIds) if (!upIds.has(id)) fail('/', `"Coming soon" lists ${id}, which is not upcoming`);
     for (const [c, id] of homeBest) if (nuCells.has(`${c} ${id}`)) fail('/', `best-3 tile lists ${id}, whose ${c === 'e' ? 'Cardmarket' : 'TCGplayer'} price is not used`);
   }
 }

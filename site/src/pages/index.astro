@@ -5,6 +5,7 @@
 // .e/.u per market, .e0 … .u5 per market and threshold).
 import Base from '../layouts/Base.astro';
 import BulkNote from '../components/BulkNote.astro';
+import ComingSoon from '../components/ComingSoon.astro';
 import Info from '../components/Info.astro';
 import Search from '../components/Search.astro';
 import '../styles/home.css';
@@ -83,6 +84,8 @@ const tiles = [
       counts when it passed its checks, its value is shown on the market and it has a sealed price there of at least 1,
       with cards worth at least 1 counting every card (a few cents' price is not a real deal). Ties are listed A–Z.
     </Info></div>
+
+  <ComingSoon />
 
   <h2>How we value it</h2>
   <ul class="inside">

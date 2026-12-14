@@ -1,0 +1,35 @@
+---
+// A market's verdict on an upcoming product (DECISIONS 121, 122), where PanelVerdict stands for released ones: the cards
+// we can count are "at least" a value (Estimate pill); with an official price, the least the return can be; never a plain
+// return. Bars are outlined, not filled. Numbers and dates come from the data.
+import { money, prettyDate } from '../lib/format';
+import { fmtRet } from '../lib/sets';
+import { BADGE } from '../lib/badge';
+import { MARKET_LABEL } from '../lib/products';
+
+interface Props { p: any; k: string }
+const { p, k } = Astro.props;
+const m = p.markets[k], c = m.currency, label = MARKET_LABEL[k] ?? k, off = m.official_price;
+const pill = `<span class=est>${BADGE.estWord}</span>`;
+const host = off ? new URL(off.source_url).hostname : '';
+const bar = (x: number) => `width:${((x / Math.max(off.value, m.value)) * 100).toFixed(1)}%`;
+---
+<section class={`panel mk mk-${k}`} aria-labelledby={`${k}-h`}>
+  <h2 id={`${k}-h`}>{label} <span class="muted">({c})</span></h2>
+  <div class="deal">
+    <p class="kicker">Before release</p>
+    <p class="deal-say">
+      {off && <>Official price <strong>{money(off.value, c)}</strong> (<a href={off.source_url} rel="noopener">{host}</a>, {prettyDate(off.date)}). </>}
+      Cards inside: at least <strong>{money(m.value, c)}</strong><Fragment set:html={pill} />.
+      {off ? (off.return < 0
+        ? <> With the cards we can count, it is worth less than its price.</>
+        : <> <strong>At least {fmtRet(off.return)}</strong>.</>) : <> No official price yet.</>}
+    </p>
+    {off && (
+      <div class="cmp est" role="img" aria-label={`Official price ${money(off.value, c)}, cards inside at least ${money(m.value, c)}`}>
+        <span class="cmp-l">Official price</span><span class="cmp-t"><i class="cmp-b cmp-price" style={bar(off.value)}></i></span><span class="cmp-v">{money(off.value, c)}</span>
+        <span class="cmp-l">Cards inside</span><span class="cmp-t"><i class="cmp-b cmp-ev" style={bar(m.value)}></i></span><span class="cmp-v">≥ {money(m.value, c)}</span>
+      </div>
+    )}
+  </div>
+</section>

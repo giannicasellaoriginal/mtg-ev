@@ -45,5 +45,9 @@ and its long form goes to the history file. Never two versions of a rule.
 - **Card tags (118):** at most two pills after a card name (`CardTags.astro`): finish (`finish_label`, else FOIL / ETCHED), then `frame`; full words in the title.
 - **Rules (116):** every threshold, market name and code label is read from `rules.json` (`lib/rules.ts`: data dir, else
   `data/out/`; the build fails if missing); methodology and tips build their numbers from it; `products.js` gets them as `data-*`.
+- **Upcoming products (121, sketch):** never ranked, never in tiles or the typical booster. Value always "at least" (sr text + "≥") with
+  the grey Estimate pill, at bulk threshold 0; Sealed and Return cells show the grey "Upcoming · 16 Dec" badge. Tab "Upcoming" after To check;
+  sorts put them last. Home "Coming soon" (6 rows). Product page: banner, `UpcomingVerdict` / `UpcomingPanel`, no chart, chances, rank or shop
+  link; listed-only products (status `upcoming`, no file) get banner and "Contents not published yet". Set page: "not released yet" line.
 - **Shop links (111):** a "See on <market> ↗" button under the product title (the title is plain text) and card names
   link to the chosen market, new tab: by id (`pack_price.source_url`, card `mcm` / `tcg`), else a name search on that market.

@@ -14,18 +14,18 @@
 import { money } from './format';
 import { BK, CUR, GROUPS, MARKETS, fig, rows, sets, type Row } from './sets';
 import { badge, nuOf } from './badge';
-import { amt, priceCell, retBar, retCell } from './cells';
+import { amt, priceCell, retBar, retCell, upCell, valueCell } from './cells';
 import { groupLabels } from './rules';
 
 export const STEP = 100;
 export const MIN_VALUE = 1;
 export const MIN_PRICE = 1;
-// Quick tabs (DECISIONS 117): the groups of rules.json `groups` and "to check", in this order (list.json `quick`).
-export const QUICK: [string, string][] = [...Object.entries(groupLabels), ['to_check', 'To check']];
+// Quick tabs (DECISIONS 117): the groups of rules.json `groups`, "to check" and "upcoming" (DECISIONS 121), in this order (list.json `quick`).
+export const QUICK: [string, string][] = [...Object.entries(groupLabels), ['to_check', 'To check'], ['upcoming', 'Upcoming']];
 // The tabs of /products/ in order (quick tabs first) and their labels; TYPE_TITLE names the tab in sentences.
 export const TYPES = [...QUICK.map(([q]) => q), ...GROUPS.map((g) => g.key), 'all'];
 export const TYPE_TAB: Record<string, string> = { ...Object.fromEntries(QUICK), packs: 'Packs', boxes: 'Boxes', bundles: 'Bundles', decks: 'Decks', collections: 'Collections', all: 'All' };
-export const TYPE_TITLE: Record<string, string> = { ...Object.fromEntries(QUICK), packs: 'Booster packs', boxes: 'Boxes and cases', bundles: 'Bundles', decks: 'Decks', collections: 'Collections', all: 'All products' };
+export const TYPE_TITLE: Record<string, string> = { ...Object.fromEntries(QUICK), upcoming: 'Upcoming products', packs: 'Booster packs', boxes: 'Boxes and cases', bundles: 'Bundles', decks: 'Decks', collections: 'Collections', all: 'All products' };
 // Group names in sentences ("12th best return of 515 booster packs").
 export const GROUP_NOUN: Record<string, { one: string; many: string }> = {
   packs: { one: 'booster pack', many: 'booster packs' },
@@ -36,7 +36,7 @@ export const GROUP_NOUN: Record<string, { one: string; many: string }> = {
 };
 export const MK: Record<string, string> = { cardmarket: 'eur', tcgplayer: 'usd' };
 export const groupKey = (r: Row) => GROUPS[r.group].key;
-export const inQuick = (r: Row, q: string) => (q === 'to_check' ? r.toCheck : r.groups.includes(q));
+export const inQuick = (r: Row, q: string) => (q === 'to_check' ? r.toCheck : q === 'upcoming' ? !!r.up : r.groups.includes(q));
 // A tab's rows: a product type, a quick tab or all.
 export const inType = (r: Row, t: string) => t === 'all' || groupKey(r) === t || inQuick(r, t);
 export const typeCount = (t: string) => rows().filter((r) => inType(r, t)).length;
@@ -55,12 +55,13 @@ const cell = (r: Row, k: string) => {
     ...BK.filter((t) => t > 0).map((t) => r.sell[k]?.[t] ?? null), ...(f.up != null ? [r2(f.up), f.uret != null ? r4(f.uret) : null] : [])];
 };
 // /data/list.json: { built, groups, quick, sets: {code: [name, released]},
-//   rows: [[id, name, set, group index, cardmarket, tcgplayer, held back (its reason code, or 1) or 0, quick filters (bit i = quick[i])]] }.
+//   rows: [[id, name, set, group index, cardmarket, tcgplayer, held back (its reason code, or 1) or 0, quick filters (bit i = quick[i]),
+//   release date (upcoming products only)]] }.
 export function listData(built: string): string {
   const S: Record<string, [string, string]> = {};
   for (const s of sets().values()) S[s.code] = [s.name, s.released];
-  const R = rows().map((r) => [r.id, r.name, r.set, r.group, ...MARKETS.map((k) => cell(r, k)), r.status === 'ok' ? 0 : r.held || 1,
-    QUICK.reduce((b, [q], i) => b | (inQuick(r, q) ? 1 << i : 0), 0)]);
+  const R = rows().map((r) => [r.id, r.name, r.set, r.group, ...MARKETS.map((k) => cell(r, k)), r.status === 'ok' || r.up ? 0 : r.held || 1,
+    QUICK.reduce((b, [q], i) => b | (inQuick(r, q) ? 1 << i : 0), 0), ...(r.up ? [r.up.release] : [])]);
   return JSON.stringify({ built, groups: GROUPS.map((g) => g.key), quick: QUICK.map(([q]) => q), sets: S, rows: R });
 }
 
@@ -82,19 +83,21 @@ export function whyNot(r: Row, k: string): string | null {
   return null;
 }
 
-// The return order of one type, market and threshold: ranked first, then the rest A-Z.
+// The return order of one type, market and threshold: ranked first, then the rest A-Z, then the upcoming ones.
 const byName = (a: Row, b: Row) => a.name.localeCompare(b.name, 'en') || a.id.localeCompare(b.id);
 const retKey = (r: Row, k: string, t: number) => { const f = fig(r, k, t)!; return Math.round((f.ret ?? f.uret!) * 1000); };
-const memo = new Map<string, { ranked: Row[]; used: Row[]; rest: Row[]; total: number }>();
+// Upcoming products (DECISIONS 121) are never ranked: they follow the others, soonest release first.
+export const byRelease = (a: Row, b: Row) => a.up!.release.localeCompare(b.up!.release) || byName(a, b);
+const memo = new Map<string, { ranked: Row[]; used: Row[]; rest: Row[]; upcoming: Row[]; total: number }>();
 export function byReturn(type: string, k: string, t = 0) {
   const key = `${type}|${k}|${t}`;
   if (memo.has(key)) return memo.get(key)!;
   const list = rows().filter((r) => inType(r, type));
-  const ranked: { r: Row; key: number }[] = [], rest: Row[] = [];
-  for (const r of list) if (ranks(r, k)) ranked.push({ r, key: retKey(r, k, t) }); else rest.push(r);
+  const ranked: { r: Row; key: number }[] = [], rest: Row[] = [], upcoming: Row[] = [];
+  for (const r of list) if (r.up) upcoming.push(r); else if (ranks(r, k)) ranked.push({ r, key: retKey(r, k, t) }); else rest.push(r);
   ranked.sort((a, b) => b.key - a.key || byName(a.r, b.r));
   const rr = ranked.map((x) => x.r);
-  const out = { ranked: rr, used: rr.filter((r) => !fig(r, k)!.nu), rest: rest.sort(byName), total: list.length };
+  const out = { ranked: rr, used: rr.filter((r) => !fig(r, k)!.nu), rest: rest.sort(byName), upcoming: upcoming.sort(byRelease), total: list.length };
   memo.set(key, out);
   return out;
 }
@@ -129,6 +132,7 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 export function rowHtml(r: Row, k: string, setNames: Map<string, string>) {
   const f = fig(r, k);
   const h = `<tr><td><a href="/p/${r.id}/">${esc(r.name)}</a><td><abbr title="${esc(setNames.get(r.set) ?? r.set)}">${esc(r.set)}</abbr>`;
+  if (r.up) return h + `<td>${upCell(r)}<td>${valueCell(r, k, 0)}<td>${upCell(r)}</tr>`;
   if (r.status !== 'ok') return h + `<td colspan=3 class=na>${badge('held', r.held)}</tr>`;
   if (!f) return h + `<td colspan=3 class=na>${badge('hid', r.hid[k] ?? '')}</tr>`;
   const bar = retBar(r, k, 0);
@@ -138,8 +142,9 @@ export function rowHtml(r: Row, k: string, setNames: Map<string, string>) {
 // The bulk threshold in sentences (same words as products.js).
 export const sayBulk = (t: number, cur: string) => (t ? `cards under ${money(t, cur, 0)} count as 0` : 'every card counts (bulk threshold 0)');
 // The sentence that states what the list shows, in what order (same words as products.js say()).
-export const sayReturn = (t: string, label: string, cur: string, n: number, rest: number, shown: number, struck = 0) =>
+export const sayReturn = (t: string, label: string, cur: string, n: number, rest: number, shown: number, struck = 0, up = 0) =>
   `${TYPE_TITLE[t]} on ${label}, best return first, ${sayBulk(0, cur)}: ${n.toLocaleString('en-US')} ranked by return` +
   (struck ? ` (${struck.toLocaleString('en-US')} of them by the return of a sealed price not used, struck through)` : '') +
   (rest ? `, then ${rest.toLocaleString('en-US')} not ranked (no sealed price there, or price or value under ${money(1, cur, 0)}), A–Z` : '') +
-  `. Showing ${shown.toLocaleString('en-US')} of ${(n + rest).toLocaleString('en-US')}.`;
+  (up ? `, then ${up.toLocaleString('en-US')} upcoming (no sealed price, return or rank yet), soonest first` : '') +
+  `. Showing ${shown.toLocaleString('en-US')} of ${(n + rest + up).toLocaleString('en-US')}.`;

@@ -1,0 +1,19 @@
+---
+// Product page, upcoming (DECISIONS 121): the banner under the title and, for a product whose contents are not published,
+// the one section that says so. Words about the method are the same as the home box.
+import { prettyDate } from '../lib/format';
+
+interface Props { release: string; listed: boolean }
+const { release, listed } = Astro.props;
+---
+<div class="upbox" role="note">
+  <p><strong>Not on sale yet: release {prettyDate(release)}.</strong> {listed
+    ? 'Wizards has not published its contents, so there is nothing to value yet.'
+    : 'We count each reprinted card at its cheapest existing printing and new cards at 0, so the real value is likely higher.'}</p>
+</div>
+{listed && (
+  <section class="quar" aria-labelledby="ul-h">
+    <h2 id="ul-h">Contents not published yet</h2>
+    <p class="note">Release date: <strong>{prettyDate(release)}</strong>. The page fills in once the contents are known; there is no sealed price, value or return before then.</p>
+  </section>
+)}

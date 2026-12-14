@@ -1,7 +1,7 @@
 // Lists of products and sets (v0.7 R1, DECISIONS 83): one slim row per product (index.json figures plus the few
 // fields of the product file a list needs), the five product groups, the order inside a set page, and the headline
 // booster pack of each set. Built once per build and shared by set pages, product pages and search.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { DATA_DIR } from './datadir.js';
 import { index, typeLabel } from './products';
@@ -63,6 +63,7 @@ export interface Row {
   groups: string[]; toCheck: boolean; // quick filters of /products/ (index row `groups`, `to_check`)
   markets: Record<string, any>; // index.json figures per market: shown, value, pack_price, return, ...
   sell: Record<string, Record<number, number | null>>; // per market, per bulk threshold 1/2/5: sellable value (4 dp)
+  up: { release: string; priced: boolean } | null; // upcoming: release date (YYYY-MM-DD), valued (DECISIONS 121)
   rnd: Record<string, boolean>; // per market: random contents (simulated: chart and chances), not fixed
 }
 
@@ -91,7 +92,8 @@ let _rows: Row[] | null = null;
 export function rows(): Row[] {
   if (_rows) return _rows;
   _rows = index.products.map((r: any) => {
-    const p = JSON.parse(readFileSync(resolve(DATA_DIR, `products/${safeStem(r.id)}.json`), 'utf-8'));
+    const file = resolve(DATA_DIR, `products/${safeStem(r.id)}.json`);
+    const p = existsSync(file) ? JSON.parse(readFileSync(file, 'utf-8')) : {}; // an upcoming product without contents has no file
     const setName = p.set?.name ?? r.set;
     return {
       id: r.id, name: r.name, short: shorten(r.name, setName), set: r.set, setName, released: p.set?.released ?? '',
@@ -107,6 +109,7 @@ export function rows(): Row[] {
         const v = r.markets[k]?.[`sellable_${t}`] ?? p.markets?.[k]?.sellable_by?.[String(t)];
         return [t, v == null ? null : Math.round(v * 1e4) / 1e4];
       }))])),
+      up: r.upcoming ?? null,
       rnd: Object.fromEntries(Object.entries(p.markets ?? {}).map(([k, m]: [string, any]) => [k, !!m?.mc?.n])),
     };
   });

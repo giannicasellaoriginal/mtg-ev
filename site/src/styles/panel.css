@@ -71,6 +71,8 @@ svg.hist,svg.spark{width:100%;max-width:720px;height:auto;display:block;margin:v
   .stats>div,.stats>div+div{padding:var(--s3) var(--s3) var(--s3) 0;border-left:0;border-bottom:1px solid var(--line)}
   .stats dd{font-size:var(--t-lg)}
   .hist text,.spark text,.hist .lbl{font-size:14px}
+  .upc .pf-col{display:none}
+  .upc .pf{display:block}
 }
 .about{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:var(--s3) var(--s6);margin:var(--s7) 0 var(--s4)}
 .quar{margin:var(--s6) 0;padding:var(--s5) 0;border-block:1px solid var(--line)}
@@ -82,3 +84,11 @@ svg.hist,svg.spark{width:100%;max-width:720px;height:auto;display:block;margin:v
 .pc-d summary{cursor:pointer}
 .pc-d summary:hover{color:var(--fg)}
 .pc-n{margin:var(--s2) 0 0}
+/* Upcoming products (DECISIONS 121): estimates, never filled bars; Priced from sits under the name on phones */
+.cmp.est .cmp-b{box-sizing:border-box;background:transparent;border:2px solid}
+.cmp.est .cmp-price{border-color:var(--faint)}
+.cmp.est .cmp-ev{border-color:var(--accent)}
+.upc td:first-child{min-width:9.5rem}
+.upc td:nth-child(2){text-align:left}
+.upc td:nth-child(3){text-align:left;color:var(--muted)}
+.upc .pf{display:none;color:var(--muted);font-size:var(--t-xs)}

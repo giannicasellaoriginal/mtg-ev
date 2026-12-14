@@ -14,9 +14,9 @@ import { STEP, TYPES, TYPE_TAB, TYPE_TITLE, byReturn, rowHtml, sayReturn, typeCo
 const setNames = new Map([...sets().values()].map((s) => [s.code, s.name]));
 const T = 'packs';
 const views = MARKETS.map((k) => {
-  const { ranked, rest, total } = byReturn(T, k);
-  const list = ranked.concat(rest).slice(0, STEP);
-  return { k, html: list.map((r) => rowHtml(r, k, setNames)).join(''), say: sayReturn(T, MARKET_LABEL[k], CUR[k], ranked.length, rest.length, list.length, ranked.filter((r) => fig(r, k)!.nu).length), total };
+  const { ranked, rest, upcoming, total } = byReturn(T, k);
+  const list = ranked.concat(rest, upcoming).slice(0, STEP);
+  return { k, html: list.map((r) => rowHtml(r, k, setNames)).join(''), say: sayReturn(T, MARKET_LABEL[k], CUR[k], ranked.length, rest.length, list.length, ranked.filter((r) => fig(r, k)!.nu).length, upcoming.length), total };
 });
 const SORTS = [['return', 'Return'], ['value', 'Value'], ['price', 'Price'], ['name', 'Name'], ['newest', 'Newest']];
 ---
