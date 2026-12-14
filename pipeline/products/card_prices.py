@@ -8,7 +8,8 @@
   TCGplayer product, as MTGJSON maps it); (`tcgplayerEtchedProductId`, "Foil") for etched.
 A finish is priced only when the card has it (MTGJSON `finishes`: nonfoil, foil, etched).
 Floor (DECISIONS 125): a price is never below the same row's cheapest current listing (Cardmarket `low` / `low-foil`,
-TCGplayer `lowPrice`), no exceptions; as for sealed prices (124), a row with a listing and no price stays unpriced.
+TCGplayer `lowPrice`), no exceptions: `build` floors own prices, `floors` gives model.Pricer the listings to floor
+another face's or a converted price. A listing with no price of any source makes no price.
 """
 
 from __future__ import annotations
@@ -41,22 +42,32 @@ def tcg_row(card: dict, finish: str, tcg_rows: dict) -> dict | None:
     return tcg_rows.get((int(tid), TCG_SUBTYPE[finish])) if tid else None
 
 
-def build(cards: dict, guide_rows: dict, tcg_rows: dict) -> dict:
-    """-> {uuid: {market: {finish: price}}}: positive prices only, each from its market's own row."""
-    out: dict = {}
+def _fields(cards: dict, guide_rows: dict, tcg_rows: dict):
+    """-> (uuid, market, finish, price or None, cheapest listing or None) of every finish a card has."""
     for uuid, c in cards.items():
-        row: dict = {}
         for finish, name in FINISH.items():
             if name not in (c.get("finishes") or []):
                 continue
-            g = cm_row(c, finish, guide_rows)
-            t = tcg_row(c, finish, tcg_rows)
             sfx = CM_SUFFIX[finish]
-            cm = ("trend" + sfx, "low" + sfx)
-            for market, r, (price, low) in (("cardmarket", g, cm), ("tcgplayer", t, TCG_FIELDS)):
-                p = (r or {}).get(price)
-                if p and p > 0:
-                    row.setdefault(market, {})[finish] = float(max(p, r.get(low) or 0))
-        if row:
-            out[uuid] = row
+            for market, r, (price, low) in (("cardmarket", cm_row(c, finish, guide_rows), ("trend" + sfx, "low" + sfx)),
+                                            ("tcgplayer", tcg_row(c, finish, tcg_rows), TCG_FIELDS)):
+                p, lo = (r or {}).get(price), (r or {}).get(low)
+                yield uuid, market, finish, (p if p and p > 0 else None), (lo if lo and lo > 0 else None)
+
+
+def build(cards: dict, guide_rows: dict, tcg_rows: dict) -> dict:
+    """-> {uuid: {market: {finish: price}}}: positive prices only, each from its market's own row, floored (125)."""
+    out: dict = {}
+    for uuid, market, finish, p, low in _fields(cards, guide_rows, tcg_rows):
+        if p:
+            out.setdefault(uuid, {}).setdefault(market, {})[finish] = float(max(p, low or 0))
+    return out
+
+
+def floors(cards: dict, guide_rows: dict, tcg_rows: dict) -> dict:
+    """-> {uuid: {market: {finish: cheapest current listing}}} (DECISIONS 125)."""
+    out: dict = {}
+    for uuid, market, finish, _, low in _fields(cards, guide_rows, tcg_rows):
+        if low:
+            out.setdefault(uuid, {}).setdefault(market, {})[finish] = float(low)
     return out

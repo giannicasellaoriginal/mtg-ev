@@ -6,6 +6,7 @@ either the full MTGJSON data or the fixture:
     cards   {uuid: {name, number, rarity, finishes, side, otherFaceIds, setCode, identifiers{CARD_IDS incl. scryfallOracleId},
                     basicLand, token (only when true), foilLabel, frame (only when present)}}
     prices  {uuid: {"cardmarket"|"tcgplayer": {finish: price}}}     from each market's own file (card_prices.py)
+    price_floor  the same shape: each market's cheapest current listing (card_prices.floors, DECISIONS 125)
     boosters {"SET/code": MTGJSON booster definition}
     decks   {"SET/name": deck with its boards and releaseDate}                       deck_dupes: names listed twice in a set
     sealed  {uuid: sealedProduct}

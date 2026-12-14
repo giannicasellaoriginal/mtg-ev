@@ -66,6 +66,7 @@ def _load_files(offline: bool, quiet: bool):
     sp = SealedPrices(W, guide, CACHE, offline, updated)
     tcg_rows = sp.card_rows()
     W["prices"] = card_prices.build(W["cards"], guide[1], tcg_rows)
+    W["price_floor"] = card_prices.floors(W["cards"], guide[1], tcg_rows)   # DECISIONS 125
     snap = W["snapshot"]
     snap["prices_dates"] = {"cardmarket": guide[0]["date"], "tcgplayer": (updated or "")[:10] or None}
     snap["sources"] = {"cardmarket": {"url": cm_guide.GUIDE_URL, **sources.headers(gp),

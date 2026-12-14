@@ -14,6 +14,8 @@ class Pricer:
     1. this market's price for the exact finish; if the uuid has none, another face of the same card (Q-faces);
     2. else the other market's price (same lookup), converted at the ECB rate and rounded to the cent;
     3. else None (counts 0). Zero, negative or NaN prices are missing. A finish is never borrowed from another.
+    A price found is never below this market's cheapest listing for the card and finish (W["price_floor"],
+    DECISIONS 125); one raised to it is this market's own.
     """
 
     def __init__(self, world: dict, market: str):
@@ -56,5 +58,8 @@ class Pricer:
                     conv = round(q * self.rate if self.market == "tcgplayer" else q / self.rate, 2)
                     if conv > 0:
                         res = (conv, "converted")
+        low = (self.W.get("price_floor") or {}).get(uuid, {}).get(self.market, {}).get(finish)
+        if res[0] is not None and low and low > res[0]:
+            res = (low, "own")
         self._cache[key] = res
         return res

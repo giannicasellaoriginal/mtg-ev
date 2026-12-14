@@ -1072,17 +1072,17 @@ Not kept up to date: where this file and a current DECISIONS file disagree, the 
 125. **Card price floor (user, 15 Dec: "a card's price on a market is never below that market's cheapest current
     listing for that card and finish, with no exceptions"; a price nobody can buy at is not real; odd cases are rare,
     mysterious cards that can fairly be priced high).** `card_prices.build` raises each own price (trend / market
-    price) to the same row's cheapest listing (`low` / `low-foil`, `lowPrice`). Ada's narrowing, as 124: a row with a
-    listing and no price stays unpriced (pricing it at the listing let values fall where a higher converted price
-    stood, and made new prices); converted prices are not floored (146 Cardmarket and 546 TCGplayer card prices
-    converted from the other market sit under the own market's listing: open edge). Spike rule (113): a replacement is
+    price) to the same row's cheapest listing (`low` / `low-foil`, `lowPrice`); `pricer.Pricer` raises any other price
+    used (another face's, or converted: 146 Cardmarket and 546 TCGplayer were under the own listing) to it, and the
+    price is then the market's own. A listing with no price of any source makes no price (user: fine; pricing such
+    rows at their listing would have made new prices and let values fall). Spike rule (113): a replacement is
     never under the cheapest offer (the converted price only when at least it; else the offer, never the reference);
     the `below` branch, `card_price_kept_low`, `card_price_low` and `LOW_FLAG_SHARE` went (no price is below now).
     - **Counts (cached inputs of 14 Dec, engine before → after):** card prices lifted Cardmarket 3,516 (median ×1.25,
       593 over 3×, 81 over 100×; max ×300,000: Summer Magic €0.02 trends with €6,000 listings), TCGplayer 3,334
-      (median ×1.17, 273 over 3×, max ×1,000). Values changed: Cardmarket 1,897 products (median +0.08%, 113 over
-      +10%, max +9,360%), TCGplayer 1,796 (median +0.23%, 96 over +10%, max +8,786%); none fell. No status change, 3
-      sealed prices change used / not used, 31 markets change shown. Home "Best returns" top 3 unchanged on both
+      (median ×1.17, 273 over 3×, max ×1,000). Values changed: Cardmarket 1,906 products (median +0.08%, 121 over
+      +10%, max +9,360%), TCGplayer 1,830 (median +0.23%, 111 over +10%, max +8,786%); none fell. 1 status change, 3
+      sealed prices change used / not used, 39 markets change shown. Home "Best returns" top 3 unchanged on both
       markets. Typical booster pack median return Cardmarket −29.18% → −28.52%, TCGplayer −45.20% → −44.35%. Spike
       rule: Cardmarket 143 → 135 replaced, TCGplayer 396 → 396 (95 now at the cheapest offer, was 20); 242 + 163
       kept-low prices are now lifted by the floor.

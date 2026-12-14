@@ -10,8 +10,9 @@ and its long form goes to the history file. Never two versions of a rule.
   tcgcsv `marketPrice` of every listed group: normal (`tcgplayerProductId`, Normal), foil (alternative foil product
   if any, else main; Foil), etched (`tcgplayerEtchedProductId`, Foil). Not in the file: unpriced. MTGJSON = contents.
 - **Floor (125, user):** "a card's price on a market is never below that market's cheapest current listing for that
-  card and finish, with no exceptions": raised to the same row's `low` / `low-foil` (TCGplayer `lowPrice`). As 124, a
-  row with a listing and no price stays unpriced (missing-price rule below); no marker in the data.
+  card and finish, with no exceptions": any price used (own, other face, converted) is raised to that market's `low`
+  / `low-foil` (TCGplayer `lowPrice`) and is then the market's own; a listing with no price of any source makes none.
+  No marker in the data (`card_prices.floors`, `W["price_floor"]`, `pricer.Pricer`).
 - **Missing price:** the other market's price for the same card and finish, converted at the day's ECB rate and
   marked `converted`; else 0. Another face's price stands in for a missing face (4, 52–54, 70).
 - **Price far from its own market (113, was 109):** a card price > 3× above the market's cheapest offer AND > 2×
