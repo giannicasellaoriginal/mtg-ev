@@ -14,7 +14,7 @@ from .model import CURRENCY, MARKETS
 CONSTANTS = ((S, ("MIN_PRICE", "MAX_VALUE_PER_PRICE", "MAX_MARKET_RATIO", "MAX_LOW_PER_PRICE", "MIN_PARTS_SHARE",
                   "MAX_PARTS_RATIO", "MAX_PRICE_PER_VALUE", "MIN_MARKETS_APART")),
              (P, ("THRESHOLDS", "HIDE_SHARE", "Z_MAX", "SPIKE_NOTE_SHARE")),
-             (spikes, ("AWAY_FROM_LOW", "AWAY_FROM_REF", "LOW_FLAG_SHARE")),
+             (spikes, ("AWAY_FROM_LOW", "AWAY_FROM_REF", "LOW_FLAG_SHARE", "SUPPORT_RATIO", "SUPPORT_COUNT", "MIN_GAP")),
              (mc, ("N", "SEED")))
 
 

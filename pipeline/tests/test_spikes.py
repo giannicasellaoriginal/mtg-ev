@@ -58,6 +58,33 @@ def test_signals_need_todays_row():
     assert SP.tcg_signals(W, rows) == {(GUEST, "normal"): (0.23, 0.1, 0.3)}
 
 
+def test_recent_sales_back_a_cardmarket_price():
+    """>= 2 of trend, avg7, avg within 1.5x of the price: no verdict (trend is the price itself, so one more)."""
+    W = world(cm={"normal": 1.2})
+    row = {"trend": 1.2, "low": 0.3, "avg30": 0.5}
+    assert SP.cm_signals(W, {582227: {**row, "avg7": 1.04, "avg": 1.04}}) == {}          # a rise the sales follow
+    assert SP.cm_signals(W, {582227: {**row, "avg7": 0.8, "avg": 0.1}}) == {}            # exactly 1.5x: backed
+    assert SP.cm_signals(W, {582227: {**row, "avg7": 1.8, "avg": 0.1}}) == {}
+    assert SP.cm_signals(W, {582227: {**row, "avg7": 0.79, "avg": 1.81}}) == {(GUEST, "normal"): (1.2, 0.3, 0.5)}
+    assert SP.supported(1.2, 1.2, None, 0) is False and SP.supported(1.2, 1.2, 1.0) is True
+
+
+def test_a_gap_under_a_quarter_is_ignored():
+    W = world(cm={"normal": 0.6}, tcg={"foil": 1.0})                                    # -> its low 0.36: 0.24
+    assert SP.apply(W, sig(cm={(GUEST, "normal"): (0.6, 0.36, 0.25)}))["cardmarket"] == {}
+    W = world(cm={"normal": 0.6}, tcg={"normal": 0.38})                                 # -> 0.35 converted: 0.25
+    assert SP.apply(W, sig(cm={(GUEST, "normal"): (0.6, 0.1, 0.25)}))["cardmarket"][f"{GUEST}:normal"]["price"] == 0.35
+    W = world(cm={"normal": 0.6}, tcg={"normal": 0.39})                                 # -> 0.36: 0.24, kept
+    assert SP.apply(W, sig(cm={(GUEST, "normal"): (0.6, 0.1, 0.25)}))["cardmarket"] == {}
+    W = world(cm={"foil": 1.0}, tcg={"normal": 0.5})                                    # TCGplayer: the same 0.25, USD
+    assert SP.apply(W, sig(tcg={(GUEST, "normal"): (0.5, 0.16, 0.24)}))["tcgplayer"][f"{GUEST}:normal"]["price"] == 0.16
+    W = world(cm={"foil": 1.0}, tcg={"normal": 0.3})
+    assert SP.apply(W, sig(tcg={(GUEST, "normal"): (0.3, 0.09, 0.14)}))["tcgplayer"] == {}
+    W = world(cm={"normal": 0.05}, tcg={"foil": 1.0})                                           # below: floor 0.29, gap 0.24
+    SP.apply(W, sig(cm={(GUEST, "normal"): (0.05, 0.29, 0.3)}))
+    assert W["price_low"]["cardmarket"] == {}
+
+
 def test_spike_uses_the_other_market_converted():
     W = world()
     got = SP.apply(W, sig(cm=SPIKE))

@@ -6,7 +6,8 @@ Next to the card price we use, each market gives two signals of its own for the 
   cannot be told apart). Price = `trend`; `low` = cheapest current offer; `ref` = `avg30`, the 30-day average sale.
 - TCGplayer: the tcgcsv row of the card's `tcgplayerProductId` (etched: `tcgplayerEtchedProductId`), subType Normal
   or Foil. Price = `marketPrice`; `low` = `lowPrice`, cheapest listing; `ref` = `midPrice`, the median listing.
-The row must be the one behind our price (equal within SAME_PRICE: same day), else no verdict.
+The row must be the one behind our price (equal within SAME_PRICE: same day), else no verdict. A Cardmarket price
+backed by recent sales (>= SUPPORT_COUNT of trend, avg7, avg within SUPPORT_RATIO x of it) gets no verdict either.
 
 An outlier lies more than AWAY_FROM_LOW x low AND more than AWAY_FROM_REF x ref away from them: `above` (a sale
 spike, recent or old) or `below` (a collapse). A price is never raised (DECISIONS 113). An `above` price is replaced,
@@ -14,6 +15,7 @@ only downward, by:
 - the other market's price for the card and finish, converted at the ECB rate (model.Pricer's `converted`), when it
   has one and it is not itself an outlier; if it is not lower, the price stands;
 - else the lower of the two signals (a floor).
+A detection whose gap to its replacement (or floor) is under MIN_GAP (market's currency) is ignored.
 A `below` price is kept; its `floor` = the lowest of low, ref and the other market's price converted is recorded when
 above the price, for a product note and, over LOW_FLAG_SHARE of the value, the "to check" code `card_price_low`.
 
@@ -29,6 +31,9 @@ from .price_sanity import MEASURE, NAME, money
 AWAY_FROM_LOW = 3.0   # an outlier is more than this many times above (or below) the cheapest offer ...
 AWAY_FROM_REF = 2.0   # ... and this many times above (or below) the market's reference (avg30 / median listing)
 LOW_FLAG_SHARE = 0.10  # kept low prices that would add >= this share of the value at their floor: "to check"
+SUPPORT_RATIO = 1.5   # a Cardmarket price with >= SUPPORT_COUNT of trend, avg7, avg within this factor of it is backed
+SUPPORT_COUNT = 2     # by recent sales: no verdict (DECISIONS 113)
+MIN_GAP = 0.25        # a detection moving the price by less than this (EUR or USD, the market's own) is ignored
 SAME_PRICE = 0.01     # our price and the signal row's price at most this far apart: the same day's row
 TCG_SUBTYPE = {"normal": "Normal", "foil": "Foil", "etched": "Foil"}
 SIGNAL = {"cardmarket": {"low": "cheapest offer", "ref": "30-day average sale"},
@@ -46,6 +51,12 @@ def verdict(price: float | None, low: float | None, ref: float | None) -> str | 
     return None
 
 
+def supported(price: float, *sales) -> bool:
+    """True when >= SUPPORT_COUNT of the sale figures lie within SUPPORT_RATIO x of the price (either side, in cents)."""
+    near = [x for x in sales if x and round(x * SUPPORT_RATIO, 2) >= price and x <= round(price * SUPPORT_RATIO, 2)]
+    return len(near) >= SUPPORT_COUNT
+
+
 def cm_signals(W: dict, guide_rows: dict) -> dict:
     """{(uuid, finish): (price, low, ref)} for Cardmarket prices whose guide row is today's."""
     out = {}
@@ -54,7 +65,8 @@ def cm_signals(W: dict, guide_rows: dict) -> dict:
         g = guide_rows.get(int(mcm)) if mcm else None
         for finish, p in (row.get("cardmarket") or {}).items() if g else ():
             sfx = {"normal": "", "foil": "-foil"}.get(finish)
-            if sfx is not None and g.get("trend" + sfx) and abs(p - g["trend" + sfx]) <= SAME_PRICE:
+            if (sfx is not None and g.get("trend" + sfx) and abs(p - g["trend" + sfx]) <= SAME_PRICE
+                    and not supported(p, *(g.get(f + sfx) for f in ("trend", "avg7", "avg")))):
                 out[(uuid, finish)] = (p, g.get("low" + sfx), g.get("avg30" + sfx))
     return out
 
@@ -96,11 +108,11 @@ def find(W: dict, signals: dict) -> tuple[dict, dict]:
             conv = round(q * rate if m == "tcgplayer" else q / rate, 2) if q is not None and rate else None
             if d == "below":
                 floor = min(x for x in (low, ref, conv) if x)
-                if floor > p:
+                if round(floor - p, 2) >= MIN_GAP:
                     lows[m][f"{uuid}:{finish}"] = {"price": p, "low": low, "ref": ref, "other": conv, "floor": floor}
                 continue
             used, new = (OTHER[m], conv) if conv is not None else min((("low", low), ("ref", ref)), key=lambda x: x[1])
-            if new < p:
+            if round(p - new, 2) >= MIN_GAP:
                 out[m][f"{uuid}:{finish}"] = {"was": p, "low": low, "ref": ref, "dir": d, "used": used, "price": new}
     return out, lows
 
