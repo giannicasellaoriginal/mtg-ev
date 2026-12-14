@@ -1,0 +1,122 @@
+// Per page type checks of check.mjs (home, /products/, product, set pages) and the badge and row checks every page gets.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { BULK, DIST, RANK_GROUPS, SHORT, checkFigures, fail, text } from './check-lib.mjs';
+
+const NU_CODES = ['price_under_1', 'price_far_below_value', 'illiquid', 'no_offers', 'markets_disagree', 'price_below_parts'];
+// The /products/ tabs: the quick tabs of list.json, the five types, all (DECISIONS 117).
+const QUICK_N = (() => { try { return JSON.parse(readFileSync(join(DIST, 'data', 'list.json'), 'utf8')).quick.length; } catch { return 0; } })();
+const N_TABS = QUICK_N + RANK_GROUPS.length + 1;
+
+// `S`: the facts collected over the pass (check.mjs); `canon`: the page's canonical path.
+export function checkPage(S, r, html, type, canon) {
+  if (r === '/') {
+    S.hasHome = true;
+    // Home (R2): CSS market switch with figures per market (.e/.u); the headline names booster packs, links to the
+    // chart it summarises and explains itself (ⓘ to the methodology).
+    checkFigures(r, html);
+    if (!/typical booster pack returns/.test(text(html))) fail(r, 'headline does not name "booster pack"');
+    for (const c of ['e', 'u']) for (const t of BULK) if (!new RegExp(`<div class="${c}${t}">[^<]*Today the typical booster pack returns`).test(html)) fail(r, `no typical-booster line for ${c}${t}`);
+    // v0.8 sketch (DECISIONS 95): the headline numbers link to the booster-pack list they summarise, per market; one
+    // tile per product type links to its list.
+    for (const q of ['type=packs"', 'type=packs&amp;mkt=usd"']) if (!html.includes(`href="/products/?${q}`)) fail(r, `headline numbers do not link to the packs list (/products/?${q.replace(/"$/, '')})`);
+    for (const g of RANK_GROUPS) if (!html.includes(`href="/products/?type=${g}"`)) fail(r, `no link to the ${g} list`);
+    if (!/href="\/methodology\/#typical-booster"/.test(html)) fail(r, 'headline has no methodology link (#typical-booster)');
+    // Tiles' best 3 per market (checked against list.json below): never a product whose sealed price is not used (105).
+    for (const [, c, ol] of html.matchAll(/<div class="([eu])\d?">\s*<ol class="best">([\s\S]*?)<\/ol>/g))
+      for (const [, id] of ol.matchAll(/href="\/p\/([^"]+)\/"/g)) S.homeBest.push([c, id]);
+    if (!S.homeBest.length) fail(r, 'no best-3 products in the tiles');
+  } else if (type === 'products') {
+    // /products/ (DECISIONS 95): market switch; type tabs (N_TABS, counts, one current); sort links (5 + reverse, one
+    // current); the sentence that states type, market and order; static rows that link product pages.
+    S.hasProducts = true;
+    checkFigures(r, html, { perT: false });
+    const tabs = html.match(/<nav id="tabs"[\s\S]*?<\/nav>/)?.[0] ?? '';
+    const nt = (tabs.match(/<a /g) || []).length, ct = (tabs.match(/aria-current="page"/g) || []).length;
+    if (nt !== N_TABS || ct !== 1 || (tabs.match(/<span>[\d,]+<\/span>/g) || []).length !== nt) fail(r, `type tabs: ${nt} tabs, ${ct} current (expected ${N_TABS} with counts, 1 current)`);
+    const so = html.match(/<p class="mklinks" id="sorts">[\s\S]*?<\/p>/)?.[0] ?? '';
+    if ((so.match(/data-s=/g) || []).length !== 5 || (so.match(/aria-current="page"/g) || []).length !== 1 || !/id="rev"/.test(so)) fail(r, 'sort links: expected 5, one current, and a reverse link');
+    const say = text(html.match(/<p id="say"[\s\S]*?<\/p>/)?.[0] ?? '');
+    for (const m of ['Cardmarket', 'TCGplayer']) if (!new RegExp(`Booster packs on ${m}, best return first, every card counts \\(bulk threshold 0\\): [\\d,]+ ranked by return`).test(say)) fail(r, `sentence does not state type, market (${m}), threshold and order`);
+    const more = html.match(/<button id="more"[^>]*>([^<]*)</);
+    if (!more || !/\shidden/.test(more[0]) || /Show (0|-\d+) more/.test(more[1])) fail(r, '"Show N more" button: must start hidden and never say 0');
+    if (!/href="\/methodology\/#rankings"/.test(html)) fail(r, 'no link to /methodology/#rankings');
+    for (const [, id] of html.matchAll(/<td><a href="(\/p\/[^"]+\/)"/g)) S.productsLinked.add(id);
+    if (S.productsLinked.size === 0) fail(r, 'no product rows');
+  } else if (type === 'product') {
+    S.productRoutes.push(r);
+    const figs = /class="panel mk/.test(html);
+    // Upcoming (DECISIONS 121): the banner; no rank, chart, chances or shop link; every value "at least" with the pill.
+    const upbox = /<div class="upbox"/.test(html), listedPage = upbox && /Contents not published yet/.test(html);
+    if (figs) checkFigures(r, html, { panels: true, perT: !upbox });
+    else if (!/Not available yet/.test(html) && !listedPage) fail(r, 'no market panels and no "Not available yet" reason');
+    if (upbox) {
+      if (!/Not on sale yet: release \d+ \w+ \d{4}/.test(html)) fail(r, 'upcoming page without its release banner');
+      if (/Value over time|worth more than|See on |class="big"|class="note rkl/.test(html)) fail(r, 'upcoming page shows a chart, chance, rank, shop link or plain return');
+      const says = (html.match(/Cards inside: at least /g) || []).length, pills = (html.match(/Cards inside: at least <strong>[^<]*<\/strong><span class=est>Estimate<\/span>/g) || []).length;
+      if (says !== pills || (figs && !says)) fail(r, `upcoming values: ${says} "at least" figures, ${pills} with the Estimate pill`);
+    }
+    // Rank line (DECISIONS 86, 101): on a page with figures, one per market (.e/.u) or per market and threshold
+    // (.e0 … .u5); one plain line otherwise; each links to its type's list on /products/.
+    const rl = [...html.matchAll(/<p class="note rkl( ([eu])(\d?))?">([\s\S]*?)<\/p>/g)];
+    if (upbox) { if (rl.length) fail(r, 'upcoming product with a rank line'); }
+    else if (figs) {
+      for (const c of ['e', 'u']) {
+        const mine = rl.filter((x) => x[2] === c);
+        if (!(mine.length === 1 && mine[0][3] === '' || mine.length === 4 && BULK.every((t) => mine.some((x) => x[3] === t)))) fail(r, `rank line for "${c}": ${mine.length} found (1 or one per threshold)`);
+      }
+    } else if (rl.length !== 1) fail(r, `rank line: ${rl.length} found`);
+    for (const x of rl) if (!/href="\/products\/\?type=(packs|boxes|bundles|decks|collections)(&amp;mkt=usd)?"/.test(x[4])) fail(r, 'rank line without a link to its type on /products/');
+    // Composition (DECISIONS 88): a product whose data file has `composition` renders the block (with its methodology
+    // link); a product without it shows no block (the contents list instead), so nothing is ever written by hand.
+    const df = html.match(/href="(\/data\/products\/[^"]+\.json)"/);
+    let comp = null;
+    try { comp = df ? JSON.parse(readFileSync(join(DIST, ...decodeURI(df[1]).split('/').filter(Boolean)), 'utf8')).composition : null; } catch { fail(r, `product data file ${df?.[1]} unreadable`); }
+    const hasComp = comp && (comp.items?.length || comp.parts?.length);
+    const block = /<section class="comp"/.test(html);
+    if (hasComp && !block) fail(r, '`composition` in the data file but no composition block');
+    if (!hasComp && block) fail(r, 'composition block without `composition` in the data file');
+    if (block) { S.nComp++; if (!/href="\/methodology\/#composition"/.test(html)) fail(r, 'composition block without its methodology link (#composition)'); }
+    // Sealed price not used (DECISIONS 105): an amber box per such market at the top, before the market panels.
+    let pd = null;
+    try { pd = df ? JSON.parse(readFileSync(join(DIST, ...decodeURI(df[1]).split('/').filter(Boolean)), 'utf8')) : null; } catch {}
+    if (pd && pd.status === 'ok') for (const [k, m] of Object.entries(pd.markets ?? {})) {
+      const want = m && m.shown !== false && !(m.pack_price?.value > 0) && m.pack_price_not_used?.value > 0;
+      const at = html.indexOf(`<div class="nubox mk mk-${k}"`);
+      if (want && (at < 0 || at > html.indexOf('class="panel mk'))) fail(r, `${k}: sealed price not used but no warning box above the figures`);
+      if (!want && at >= 0) fail(r, `${k}: warning box without a price not used`);
+    }
+  } else if (type === 'set' || type === 'sld') {
+    // A set whose figures read the same at every threshold (or are all held back) has no per-threshold classes;
+    // at least one set page must have them.
+    if (!/This set is not released yet/.test(html)) checkFigures(r, html, { perT: false }); // a set of listed products has no figures
+    if (/class="?[eu][0125][\s">]/.test(html)) S.nSetPerT++;
+    if (!/Order: /.test(text(html))) fail(r, 'list does not name its order ("Order: …")');
+    if (canon) fail(r, `set page with rel=canonical to ${canon}`);
+  }
+  // Upcoming rows (DECISIONS 121): "–" or "≥ value" with the Estimate pill, never a return or a bar.
+  if (html.includes('Upcoming · '))
+    for (const [row] of html.matchAll(/<tr>[\s\S]*?<\/tr>/g)) {
+      if (!row.includes('Upcoming · ')) continue;
+      if (!(/<td>–<td>/.test(row) || (row.includes('<span class=est>Estimate</span>') && row.includes('aria-hidden=true>≥ '))) || /\d%|<s>|style=--v/.test(row)) { fail(r, `upcoming row without "≥ value" and the Estimate pill, or with a return: ${text(row).trim().slice(0, 80)}`); break; }
+    }
+  if (r === '/') {
+    const soon = html.match(/<section class="soon"[\s\S]*?<\/section>/)?.[0] ?? '';
+    if (soon && (!/href="\/products\/\?type=upcoming"/.test(soon) || (soon.match(/<li>/g) || []).length > 6)) fail(r, '"Coming soon": more than 6 rows or no link to the Upcoming tab');
+    for (const [, id] of soon.matchAll(/href="\/p\/([^"]+)\/"/g)) S.soonIds.push(id);
+  }
+  const nav = html.match(/<nav>([\s\S]*?)<\/nav>/)?.[1] ?? '';
+  if ([...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1]).join(' ') !== '/products/ /methodology/') fail(r, 'header nav is not Products, Methodology');
+  if (!/<footer[\s\S]*href="\/status\/"/.test(html)) fail(r, 'no link to /status/ in the footer');
+  if (type === 'home' && !/<header[\s\S]*?<\/header>/.test(html)) fail(r, 'no <header>');
+  // Every badge for no number (DECISIONS 105, 117): amber "⚠ Price not used: label" with a link to #price-sanity; grey
+  // (class g) "No price" or "Not shown: reason"; each with its ⓘ, one tip and a methodology link.
+  for (const [b] of html.matchAll(/<details class="[^"]*\bnub\b[\s\S]*?<\/details>/g)) {
+    const amber = !/^<details class="[^"]*\bg\b/.test(b);
+    if (amber) S.nBadges++;
+    const ok = /<span aria-hidden=true> ⓘ<\/span><\/summary><div class=tip role=note>\S[^<]*[\s\S]*href="\/methodology\/#[\w-]+"/.test(b)
+      && (amber ? /<summary>⚠ Price not used: [A-Za-z]/.test(b) && b.includes('href="/methodology/#price-sanity"') && /role=note>Sealed price not used\. \S/.test(b)
+        : /<summary>(No price|Not shown: \S[^<]*|Upcoming · \d+ \w+)<span/.test(b));
+    if (!ok) { fail(r, 'badge without its words, ⓘ, reason or methodology link: ' + b.slice(0, 160)); break; }
+  }
+}
