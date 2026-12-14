@@ -3,48 +3,25 @@
 The only planning file. Rulings go to the area `DECISIONS.md` files and history to git, not here. Keep it current
 and short: delete an item when it is done.
 Effort is for one AI agent: S < 1 h, M = one session, L = several sessions.
-**2026-12-14: the user approved § 0 (steps 1-2), A and B except B3 (on hold); C only where noted.** In progress.
 
-## 0. Branch `to-check` (pushed, not merged)
-Holds DECISIONS 107-116, the docs split per area, the pipeline and site splits, `rules.json`, the To check box.
-Left before the merge, in order:
-1. Rebuild the `data/out` pilots with fresh inputs: `test_no_published_return_from_a_failing_price` fails (Ada, S).
-2. `bash scripts/check_all.sh`, then one full-data run (`MTGEV_SAMPLE=0`) built with this branch's pipeline (M).
-3. Reader pass, merge, `bash scripts/refresh_live.sh`, tag `v0.9-data`, delete the branch.
-- **Preview caveat (checked 2026-12-14):** the branch preview shows this branch's *site* on the *data* branch,
-  which `main`'s daily pipeline builds with `main`'s rules, in sample mode (371 products). So the preview cannot
-  show 107-115 or any To check box. Example: Alpha Booster Pack shows "No liquid market" and no price because
-  `main` does not use illiquid prices. On this branch DECISIONS 107 uses them, with a warning. Judge data rules on a
-  local full build, not on the preview.
+## Done (2026-12-14, merged into `main`)
+DECISIONS 107-119; docs per area, RESUME folded into CLAUDE.md; accessibility; value-over-time axes; verdict-first
+product page; one badge for "no number" with struck unused prices ranked in the list (not on the home page);
+finish + frame card tags; quick filters (Main boosters, Secret Lair, To check); per-threshold simulation data;
+strict spike support rule (avg7 AND avg within 1.5×) and the €0.25 gap rule; links open new tabs to the market.
 
-## A. Approved, ready to build
-**A1. Accessibility** (S, site). Take the ⓘ explanation out of the heading's accessible name (screen readers read
-it all). Add a "Skip to content" link. Make the product title plain text, with a separate "See on Cardmarket ↗"
-button. Put the Market and Bulk radios in labelled groups (fieldset + legend). Then run Lighthouse accessibility on
-home, list, product, set and methodology.
+## N. Next, approved, in this order
+**N0. Product page shows the per-threshold figures** (Builder, S-M). The data has them since DECISIONS 119
+(`mc.sellable_by`): chart, typical, range, chances and share worth more must switch with the bulk choice
+(`.bk-` classes, no JS). Then Reader pass on the live site.
 
-**A2. Value-over-time chart axes** (S, site; bug). The x axis is labelled only on the 1st of a month
-(`Sparkline.astro`): every history started 10 Dec, so there are no date labels at all. The y axis has no title.
-Fix: always label the first and last date, plus month starts where they fit; add a y axis title.
+**N1. Branch previews built with the branch's own pipeline** (Ada + workflows, M). **Approved.** Today a preview shows the branch's site on `main`-built data in sample mode, so data changes
+are invisible until merged. A CI job on each branch push runs that branch's pipeline on the sample sets and
+publishes the output for the preview (e.g. a `data-<branch>` branch the Cloudflare preview build reads).
+Replaces D1. Proposed with it (not yet approved): short branches merged when green; an automatic page smoke check
+after each build; a before → after gate in rule 8 for any rule that moves published numbers up.
 
-## B. Proposals: the user approves before building
-**B1. Answer first on the product page** (site). On a phone the headline return is ~1,060 px down; the settings
-bar takes ~230 px on every page; 4 tables are wider than the screen. Proposal: a verdict box under the title
-(return, sealed vs value, share of products beating the price, warnings). Then the market panel; "What's inside"
-and "Caveats" below. **Waiting for the user:** (a) reorder only (S), or (b) also a compact settings row on phones
-(M)? Fix the overflowing tables here or with D2? --> human: (a)
-
-**B2. One way to show "no number"** (pipeline + site, M). Today there are 5 states: `–`, `⚠ No liquid market`,
-`⚠ Not a real price`, `n/a`, `held back`.
-- Decided (user): when a price exists but is not used, show it struck through, and its return struck through too.
-  Products with a struck return are **ranked** with the others: the user decides whether to trust it.
-- Proposal: one badge component, wording from `rules.json`, the same on every page: grey "No price", amber
-  "⚠ Price not used: <reason>" + ~~€x~~ ~~+y%~~, grey "Not shown: <reason>" (hidden market, held back).
-- Needs pipeline work: the list file has `pack_price` and `return` null when the price is not used. It must also
-  publish the unused price and its return.
-- **Waiting for the user:** do struck products also appear in the home page's "Best returns" boxes? --> human: no
-
-**B3. Same-date prices, downloaded as soon as they change** (pipeline + workflows). **Approved, next for Ada.**
+**N2. Same-date prices, downloaded as soon as they change** (pipeline + workflows). **Approved.**
 Decided (user): all European prices come from Cardmarket itself; the headline date is the card prices' date; check
 cheaply through the day when each market updates, and build within a couple of hours of it.
 - **Facts (checked 2026-12-14):**
@@ -80,51 +57,7 @@ cheaply through the day when each market updates, and build within a couple of h
   file is unpriced (no fallback). Do all 4 steps now. MTGJSON stays the source of contents and booster odds, and
   only maybe of backfill. Prices already in the history are kept; only how new days are added changes.
 
-**B4. Foil and frame tags** (pipeline + schema + site, M). Decided (user): both foil types and frame treatments.
-- Counts in MTGJSON (all cards): foil types in `promoTypes`: surge 2,940, galaxy 377, silver 369, ripple 360,
-  double rainbow 295, rainbow 198, halo 165, first place 137, textured 104, embossed 99, and rarer ones.
-  Frames: borderless (`borderColor`) 12,704, extended art 4,607, showcase 3,507, full art 148. `promoTypes` also
-  holds non-finish words (prerelease, stamped, universesbeyond…), so the pipeline needs one named table of which
-  values are finishes. It is a constant, not a set code.
-- Visual risk: one card can be foil type + 2 frames (e.g. surge foil, borderless, showcase). Three pills next to a
-  name break the table rows on a phone.
-- Proposal: at most two pills: the finish (FOIL / ETCHED / SURGE FOIL…) and one frame, picked by priority
-  borderless > showcase > extended art > full art. The full description goes in the pill's title. On phones the
-  pills wrap under the name.
-- **Waiting for the user:** approve the two-pill rule and the priority. --> two pill rules is approved, the finish has priority
-
-**B5. Two quick filters on /products/** (pipeline + site, M). Replanned (user): only "Main-set boosters" and
-"Secret Lair".
-- **Main-set boosters**: category `booster_pack`, subtype play / draft / set / collector / default, in a set of
-  type expansion / core / masters / draft_innovation. This drops promo, theme, welcome, topper, sample, jumpstart,
-  six-card, premium, prerelease and "other" packs, and sets of type funny / starter / box / commander / promo.
-  About 280 packs in MTGJSON.
-- **Secret Lair**: subtype `secret_lair` or `secret_lair_bundle` (~990 products). The 9 Secret Lair commander decks
-  have subtype `commander` and would be left out: no general field marks them.
-- The list file needs `subtype` and the set's `type` (pipeline, small). No set codes or names in code.
-- **Waiting for the user:** packs only, or also the matching boxes? Collector boosters in or out? OK to leave out
-  the 9 commander decks?  --> human: packs and boxes and collectors boosters are all in (in this "main products" filter, you can choose a different name)
-
-**B6. Everything follows the bulk threshold** (pipeline + schema + site, M-L). Decided (user): the chart, Typical,
-Most, Chance-worth-more and every other figure follow the bulk choice. Today the simulation runs at threshold 0
-only. Next: Ada measures the extra run time and product-file size for 4 distributions. The user approves those
-numbers, then build.
-
-**B7. Links** (S). Every external link opens a new tab on this branch (done; live after the merge, verify then).
-Card links already go to Cardmarket, not Scryfall (DECISIONS 111). With TCGplayer picked they go to TCGplayer.
-**Waiting for the user:** "Cardmarket everywhere": also when TCGplayer is picked? --> human: you are right, i meant always link to the buying link website
-
-**B8. Branch previews built with the branch's own pipeline** (Ada + workflows, M). **Approved: right after the
-merge of `to-check`.** Today a preview shows the branch's site on `main`-built data in sample mode, so data changes
-are invisible until merged. A CI job on each branch push runs that branch's pipeline on the sample sets and
-publishes the output for the preview (e.g. a `data-<branch>` branch the Cloudflare preview build reads).
-Replaces D1. Proposed with it (not yet approved): short branches merged when green; an automatic page smoke check
-after each build; a before → after gate in rule 8 for any rule that moves published numbers up.
-
 ## C. Carried over from the old plan
-- **C1 (approved, in progress):** Quinn's 113 proposals (`pipeline/verify/QUESTIONS.md` Q-spike): a CM price is
-  not a spike if ≥ 2 of trend/avg7/avg agree within 1.5×; ignore gaps < €0.25.
-- To check filter on /products/ (DECISIONS 108, 114) and Secret Lair: part of B5 (in progress).
 - "Best deal in <set>" line on set pages.
 - Demand test: one post on r/mtgfinance around a set release, before more polish or other games.
 - Later: price checks against identical products; movers (from ~2026-12-18); exact distribution (optional).
@@ -140,11 +73,12 @@ after each build; a before → after gate in rule 8 for any rule that moves publ
   glossary first; developer material (repo file names) last.
 - D6. Product list tidy: two search boxes on one page, wordy status line, sort options look like links, column
   order differs from the set page.
-- D7. Reader test (fresh agent, 3 tasks) after B1-B3.
+- D7. Reader test (fresh agent, 3 tasks) on the live site.
 - D8. Data rule: the home "Best returns" boxes open with unusual products (Nightmare Bundle Booster, Collector
   Booster Sample Pack, Starter Collection +178%). B5's field rule may help. Measure → decide → build.
 - D9. Not checked: a product page with a To check box (needs a full build of this branch), Lighthouse speed.
 
-## Suggested order (when the hold is lifted)
-§ 0 steps 1-2 → A1 + A2 (one Builder session) → user answers on B1-B7 → B2 + B3 → B1 → B5 → B4 → B6 → D7 Reader
-→ § 0 step 3 (merge).
+## Known issues
+- Sample (preview) builds fail `npm run check` on 3 status-page links to products the sample leaves out. Full
+  builds pass. Fix with N1 (preview data).
+- Full build is 452 MB against the 450 MB check limit (warning only).
