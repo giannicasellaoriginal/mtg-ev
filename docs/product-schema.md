@@ -165,12 +165,12 @@ No schema bump (additive, like 87/97/104).
 - **`markets.<m>.coverage.missing_card_share`** (112): share of the expected cards with no price in either market.
   A market is also hidden (`shown: false`, reason `too_many_unpriced`) when it is > 0.10 or the value is 0.
 - **Card price far from its own market** (113, replaces 109's Cardmarket-only spike): product note code
-  `card_price_replaced` (was `card_price_spike`); card rows `spike: {<market>: {was, low, ref, dir: "above" | "below",
-  used: <other market> | "low" | "ref", price}}` (was Cardmarket only, `{trend, low, avg30, avg1, avg7, used, price}`);
+  `card_price_replaced` (was `card_price_spike`); card rows `spike: {<market>: {was, low, ref, dir: "above",
+  used: <other market> | "low", price}}` (was Cardmarket only, `{trend, low, avg30, avg1, avg7, used, price}`);
   `status.json` `counts.card_price_spikes` (both markets), `counts_by_reason.card_price_spikes` keyed
-  `<market>_<above|below>`. A price far below its signals is never replaced (`dir` is always `above`): product note
-  `card_price_kept_low` `{code, card, message}`; `to_check` entry `card_price_low` `{code, market, value, added,
-  message}` when those cards at their lowest other signal would add ≥ 10% (`spikes.LOW_FLAG_SHARE`) to the value.
+  `<market>_above`. Since the card floor (DECISIONS 125) no card price lies below its cheapest offer: the note
+  `card_price_kept_low`, the `to_check` code `card_price_low` and `spikes.LOW_FLAG_SHARE` are gone, and `price` is
+  never under `low`.
 - **New `to_check` codes** (114; same list, index row and status as 108): `price_far_above_value` `{code, market,
   price, value, ratio, message}` (used price > 5× the cards' value); `markets_apart` `{code, market: null, ratio,
   message}` (both used prices 2–10× apart). Order: 108's, then 114's price checks.

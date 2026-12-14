@@ -7,12 +7,15 @@
   "Foil") for foil, or (`tcgplayerAlternativeFoilProductId`, "Foil") when the card has one (its foil is that separate
   TCGplayer product, as MTGJSON maps it); (`tcgplayerEtchedProductId`, "Foil") for etched.
 A finish is priced only when the card has it (MTGJSON `finishes`: nonfoil, foil, etched).
+Floor (DECISIONS 125): a price is never below the same row's cheapest current listing (Cardmarket `low` / `low-foil`,
+TCGplayer `lowPrice`), no exceptions; as for sealed prices (124), a row with a listing and no price stays unpriced.
 """
 
 from __future__ import annotations
 
 FINISH = {"normal": "nonfoil", "foil": "foil", "etched": "etched"}   # card key finish -> MTGJSON `finishes` entry
 CM_SUFFIX = {"normal": "", "foil": "-foil", "etched": "-foil"}       # guide field suffix of a finish
+TCG_FIELDS = ("marketPrice", "lowPrice")                              # price, cheapest listing (floor, 125)
 TCG_IDS = {"normal": ("tcgplayerProductId",), "foil": ("tcgplayerAlternativeFoilProductId", "tcgplayerProductId"),
            "etched": ("tcgplayerEtchedProductId",)}                  # first id the card has
 TCG_SUBTYPE = {"normal": "Normal", "foil": "Foil", "etched": "Foil"}
@@ -48,10 +51,12 @@ def build(cards: dict, guide_rows: dict, tcg_rows: dict) -> dict:
                 continue
             g = cm_row(c, finish, guide_rows)
             t = tcg_row(c, finish, tcg_rows)
-            for market, p in (("cardmarket", (g or {}).get("trend" + CM_SUFFIX[finish])),
-                              ("tcgplayer", (t or {}).get("marketPrice"))):
+            sfx = CM_SUFFIX[finish]
+            cm = ("trend" + sfx, "low" + sfx)
+            for market, r, (price, low) in (("cardmarket", g, cm), ("tcgplayer", t, TCG_FIELDS)):
+                p = (r or {}).get(price)
                 if p and p > 0:
-                    row.setdefault(market, {})[finish] = float(p)
+                    row.setdefault(market, {})[finish] = float(max(p, r.get(low) or 0))
         if row:
             out[uuid] = row
     return out

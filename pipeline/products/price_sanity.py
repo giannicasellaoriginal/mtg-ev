@@ -33,7 +33,7 @@ The "to check" flag (DECISIONS 108, a temporary debug aid for the user; it chang
 
 More "to check" codes (DECISIONS 114), same list: `price_far_above_value` (a used price > MAX_PRICE_PER_VALUE x the
 cards' value), `markets_apart` (both prices used, > MIN_MARKETS_APART x apart in one currency; > MAX_MARKET_RATIO is
-`markets_disagree`, not used). Entries the engine sets itself (ENGINE_CODES) come first in the list.
+`markets_disagree`, not used).
 """
 
 from __future__ import annotations
@@ -45,7 +45,6 @@ MIN_PARTS_SHARE = 0.5      # a container priced under this share of its parts' p
 MAX_PARTS_RATIO = 2.0      # DECISIONS 108: a container priced above this many times its contents bought separately: "to check"
 MAX_PRICE_PER_VALUE = 5.0   # DECISIONS 114: a used price above this many times the cards' value: "to check"
 MIN_MARKETS_APART = 2.0    # DECISIONS 114: both used prices (one currency) further apart than this: "to check"
-ENGINE_CODES = ("card_price_low",)   # "to check" codes set by the engine per product (DECISIONS 113; kept by to_check_docs)
 
 CROSS_CHECKED = ("no_offer",)   # still compared across markets; markets_disagree replaces it (123)
 PER_PRODUCT = ("price_under_1", "price_far_below_value", "no_offer", "markets_disagree")
@@ -250,12 +249,9 @@ def check_docs(docs: list[dict]) -> dict:
 
 def to_check_docs(docs: list[dict]) -> dict:
     """The "to check" flags (DECISIONS 108, 114) re-derived from written documents (`pack_price` = the price finally
-    used); entries with an ENGINE_CODES code are taken from the document."""
-    out = {d["id"]: [t for t in d.get("to_check") or [] if t["code"] in ENGINE_CODES] for d in docs}
-    for pid, flags in price_flags({d["id"]: {
+    used)."""
+    return price_flags({d["id"]: {
         "name": d.get("name"), "parts": [(p["count"], p["id"]) for p in d.get("parts") or []],
         "prices": {m: (x.get("pack_price") or {}).get("value") for m, x in (d.get("markets") or {}).items()},
         "values": {m: x.get("value") for m, x in (d.get("markets") or {}).items()},
-        "fx": ((d.get("sources") or {}).get("fx") or {}).get("usd_per_eur")} for d in docs}).items():
-        out[pid] += flags
-    return {pid: f for pid, f in out.items() if f}
+        "fx": ((d.get("sources") or {}).get("fx") or {}).get("usd_per_eur")} for d in docs})

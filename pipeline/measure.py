@@ -67,13 +67,12 @@ def summary(doc: dict) -> dict:
                  "raw": {k: pp[k] for k in ("value", "low", "avg") if k in pp} or None}
     return {"id": doc["id"], "name": doc.get("name"), "status": doc["status"],
             "reason": (doc.get("reasons") or [{}])[0].get("code"), "parts": doc.get("parts") or [],
-            "fx": ((doc.get("sources") or {}).get("fx") or {}).get("usd_per_eur"), "markets": mk,
-            "to_check": [t for t in doc.get("to_check") or [] if t["code"] in S.ENGINE_CODES]}
+            "fx": ((doc.get("sources") or {}).get("fx") or {}).get("usd_per_eur"), "markets": mk}
 
 
 def judge(sums: list[dict]) -> dict:
     """The sealed-price rules in force (price_sanity's own document checks) -> id -> outcome."""
-    docs = [{"id": s["id"], "name": s["name"], "parts": s["parts"], "to_check": s["to_check"],
+    docs = [{"id": s["id"], "name": s["name"], "parts": s["parts"],
              "sources": {"fx": {"usd_per_eur": s["fx"]}},
              "markets": {m: {"value": x["value"], "pack_price": x["raw"]} for m, x in s["markets"].items()}}
             for s in sums]

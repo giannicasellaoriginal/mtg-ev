@@ -9,18 +9,15 @@ two signals for the same card and finish:
   median listing.
 A Cardmarket price backed by recent sales (avg7 AND avg both within SUPPORT_RATIO x of it) gets no verdict.
 
-An outlier lies more than AWAY_FROM_LOW x low AND more than AWAY_FROM_REF x ref away from them: `above` (a sale
-spike, recent or old) or `below` (a collapse). A price is never raised (DECISIONS 113). An `above` price is replaced,
-only downward, by:
+An outlier lies more than AWAY_FROM_LOW x low AND more than AWAY_FROM_REF x ref above them (a sale spike, recent
+or old). Prices are never below low (card_prices.py, DECISIONS 125), so none lies below. An outlier is replaced,
+only downward and never below low, by:
 - the other market's price for the card and finish, converted at the ECB rate (model.Pricer's `converted`), when it
-  has one and it is not itself an outlier; if it is not lower, the price stands;
-- else the lower of the two signals (a floor).
-A detection whose gap to its replacement (or floor) is under MIN_GAP (market's currency) is ignored.
-A `below` price is kept; its `floor` = the lowest of low, ref and the other market's price converted is recorded when
-above the price, for a product note and, over LOW_FLAG_SHARE of the value, the "to check" code `card_price_low`.
+  has one, it is not itself an outlier and it is at least low; if it is not lower, the price stands;
+- else low.
+A detection whose gap to its replacement is under MIN_GAP (market's currency) is ignored.
 
-`apply` changes W["prices"] in place and records W["spikes"][market]["<uuid>:<finish>"] (replaced) and
-W["price_low"][market]["<uuid>:<finish>"] (kept low).
+`apply` changes W["prices"] in place and records W["spikes"][market]["<uuid>:<finish>"].
 """
 
 from __future__ import annotations
@@ -29,9 +26,8 @@ from . import card_prices
 from .pricer import MARKETS, OTHER
 from .price_sanity import MEASURE, NAME, money
 
-AWAY_FROM_LOW = 3.0   # an outlier is more than this many times above (or below) the cheapest offer ...
-AWAY_FROM_REF = 2.0   # ... and this many times above (or below) the market's reference (avg30 / median listing)
-LOW_FLAG_SHARE = 0.10  # kept low prices that would add >= this share of the value at their floor: "to check"
+AWAY_FROM_LOW = 3.0   # an outlier is more than this many times above the cheapest offer ...
+AWAY_FROM_REF = 2.0   # ... and this many times above the market's reference (avg30 / median listing)
 SUPPORT_RATIO = 1.5   # a Cardmarket price with avg7 and avg both within this factor of it is backed by recent sales:
                       # no verdict (DECISIONS 113)
 MIN_GAP = 0.25        # a detection moving the price by less than this (EUR or USD, the market's own) is ignored
@@ -40,14 +36,10 @@ SIGNAL = {"cardmarket": {"low": "cheapest offer", "ref": "30-day average sale"},
 
 
 def verdict(price: float | None, low: float | None, ref: float | None) -> str | None:
-    """"above" | "below" | None. Missing or non-positive fields: no verdict."""
+    """"above" | None. Missing or non-positive fields: no verdict."""
     if not price or not low or not ref or price <= 0 or low <= 0 or ref <= 0:
         return None
-    if price > AWAY_FROM_LOW * low and price > AWAY_FROM_REF * ref:
-        return "above"
-    if price * AWAY_FROM_LOW < low and price * AWAY_FROM_REF < ref:
-        return "below"
-    return None
+    return "above" if price > AWAY_FROM_LOW * low and price > AWAY_FROM_REF * ref else None
 
 
 def supported(price: float, *sales) -> bool:
@@ -86,32 +78,26 @@ def other_price(W: dict, m: str, uuid: str, finish: str) -> float | None:
     return None
 
 
-def find(W: dict, signals: dict) -> tuple[dict, dict]:
-    """signals: market -> {(uuid, finish): (price, low, ref)}. -> (replaced, kept low), each market ->
-    {"<uuid>:<finish>": ...}: replaced {"was", "low", "ref", "dir", "used": "<other market>" | "low" | "ref", "price"};
-    kept low {"price", "low", "ref", "other", "floor"} (nothing changed)."""
+def find(W: dict, signals: dict) -> dict:
+    """signals: market -> {(uuid, finish): (price, low, ref)}. -> market -> {"<uuid>:<finish>": {"was", "low", "ref",
+    "dir": "above", "used": "<other market>" | "low", "price"}}."""
     rate = (W.get("snapshot") or {}).get("ecb_usd_per_eur")
-    flagged = {m: {k: (s, verdict(*s)) for k, s in signals.get(m, {}).items() if verdict(*s)} for m in MARKETS}
+    flagged = {m: {k: s for k, s in signals.get(m, {}).items() if verdict(*s)} for m in MARKETS}
     out: dict = {m: {} for m in MARKETS}
-    lows: dict = {m: {} for m in MARKETS}
     for m, hits in flagged.items():
-        for (uuid, finish), ((p, low, ref), d) in hits.items():
+        for (uuid, finish), (p, low, ref) in hits.items():
             q = None if (uuid, finish) in flagged[OTHER[m]] else other_price(W, m, uuid, finish)
             conv = round(q * rate if m == "tcgplayer" else q / rate, 2) if q is not None and rate else None
-            if d == "below":
-                floor = min(x for x in (low, ref, conv) if x)
-                if round(floor - p, 2) >= MIN_GAP:
-                    lows[m][f"{uuid}:{finish}"] = {"price": p, "low": low, "ref": ref, "other": conv, "floor": floor}
-                continue
-            used, new = (OTHER[m], conv) if conv is not None else min((("low", low), ("ref", ref)), key=lambda x: x[1])
+            used, new = (OTHER[m], conv) if conv is not None and conv >= low else ("low", low)   # floor (125)
             if round(p - new, 2) >= MIN_GAP:
-                out[m][f"{uuid}:{finish}"] = {"was": p, "low": low, "ref": ref, "dir": d, "used": used, "price": new}
-    return out, lows
+                out[m][f"{uuid}:{finish}"] = {"was": p, "low": low, "ref": ref, "dir": "above", "used": used,
+                                              "price": new}
+    return out
 
 
 def apply(W: dict, signals: dict) -> dict:
     """Find the outliers and replace the `above` prices in W (see the module doc). -> W["spikes"]."""
-    found, W["price_low"] = find(W, signals)
+    found = find(W, signals)
     for m, hits in found.items():
         for key, s in hits.items():
             uuid, finish = key.rsplit(":", 1)
@@ -123,32 +109,16 @@ def apply(W: dict, signals: dict) -> dict:
     return found
 
 
-def notes(W: dict, m: str, keys, ec_key, value: float, share: float) -> tuple[list, list]:
-    """(notes, to_check) of one product market: its replaced and kept-low cards worth >= share of the value (at the
-    larger of old and new price; kept low: at the floor), largest first; `card_price_low` when the kept-low cards at
-    their floor would add >= LOW_FLAG_SHARE of the value."""
-    sp, lo = (W.get("spikes") or {}).get(m) or {}, (W.get("price_low") or {}).get(m) or {}
-    out, added, named = [], 0.0, []
+def notes(W: dict, m: str, keys, ec_key, value: float, share: float) -> list:
+    """The `card_price_replaced` notes of one product market: its replaced cards worth >= share of the value (at the
+    larger of old and new price), largest first."""
+    sp = (W.get("spikes") or {}).get(m) or {}
+    out = []
     for j, k in enumerate(keys):
-        key, name = f"{k[0]}:{k[1]}", W["cards"][k[0]].get("name")
-        if s := sp.get(key):
-            how = (f"{NAME[s['used']]}'s price, converted" if s["used"] in MARKETS
-                   else f"its {SIGNAL[m][s['used']]} ({NAME[OTHER[m]]} has no price for it)")
+        if s := sp.get(key := f"{k[0]}:{k[1]}"):
+            how = f"{NAME[s['used']]}'s price, converted" if s["used"] in MARKETS else f"its {SIGNAL[m]['low']}"
             out.append((ec_key[j] * max(s["was"], s["price"]), {"code": "card_price_replaced", "card": key, "message": (
-                f"{name}: {NAME[m]}'s {MEASURE[m]} ({money(m, s['was'])}) is far {s['dir']} its own "
-                f"{SIGNAL[m]['low']} ({money(m, s['low'])}) and {SIGNAL[m]['ref']} ({money(m, s['ref'])}), "
-                f"so we use {how}: {money(m, s['price'])}")}))
-        elif s := lo.get(key):
-            added += ec_key[j] * (s["floor"] - s["price"])
-            named.append(name)
-            other = f", {NAME[OTHER[m]]} {money(m, s['other'])} converted" if s["other"] else ""
-            out.append((ec_key[j] * s["floor"], {"code": "card_price_kept_low", "card": key, "message": (
-                f"{name}: {NAME[m]}'s {MEASURE[m]} ({money(m, s['price'])}) is far below its own {SIGNAL[m]['low']} "
-                f"({money(m, s['low'])}) and {SIGNAL[m]['ref']} ({money(m, s['ref'])}{other}); we keep it, as we "
-                f"never raise a price: at {money(m, s['floor'])}, the lowest of these, the value would be higher")}))
-    found = [n for w, n in sorted(out, key=lambda x: -x[0]) if value and w >= share * value]
-    flag = [{"code": "card_price_low", "market": m, "value": round(value, 2), "added": round(added, 2),
-             "message": f"{NAME[m]}: card prices kept far below their own market ({', '.join(dict.fromkeys(named))}) "
-                        f"would add {money(m, added)} ({added / value:.0%}) to the value at their lowest other signal"}
-            ] if value and added >= LOW_FLAG_SHARE * value else []
-    return found, flag
+                f"{W['cards'][k[0]].get('name')}: {NAME[m]}'s {MEASURE[m]} ({money(m, s['was'])}) is far above its "
+                f"own {SIGNAL[m]['low']} ({money(m, s['low'])}) and {SIGNAL[m]['ref']} ({money(m, s['ref'])}), so we "
+                f"use {how}: {money(m, s['price'])}")}))
+    return [n for w, n in sorted(out, key=lambda x: -x[0]) if value and w >= share * value]

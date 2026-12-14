@@ -1,4 +1,4 @@
-# Decisions history (items 1–124)
+# Decisions history (items 1–125)
 
 The full record, oldest first, as written at the time. Item numbers are stable; code cites them as "DECISIONS N". Current rulings: `pipeline/DECISIONS.md` (data) and `site/DECISIONS.md` (site). Read this file only to learn why a ruling exists.
 Not kept up to date: where this file and a current DECISIONS file disagree, the current one wins.
@@ -1069,6 +1069,27 @@ Not kept up to date: where this file and a current DECISIONS file disagree, the 
       21 enter; typical booster pack return Cardmarket −27.89% → −29.18%, TCGplayer −43.10% → −45.20% (threshold 0).
     - **Examples:** LEA Alpha Starter Deck €0.02 (not used) → €82,999.95 used; 2ED Unlimited Starter Deck €0.02 →
       €12,500; ONE Draft Booster Box Case TCGplayer $1,328 → $12,000; LEA Alpha Booster Pack €2,500 → €44,000.
+125. **Card price floor (user, 15 Dec: "a card's price on a market is never below that market's cheapest current
+    listing for that card and finish, with no exceptions"; a price nobody can buy at is not real; odd cases are rare,
+    mysterious cards that can fairly be priced high).** `card_prices.build` raises each own price (trend / market
+    price) to the same row's cheapest listing (`low` / `low-foil`, `lowPrice`). Ada's narrowing, as 124: a row with a
+    listing and no price stays unpriced (pricing it at the listing let values fall where a higher converted price
+    stood, and made new prices); converted prices are not floored (146 Cardmarket and 546 TCGplayer card prices
+    converted from the other market sit under the own market's listing: open edge). Spike rule (113): a replacement is
+    never under the cheapest offer (the converted price only when at least it; else the offer, never the reference);
+    the `below` branch, `card_price_kept_low`, `card_price_low` and `LOW_FLAG_SHARE` went (no price is below now).
+    - **Counts (cached inputs of 14 Dec, engine before → after):** card prices lifted Cardmarket 3,516 (median ×1.25,
+      593 over 3×, 81 over 100×; max ×300,000: Summer Magic €0.02 trends with €6,000 listings), TCGplayer 3,334
+      (median ×1.17, 273 over 3×, max ×1,000). Values changed: Cardmarket 1,897 products (median +0.08%, 113 over
+      +10%, max +9,360%), TCGplayer 1,796 (median +0.23%, 96 over +10%, max +8,786%); none fell. No status change, 3
+      sealed prices change used / not used, 31 markets change shown. Home "Best returns" top 3 unchanged on both
+      markets. Typical booster pack median return Cardmarket −29.18% → −28.52%, TCGplayer −45.20% → −44.35%. Spike
+      rule: Cardmarket 143 → 135 replaced, TCGplayer 396 → 396 (95 now at the cheapest offer, was 20); 242 + 163
+      kept-low prices are now lifted by the floor.
+    - **Examples:** Exocomp (TRC #145) Cardmarket trend €0.40, cheapest listing €1,000 → €1,000: TRK Welcome Deck Blue
+      €21.36 → €2,020.56. Growth Spiral foil (M3C #265) €0.72, listing €1,000: M3C Tricky Terrain Collector's Edition
+      €368.45 → €4,415.52. Mana Crypt foil (SPG #17a) €3,111.74, listing €30,000: LCI Collector Booster Pack €36.82 →
+      €47.50.
 
 ## Items 95–111 as written (newest first), moved from DECISIONS.md on 2026-12-11
 

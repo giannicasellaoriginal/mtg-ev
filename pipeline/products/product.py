@@ -311,10 +311,7 @@ def _value(W: dict, uuid: str, sealed_prices, n: int, seed: int, simulate: bool,
             mk["unpriced_top"] = [{"key": _key(keys[j]), "name": W["cards"][keys[j][0]].get("name"),
                                    "number": W["cards"][keys[j][0]].get("number"), "expected_copies": r6(ec_key[j]),
                                    "converted_price": r6(v[j]) if conv[j] else None} for j in up[:TOP_N]]
-            found, flag = ([], []) if coming else spikes.notes(W, m, keys, ec_key, value, SPIKE_NOTE_SHARE)   # 113
-            doc["notes"] += found
-            if flag and mk["shown"]:
-                doc.setdefault("to_check", []).extend(flag)
+            doc["notes"] += [] if coming else spikes.notes(W, m, keys, ec_key, value, SPIKE_NOTE_SHARE)   # 113
             doc["markets"][m] = mk
         if coming:
             res.origins = upcoming.card_origins(W, keys, today)

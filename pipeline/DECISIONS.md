@@ -9,13 +9,16 @@ and its long form goes to the history file. Never two versions of a rule.
   Cardmarket: guide by `mcmId`, `trend` / `trend-foil`; etched = `trend-foil` only without a foil finish. TCGplayer:
   tcgcsv `marketPrice` of every listed group: normal (`tcgplayerProductId`, Normal), foil (alternative foil product
   if any, else main; Foil), etched (`tcgplayerEtchedProductId`, Foil). Not in the file: unpriced. MTGJSON = contents.
+- **Floor (125, user):** "a card's price on a market is never below that market's cheapest current listing for that
+  card and finish, with no exceptions": raised to the same row's `low` / `low-foil` (TCGplayer `lowPrice`). As 124, a
+  row with a listing and no price stays unpriced (missing-price rule below); no marker in the data.
 - **Missing price:** the other market's price for the same card and finish, converted at the day's ECB rate and
   marked `converted`; else 0. Another face's price stands in for a missing face (4, 52–54, 70).
-- **Price far from its own market (113, was 109):** a card price > 3× away from the market's cheapest offer AND > 2×
-  from its reference (Cardmarket 30-day average sale; TCGplayer median listing), from the price's own row; not when
-  Cardmarket's avg7 AND avg are both within 1.5× of it (sales back it) or the change is < 0.25 EUR/USD. Above:
-  replaced by the other market's price converted if lower, else the lower signal. Below: kept, never raised; noted,
-  "to check" `card_price_low` if its lowest other signal adds ≥ 10% (`spikes.LOW_FLAG_SHARE`). Notes name cards ≥ 1%.
+- **Price far from its own market (113, was 109):** a card price > 3× above the market's cheapest offer AND > 2×
+  above its reference (Cardmarket 30-day average sale; TCGplayer median listing), from the price's own row; not when
+  Cardmarket's avg7 AND avg are both within 1.5× of it (sales back it) or the change is < 0.25 EUR/USD: replaced by
+  the other market's price converted if lower and not under the cheapest offer, else the cheapest offer (the floor
+  wins, 125; no price lies below it). Notes name cards ≥ 1%.
 - **Hidden market:** a market is not shown when over 10% (`product.HIDE_SHARE`) of its value is estimated from the
   other market, or over 10% of its expected cards have no price in either market, or its value is 0; both hidden =
   held back `too_many_unpriced` (52–54, 70, 112).
