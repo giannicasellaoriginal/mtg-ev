@@ -12,7 +12,9 @@ interface Props {
 }
 const { mc, currency, label, noun = { one: 'pack', many: 'packs' }, linear = false } = Astro.props;
 
-const W = 460, H = 236, L = 34, R = 10, T = 26, B = 38;
+// The mark labels sit on rows of their own (ROW apart, first at top) so they never overlap; T leaves room for two.
+const W = 460, H = 252, L = 34, R = 10, T = 42, B = 38, ROW = 16;
+const rowY = (i: number) => 14 + i * ROW;
 const edges: number[] = mc.hist.edges;
 const n: number = mc.n;
 const shares: number[] = mc.hist.shares;
@@ -67,9 +69,9 @@ const marks: Mark[] = Astro.props.marks ?? [
       <text x={x(t).toFixed(1)} y={H - B + 16} text-anchor="middle">{fmt(t)}</text>
     </g>
   ))}
-  {marks.map((m) => <line class={m.cls} x1={x(m.v).toFixed(1)} x2={x(m.v).toFixed(1)} y1={T - 12} y2={H - B} />)}
-  {marks.map((m) => m.left
-    ? <text class="lbl" x={(x(m.v) - 5).toFixed(1)} y={T - 6} text-anchor="end">{m.label}</text>
-    : <text class="lbl" x={(x(m.v) + 5).toFixed(1)} y={T - 6}>{m.label}</text>)}
+  {marks.map((m, i) => <line class={m.cls} x1={x(m.v).toFixed(1)} x2={x(m.v).toFixed(1)} y1={rowY(i) - 10} y2={H - B} />)}
+  {marks.map((m, i) => m.left
+    ? <text class="lbl" x={(x(m.v) - 5).toFixed(1)} y={rowY(i)} text-anchor="end">{m.label}</text>
+    : <text class="lbl" x={(x(m.v) + 5).toFixed(1)} y={rowY(i)}>{m.label}</text>)}
   <text x={(L + W - R) / 2} y={H - 4} text-anchor="middle">{axis}</text>
 </svg>
