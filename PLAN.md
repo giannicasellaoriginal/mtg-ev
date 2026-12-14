@@ -8,54 +8,36 @@ Effort is for one AI agent: S < 1 h, M = one session, L = several sessions.
 DECISIONS 107-119; docs per area, RESUME folded into CLAUDE.md; accessibility; value-over-time axes; verdict-first
 product page; one badge for "no number" with struck unused prices ranked in the list (not on the home page);
 finish + frame card tags; quick filters (Main boosters, Secret Lair, To check); per-threshold simulation data;
-strict spike support rule (avg7 AND avg within 1.5×) and the €0.25 gap rule; links open new tabs to the market.
+strict spike support rule (avg7 AND avg within 1.5×) and the €0.25 gap rule; links open new tabs to the market;
+DECISIONS 119 on the product page; branch previews on their own pipeline (`preview-data.yml`, `data-<branch>`);
+DECISIONS 120: prices only from each market's own file, dates per market, hourly `probe.yml` (merged + live 14 Dec).
 
-## N. Next, approved, in this order
-**N0. Product page shows the per-threshold figures** (Builder, S-M). The data has them since DECISIONS 119
-(`mc.sellable_by`): chart, typical, range, chances and share worth more must switch with the bulk choice
-(`.bk-` classes, no JS). Then Reader pass on the live site.
-
-**N1. Branch previews built with the branch's own pipeline** (Ada + workflows, M). **Approved.** Today a preview shows the branch's site on `main`-built data in sample mode, so data changes
-are invisible until merged. A CI job on each branch push runs that branch's pipeline on the sample sets and
-publishes the output for the preview (e.g. a `data-<branch>` branch the Cloudflare preview build reads).
-Replaces D1. Proposed with it (not yet approved): short branches merged when green; an automatic page smoke check
-after each build; a before → after gate in rule 8 for any rule that moves published numbers up.
-
-**N2. Same-date prices, downloaded as soon as they change** (pipeline + workflows). **Approved.**
-Decided (user): all European prices come from Cardmarket itself; the headline date is the card prices' date; check
-cheaply through the day when each market updates, and build within a couple of hours of it.
-- **Facts (checked 2026-12-14):**
-  - MTGJSON's Cardmarket card prices ARE Cardmarket's price-guide file: all 92,680 matched the guide's Price Trend
-    to the cent (cached files of 10 Dec). MTGJSON copies the file and stamps it with *its own* run date. That stamp,
-    plus MTGJSON copying a different version of the file than we download, is where the "different dates" come from.
-  - The guide has a Price Trend for 95,080 of our cards: ~2,400 more than MTGJSON gives.
-  - Cardmarket updates the guide irregularly. On 14 Dec at 16:47 UTC the file was still from Sat 12 Dec, 01:44 UTC.
-    Checking it is free: a header-only request gives its `Last-Modified` and `ETag` without the 27 MB download.
-  - tcgcsv (TCGplayer) publishes `last-updated.txt` (25 bytes; on 14 Dec: 13 Dec 20:06 UTC). MTGJSON publishes
-    `Meta.json` (200 bytes; 14 Dec's at 06:15 UTC). tcgcsv's group files, which we already download for sealed
-    prices, also list every TCGplayer card.
-- **Steps (each a separate commit; rule 8 for step 3):**
-  1. *Record source times* (Ada, S). Every build writes each source's own time to `status.json` (guide
-     `Last-Modified` and `createdAt`, tcgcsv `last-updated`, MTGJSON version) and appends one line to a small
-     `sources_log.jsonl` on the data branch (kept across force-pushes like `history/`). After a week this shows when
-     each market really updates.
-  2. *Hourly probe* (Ada or PM, S). A new workflow `probe.yml` runs every hour (GitHub may start it up to ~1 h
-     late). It makes 1 header-only request to the guide plus the two tiny files, and compares them with the times in
-     `status.json`. If Cardmarket's or TCGplayer's time is newer, it starts `daily.yml`. Both workflows share one
-     `concurrency` group, so builds never overlap. `daily.yml` keeps one fixed daily run as a fallback. Cost: ~10 s
-     of runner time an hour, no big downloads unless something changed. About 24 tiny requests a day per source:
-     no ban risk. Possibly 2 builds a day (one per market), ~30 min each, free on a public repo.
-  3. *Cardmarket card prices from the guide* (Ada, M). Measure first, then the user decides. The Cardmarket card
-     price = guide `trend` (foil: `trend-foil`) by the card's `mcmId`. MTGJSON stays the source of contents, booster
-     odds and the 90-day backfill (same figures, since it copies the guide). Measure: cards gaining or losing a
-     price, value changes (expected ~0 on the same file), etched cards (does the guide give them?). Spike checks
-     (DECISIONS 113) then read the same file, so their "same price" matching goes away.
-  4. *Dates per market* (Ada + Builder, S-M). The history line and the page stamp carry each market's own date:
-     Cardmarket = the guide's date (cards and sealed now agree); TCGplayer = tcgcsv's. One headline date per market.
-- **Decided (user, 2026-12-14):** MTGJSON is no longer a price source, for either market, from now on: Cardmarket
-  card + sealed prices from the guide, TCGplayer card + sealed prices from tcgcsv. A card missing from its market's
-  file is unpriced (no fallback). Do all 4 steps now. MTGJSON stays the source of contents and booster odds, and
-  only maybe of backfill. Prices already in the history are kept; only how new days are added changes.
+## B. Next: small site branch (Builder, Sonnet), approved list, then U
+One small component shows the threshold in force, CSS only (`.bk-<t>` × `.mk-<k>`, no JS), worded from `rules.json`:
+"Cards under €1 count as 0" or, at 0, "Every card counts (bulk threshold 0)", plus "change it at the top" linking
+to the header picker. Placed where a number silently depends on it:
+- **Home:** under "Best returns today, by product type" (the user's ask).
+- **Set pages:** replaces "Values and returns follow the market and bulk threshold picked at the top".
+- **Product page:** one line above the market panels (the verdict already names it; Typical, range, chance table
+  and chart do not).
+- **/products/:** already says it in its summary line (`products.js`); reuse the same wording, nothing new.
+- **Home "Main boosters" tile:** first tile in "Best returns today", same shape as the others (count, best 3 by
+  the same ranking rule, "All N main boosters →" to `/products/?group=main`), read from the published product
+  groups (DECISIONS 117), never a set list in `site/`. The other tiles stay as they are.
+- **/products/ filters (user):** Main boosters, Secret Lair and To check become checkboxes in the filter block,
+  next to "Hide products without a usable sealed price" ("Only main boosters (521)", "Only Secret Lair (990)",
+  "Only products to check (N)"), not chips; the "Show:" line is removed. They combine with the type tabs and with
+  each other: the two group boxes are OR (both ticked = either group), "to check" narrows further. URLs unchanged
+  (`?group=main`, `?tocheck=1`; both groups `?group=main,secret_lair`), so the home tile link keeps working.
+- **Price dates per market (from N2):** pages say "Prices from 12 Dec" (the older market's date); show each
+  market's own date with its market (`prices_dates`, product `sources.prices_dates`), and the source times on /status/.
+- **Search Enter (user):** Enter opens the result only when there is exactly one match; with more, it goes to
+  `/products/?q=<text>` (the list filtered by the same text; the form already targets `/products/` with `q`). The
+  set results stay in the dropdown. Check the list's filter matches what the dropdown matched (names, set codes).
+- **Value-over-time dots (user):** `Sparkline.astro` marks only the last date; draw a small dot on every price
+  date on both lines (the last one stays larger), each with a `<title>` "14 Dec: €12.08" for hover. Axes unchanged.
+- Not in the ⓘ texts or methodology (they explain the idea, not today's value).
+Done: the line is right at each of the 4 thresholds × 2 markets on a preview; check passes; net lines small.
 
 ## U. Upcoming products
 Planned in `docs/upcoming-products-plan.md` (decisions, facts check, manual products, look and feel). Nothing built.
@@ -82,6 +64,9 @@ Planned in `docs/upcoming-products-plan.md` (decisions, facts check, manual prod
 - D9. Not checked: a product page with a To check box (needs a full build of this branch), Lighthouse speed.
 
 ## Known issues
-- Sample (preview) builds fail `npm run check` on 3 status-page links to products the sample leaves out. Full
-  builds pass. Fix with N1 (preview data).
-- Full build is 452 MB against the 450 MB check limit (warning only).
+- Preview data rebuilds on push need two repo secrets the user adds: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`
+  ("Cloudflare Pages: Edit"). Until then, rebuild a preview by hand (Cloudflare dashboard, retry deployment).
+- Local sample builds read `status_all.json` from the repo, not the fetched data folder (`site/src/lib/products.ts`,
+  `site/src/pages/data/status_all.json.ts`): fold into B.
+- Quinn's `verify/sample_check.py` still reads MTGJSON prices, so it disagrees with the engine since DECISIONS 120.
+- Full site is 571 MB; own guard raised to 700 MB (warn 600) in `check.mjs`; Cloudflare caps 20,000 files (13,303).
