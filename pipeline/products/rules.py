@@ -35,14 +35,16 @@ def codes() -> dict:
             "markets_disagree": {"label": "Markets disagree", "why": f"Cardmarket's and TCGplayer's prices are more "
                                  f"than {S.MAX_MARKET_RATIO:g} times apart; we can't tell which is right, so neither "
                                  f"is used."},
+            "no_offer": {"label": "No one selling it", "why": "No one is selling it on this market right now (no "
+                         "current offer), so its price is not one you can buy at."},
             "price_below_parts": {"label": "Priced below its contents", "why": f"The price is under "
                                   f"{S.MIN_PARTS_SHARE:.0%} of what the sealed products inside cost, so it is most "
                                   f"likely the price of one part, or stale."},
         },
         "warning": {
-            "illiquid": {"label": "No liquid market", "why": f"Nobody offers it near this price today (no offer at "
-                         f"all, or the cheapest is over {S.MAX_LOW_PER_PRICE:g}× the price), so it may not be a "
-                         f"price you can buy at."},
+            "illiquid": {"label": "No liquid market", "why": f"Nobody offers it near this price today (the cheapest "
+                         f"offer is over {S.MAX_LOW_PER_PRICE:g}× the price), so it may not be a price you can buy "
+                         f"at."},
         },
         "to_check": {
             "price_above_parts": {"label": "Priced above its contents", "why": f"The price is over "

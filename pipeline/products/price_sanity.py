@@ -1,4 +1,4 @@
-"""Sealed-price sanity gate (DECISIONS 87, 97, 104, 107, 108): a market's sealed price that is clearly not a real price
+"""Sealed-price sanity gate (DECISIONS 87, 97, 104, 107, 108, 123): a market's sealed price that is clearly not a real price
 is not used; a doubtful one is used with a warning; a product we cannot explain is flagged "to check".
 
 A price that fails a rule is kept for transparency (`markets.<m>.pack_price_not_used`, with a reason code and a
@@ -11,8 +11,9 @@ measurements behind them: DECISIONS 87, 97, 104, 107, docs/decisions-history.md)
 - `price_far_below_value`: the cards inside are worth at least MAX_VALUE_PER_PRICE times the price (a product that
   cheap would be bought and opened, so the price is stale or mislisted). The opposite direction (price far above the
   cards' value) is the normal collector premium of old sealed product and is not a rule.
-- `illiquid` (a WARNING, the price is used): the market gives no cheapest current offer (`low`), or that offer is more
-  than MAX_LOW_PER_PRICE times the price, so nobody sells it at about that price today. A warned price counts as used
+- `no_offer` (DECISIONS 123): the market gives no cheapest current offer (`low`): nobody sells it there right now.
+- `illiquid` (a WARNING, the price is used): the cheapest current offer is more than MAX_LOW_PER_PRICE times the
+  price, so nobody sells it at about that price today. A warned price counts as used
   everywhere else: cross-checked with the other market (`markets_disagree` then replaces the warning), checked
   against its parts, serving as a part's price, and entering the "to check" flag. A cheapest offer far BELOW the
   price is not a rule (those listings are mostly another language, a damaged item or a part of the product).
@@ -52,7 +53,7 @@ MIN_MARKETS_APART = 2.0    # DECISIONS 114: both used prices (one currency) furt
 ENGINE_CODES = ("card_price_low",)   # "to check" codes set by the engine per product (DECISIONS 113; kept by to_check_docs)
 
 WARNING_CODES = ("illiquid",)   # DECISIONS 107: the price is used, with this warning (`pack_price.warning`)
-PER_PRODUCT = ("price_under_1", "price_far_below_value", "illiquid", "markets_disagree")
+PER_PRODUCT = ("price_under_1", "price_far_below_value", "no_offer", "illiquid", "markets_disagree")
 CROSS_PRODUCT = ("price_below_parts",)
 
 SYMBOL = {"cardmarket": "€", "tcgplayer": "$"}
@@ -87,9 +88,9 @@ def check(prices: dict, values: dict, usd_per_eur: float | None, facts: dict | N
                                  f"are worth ({money(m, v)}); a product that cheap would be bought and opened, so "
                                  f"the price is most likely stale or mislisted"}
         elif "low" in f and not f["low"]:
-            out[m] = {"code": "illiquid",
-                      "message": f"nobody offers it on {NAME[m]} today, so its {MEASURE[m]} ({money(m, p)}) may "
-                                 f"not be a price you can buy at: there may be no liquid market for it"}
+            out[m] = {"code": "no_offer",
+                      "message": f"not used: no one is selling it on {NAME[m]} right now, so its {MEASURE[m]} "
+                                 f"({money(m, p)}) is not a price you can buy at"}
         elif "low" in f and f["low"] > MAX_LOW_PER_PRICE * p:
             k = f["low"] / p
             out[m] = {"code": "illiquid",

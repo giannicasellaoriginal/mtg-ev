@@ -108,29 +108,7 @@ def test_engine_markets_disagree(W):
     assert {d["markets"][m]["pack_price_not_used"]["code"] for m in (CM, TC)} == {"markets_disagree"}
 
 
-# --- DECISIONS 97/104: no liquid market (no offer, or the cheapest offer far above the price) ----------------------
-def test_illiquid_no_offer():
-    # DDT Goblins Deck, 2026-12-11: trend 3.01, no low, no avg (cards worth 27.89) -> +827% before the rule (was no_offers)
-    got = S.check({CM: 3.01, TC: None}, {CM: 27.89}, 1.0855, {CM: {"low": None, "avg": None}})
-    assert got[CM]["code"] == "illiquid" and "€3.01" in got[CM]["message"] and "nobody offers it" in got[CM]["message"]
-    assert "not used" not in got[CM]["message"] and "may not be a price you can buy at" in got[CM]["message"]
-    assert codes({CM: 3.01, TC: None}, {CM: 27.89}) == {}                             # facts unknown: no verdict
-    assert S.check({CM: 3.01}, {CM: 27.89}, 1.1, {CM: {"avg": None}}) == {}          # low unknown: no verdict
-    # NCC Maestros Massacre (minimal packaging): no offer today, an average of 37.81 -> no liquid market today (104)
-    assert S.check({CM: 37.81}, {CM: 79.8}, 1.1, {CM: {"low": None, "avg": 37.81}})[CM]["code"] == "illiquid"
-    assert S.check({CM: 2.9}, {CM: 21.24}, 1.1, {CM: {"low": 4.95, "avg": 5}}) == {}   # offers exist (Salvat)
-    got = S.check({TC: 3.0}, {TC: 11.5}, 1.1, {TC: {"low": None}})                    # both markets
-    assert got[TC]["code"] == "illiquid" and "TCGplayer" in got[TC]["message"] and "market price" in got[TC]["message"]
-    # an earlier rule wins
-    assert S.check({CM: 0.02}, {CM: 5.0}, 1.1, {CM: {"low": None, "avg": None}})[CM]["code"] == "price_under_1"
-    # DECISIONS 107: an illiquid-warned price is a used price, so it is cross-checked; markets_disagree replaces it
-    got = S.check({CM: 3.0, TC: 300.0}, {CM: 5.0, TC: 5.0}, 1.0, {CM: {"low": None, "avg": None}})
-    assert {m: x["code"] for m, x in got.items()} == {CM: "markets_disagree", TC: "markets_disagree"}
-    got = S.check({CM: 3.0, TC: 4.0}, {CM: 5.0, TC: 5.0}, 1.0, {CM: {"low": None, "avg": None}})
-    assert {m: x["code"] for m, x in got.items()} == {CM: "illiquid"}
-    assert S.split(got) == ({}, got)
-
-
+# --- DECISIONS 104/107: the cheapest offer far above the price (no offer at all: test_no_offer.py) -------------
 def test_illiquid_cheapest_offer_far_above():
     # LEA Alpha Booster Pack, Cardmarket 2026-12-11: trend 2,500, cheapest offer 44,000 -> +49% before the rule
     got = S.check({CM: 2500.0, TC: None}, {CM: 3726.9}, 1.0855, {CM: {"low": 44000.0, "avg": None}})

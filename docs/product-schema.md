@@ -142,8 +142,9 @@ parts sum to the product's, odds in [0, 1] and summing to 1.
 ## Changes in v0.8 (Ada): illiquid is a warning; the "to check" flag (DECISIONS 107, 108)
 No schema bump (additive, like 87/97/104).
 - **`markets.<m>.pack_price.warning`** (optional): `{code, message}` when the price is used but doubtful. Only code
-  today: `illiquid` (the cheapest current offer is missing or > 3× the price; no longer a `pack_price_not_used`
-  code). The price is used as normal: `return`, `share_worth_more*`, history, rankings. The message does not start
+  today: `illiquid` (the cheapest current offer is > 3× the price; no longer a `pack_price_not_used` code). A missing
+  cheapest offer is the `pack_price_not_used` code `no_offer` (DECISIONS 123, message "not used: no one is selling it
+  on <market> right now …"; index `price_not_used: "no_offer"`, `unused_price`, `unused_return` as for the others). The price is used as normal: `return`, `share_worth_more*`, history, rankings. The message does not start
   with "not used". A warned price counts as used for `markets_disagree` and `price_below_parts` (either may then drop
   it, and then the warning goes: the not-used code replaces it).
 - **`index.json`** market rows: `price_warning: "illiquid"` when the above applies (absent otherwise; never together
