@@ -1025,6 +1025,10 @@ Not kept up to date: where this file and a current DECISIONS file disagree, the 
       the store's short product URLs of the neighbouring ids (US 1255840–1255851, EU 1255853–1255864), whose redirects
       name each product; none was guessed from a name alone. Read the same day: $29.99 / €34.99 non-foil, $39.99 /
       €44.99 foil; the US pages of New Worlds Foil and tlhIngan maH! Foil carried no price (no official USD price).
+    - **U4 step 1 (user, 14 Dec):** index and product `upcoming.stage` ("upcoming"; "just_released" not produced
+      until the move rule's scope is settled), `upcoming.store` {market: store page} from the mapping file whether or
+      not a price was read, `official_price.return_by` per bulk threshold (Lower Decks, Cardmarket €34.99: −28.0% /
+      −30.2% / −38.2% / −50.9% at 0 / 1 / 2 / 5; TCGplayer $29.99: −6.3% / −9.5% / −20.2% / −20.2%). Values unchanged.
 
 ## Items 95–111 as written (newest first), moved from DECISIONS.md on 2026-12-11
 

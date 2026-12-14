@@ -13,6 +13,8 @@ from datetime import datetime, timezone
 
 from .pricer import MARKETS
 
+STAGES = ("upcoming", "just_released")   # index `upcoming.stage` (U4): before / after the release date
+
 
 def today_utc() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%d")
@@ -99,10 +101,12 @@ def card_origins(W: dict, keys: list, today: str) -> list[dict]:
     return out
 
 
-def list_row(W: dict, uuid: str, pid: str, release: str, groups: list) -> dict:
+def list_row(W: dict, uuid: str, pid: str, release: str, groups: list, store: dict | None = None) -> dict:
     """The index row of an upcoming product that cannot be valued (no card contents yet): a list entry only."""
     p = W["sealed"][uuid]
     st = W["sets"].get(p.get("setCode")) or {}
     return {"id": pid, "name": p.get("name"), "set": p.get("setCode"), "set_name": st.get("name"),
             "category": p.get("category"), "kind": None,
-            "status": "upcoming", "groups": groups, "markets": {}, "upcoming": {"release": release, "priced": False}}
+            "status": "upcoming", "groups": groups, "markets": {},
+            "upcoming": {"release": release, "stage": STAGES[0], "priced": False,
+                         **({"store": store} if store else {})}}

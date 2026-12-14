@@ -75,7 +75,7 @@ def index_row(res: P.Result) -> dict:
     row = {"id": d["id"], "name": d["name"], "set": d["set"]["code"], "category": d["category"], "kind": d["kind"],
            "status": d["status"], "groups": groups_of(d), "markets": mk}
     if d.get("upcoming"):                  # DECISIONS 121
-        row["upcoming"] = {"release": d["upcoming"]["release"], "priced": d["status"] == "ok"}
+        row["upcoming"] = {**d["upcoming"], "priced": d["status"] == "ok"}   # release, stage, store
     if d.get("to_check"):                  # DECISIONS 108: codes only, each once
         row["to_check"] = list(dict.fromkeys(t["code"] for t in d["to_check"]))
     return row

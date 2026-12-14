@@ -201,7 +201,7 @@ def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SE
         "markets": {},
     }
     if coming:
-        doc["upcoming"] = {"release": coming}
+        doc["upcoming"] = {"release": coming, "stage": upcoming.STAGES[0]}
     try:
         tree, notes = compile_product(W, uuid)
         doc["notes"] = [{"code": c, "message": m} for c, m in notes]

@@ -53,6 +53,7 @@ def reader(tmp_path: Path, release: str, html: str) -> O.OfficialPrices:
 
 def test_currency_must_match_the_market(tmp_path):
     op = reader(tmp_path, "2026-12-16", PAGE)
+    assert op.entries["S"]["store"] == {"tcgplayer": "https://store/us/1", "cardmarket": "https://store/eu/1"}
     assert op.get("S") == {"tcgplayer": {"value": 39.99, "currency": "USD", "source_url": "https://store/us/1",
                                          "date": TODAY}}
     assert len(op.errors) == 1 and "currency USD, expected EUR" in op.errors[0]
@@ -64,10 +65,16 @@ def test_a_released_product_is_not_read(tmp_path):
     assert op.get("S") == {} and op.errors == []
 
 
-def test_return_on_the_official_price():
-    doc = {"upcoming": {"release": "2026-12-16"}, "status": "ok", "markets": {"tcgplayer": {"value": 10.0}}}
-    O.apply(doc, {"tcgplayer": {"value": 40.0, "currency": "USD", "source_url": "u", "date": TODAY}})
-    assert doc["markets"]["tcgplayer"]["official_price"]["return"] == pytest.approx(-0.75)
-    released = {"status": "ok", "markets": {"tcgplayer": {"value": 10.0}}}
-    O.apply(released, {"tcgplayer": {"value": 40.0}})
-    assert "official_price" not in released["markets"]["tcgplayer"]
+def test_return_on_the_official_price_at_every_bulk_threshold_and_store_links():
+    doc = {"upcoming": {"release": "2026-12-16"}, "status": "ok",
+           "markets": {"tcgplayer": {"value": 10.0, "sellable_by": {"0": 10.0, "1": 8.0, "2": 6.0, "5": 0.0}}}}
+    store = {"tcgplayer": "https://store/us/1", "cardmarket": "https://store/eu/1"}
+    O.apply(doc, {"store": store,
+                  "prices": {"tcgplayer": {"value": 40.0, "currency": "USD", "source_url": "u", "date": TODAY}}})
+    op = doc["markets"]["tcgplayer"]["official_price"]
+    assert op["return"] == pytest.approx(-0.75)
+    assert op["return_by"] == pytest.approx({"0": -0.75, "1": -0.8, "2": -0.85, "5": -1.0})
+    assert doc["upcoming"]["store"] == store              # both links, also where no price was read
+    released = {"status": "ok", "markets": {"tcgplayer": {"value": 10.0, "sellable_by": {"0": 10.0}}}}
+    O.apply(released, {"store": store, "prices": {"tcgplayer": {"value": 40.0}}})
+    assert "official_price" not in released["markets"]["tcgplayer"] and "upcoming" not in released

@@ -45,7 +45,7 @@ def res(W: dict, today: str = TODAY):
 
 def test_cards_take_the_cheapest_released_printing_any_finish():
     d = res(world()).doc
-    assert d["upcoming"] == {"release": NEW} and d["status"] == "ok"
+    assert d["upcoming"] == {"release": NEW, "stage": "upcoming"} and d["status"] == "ok"
     assert d["markets"]["cardmarket"]["value"] == 2 * 2.0     # a1 foil; the new card and unpriced reprint count 0
     assert d["markets"]["tcgplayer"]["value"] == 2 * 4.0      # a's own pre-order price (30) is not a released printing
 
@@ -55,7 +55,7 @@ def test_never_held_back_and_no_market_sealed_price():
     for mk in d["markets"].values():
         assert mk["shown"] and mk["reasons"] == [] and mk["pack_price"] is None and "pack_price_not_used" not in mk
     row = index_row(res(world()))
-    assert row["upcoming"] == {"release": NEW, "priced": True}
+    assert row["upcoming"] == {"release": NEW, "stage": "upcoming", "priced": True}
     assert all(x["return"] is None for x in row["markets"].values())
 
 
@@ -88,6 +88,7 @@ def test_a_printing_is_released_when_one_deck_listing_it_is():
 def test_a_listed_row_names_its_set():
     W = world()
     W["sets"]["NEW"]["name"] = "New Set"
-    row = upcoming.list_row(W, "S", "new-drop", NEW, [])
-    assert row["set_name"] == "New Set" and row["status"] == "upcoming" and row["upcoming"] == {"release": NEW,
-                                                                                               "priced": False}
+    row = upcoming.list_row(W, "S", "new-drop", NEW, [], {"cardmarket": "https://store/eu/1"})
+    assert row["set_name"] == "New Set" and row["status"] == "upcoming"
+    assert row["upcoming"] == {"release": NEW, "stage": "upcoming", "priced": False,
+                               "store": {"cardmarket": "https://store/eu/1"}}

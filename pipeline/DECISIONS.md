@@ -56,8 +56,10 @@ and its long form goes to the history file. Never two versions of a rule.
   With card contents: each card at the cheapest released printing of the same card (oracle id) on that market, any
   set and finish, never converted; none → 0 (`new` if no released printing). Printing released = set released and,
   if decks list it, one of them released. No sealed market price, never held back; without contents: index row only.
+  Index `upcoming.stage` "upcoming" (U4; "just_released" pending the PM's answer on which released products stay).
 - **Official price (122):** `pipeline/official_prices.csv` rows, store page JSON-LD offer read once a day while
-  upcoming; USD → TCGplayer, EUR → Cardmarket, else none; return = (value − official) ÷ official.
+  upcoming; USD → TCGplayer, EUR → Cardmarket, else none; return = (value − official) ÷ official at every bulk
+  threshold (`return_by`). Each row's pages are the product's store links (`upcoming.store`), read or not (U4).
 
 ## Output and platform
 - `data/out/` on main: the 14 pilots, `status_all.json`, `data_sha.txt`. Full output: orphan branch `data`, one commit

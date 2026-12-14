@@ -256,7 +256,7 @@ def build(uuids: list[str], W: dict, sp, out: Path, n: int, load_s: float, write
     official.read()                       # DECISIONS 122: before the workers start
     tasks = [(u, ids[u], sealed_parts(W, u, ids)) for u in todo]
     tables = SetTables(W)
-    rows, peaks = _run_tasks(tasks, W, sp, out, n, write_history, built, official.prices, workers, source, verbose,
+    rows, peaks = _run_tasks(tasks, W, sp, out, n, write_history, built, official.entries, workers, source, verbose,
                              tables, t_wall)
     rows.sort(key=lambda x: order[x["uuid"]])
     parts_not_used = apply_parts_rule(rows, out)
@@ -266,7 +266,8 @@ def build(uuids: list[str], W: dict, sp, out: Path, n: int, load_s: float, write
     if n_check:
         print(f"to check (DECISIONS 108, 114): {n_check} products with a price-based flag")
 
-    listed = [upcoming.list_row(W, u, ids[u], release, g) for u, release, g in listed]
+    listed = [upcoming.list_row(W, u, ids[u], release, g, official.entries.get(u, {}).get("store"))
+              for u, release, g in listed]
     sizes = _write_outputs(rows, listed, tables, out, built, W)
     status = status_doc(rows, skipped, W, sp, len(uuids), built, load_s, prefetch_s, t_wall, workers, peaks)
     status["counts"]["upcoming"] = {"valued": sum(1 for x in rows if x["index_row"].get("upcoming")),
