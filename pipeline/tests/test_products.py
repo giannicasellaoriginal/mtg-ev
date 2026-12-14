@@ -483,7 +483,7 @@ def test_build_with_workers_equals_sequential(tmp_path):
     outs = []
     for workers in (1, 2):
         out = tmp_path / f"w{workers}"
-        B.build(uuids, W, FixtureSealedPrices(W), None, out, 2_000, 0.0, write_history=False, workers=workers,
+        B.build(uuids, W, FixtureSealedPrices(W), out, 2_000, 0.0, write_history=False, workers=workers,
                 source="fixture", verbose=False)
         outs.append(out)
     for sub in ("products", "sets", "cards"):
@@ -556,8 +556,7 @@ def test_mojibake_card_numbers_are_repaired():
              "y": {"name": "Sol Ring", "number": "1"}}
     assert Wd.repair_cards(cards) == 1 and cards["x"]["number"] == "310†" and cards["y"]["number"] == "1"
     cards["z"] = {"number": "200â˜…"}
-    world = Wd.make_world({"cards": cards, "boosters": {}, "decks": {}, "sealed": {}, "sets": {}, "meta": {}},
-                          {}, {}, None)
+    world = Wd.make_world({"cards": cards, "boosters": {}, "decks": {}, "sealed": {}, "sets": {}, "meta": {}}, None)
     assert world["cards"]["z"]["number"] == "200★" and world["repaired_text"] == 1
 
 

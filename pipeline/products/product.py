@@ -126,6 +126,17 @@ def structure(node, sheets: dict | None = None, decks: dict | None = None) -> tu
     return sheets, decks
 
 
+def prices_dates(W: dict) -> dict:
+    """{market: the date of the file its card prices come from} (DECISIONS 120); Quinn's fixture has MTGJSON's one."""
+    snap = W["snapshot"]
+    return {m: (snap.get("prices_dates") or {}).get(m, snap.get("prices_today_date")) for m in MARKETS}
+
+
+def prices_date(W: dict) -> str | None:
+    """The older market's price date: the one date of readers written before DECISIONS 120."""
+    return min((d for d in prices_dates(W).values() if d), default=None)
+
+
 def r6(x):
     return None if x is None else round(float(x), 6)
 
@@ -180,8 +191,8 @@ def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SE
         "category": p.get("category") if p else None, "subtype": p.get("subtype") if p else None,
         "kind": None, "status": "ok", "reasons": [], "notes": [],
         "sources": {"mtgjson_version": W["snapshot"].get("mtgjson_version"),
-                    "prices_date": W["snapshot"].get("prices_today_date"),
-                    "guide_date": None,
+                    "prices_dates": prices_dates(W), "prices_date": prices_date(W),
+                    "guide_date": prices_dates(W)["cardmarket"],
                     "fx": {"usd_per_eur": W["snapshot"].get("ecb_usd_per_eur"), "date": W["snapshot"].get("ecb_date"),
                            "source": "European Central Bank euro reference rate"}},
         "markets": {},

@@ -49,7 +49,7 @@ def test_card_table_is_global_sharded_and_lean(tmp_path):
     W = {"cards": {"ab1": {"name": "A", "number": "1", "setCode": "CON", "rarity": "rare",
                            "identifiers": {"scryfallId": "x", "mcmId": "5"}},
                    "cd2": {"name": "B", "number": "2", "setCode": "MKM", "rarity": "common"}}}
-    t = O.SetTables(W, guide=None)
+    t = O.SetTables(W)
     t.add("con", _part([("ab1", "normal"), ("cd2", "foil")]))
     t.add("mkm", _part([("cd2", "foil"), ("ab1", "normal")], price=9.0))      # same cards again: stored once
     sets, cards = t.write(tmp_path)

@@ -37,7 +37,7 @@ def test_thresholds_and_labels_follow_the_constants(monkeypatch):
 
 def test_build_writes_rules_next_to_index(tmp_path):
     W = Wd.load_fixture(ROOT / "pipeline" / "verify" / "fixtures" / "inputs.json")
-    B.build([next(iter(W["sealed"]))], W, FixtureSealedPrices(W), None, tmp_path, 200, 0.0, write_history=False,
+    B.build([next(iter(W["sealed"]))], W, FixtureSealedPrices(W), tmp_path, 200, 0.0, write_history=False,
             source="fixture", verbose=False)
     assert (tmp_path / "index.json").exists()
     assert json.loads((tmp_path / "rules.json").read_text(encoding="utf-8")) == json.loads(json.dumps(rules.doc()))

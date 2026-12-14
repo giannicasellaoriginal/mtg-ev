@@ -5,15 +5,17 @@ A change edits the bullet in place; a new rule gets the next free number (the la
 and its long form goes to the history file. Never two versions of a rule.
 
 ## Card prices
-- **Source:** MTGJSON `AllPricesToday`, paper retail. Cardmarket = Price Trend (EUR); TCGplayer = Market Price, Near
-  Mint (USD). Finish looked up exactly: normal / foil / etched (5, 40, 69).
+- **Source (120, was MTGJSON):** each market's own file, only finishes the card has (`products/card_prices.py`).
+  Cardmarket: guide by `mcmId`, `trend` / `trend-foil`; etched = `trend-foil` only without a foil finish. TCGplayer:
+  tcgcsv `marketPrice` of every listed group: normal (`tcgplayerProductId`, Normal), foil (alternative foil product
+  if any, else main; Foil), etched (`tcgplayerEtchedProductId`, Foil). Not in the file: unpriced. MTGJSON = contents.
 - **Missing price:** the other market's price for the same card and finish, converted at the day's ECB rate and
   marked `converted`; else 0. Another face's price stands in for a missing face (4, 52–54, 70).
 - **Price far from its own market (113, was 109):** a card price > 3× away from the market's cheapest offer AND > 2×
-  from its reference (Cardmarket 30-day average sale; TCGplayer median listing), same day; not when Cardmarket's avg7
-  AND avg are both within 1.5× of it (sales back it) or the change is < 0.25 EUR/USD. Above: replaced by the other
-  market's price converted if lower, else the lower signal. Below: kept, never raised; noted, "to check"
-  `card_price_low` if its lowest other signal adds ≥ 10% (`spikes.LOW_FLAG_SHARE`). Notes name cards ≥ 1%.
+  from its reference (Cardmarket 30-day average sale; TCGplayer median listing), from the price's own row; not when
+  Cardmarket's avg7 AND avg are both within 1.5× of it (sales back it) or the change is < 0.25 EUR/USD. Above:
+  replaced by the other market's price converted if lower, else the lower signal. Below: kept, never raised; noted,
+  "to check" `card_price_low` if its lowest other signal adds ≥ 10% (`spikes.LOW_FLAG_SHARE`). Notes name cards ≥ 1%.
 - **Hidden market:** a market is not shown when over 10% (`product.HIDE_SHARE`) of its value is estimated from the
   other market, or over 10% of its expected cards have no price in either market, or its value is 0; both hidden =
   held back `too_many_unpriced` (52–54, 70, 112).
@@ -59,13 +61,19 @@ and its long form goes to the history file. Never two versions of a rule.
   only) and `frame` (borderless > showcase > extended art > full art), from `products/card_labels.py`; omitted if absent.
 - **`rules.json`** (next to `index.json`): every threshold the site explains and every published code's label, written
   from the module constants (`products/rules.py`); the site reads it and never restates them (116).
-- Card table rows carry shop ids `mcm` (Cardmarket) and `tcg` (TCGplayer; etched product for etched) for links (111).
+- Card table rows carry shop ids `mcm` (Cardmarket) and `tcg` (TCGplayer: the product priced, 120) for links (111).
 - Methodology's worked example = the engine's CHK booster pack files; no second pipeline (110).
 - **Daily job** `daily.yml`, 12:30 UTC: tests, pilots, `--all`, publish `data`, commit main; `--all` failing never
   blocks main (78, 91).
+- **Hourly probe (120):** `probe.yml` makes one HEAD of the guide and one GET of tcgcsv `last-updated.txt`; either
+  newer than the data branch's status.json `sources` → starts `daily.yml` (its concurrency group: never two builds).
+- **Dates and source times (120):** each market's prices carry its file's date (guide `createdAt`, tcgcsv
+  last-updated); history: each market in its own date's line. status `sources` (guide Last-Modified, ETag, createdAt;
+  tcgcsv last-updated; MTGJSON version); `--all` appends it to `sources_log.jsonl`, kept on `data` like `history/`.
 - **Independent reference:** `verify/` (written without reading the engine) must agree on the 14 golden pilots (80).
 
 ## Sources and terms
 - Cardmarket's terms ask for written agreement; the user chose to proceed while the site has no traffic; remove its
-  output if Cardmarket objects (46). tcgcsv: custom User-Agent, one sync a day, ≥ 100 ms between requests (61, 77).
+  output if Cardmarket objects (46). tcgcsv: the project's User-Agent, ≥ 100 ms between requests, every file once
+  per build (a build per source update, 120) (61, 77).
   MTGJSON credited (18).

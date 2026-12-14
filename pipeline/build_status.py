@@ -2,14 +2,19 @@
 
 from __future__ import annotations
 
+import json
 import sys
 import time
 from collections import Counter
+from datetime import datetime, timezone
+from pathlib import Path
 
 import numpy as np
 
 from build_output import r
 from products import product as P
+
+SOURCES_LOG = "sources_log.jsonl"
 
 
 def peak_memory_mb() -> float | None:
@@ -55,7 +60,8 @@ def status_doc(rows: list, skipped: list, W: dict, sp, n_requested: int, built: 
     main_peak = peak_memory_mb()
     return {
         "schema": P.SCHEMA, "built": built,
-        "mtgjson_version": W["snapshot"].get("mtgjson_version"), "prices_date": W["snapshot"].get("prices_today_date"),
+        "mtgjson_version": W["snapshot"].get("mtgjson_version"), "prices_date": P.prices_date(W),
+        "prices_dates": P.prices_dates(W), "sources": W["snapshot"].get("sources"),   # DECISIONS 120
         "fx": {"usd_per_eur": W["snapshot"].get("ecb_usd_per_eur"), "date": W["snapshot"].get("ecb_date")},
         "counts": {"requested": n_requested, "skipped": len(skipped), "evaluated": len(rows),
                    "ok": len(rows) - len(quarantined), "quarantined": len(quarantined), "hidden_markets": len(hidden),
@@ -86,6 +92,14 @@ def status_doc(rows: list, skipped: list, W: dict, sp, n_requested: int, built: 
                            "all_processes": r((main_peak or 0) + sum(peaks.values()), 0)},
         "sealed_price_errors": getattr(sp, "errors", []), "tcgcsv_requests": getattr(sp, "requests", 0),
     }
+
+
+def log_sources(out: Path, status: dict) -> None:
+    """Append this build's source times to sources_log.jsonl (DECISIONS 120; kept on the data branch like history/)."""
+    line = {"at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "prices_dates": status["prices_dates"],
+            "sources": status["sources"]}
+    with open(out / SOURCES_LOG, "a", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(line, separators=(",", ":")) + "\n")
 
 
 def print_summary(status: dict, sizes: dict, load_s: float, prefetch_s: float, workers: int) -> None:

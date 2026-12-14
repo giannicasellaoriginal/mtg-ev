@@ -22,7 +22,8 @@ from safe_name import safe_stem
 ROOT = Path(__file__).resolve().parent.parent
 MAIN_OUT = ROOT / "data" / "out"
 STATUS_ALL = MAIN_OUT / "status_all.json"
-KEEP = ("schema", "built", "mtgjson_version", "prices_date", "fx", "counts", "counts_by_reason", "quarantined", "prices_not_used",
+KEEP = ("schema", "built", "mtgjson_version", "prices_date", "prices_dates", "sources", "fx", "counts",
+        "counts_by_reason", "quarantined", "prices_not_used",
         "price_warnings", "to_check",
         "repaired_text_fields", "timings", "peak_memory_mb", "tcgcsv_requests")
 # Files of the retired CHK-only pipeline (DECISIONS 110), still in older data-branch trees: never carried forward.

@@ -962,6 +962,42 @@ Not kept up to date: where this file and a current DECISIONS file disagree, the 
     ~2.4–3.4 KB (largest: JMP booster pack 28.1 → 29.8 KB, under the 30 KB target; listing 51 edges per market would
     have put it over). Run time: ~30 ms more per product (two markets) for the summaries; the draws are unchanged.
 
+## v0.8 sources round (Ada): prices from each market's own file, dates per market, hourly probe
+120. **MTGJSON is no longer a price source (user, 2026-12-14).** Card and sealed prices come from each market's own
+    file: Cardmarket's price guide and tcgcsv; MTGJSON stays the source of contents and booster odds (AllPrintings)
+    and of the optional 90-day backfill (AllPrices). A card missing from its market's file is unpriced (the converted
+    rule of 52 is unchanged). Each market's prices carry their file's own date; every build records each source's own
+    time; an hourly probe starts a build when either source is newer.
+    - **Mapping (checked against MTGJSON's own prices on the same day's files):** Cardmarket normal = `trend`, foil =
+      `trend-foil` (as MTGJSON: its foil prices matched `trend-foil`, also for foil-only cards); etched =
+      `trend-foil` of an etched-only printing (888 of MTGJSON's 933 etched prices matched it); a card with both foil
+      and etched shares one guide row, so its etched finish is unpriced. TCGplayer: `marketPrice` of (product,
+      Normal) / (product, Foil) / (etched product, Foil); for a card with `tcgplayerAlternativeFoilProductId` (1,827
+      cards: SLD, M3C, FIC, MSC, TRC, TMC) its foil is that product (MTGJSON's foil price equalled that row for 1,387
+      of them; without it 28 all-foil decks and Secret Lair foils were held back). Rows come from every Magic group
+      tcgcsv lists (459 files), not only each set's group: 1,542 used card prices sit in another set's group (e.g.
+      MOC deck cards, promo sets without a group id). A finish is priced only when the card has it (MTGJSON
+      `finishes`): MTGJSON also priced 2,298 TCGplayer finishes cards lack; no product uses any of them.
+    - **Spike rule (113):** its signals are the price's own row, so the "same price as MTGJSON" match is gone; etched
+      prices are judged too (the `-foil` fields of their own row). Thresholds unchanged.
+    - **Counts (MTGJSON AllPricesToday of 12-14 vs guide of 12-12 and tcgcsv of 12-13, every product, exact values):**
+      Cardmarket card prices +273 / −46 (42 etched next to a foil finish); TCGplayer +43 / −2,330 (2,298 unused
+      finishes; 29 used cards). Prices used by products: Cardmarket 271 gained, 43 lost, 40 different; TCGplayer 27
+      gained, 29 lost, 19,176 different (MTGJSON's TCGplayer price is its own snapshot, not tcgcsv's). Product values
+      moving > 1%: Cardmarket 0 (7 markets shown again: foil prices MTGJSON lacked); TCGplayer 157 (52 up, 105 down;
+      2 shown again). Status changes: none. Spikes replaced: Cardmarket 141 → 143, TCGplayer 403 → 396.
+    - **Examples (TCGplayer):** CHK booster pack $12.25 → $12.08; DPA Eyes of Shadow deck $57.04 → $47.26 (−17%: a
+      3-copy card has no tcgcsv market price, so it is converted from Cardmarket); SLD Dune: Deserts of Arrakis $153.40
+      → $174.83 (+14%: tcgcsv's prices of two cards are higher than MTGJSON's); MKM play booster box $248.86 → $249.16.
+    - **Dates:** history lines are keyed by each market's own date (a line may hold one market); `prices_date` stays
+      as the older of the two for readers written before. Source times: status.json `sources` (guide Last-Modified
+      and ETag from the download's headers, createdAt; tcgcsv last-updated; MTGJSON version) and one line per `--all`
+      build in `sources_log.jsonl`, extracted from the data branch before the build like `history/`.
+    - **Probe:** `probe.yml`, hourly at :17; one HEAD of the guide, one GET of tcgcsv's last-updated.txt, status.json
+      read from the data branch through the GitHub API; either newer (by time) → `gh workflow run daily.yml`, unless
+      a daily run is already queued or running. The guide updates about once a day (01:44 UTC), tcgcsv about 20:06
+      UTC, so expect about two builds a day plus the fixed 12:30 fallback; each build downloads every tcgcsv file once.
+
 ## Items 95–111 as written (newest first), moved from DECISIONS.md on 2026-12-11
 
 111. **Shop links (user, 2026-12-11: to check prices while browsing):** names link to the chosen market, in a new

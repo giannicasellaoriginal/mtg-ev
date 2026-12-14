@@ -5,12 +5,12 @@ either the full MTGJSON data or the fixture:
 
     cards   {uuid: {name, number, rarity, finishes, side, otherFaceIds, setCode, identifiers{CARD_IDS},
                     basicLand, token (only when true), foilLabel, frame (only when present)}}
-    prices  {uuid: {"cardmarket"|"tcgplayer": {finish: price}}}     latest paper retail price per finish
+    prices  {uuid: {"cardmarket"|"tcgplayer": {finish: price}}}     from each market's own file (card_prices.py)
     boosters {"SET/code": MTGJSON booster definition}
     decks   {"SET/name": deck with its boards}                       deck_dupes: names listed twice in a set
     sealed  {uuid: sealedProduct}
     sets    {code: {name, releaseDate, parentCode, tcgplayerGroupId}}
-    snapshot {mtgjson_version, mtgjson_date, prices_today_date, price_dates_seen, ecb_usd_per_eur, ecb_date}
+    snapshot {mtgjson_version, mtgjson_date, prices_dates {market: date}, ecb_usd_per_eur, ecb_date}
 
 AllPrintings is streamed set by set (ijson) so only one set is ever fully in memory, and the compact index is
 cached as a pickle keyed by the MTGJSON version, so later builds load it in seconds.
@@ -18,7 +18,6 @@ cached as a pickle keyed by the MTGJSON version, so later builds load it in seco
 
 from __future__ import annotations
 
-import gzip
 import json
 import lzma
 import pickle
@@ -29,14 +28,14 @@ from pathlib import Path
 import ijson
 
 from . import card_labels
-from .model import CURRENCY, MARKETS
 
 CARD_FIELDS = ("name", "number", "rarity", "finishes", "side", "otherFaceIds", "setCode")
 SEALED_FIELDS = ("uuid", "name", "setCode", "category", "subtype", "contents", "identifiers", "cardCount",
                  "releaseDate")
 DECK_BOARDS = ("commander", "displayCommander", "mainBoard", "sideBoard", "planes", "schemes", "tokens")
-CARD_IDS = ("scryfallId", "mcmId", "tcgplayerProductId", "tcgplayerEtchedProductId")
-INDEX_FORMAT = 6   # 2: `basicLand` (87); 3: TCGplayer ids (113); 5: `token` (115); 6: `foilLabel`, `frame` (118)
+CARD_IDS = ("scryfallId", "mcmId", "tcgplayerProductId", "tcgplayerEtchedProductId",
+            "tcgplayerAlternativeFoilProductId")
+INDEX_FORMAT = 7   # 2: `basicLand` (87); 3: TCGplayer ids (113); 5: `token` (115); 6: labels (118); 7: alt foil (120)
 
 
 # UTF-8 text decoded as Windows-1252 ("310â€ " for "310†"): byte values of the cp1252 characters above 0x7F
@@ -157,42 +156,15 @@ def load_index(allprintings: Path, cache_dir: Path) -> dict:
     return idx
 
 
-def load_prices(path: Path) -> tuple[dict, dict]:
-    """AllPricesToday -> ({uuid: {market: {finish: price}}}, meta). Paper retail, latest date per series."""
-    with gzip.open(path, "rt", encoding="utf-8") as f:
-        d = json.load(f)
-    prices, dates = {}, set()
-    for u, obj in d["data"].items():
-        paper = (obj or {}).get("paper") or {}
-        row = {}
-        for mk in MARKETS:
-            m = paper.get(mk)
-            if not m:
-                continue
-            if m.get("currency") != CURRENCY[mk]:
-                raise RuntimeError(f"{mk}: expected {CURRENCY[mk]}, got {m.get('currency')} ({u})")
-            fin = {}
-            for finish, series in (m.get("retail") or {}).items():
-                if series:
-                    day = max(series)
-                    dates.add(day)
-                    fin[finish] = float(series[day])
-            if fin:
-                row[mk] = fin
-        if row:
-            prices[u] = row
-    return prices, {"date": d["meta"].get("date"), "version": d["meta"].get("version"), "dates": sorted(dates)}
-
-
-def make_world(index: dict, prices: dict, prices_meta: dict, fx: dict | None) -> dict:
+def make_world(index: dict, fx: dict | None) -> dict:
+    """The world without card prices: inputs.py adds them, with each market's date, from the markets' own files."""
     repaired = repair_cards(index["cards"])
     return {
         "cards": index["cards"], "boosters": index["boosters"], "decks": index["decks"],
         "deck_dupes": set(index.get("deck_dupes", [])), "sealed": index["sealed"], "sets": index["sets"],
-        "prices": prices,
+        "prices": {},
         "snapshot": {
             "mtgjson_version": index["meta"].get("version"), "mtgjson_date": index["meta"].get("date"),
-            "prices_today_date": prices_meta.get("date"), "price_dates_seen": prices_meta.get("dates", []),
             "ecb_usd_per_eur": (fx or {}).get("usd_per_eur"), "ecb_date": (fx or {}).get("date"),
         },
         "repaired_text": repaired,

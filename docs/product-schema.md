@@ -15,8 +15,9 @@ only with the PM's agreement, and record the change in `pipeline/DECISIONS.md`.
 | `products/<id>.json` | everything one product page shows (below) | ≤ 30 KB |
 | `cards/<xx>.json` | the ONE card table (v0.7 prep, DECISIONS 79), 256 files by the first two characters of the card key `<uuid>:<finish>`: name, number, set, rarity, price per market, `converted` flags | ~0.1 MB each |
 | `sets/<set>.json` | the sheets (key, weight) and decks (slot, key, count) of this set's products; keys point into `cards/` | per set |
-| `history/<id>.jsonl` | one line per price date: per market {value, sellable_by{1,2,5}, foil, median, p10, p90, pack_price, priced, converted, total} + usd_per_eur | ≤ 400 B per line |
-| `status.json` | build date, counts, quarantined products with reasons | small |
+| `history/<id>.jsonl` | one line per price date: per market {value, sellable_by{1,2,5}, foil, median, p10, p90, pack_price, priced, converted, total} + usd_per_eur; each market in the line of its own date (DECISIONS 120) | ≤ 400 B per line |
+| `status.json` | build date, price dates per market, source times, counts, quarantined products with reasons | small |
+| `sources_log.jsonl` | data branch only: one line per `--all` build, its source times (DECISIONS 120) | small |
 | `rules.json` | the rules the site explains, from the pipeline's constants (below) | small |
 
 The CHK-only `chk.json` and its histories are retired (DECISIONS 110): the methodology's worked example reads
@@ -41,7 +42,7 @@ markets: {market: {name, currency, symbol, measure, price_basis}}
 schema: 3, id, name, set {code, name, released}, category (MTGJSON), kind: "pack" | "composite" | "fixed",
 contents: tree as in MTGJSON, resolved to product ids / card keys, with counts and weights
 status: "ok" | "quarantined", reasons: [{code, message}]
-sources: {mtgjson_version, prices_date, guide_date, fx}
+sources: {mtgjson_version, prices_dates {cardmarket, tcgplayer}, prices_date (older of the two), guide_date, fx}
 markets.<cardmarket|tcgplayer>:
   currency, price_basis, value (exact expected value, full prices),
   sellable_by {"0","1","2","5"}: exact value excluding bulk at each threshold ("0" = nothing is bulk = value; default, DECISIONS 76),
@@ -191,3 +192,24 @@ threshold 5 ≤ 2 ≤ 1):
   `_2`, `_5` next to `share_worth_more` (null when it is).
 - **`rules.json`** thresholds add `spikes.SUPPORT_RATIO` (1.5), `spikes.MIN_GAP` (0.25):
   DECISIONS 113's refinement (a Cardmarket price backed by recent sales, or a change under 0.25, is not replaced).
+
+## Changes in v0.8 (Ada): prices from each market's own file, dates per market (DECISIONS 120)
+No schema bump (additive; old fields kept for older readers). Card prices no longer come from MTGJSON: Cardmarket from
+its price guide, TCGplayer from tcgcsv (mapping in `pipeline/DECISIONS.md`); the two files are dated separately.
+- **`products/<id>.json`** `sources.prices_dates` `{cardmarket, tcgplayer}`: the date of each market's price file
+  (guide `createdAt` date; tcgcsv last-updated date). `sources.prices_date` stays = the older of the two (or MTGJSON's
+  date in lines and files written before); `sources.guide_date` = `prices_dates.cardmarket`.
+- **`index.json`** top level: `prices_dates` `{cardmarket, tcgplayer}` next to `built`.
+- **`history/<id>.jsonl`**: same line shape. Each market's entry goes into the line whose `date` is that market's own
+  price date, so a line may hold one market only; a build with no new prices for a market replaces that market's
+  entry in its date's line (a market hidden that build is removed from it). `usd_per_eur` = the last build writing the
+  line. Lines written before keep both markets at MTGJSON's one date.
+- **`status.json`** (and `status_all.json`): `prices_dates` as above; `prices_date` = the older; `sources`:
+  `{cardmarket: {url, last_modified, etag, created_at}, tcgplayer: {url, last_updated}, mtgjson: {version, date}}`
+  (`last_modified` / `etag`: the guide download's HTTP headers; `last_updated`: tcgcsv's last-updated.txt as is). The
+  hourly probe (`.github/workflows/probe.yml`) compares the live sources with `sources.cardmarket.last_modified` and
+  `sources.tcgplayer.last_updated`.
+- **`sources_log.jsonl`** (data branch root, kept across force-pushes like `history/`): one line per `--all` build,
+  `{at (UTC build time), prices_dates, sources}`.
+- **`cards/<xx>.json`** `tcg`: the TCGplayer product the price comes from; for a card whose foil is a separate
+  TCGplayer product (MTGJSON `tcgplayerAlternativeFoilProductId`) its foil key links to that product.

@@ -49,13 +49,22 @@ def test_verdict_boundaries():
     assert SP.verdict(9.5, None, 1.76) is None and SP.verdict(9.5, 0, 1.76) is None and SP.verdict(None, 1, 1) is None
 
 
-def test_signals_need_todays_row():
-    W = world(cm={"normal": 9.5, "foil": 0.1, "etched": 3.0}, tcg={"normal": 0.23, "foil": 0.27})
-    g = {582227: {"trend": 9.5, "low": 0.02, "avg30": 1.76, "trend-foil": 0.2, "low-foil": 0.1, "avg30-foil": 0.1}}
-    assert SP.cm_signals(W, g) == {(GUEST, "normal"): (9.5, 0.02, 1.76)}   # foil: another day; etched: never
+def test_signals_come_from_the_price_row():
+    """DECISIONS 120: the price is its market's own row, so every priced card has its signals (no same-price match);
+    etched reads the `-foil` fields of an etched-only printing and the etched product's Foil row."""
+    W = world(cm={"normal": 9.5, "foil": 0.2}, tcg={"normal": 0.23, "foil": 0.5, "etched": 0.9})
+    W["cards"][GUEST]["identifiers"]["tcgplayerEtchedProductId"] = "250001"
+    g = {582227: {"trend": 9.5, "low": 0.02, "avg30": 1.76, "trend-foil": 0.2, "low-foil": 0.1, "avg30-foil": 0.15}}
+    assert SP.cm_signals(W, g) == {(GUEST, "normal"): (9.5, 0.02, 1.76), (GUEST, "foil"): (0.2, 0.1, 0.15)}
     rows = {(250000, "Normal"): {"marketPrice": 0.23, "lowPrice": 0.1, "midPrice": 0.3},
-            (250000, "Foil"): {"marketPrice": 0.5, "lowPrice": 0.1, "midPrice": 0.3}}
-    assert SP.tcg_signals(W, rows) == {(GUEST, "normal"): (0.23, 0.1, 0.3)}
+            (250000, "Foil"): {"marketPrice": 0.5, "lowPrice": 0.2, "midPrice": 0.4},
+            (250001, "Foil"): {"marketPrice": 0.9, "lowPrice": 0.7, "midPrice": 1.0}}
+    assert SP.tcg_signals(W, rows) == {(GUEST, "normal"): (0.23, 0.1, 0.3), (GUEST, "foil"): (0.5, 0.2, 0.4),
+                                       (GUEST, "etched"): (0.9, 0.7, 1.0)}
+    W = world(cm={"etched": 3.0}, tcg={})
+    W["cards"][GUEST]["finishes"] = ["etched"]
+    assert SP.cm_signals(W, {582227: {"trend-foil": 3.0, "low-foil": 0.5, "avg30-foil": 1.0}}) == \
+        {(GUEST, "etched"): (3.0, 0.5, 1.0)}
 
 
 def test_recent_sales_back_a_cardmarket_price():
@@ -68,7 +77,7 @@ def test_recent_sales_back_a_cardmarket_price():
     assert SP.cm_signals(W, {582227: {**row, "avg7": 0.8, "avg": 0.1}}) == hit           # one of the two: a spike
     assert SP.cm_signals(W, {582227: {**row, "avg7": 0.79, "avg": 1.2}}) == hit
     assert SP.cm_signals(W, {582227: {**row, "avg7": 1.2}}) == hit                       # no avg: not backed
-    W = world()                                       # Belligerent Guest: avg7 7.30 agrees, avg 0.04 does not
+    W = world(cm={"normal": 9.5})                     # Belligerent Guest: avg7 7.30 agrees, avg 0.04 does not
     g = {582227: {"trend": 9.5, "low": 0.02, "avg30": 1.76, "avg1": 80, "avg7": 7.3, "avg": 0.04}}
     assert SP.cm_signals(W, g) == {(GUEST, "normal"): (9.5, 0.02, 1.76)}
 
