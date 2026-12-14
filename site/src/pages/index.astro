@@ -4,26 +4,35 @@
 // to /products/?type=…. Every market and bulk threshold is computed here; the site-wide setting shows one (classes
 // .e/.u per market, .e0 … .u5 per market and threshold).
 import Base from '../layouts/Base.astro';
+import BulkNote from '../components/BulkNote.astro';
 import Info from '../components/Info.astro';
 import Search from '../components/Search.astro';
 import '../styles/home.css';
+import { groupLabels } from '../lib/rules';
 import { money, plural, prettyDate } from '../lib/format';
-import { MARKET_LABEL, index } from '../lib/products';
+import { MARKET_LABEL, datesText, index, priceDates } from '../lib/products';
 import { BK, CUR, GROUPS, MARKETS, SHORT, fig, fmtRet, packReturns, perT, sets, vc } from '../lib/sets';
 import { GROUP_NOUN, TYPE_TITLE, byReturn, sayBulk, typeCount, typeHref } from '../lib/plist';
 
+const pd = priceDates(index, index.built);
 const nProducts = index.products.length;
 const nSets = sets().size;
 const amt = (v: number, cur: string) => money(v, cur, v >= 100 ? 0 : 2);
 // The typical-booster line per market and threshold (merged when the four thresholds read the same).
 const per = MARKETS.flatMap((k) => BK.map((t) => ({ k, t, cls: vc(k, t), ...packReturns(k, t) })));
-const tiles = GROUPS.map((g) => ({
-  g: g.key, title: TYPE_TITLE[g.key], n: typeCount(g.key), noun: GROUP_NOUN[g.key],
-  best: MARKETS.flatMap((k) => perT(k, (t) => byReturn(g.key, k, t).used.slice(0, 3).map((r) => { const f = fig(r, k, t)!; return `${r.id} ${f.value} ${f.ret}`; }).join()).map(({ cls, t }) => {
-    const { used } = byReturn(g.key, k, t);
+// The Main boosters tile first (rules.json group), then one tile per product type.
+const MAIN = 'main';
+const tileOf = (g: string, title: string, noun: { one: string; many: string }) => ({
+  g, title, n: typeCount(g), noun,
+  best: MARKETS.flatMap((k) => perT(k, (t) => byReturn(g, k, t).used.slice(0, 3).map((r) => { const f = fig(r, k, t)!; return `${r.id} ${f.value} ${f.ret}`; }).join()).map(({ cls, t }) => {
+    const { used } = byReturn(g, k, t);
     return { k, cls, n: used.length, es: used.slice(0, 3).map((r) => ({ r, ...fig(r, k, t)! })) };
   })),
-}));
+});
+const tiles = [
+  ...(MAIN in groupLabels ? [tileOf(MAIN, TYPE_TITLE[MAIN], { one: 'main booster', many: 'main boosters' })] : []),
+  ...GROUPS.map((g) => tileOf(g.key, TYPE_TITLE[g.key], GROUP_NOUN[g.key])),
+];
 ---
 <Base
   title="mtg-ev – is opening Magic: The Gathering product worth it?"
@@ -44,12 +53,13 @@ const tiles = GROUPS.map((g) => ({
       its cards are worth {100 + Math.sign(median) * Math.round(Math.abs(median) * 100)}% of the sealed price.
       <strong>{pos}</strong> of {plural(n, 'priced pack')} are worth more.<Info id={`hmed-${cls}`} label="typical booster pack" more="typical-booster">
         Median return of every booster pack (play, draft, set, collector, older ones) that passed the checks and has a
-        sealed price on the chosen market, prices from {prettyDate(index.built)}. Return = (value of the cards − sealed
+        sealed price on the chosen market, prices from {prettyDate(pd[k])}. Return = (value of the cards − sealed
         price) ÷ sealed price, where {sayBulk(t, CUR[k])}. Half the packs return more than this, half less.
       </Info></>}</div>
   ))}</div>
 
   <h2 class="tiles-h">Best returns today, by product type</h2>
+  <p class="note"><BulkNote /></p>
   <div class="tiles">{tiles.map((t) => (
     <section class="tile">
       <h3><a href={typeHref(t.g)}>{t.title}</a> <span>{t.n.toLocaleString('en-US')}</span></h3>
@@ -80,7 +90,7 @@ const tiles = GROUPS.map((g) => ({
       booster odds (MTGJSON) and today's price of every card.</li>
     <li>We compare that with what a sealed one costs on the same market: the return is the difference as a share of
       the price. Each market uses its own prices.</li>
-    <li>Figures are estimates, rebuilt once a day from prices of {prettyDate(index.built)}.
+    <li>Figures are estimates, rebuilt once a day from prices of {datesText(pd)}.
       <a href="/methodology/">Methodology</a> · <a href="/status/">pipeline status</a>.</li>
   </ul>
 </Base>

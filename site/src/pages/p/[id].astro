@@ -4,6 +4,7 @@
 // engine notes as caveats.
 import Base from '../../layouts/Base.astro';
 import '../../styles/panel.css';
+import BulkNote from '../../components/BulkNote.astro';
 import Info from '../../components/Info.astro';
 import PanelVerdict from '../../components/PanelVerdict.astro';
 import ProductPanel from '../../components/ProductPanel.astro';
@@ -13,7 +14,7 @@ import { codeOf, th } from '../../lib/rules';
 import { compositionHtml } from '../../lib/composition';
 import { safeStem } from '../../lib/safename.js';
 import {
-  MARKET_LABEL, cardRow, historyOf, index, insideList, nounOf, product, typeLabel,
+  MARKET_LABEL, cardRow, datesText, historyOf, index, insideList, nounOf, priceDates, product, typeLabel,
 } from '../../lib/products';
 import { CUR, SHORT, SLD, fig, perT, setHref, sets } from '../../lib/sets';
 import { GROUP_NOUN, TYPE_TITLE, groupKey, ordinal, standing, typeHref, whyNot } from '../../lib/plist';
@@ -121,11 +122,12 @@ const desc = quarantined
         </Info></div>
       <ul class="reasons">{reasons.map((r: string) => <li>{r.charAt(0).toUpperCase() + r.slice(1)}</li>)}</ul>
     </section>
-  ) : (
+  ) : (<>
+    <p class="note"><BulkNote /></p>
     <div class="panels">
       {marketKeys.map((k) => <PanelVerdict p={p} k={k} noun={noun} uret={fig(self, k)?.uret} />)}
     </div>
-  )}
+  </>)}
 
   <p class="lead">
     {type}. {quarantined
@@ -133,7 +135,7 @@ const desc = quarantined
       : "What the cards inside are worth, and what a sealed one costs, at today's Cardmarket and TCGplayer prices. Tap ⓘ next to any number for what it means."} <a href="/methodology/#products">How products are valued</a>.
   </p>
   <div class="built">
-    Prices from {prettyDate(p.sources.prices_date)} · MTGJSON {p.sources.mtgjson_version}
+    Prices from {datesText(priceDates(p.sources))} · MTGJSON {p.sources.mtgjson_version}
     <Info id="built" label="data built">
       The date of the card prices and the version of the MTGJSON data the figures were built from. The data is rebuilt
       automatically once a day.

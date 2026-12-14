@@ -7,6 +7,7 @@ import { th } from '../lib/rules';
 import { dealsOf, panelBase } from '../lib/panel';
 import { badge, struck } from '../lib/badge';
 import { fmtRet } from '../lib/sets';
+import { priceDates } from '../lib/products';
 
 interface Props { p: any; k: string; noun: { one: string; many: string }; uret?: number | null }
 const { p, k, noun, uret } = Astro.props; // uret: the return a price not used would give (index `unused_return`)
@@ -31,7 +32,7 @@ const reason = (m.reasons ?? []).map((r: any) => r.message.replace(/^not availab
   ) : (
     <>
       <div class="asof">
-        Prices from {prettyDate(p.sources.prices_date)} ·
+        Prices from {prettyDate(priceDates(p.sources)[k])} ·
         {cov.missing + cov.converted === 0 ? 'every card priced' : `${(cov.missing + cov.converted).toLocaleString('en-US')} of ${cov.total.toLocaleString('en-US')} cards without a ${label} price`}
         <Info id={id('asof')} label="prices" more="prices">
           Each card is valued at its {m.price_basis}, updated once a day.

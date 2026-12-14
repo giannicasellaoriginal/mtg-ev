@@ -37,8 +37,11 @@ and its long form goes to the history file. Never two versions of a rule.
   usual minimum of 1), so it is not pushed to the bottom; home tiles, rank lines and medians use real returns only.
 - **"Hide products without a usable sealed price"** checkbox on `/products/`, off by default, `&usable=1` (106).
 - **To check (108):** grey "To check" box on product pages (each code's label and why from `rules.json`); chip "To check" on `/products/` (below).
-- **Quick filters (117):** chips "Main boosters" / "Secret Lair" (rules.json `groups`, one at a time, `?group=`) and "To check"
-  (`?tocheck=1`) on `/products/`, with counts; they combine with type, sort, search; list.json `quick` + a bit per row.
+- **Quick tabs (117):** "Main boosters", "Secret Lair" (rules.json `groups`) and "To check" are the first tabs of `/products/`, each
+  one tab at a time like a type (`?type=main|secret_lair|to_check`; old `?group=`, `?tocheck=1` open the same tab); list.json `quick`
+  + a bit per row. Home: Main boosters tile first, linking to its tab.
+- **Bulk reminder and price dates (120):** `BulkNote.astro` states the threshold in force (words of `sayBulk`) on home, set and product
+  pages, with a link to the picker; every page names each market's own price date (`prices_dates`), /status/ the source times.
 - **Card tags (118):** at most two pills after a card name (`CardTags.astro`): finish (`finish_label`, else FOIL / ETCHED), then `frame`; full words in the title.
 - **Rules (116):** every threshold, market name and code label is read from `rules.json` (`lib/rules.ts`: data dir, else
   `data/out/`; the build fails if missing); methodology and tips build their numbers from it; `products.js` gets them as `data-*`.

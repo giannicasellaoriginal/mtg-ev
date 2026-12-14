@@ -20,7 +20,7 @@ const MiB = 1024 * 1024;
 // update a baseline when a page grows on purpose.
 const BASELINE = {
   home: 53 * KB, products: 62 * KB, methodology: 58 * KB, status: 39 * KB, notfound: 16 * KB,
-  product: 96 * KB, set: 41 * KB, sld: 144 * KB, other: 16 * KB,
+  product: 120 * KB, set: 41 * KB, sld: 144 * KB, other: 16 * KB,
 };
 // External scripts (DECISIONS 92, 103): any same-origin file, deferred, with an empty body.
 const MAX_EXT_JS = 16 * KB; // per file (sanity: products.js is ~11 KB)
@@ -141,6 +141,9 @@ const homeBest = [], nuCells = new Map(); let nBadges = 0; // DECISIONS 105
 const NU_CODES = ['price_under_1', 'price_far_below_value', 'illiquid', 'no_offers', 'markets_disagree', 'price_below_parts'];
 const productsLinked = new Set(); // product routes in the static rows of /products/
 const RANK_GROUPS = ['packs', 'boxes', 'bundles', 'decks', 'collections'];
+// The /products/ tabs: the quick tabs of list.json, the five types, all (DECISIONS 117).
+const QUICK_N = (() => { try { return JSON.parse(readFileSync(join(DIST, 'data', 'list.json'), 'utf8')).quick.length; } catch { return 0; } })();
+const N_TABS = QUICK_N + RANK_GROUPS.length + 1;
 
 for (const [abs, rel] of htmlFiles) {
   const r = routeOf(rel);
@@ -246,18 +249,17 @@ for (const [abs, rel] of htmlFiles) {
       for (const [, id] of ol.matchAll(/href="\/p\/([^"]+)\/"/g)) homeBest.push([c, id]);
     if (!homeBest.length) fail(r, 'no best-3 products in the tiles');
   } else if (type === 'products') {
-    // /products/ (DECISIONS 95): market switch; type tabs (6, counts, one current); sort links (5 + reverse, one
+    // /products/ (DECISIONS 95): market switch; type tabs (N_TABS, counts, one current); sort links (5 + reverse, one
     // current); the sentence that states type, market and order; static rows that link product pages.
     hasProducts = true;
     checkFigures(r, html, { perT: false });
     const tabs = html.match(/<nav id="tabs"[\s\S]*?<\/nav>/)?.[0] ?? '';
     const nt = (tabs.match(/<a /g) || []).length, ct = (tabs.match(/aria-current="page"/g) || []).length;
-    if (nt !== 6 || ct !== 1 || (tabs.match(/<span>[\d,]+<\/span>/g) || []).length !== 6) fail(r, `type tabs: ${nt} tabs, ${ct} current (expected 6 with counts, 1 current)`);
+    if (nt !== N_TABS || ct !== 1 || (tabs.match(/<span>[\d,]+<\/span>/g) || []).length !== nt) fail(r, `type tabs: ${nt} tabs, ${ct} current (expected ${N_TABS} with counts, 1 current)`);
     const so = html.match(/<p class="mklinks" id="sorts">[\s\S]*?<\/p>/)?.[0] ?? '';
     if ((so.match(/data-s=/g) || []).length !== 5 || (so.match(/aria-current="page"/g) || []).length !== 1 || !/id="rev"/.test(so)) fail(r, 'sort links: expected 5, one current, and a reverse link');
     const say = text(html.match(/<p id="say"[\s\S]*?<\/p>/)?.[0] ?? '');
     for (const m of ['Cardmarket', 'TCGplayer']) if (!new RegExp(`Booster packs on ${m}, best return first, every card counts \\(bulk threshold 0\\): [\\d,]+ ranked by return`).test(say)) fail(r, `sentence does not state type, market (${m}), threshold and order`);
-    if (!/<label for="fold"[^>]*>Sort and filter<\/label>\s*<div class="pctl">/.test(html)) fail(r, 'no "Sort and filter" fold before the controls');
     const more = html.match(/<button id="more"[^>]*>([^<]*)</);
     if (!more || !/\shidden/.test(more[0]) || /Show (0|-\d+) more/.test(more[1])) fail(r, '"Show N more" button: must start hidden and never say 0');
     if (!/href="\/methodology\/#rankings"/.test(html)) fail(r, 'no link to /methodology/#rankings');

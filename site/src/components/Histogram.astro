@@ -5,14 +5,16 @@
 // Other uses (home, DECISIONS 84) pass `linear`, their own tick values and format, axis title, description and lines.
 import { money } from '../lib/format';
 
-interface Mark { v: number; label: string; cls: string; left?: boolean }
+interface Mark { v: number; label: string; cls: string }
 interface Props {
   mc: any; currency: string; label: string; noun?: { one: string; many: string };
   linear?: boolean; ticks?: number[]; fmt?: (v: number) => string; axis?: string; desc?: string; marks?: Mark[];
 }
 const { mc, currency, label, noun = { one: 'pack', many: 'packs' }, linear = false } = Astro.props;
 
-const W = 460, H = 236, L = 34, R = 10, T = 26, B = 38;
+// Each mark's label sits right of its line on a row of its own (ROW apart) so labels never overlap; T leaves room for two.
+const W = 460, H = 252, L = 34, R = 10, T = 42, B = 38, ROW = 16;
+const rowY = (i: number) => 14 + i * ROW;
 const edges: number[] = mc.hist.edges;
 const n: number = mc.n;
 const shares: number[] = mc.hist.shares;
@@ -48,7 +50,7 @@ const desc = Astro.props.desc ?? `Histogram of ${n.toLocaleString('en-US')} simu
 const cap = noun.one.charAt(0).toUpperCase() + noun.one.slice(1);
 const axis = Astro.props.axis ?? `${cap} value, ${currency} (log scale)`;
 const marks: Mark[] = Astro.props.marks ?? [
-  { v: mc.median, label: `Typical ${money(mc.median, currency)}`, cls: 'median', left: true },
+  { v: mc.median, label: `Typical ${money(mc.median, currency)}`, cls: 'median' },
   { v: mc.mean, label: `Average ${money(mc.mean, currency)}`, cls: 'mean' },
 ];
 ---
@@ -67,9 +69,7 @@ const marks: Mark[] = Astro.props.marks ?? [
       <text x={x(t).toFixed(1)} y={H - B + 16} text-anchor="middle">{fmt(t)}</text>
     </g>
   ))}
-  {marks.map((m) => <line class={m.cls} x1={x(m.v).toFixed(1)} x2={x(m.v).toFixed(1)} y1={T - 12} y2={H - B} />)}
-  {marks.map((m) => m.left
-    ? <text class="lbl" x={(x(m.v) - 5).toFixed(1)} y={T - 6} text-anchor="end">{m.label}</text>
-    : <text class="lbl" x={(x(m.v) + 5).toFixed(1)} y={T - 6}>{m.label}</text>)}
+  {marks.map((m, i) => <line class={m.cls} x1={x(m.v).toFixed(1)} x2={x(m.v).toFixed(1)} y1={rowY(i) - 10} y2={H - B} />)}
+  {marks.map((m, i) => <text class="lbl" x={(x(m.v) + 5).toFixed(1)} y={rowY(i)}>{m.label}</text>)}
   <text x={(L + W - R) / 2} y={H - 4} text-anchor="middle">{axis}</text>
 </svg>

@@ -1,6 +1,6 @@
 ---
 // Search box for products and sets. Place once per page (the script in Base.astro wires it up; ids are fixed).
-// With JS: type to search /data/search.txt (fetched on the first keystroke), up to 8 results, Enter opens the first.
+// With JS: type to search /data/search.txt (fetched on the first keystroke), up to 8 results, Enter opens the product only when exactly one matches, else /products/?q=<text>.
 // Without JS: the box stays hidden and a plain link to the list of all products shows instead.
 ---
 <form class="srch" role="search" action="/products/">

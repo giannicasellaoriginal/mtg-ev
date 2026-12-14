@@ -20,9 +20,12 @@ import { groupLabels } from './rules';
 export const STEP = 100;
 export const MIN_VALUE = 1;
 export const MIN_PRICE = 1;
-export const TYPES = [...GROUPS.map((g) => g.key), 'all'];
-export const TYPE_TAB: Record<string, string> = { packs: 'Packs', boxes: 'Boxes', bundles: 'Bundles', decks: 'Decks', collections: 'Collections', all: 'All' };
-export const TYPE_TITLE: Record<string, string> = { packs: 'Booster packs', boxes: 'Boxes and cases', bundles: 'Bundles', decks: 'Decks', collections: 'Collections', all: 'All products' };
+// Quick tabs (DECISIONS 117): the groups of rules.json `groups` and "to check", in this order (list.json `quick`).
+export const QUICK: [string, string][] = [...Object.entries(groupLabels), ['to_check', 'To check']];
+// The tabs of /products/ in order (quick tabs first) and their labels; TYPE_TITLE names the tab in sentences.
+export const TYPES = [...QUICK.map(([q]) => q), ...GROUPS.map((g) => g.key), 'all'];
+export const TYPE_TAB: Record<string, string> = { ...Object.fromEntries(QUICK), packs: 'Packs', boxes: 'Boxes', bundles: 'Bundles', decks: 'Decks', collections: 'Collections', all: 'All' };
+export const TYPE_TITLE: Record<string, string> = { ...Object.fromEntries(QUICK), packs: 'Booster packs', boxes: 'Boxes and cases', bundles: 'Bundles', decks: 'Decks', collections: 'Collections', all: 'All products' };
 // Group names in sentences ("12th best return of 515 booster packs").
 export const GROUP_NOUN: Record<string, { one: string; many: string }> = {
   packs: { one: 'booster pack', many: 'booster packs' },
@@ -33,11 +36,10 @@ export const GROUP_NOUN: Record<string, { one: string; many: string }> = {
 };
 export const MK: Record<string, string> = { cardmarket: 'eur', tcgplayer: 'usd' };
 export const groupKey = (r: Row) => GROUPS[r.group].key;
-export const typeCount = (t: string) => (t === 'all' ? rows().length : rows().filter((r) => groupKey(r) === t).length);
-// Quick filters (DECISIONS 117): the groups of rules.json `groups` and "to check", in this order (list.json `quick`).
-export const QUICK: [string, string][] = [...Object.entries(groupLabels), ['to_check', 'To check']];
 export const inQuick = (r: Row, q: string) => (q === 'to_check' ? r.toCheck : r.groups.includes(q));
-export const quickCount = (q: string, t: string) => rows().filter((r) => (t === 'all' || groupKey(r) === t) && inQuick(r, q)).length;
+// A tab's rows: a product type, a quick tab or all.
+export const inType = (r: Row, t: string) => t === 'all' || groupKey(r) === t || inQuick(r, t);
+export const typeCount = (t: string) => rows().filter((r) => inType(r, t)).length;
 export const typeHref = (t: string, k = 'cardmarket') => `/products/?type=${t}${k === 'cardmarket' ? '' : `&mkt=${MK[k]}`}`;
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
@@ -87,7 +89,7 @@ const memo = new Map<string, { ranked: Row[]; used: Row[]; rest: Row[]; total: n
 export function byReturn(type: string, k: string, t = 0) {
   const key = `${type}|${k}|${t}`;
   if (memo.has(key)) return memo.get(key)!;
-  const list = type === 'all' ? rows() : rows().filter((r) => groupKey(r) === type);
+  const list = rows().filter((r) => inType(r, type));
   const ranked: { r: Row; key: number }[] = [], rest: Row[] = [];
   for (const r of list) if (ranks(r, k)) ranked.push({ r, key: retKey(r, k, t) }); else rest.push(r);
   ranked.sort((a, b) => b.key - a.key || byName(a.r, b.r));
@@ -134,7 +136,7 @@ export function rowHtml(r: Row, k: string, setNames: Map<string, string>) {
 }
 
 // The bulk threshold in sentences (same words as products.js).
-export const sayBulk = (t: number, cur: string) => (t ? `cards under ${money(t, cur, 0)} count as 0 (bulk threshold ${money(t, cur, 0)})` : 'every card counts (bulk threshold 0)');
+export const sayBulk = (t: number, cur: string) => (t ? `cards under ${money(t, cur, 0)} count as 0` : 'every card counts (bulk threshold 0)');
 // The sentence that states what the list shows, in what order (same words as products.js say()).
 export const sayReturn = (t: string, label: string, cur: string, n: number, rest: number, shown: number, struck = 0) =>
   `${TYPE_TITLE[t]} on ${label}, best return first, ${sayBulk(0, cur)}: ${n.toLocaleString('en-US')} ranked by return` +
