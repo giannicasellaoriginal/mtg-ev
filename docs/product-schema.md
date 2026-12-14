@@ -11,7 +11,7 @@ only with the PM's agreement, and record the change in `pipeline/DECISIONS.md`.
 ## Files (under `data/out/`)
 | File | Content | Target size |
 |---|---|---|
-| `index.json` | one row per product: id, name, set, category, kind, status, per market {value, sellable_1/_2/_5 (sellable value at bulk threshold 1, 2, 5; DECISIONS 99), median, pack_price, return, share_worth_more} | ≤ 1 KB per product |
+| `index.json` | one row per product: id, name, set, category, kind, status, per market {value, sellable_1/_2/_5 (sellable value at bulk threshold 1, 2, 5; DECISIONS 99), median, pack_price, return, share_worth_more, share_worth_more_1/_2/_5 (119)} | ≤ 1 KB per product |
 | `products/<id>.json` | everything one product page shows (below) | ≤ 30 KB |
 | `cards/<xx>.json` | the ONE card table (v0.7 prep, DECISIONS 79), 256 files by the first two characters of the card key `<uuid>:<finish>`: name, number, set, rarity, price per market, `converted` flags | ~0.1 MB each |
 | `sets/<set>.json` | the sheets (key, weight) and decks (slot, key, count) of this set's products; keys point into `cards/` | per set |
@@ -46,7 +46,9 @@ markets.<cardmarket|tcgplayer>:
   currency, price_basis, value (exact expected value, full prices),
   sellable_by {"0","1","2","5"}: exact value excluding bulk at each threshold ("0" = nothing is bulk = value; default, DECISIONS 76),
   mc: {n, seed, mean, stderr, z, median, p10, p90, hist {edges, shares}, tails {ref: P(value > ref)},
-       zero_share_by {"0","1","2","5"}}         # packs and composites with random parts only
+       sellable_by {"0","1","2","5": {mean, stderr, z, median, p10, p90, hist_shares*, tails*}},
+       zero_share_by {"0","1","2","5"}, sellable_hist_range [lo, hi]*}   # packs and composites with random parts only
+       # * thresholds 1, 2, 5 only (DECISIONS 119); "0" = the top-level hist and tails
   pack_price: {value, measure, low, date, source, source_url, share_worth_more (P(value >= price)), share_worth_more_by {"0","1","2","5"}: same with the sellable value at each threshold} | null
   coverage: {priced, converted, missing, total, value_share_unpriced, missing_card_share}
   slots: [{sheet or part, expected_cards, avg_value, contribution}]   # "where the value is"
@@ -174,3 +176,18 @@ No schema bump (additive, like 87/97/104).
   message}` (both used prices 2–10× apart). Order: 108's, then 114's price checks.
 - **Tokens** (115): `markets.<m>.coverage.unpriced_tokens` = card entries that are tokens with no price in either
   market (valued 0, not counted in `missing` or the unpriced shares). The product note code `tokens` is gone.
+
+## Changes in v0.8 (Ada): distributions at every bulk threshold (DECISIONS 119)
+No schema bump (additive). From the same simulated draws as the full value (so draw by draw sellable ≤ full, and
+threshold 5 ≤ 2 ≤ 1):
+- **`mc.sellable_by.<1|2|5>`** add `hist_shares` (50 shares, 4 decimals) and `tails` {ref: P(sellable > ref)} (same
+  refs as the top-level `tails`, 4 decimals). The median, p10, p90 were already there. `"0"` is unchanged (no hist:
+  the top-level `hist` and `tails` are threshold 0, identical to before).
+- **`mc.sellable_hist_range`** `[lo, hi]`: one log scale for the three thresholds; bin k runs from edge k to edge k + 1,
+  edge k = lo × (hi / lo)^(k / 50); lo = the smallest non-zero sellable draw (at least 0.01), hi = the largest. Draws
+  worth 0 are not in `hist_shares` (they sum to 1 − `zero_share_by.<t>`); draws under lo (never) or over hi (never)
+  would count in the first or last bin. Edges are not listed, to keep the file small.
+- `pack_price.share_worth_more_by` was already per threshold; **`index.json`** market rows add `share_worth_more_1`,
+  `_2`, `_5` next to `share_worth_more` (null when it is).
+- **`rules.json`** thresholds add `spikes.SUPPORT_RATIO` (1.5), `spikes.SUPPORT_COUNT` (2), `spikes.MIN_GAP` (0.25):
+  DECISIONS 113's refinement (a Cardmarket price backed by recent sales, or a change under 0.25, is not replaced).

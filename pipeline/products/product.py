@@ -289,22 +289,8 @@ def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SE
                 pp["return"] = (value - pp["value"]) / pp["value"]
             mk["pack_price"] = pp
             if sim is not None:
-                refs = [r for r in REFS if r <= max(50.0, 20 * value)]
-                st = mc.summarize(sim[STRIDE * i], value, refs, se=sim_se[STRIDE * i])
-                st["seed"] = seed
-                st["sellable_by"] = {}
-                st["zero_share_by"] = {}
-                for j, t in enumerate(THRESHOLDS):
-                    sj = mc.summarize(sim[STRIDE * i + 1 + j], float(exact[STRIDE * i + 1 + j]), refs, hist=False,
-                                      se=sim_se[STRIDE * i + 1 + j])
-                    st["sellable_by"][f"{t:g}"] = {k2: sj[k2] for k2 in ("mean", "stderr", "z", "median", "p10", "p90")}
-                    st["zero_share_by"][f"{t:g}"] = float((sim[STRIDE * i + 1 + j] == 0).mean())
-                zs = [("full", st["z"])] + [(f"sellable@{t}", st["sellable_by"][t]["z"]) for t in st["sellable_by"]]
-                bad = [(lab, z) for lab, z in zs if not abs(z) <= Z_MAX]
-                if bad:
-                    raise Quarantine("z_check", f"{m}: simulated mean disagrees with the exact value "
-                                                f"({', '.join(f'{lab} z={z:.2f}' for lab, z in bad)})")
-                mk["mc"] = st
+                mrows = slice(STRIDE * i, STRIDE * (i + 1))
+                mk["mc"] = mc_stats(m, sim[mrows], sim_se[mrows], exact[mrows], seed)
             # where the value is
             slots = defaultdict(lambda: [0.0, 0.0] + [0.0] * len(THRESHOLDS))
             for (part, slot, k, e), c in zip(rows, col_row):
@@ -360,6 +346,31 @@ def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SE
                                                                   f"({type(e).__name__}: {e})"})
         doc["markets"] = {}
         return Result(pid, doc)
+
+
+def mc_stats(m: str, sim: np.ndarray, se: np.ndarray, exact: np.ndarray, seed: int) -> dict:
+    """One market's `mc` from its STRIDE simulated rows (full value, then sellable at each threshold, same draws);
+    a simulated mean > Z_MAX standard errors from the exact value quarantines the product (DECISIONS 9)."""
+    value = float(exact[0])
+    refs = [r for r in REFS if r <= max(50.0, 20 * value)]
+    st = mc.summarize(sim[0], value, refs, se=se[0])
+    st["seed"] = seed
+    st["sellable_by"] = {}
+    st["zero_share_by"] = {}
+    for j, t in enumerate(THRESHOLDS):
+        sj = mc.summarize(sim[1 + j], float(exact[1 + j]), refs, hist=False, se=se[1 + j])
+        st["sellable_by"][f"{t:g}"] = {k: sj[k] for k in ("mean", "stderr", "z", "median", "p10", "p90")}
+        st["zero_share_by"][f"{t:g}"] = float((sim[1 + j] == 0).mean())
+    above = [j for j, t in enumerate(THRESHOLDS) if t > 0]   # DECISIONS 119: "0" is the top-level hist and tails
+    st["sellable_hist_range"], hists = mc.sellable_hists([sim[1 + j] for j in above], refs)
+    for j, h in zip(above, hists):
+        st["sellable_by"][f"{THRESHOLDS[j]:g}"].update(h)
+    bad = [(lab, z) for lab, z in [("full", st["z"])] + [(f"sellable@{t}", x["z"]) for t, x in st["sellable_by"].items()]
+           if not abs(z) <= Z_MAX]
+    if bad:
+        raise Quarantine("z_check", f"{m}: simulated mean disagrees with the exact value "
+                                    f"({', '.join(f'{lab} z={z:.2f}' for lab, z in bad)})")
+    return st
 
 
 SPIKE_NOTE_SHARE = 0.01   # a replaced or kept-low card price is named when worth >= 1% of the market's value

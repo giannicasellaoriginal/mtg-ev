@@ -52,7 +52,9 @@ def index_row(res: P.Result) -> dict:
                  **{f"sellable_{t}": r(x["sellable_by"].get(t)) if x["shown"] else None for t in ("1", "2", "5")},
                  "median": r((x.get("mc") or {}).get("median")) if x["shown"] else None,
                  "pack_price": pp.get("value"), "return": r(pp.get("return")) if x["shown"] else None,
-                 "share_worth_more": r(pp.get("share_worth_more")) if x["shown"] else None}
+                 "share_worth_more": r(pp.get("share_worth_more")) if x["shown"] else None,
+                 **{f"share_worth_more_{t}": r((pp.get("share_worth_more_by") or {}).get(t)) if x["shown"] else None
+                    for t in ("1", "2", "5")}}   # DECISIONS 119
         if x.get("pack_price_not_used"):   # DECISIONS 87: the sealed price exists but fails a sanity rule
             nu = x["pack_price_not_used"]
             mk[m]["price_not_used"] = nu["code"]

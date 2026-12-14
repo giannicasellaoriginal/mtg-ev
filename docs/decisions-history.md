@@ -1,4 +1,4 @@
-# Decisions history (items 1–115)
+# Decisions history (items 1–119)
 
 The full record, oldest first, as written at the time. Item numbers are stable; code cites them as "DECISIONS N". Current rulings: `pipeline/DECISIONS.md` (data) and `site/DECISIONS.md` (site). Read this file only to learn why a ruling exists.
 Not kept up to date: where this file and a current DECISIONS file disagree, the current one wins.
@@ -940,6 +940,26 @@ Not kept up to date: where this file and a current DECISIONS file disagree, the 
     `rules.json` next to `index.json` from the module constants (`products/rules.py`): thresholds by
     `<module>.<CONSTANT>` and every published code with a label (and a one-line why for sealed-price codes). A test
     checks that every code the engine's source can emit has a label and no label is stale. Figures unchanged.
+
+## v0.8 data round 2 (Ada): spike refinement, distributions per threshold
+113 (refinement; user, on Quinn's Q-spike recommendations 1 and 3). **A Cardmarket price backed by recent sales is
+    not an outlier:** ≥ 2 (`spikes.SUPPORT_COUNT`) of trend, avg7, avg within 1.5× (`SUPPORT_RATIO`) of the price
+    (trend is the price, so one of avg7 / avg is enough). **A detection changing the price by < 0.25
+    (`MIN_GAP`, EUR or USD: one rule for both markets) is ignored**, above and below.
+    - **Counts (cached inputs of 12-10, every card):** Cardmarket replaced 505 → 31 (151 dropped as backed by sales,
+      323 as a gap < €0.25), kept low 315 → 241; TCGplayer replaced 374 → 372, kept low 110 → 102 (gap only).
+      198 Cardmarket and 13 TCGplayer product values move > 1%, all upward (prices no longer replaced).
+    - **Examples:** LEA Demonic Hordes trend €1,637.69 (avg7 €1,492.83) kept, was €735.75; WWK Jace, the Mind
+      Sculptor foil €569.32 kept, was €204.47; PVOW Investigator's Journal foil €0.79 → €0.64 no longer applied (gap).
+      VOW Belligerent Guest (109's own case: trend €9.50, avg7 €7.30 from one €80 sale, avg €0.04, low €0.02) is now
+      kept at €9.50: VOW Theme Booster Red €11.37 → €21.70.
+119. **Distributions at every bulk threshold (user: "everything follows the bulk threshold").** The simulation already
+    valued every draw at thresholds 0, 1, 2, 5 (median, p10, p90, zero share, share worth more than the price); it now
+    also publishes the histogram and the "chance worth more than" tails per threshold, from the same draws. Thresholds
+    1, 2, 5 share one log scale given as `[lo, hi]` (edges not listed) with shares to 4 decimals, and draws worth 0
+    are left out of the shares (they are `zero_share_by`). Threshold 0 is byte-identical to before. Pilot files grow
+    ~2.4–3.4 KB (largest: JMP booster pack 28.1 → 29.8 KB, under the 30 KB target; listing 51 edges per market would
+    have put it over). Run time: ~30 ms more per product (two markets) for the summaries; the draws are unchanged.
 
 ## Items 95–111 as written (newest first), moved from DECISIONS.md on 2026-12-11
 
