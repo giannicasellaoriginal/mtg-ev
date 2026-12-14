@@ -9,6 +9,7 @@ import numpy as np
 
 from safe_name import safe_stem
 from products import product as P
+from products.groups import groups_of
 
 
 def dump(path: Path, obj) -> int:
@@ -53,11 +54,15 @@ def index_row(res: P.Result) -> dict:
                  "pack_price": pp.get("value"), "return": r(pp.get("return")) if x["shown"] else None,
                  "share_worth_more": r(pp.get("share_worth_more")) if x["shown"] else None}
         if x.get("pack_price_not_used"):   # DECISIONS 87: the sealed price exists but fails a sanity rule
-            mk[m]["price_not_used"] = x["pack_price_not_used"]["code"]
+            nu = x["pack_price_not_used"]
+            mk[m]["price_not_used"] = nu["code"]
+            if nu.get("value"):            # DECISIONS 117: the struck-through price and the return it would give
+                mk[m]["unused_price"] = nu["value"]
+                mk[m]["unused_return"] = r((x["value"] - nu["value"]) / nu["value"]) if x["shown"] else None
         if pp.get("warning"):              # DECISIONS 107: the price is used, with a warning
             mk[m]["price_warning"] = pp["warning"]["code"]
     row = {"id": d["id"], "name": d["name"], "set": d["set"]["code"], "category": d["category"], "kind": d["kind"],
-           "status": d["status"], "markets": mk}
+           "status": d["status"], "groups": groups_of(d), "markets": mk}
     if d.get("to_check"):                  # DECISIONS 108: codes only, each once
         row["to_check"] = list(dict.fromkeys(t["code"] for t in d["to_check"]))
     return row
@@ -108,6 +113,10 @@ class SetTables:
             row = {"name": c.get("name"), "number": c.get("number"), "set": c.get("setCode"),
                    "rarity": c.get("rarity"), **shop_ids(c, k[1])}
             row = {f: v for f, v in row.items() if v is not None}
+            if k[1] != "normal" and c.get("foilLabel"):   # DECISIONS 118: special foils only, never the normal finish
+                row["finish_label"] = c["foilLabel"]
+            if c.get("frame"):
+                row["frame"] = c["frame"]
             row["price"] = {m: (None if np.isnan(pr[m][j]) else float(pr[m][j])) for m in pr}
             conv = [m for m in part["sources"] if part["sources"][m][j] == "converted"]
             if conv:

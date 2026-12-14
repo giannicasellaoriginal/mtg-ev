@@ -152,6 +152,13 @@ No schema bump (additive, like 87/97/104).
 - **`status.json`**: `counts.price_warnings`, `counts_by_reason.price_warnings {code: n}`, `price_warnings: [{id,
   market, code, value}]`; `counts.to_check`, `to_check: [{id, name, set, codes}]` (kept in `status_all.json`).
 
+## Changes in v0.8 (Ada): unused price, groups, card labels (DECISIONS 117, 118)
+- **`index.json`** market rows: `unused_price` and `unused_return` ((value - price) / price, as `return`) next to
+  `price_not_used`; the product document already holds the price in `pack_price_not_used.value`. Row top level:
+  `groups: ["main" | "secret_lair"]` (possibly empty); product `set.type` (MTGJSON set type) added for it.
+  `rules.json`: `groups: {group: {label}}`.
+- **`cards/<xx>.json`** rows: `finish_label` (string; foil/etched keys only) and `frame` (string), both omitted if absent.
+
 ## Changes in v0.8 data round (Ada): Quinn's audit (DECISIONS 112–114)
 - **`markets.<m>.coverage.missing_card_share`** (112): share of the expected cards with no price in either market.
   A market is also hidden (`shown: false`, reason `too_many_unpriced`) when it is > 0.10 or the value is 0.

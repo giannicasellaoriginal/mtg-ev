@@ -42,10 +42,17 @@ and its long form goes to the history file. Never two versions of a rule.
   its contents bought separately. `price_far_above_value`: a used price > 5× the card value; `markets_apart`: both
   used prices 2–10× apart (114). Data: product `to_check`, index `to_check`, status `to_check`. New checks go here.
 - Price checks compare a product only with **identical** products inside bundles, never "similar" ones (97).
+- **A price not used is still published (117):** index row `unused_price` and `unused_return` (return the price would
+  give on the full value), only next to `price_not_used`; `pack_price`, `return` and rankings stay null.
 
 ## Output and platform
 - `data/out/` on main: the 14 pilots, `status_all.json`, `data_sha.txt`. Full output: orphan branch `data`, one commit
   force-pushed daily; card table in 256 shards, Windows-safe names (78, 79, 91).
+- **Groups (117):** index row `groups` from category, subtype and the set's type (`products/groups.py`): `main` =
+  booster pack/box, subtype play/draft/set/collector/default, set type expansion/core/masters/draft_innovation;
+  `secret_lair` = subtype secret_lair(_bundle). Labels in `rules.json` `groups`. `to_check` codes are in the row (108).
+- **Card finish and frame labels (118):** card rows `finish_label` (special foil from `promoTypes`, foil/etched keys
+  only) and `frame` (borderless > showcase > extended art > full art), from `products/card_labels.py`; omitted if absent.
 - **`rules.json`** (next to `index.json`): every threshold the site explains and every published code's label, written
   from the module constants (`products/rules.py`); the site reads it and never restates them (116).
 - Card table rows carry shop ids `mcm` (Cardmarket) and `tcg` (TCGplayer; etched product for etched) for links (111).

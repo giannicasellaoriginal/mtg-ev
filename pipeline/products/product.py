@@ -175,7 +175,8 @@ def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SE
     st = (W["sets"].get(p["setCode"]) if p else None) or {}
     doc = {
         "schema": SCHEMA, "id": pid, "name": p["name"] if p else None, "uuid": uuid,
-        "set": {"code": p["setCode"] if p else None, "name": st.get("name"), "released": st.get("releaseDate")},
+        "set": {"code": p["setCode"] if p else None, "name": st.get("name"), "released": st.get("releaseDate"),
+                "type": st.get("type")},
         "category": p.get("category") if p else None, "subtype": p.get("subtype") if p else None,
         "kind": None, "status": "ok", "reasons": [], "notes": [],
         "sources": {"mtgjson_version": W["snapshot"].get("mtgjson_version"),

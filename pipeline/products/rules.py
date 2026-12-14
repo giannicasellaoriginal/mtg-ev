@@ -4,6 +4,7 @@ Threshold names are `<module>.<CONSTANT>`, as in measure.py's `--set`."""
 
 from __future__ import annotations
 
+from . import groups
 from . import montecarlo as mc
 from . import price_sanity as S
 from . import product as P
@@ -93,5 +94,6 @@ def codes() -> dict:
 
 def doc() -> dict:
     return {"schema": P.SCHEMA, "thresholds": thresholds(), "codes": codes(),
+            "groups": {g: {"label": label} for g, label in groups.LABELS.items()},
             "markets": {m: {"name": S.NAME[m], "currency": CURRENCY[m], "symbol": S.SYMBOL[m],
                             "measure": S.MEASURE[m], "price_basis": P.PRICE_BASIS[m]} for m in MARKETS}}
