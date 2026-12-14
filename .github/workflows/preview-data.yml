@@ -25,9 +25,6 @@ jobs:
     concurrency:
       group: preview-data-${{ github.ref_name }}
       cancel-in-progress: true
-    env:
-      BASE: ${{ runner.temp }}/base
-      OUT: ${{ runner.temp }}/out
     steps:
       - uses: actions/checkout@v5
 
@@ -55,6 +52,7 @@ jobs:
       - name: Sample products from main's data
         run: |
           set -euo pipefail
+          BASE="$RUNNER_TEMP/base" OUT="$RUNNER_TEMP/out"
           MTGEV_SAMPLE=1 node site/scripts/fetch-data.mjs --require --branch data --dest "$BASE"
           python pipeline/data_branch.py sample "$BASE" "$OUT" > "$RUNNER_TEMP/ids.txt"
           python pipeline/data_branch.py seed "$OUT"
@@ -63,6 +61,7 @@ jobs:
       - name: Build the sample
         run: |
           set -euo pipefail
+          OUT="$RUNNER_TEMP/out"
           python pipeline/build_products.py --quiet --workers "$(nproc)" --out "$OUT" $(cat "$RUNNER_TEMP/ids.txt")
           python pipeline/data_branch.py slim "$OUT" "$OUT/status_all.json"
           du -sh "$OUT"
@@ -79,7 +78,7 @@ jobs:
           GIT_COMMITTER_EMAIL: 41898183+github-actions[bot]@users.noreply.github.com
         run: |
           set -euo pipefail
-          cd "$OUT"
+          cd "$GIT_WORK_TREE"
           git add -A
           commit=$(git commit-tree "$(git write-tree)" -m "Preview data $(date -u +%F) from ${GITHUB_SHA::7} [CF-Pages-Skip]")
           git push --force origin "$commit:refs/heads/data-$GITHUB_REF_NAME"
