@@ -10,9 +10,10 @@ Read this, then `pipeline/DECISIONS.md` (data rulings). Output format: `docs/pro
 | `build_products.py` | CLI and orchestration: value products (parallel workers), then call the writers below |
 | `build_output.py` | writers: product dump, history line, index row, `SetTables` (card table shards, set files) |
 | `build_rules.py` | after-build rules rewriting written files: `apply_parts_rule` (97), `apply_to_check` (108, 114) |
-| `build_status.py` | `status.json` document, run summary, peak memory |
+| `build_status.py` | `status.json` document (with source times), `sources_log.jsonl`, run summary, peak memory |
 | `inputs.py` | inputs (downloads or cache) → `W`, sealed prices, guide; offline runs reuse the saved world `cache/world.pickle` |
-| `products/world.py` | loads MTGJSON + prices into one plain dict `W` (the "world") |
+| `products/world.py` | loads MTGJSON (contents) into one plain dict `W` (the "world") |
+| `products/card_prices.py` | card prices per market from its own file: Cardmarket guide, tcgcsv (DECISIONS 120) |
 | `products/model.py` | compiles a product's `contents` into a node tree (packs, sheets, decks, variables); finishes; re-exports the names below |
 | `products/nodes.py` | tree nodes (`Pack`, `SheetModel`, `Fixed`, `Group`, `Variable`), `Quarantine`, exact draw maths, `linear_rows`, `tree_value` |
 | `products/pricer.py` | `MARKETS`, `CURRENCY`, `OTHER`; `Pricer`: own, other face, converted price of a card key |
@@ -21,7 +22,7 @@ Read this, then `pipeline/DECISIONS.md` (data rulings). Output format: `docs/pro
 | `products/composition.py` | plain-English pack composition |
 | `products/composition_words.py` | small text helpers and the plain-text rendering of a composition (DECISIONS 85) |
 | `products/composition_packs.py` | one pack's slots, rarity mix and foil odds from the compiled model |
-| `products/sealed_prices.py` | sealed price per market (Cardmarket guide, tcgcsv) |
+| `products/sealed_prices.py` | sealed price per market (Cardmarket guide, tcgcsv); fetches the tcgcsv files |
 | `products/price_sanity.py` | sealed-price rules: not used / warning / to check |
 | `products/rules.py` | `rules.json`: thresholds and the plain-English label of every published code (DECISIONS 116) |
 | `products/spikes.py` | card prices far from their own market's signals replaced (both markets) |

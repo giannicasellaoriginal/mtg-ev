@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 
 from safe_name import safe_stem
+from products import card_prices
 from products import product as P
 from products.groups import groups_of
 
@@ -38,7 +39,8 @@ def history_line(res: P.Result, W: dict, built: str) -> dict:
         if st == {}:
             for k in ("median", "p10", "p90"):
                 del mk[m][k]
-    return {"date": W["snapshot"].get("prices_today_date") or built, "source": "daily",
+    dates = {m: day or built for m, day in P.prices_dates(W).items()}    # DECISIONS 120: each market's own date
+    return {"dates": dates, "source": "daily",
             "usd_per_eur": W["snapshot"].get("ecb_usd_per_eur"), "markets": mk}
 
 
@@ -80,10 +82,10 @@ def shard_of(key: str) -> str:
 
 
 def shop_ids(card: dict, finish: str) -> dict:
-    """The card's shop ids for links (DECISIONS 111): `mcm` (Cardmarket) and `tcg` (TCGplayer; its etched product for
-    an etched finish). Missing ids are left out."""
+    """The card's shop ids for links (DECISIONS 111): `mcm` (Cardmarket) and `tcg` (TCGplayer: the product its price
+    comes from, card_prices.tcg_id, else its main product). Missing ids are left out."""
     ids = card.get("identifiers") or {}
-    tcg = (ids.get("tcgplayerEtchedProductId") if finish == "etched" else None) or ids.get("tcgplayerProductId")
+    tcg = card_prices.tcg_id(card, finish) or ids.get("tcgplayerProductId")
     return {f: v for f, v in (("mcm", ids.get("mcmId")), ("tcg", tcg)) if v}
 
 
@@ -95,7 +97,7 @@ class SetTables:
     Dropped in v0.7 prep because nothing reads them: `scryfall_id` (card links use the Cardmarket id `mcm`) and `cm_guide` (a
     per-card price-agreement check of the retired CHK pipeline, DECISIONS 110)."""
 
-    def __init__(self, W: dict, guide=None):
+    def __init__(self, W: dict):
         self.W = W
         self.cards: dict[str, dict] = {}
         self.sets: dict[str, dict] = {}

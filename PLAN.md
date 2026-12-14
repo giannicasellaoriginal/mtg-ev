@@ -57,6 +57,9 @@ cheaply through the day when each market updates, and build within a couple of h
   file is unpriced (no fallback). Do all 4 steps now. MTGJSON stays the source of contents and booster odds, and
   only maybe of backfill. Prices already in the history are kept; only how new days are added changes.
 
+## U. Upcoming products
+Planned in `docs/upcoming-products-plan.md` (decisions, facts check, manual products, look and feel). Nothing built.
+
 ## C. Carried over from the old plan
 - "Best deal in <set>" line on set pages.
 - Demand test: one post on r/mtgfinance around a set release, before more polish or other games.

@@ -12,7 +12,8 @@ and its long form goes to the history file. Never two versions of a rule.
   where it helps the reader, deferred, numbers render without it. `check.mjs`: correctness checks, and a page type
   fails when its largest page is > 2× its baseline (92, 103).
 - **Data:** `npm run build` fetches branch `data` into `data/full/` (falls back to the pilots); previews and test
-  builds use a ~220-product sample (`MTGEV_SAMPLE=1`), main uses every product (83, 96).
+  builds use a ~220-product sample (`MTGEV_SAMPLE=1`), main uses every product (83, 96). A preview of branch X
+  uses `data-X` when it exists: X's own pipeline on that sample (`preview-data.yml`), with its own /status/.
 
 ## Structure
 - Nav `Products · Methodology`, status in the footer. Landing `/` with type tiles (best 3 returns each); one

@@ -26,7 +26,7 @@ from pathlib import Path
 import history
 from build_output import SetTables, dump, history_line, index_row
 from build_rules import apply_parts_rule, apply_to_check
-from build_status import peak_memory_mb, print_summary, status_doc
+from build_status import log_sources, peak_memory_mb, print_summary, status_doc
 from inputs import load_live
 from safe_name import safe_stem
 from products import montecarlo as mc
@@ -88,18 +88,18 @@ def product_ids(W: dict, uuids: list[str]) -> dict[str, str]:
 _CTX: dict = {}
 
 
-def _set_context(W, sp, guide, out: Path, n: int, write_history: bool, built: str) -> None:
-    _CTX.update(W=W, sp=sp, guide=guide, out=out, n=n, write_history=write_history, built=built)
+def _set_context(W, sp, out: Path, n: int, write_history: bool, built: str) -> None:
+    _CTX.update(W=W, sp=sp, out=out, n=n, write_history=write_history, built=built)
 
 
 def _init_worker(source: str, out: Path, n: int, write_history: bool, built: str) -> None:
     """Spawned worker (Windows): load the same inputs from the cache the main process has just filled."""
     if source == "fixture":
         W = Wd.load_fixture(FIXTURE)
-        sp, guide = FixtureSealedPrices(W), None
+        sp = FixtureSealedPrices(W)
     else:
-        W, sp, guide, _ = load_live(offline=True, quiet=True)
-    _set_context(W, sp, guide, out, n, write_history, built)
+        W, sp, _ = load_live(offline=True, quiet=True)
+    _set_context(W, sp, out, n, write_history, built)
 
 
 def sealed_parts(W: dict, uuid: str, ids: dict) -> list[dict]:
@@ -114,10 +114,9 @@ def evaluate_one(task: tuple) -> dict:
     uuid, pid = task[:2]
     parts = task[2] if len(task) > 2 else None
     C = _CTX
-    W, guide = C["W"], C["guide"]
+    W = C["W"]
     t = time.perf_counter()
     res = P.evaluate(W, uuid, C["sp"], n=C["n"], pid=pid)
-    res.doc["sources"]["guide_date"] = guide[0].get("date") if guide else None
     res.seconds = time.perf_counter() - t
     d = res.doc
     if parts:
@@ -157,9 +156,9 @@ HEAVY_FIRST = {"booster_case": 0, "bundle_case": 0, "limited_aid_case": 0, "box_
                "bundle": 2, "prerelease_kit": 2}
 
 
-def _pool(workers: int, source: str, W, sp, guide, out: Path, n: int, write_history: bool, built: str):
+def _pool(workers: int, source: str, W, sp, out: Path, n: int, write_history: bool, built: str):
     if sys.platform != "win32" and "fork" in mp.get_all_start_methods():
-        _set_context(W, sp, guide, out, n, write_history, built)   # forked workers share the loaded inputs
+        _set_context(W, sp, out, n, write_history, built)   # forked workers share the loaded inputs
         return mp.get_context("fork").Pool(workers)
     return mp.get_context("spawn").Pool(workers, initializer=_init_worker,
                                         initargs=(source, out, n, write_history, built))
@@ -178,7 +177,7 @@ def _split_skipped(W: dict, uuids: list[str]) -> tuple[list, list]:
     return skipped, todo
 
 
-def _run_tasks(tasks: list, W: dict, sp, guide, out: Path, n: int, write_history: bool, built: str, workers: int,
+def _run_tasks(tasks: list, W: dict, sp, out: Path, n: int, write_history: bool, built: str, workers: int,
                source: str, verbose: bool, tables: SetTables, t_wall: float) -> tuple[list, dict]:
     rows: list[dict] = []
     peaks: dict[int, float] = {}
@@ -197,17 +196,17 @@ def _run_tasks(tasks: list, W: dict, sp, guide, out: Path, n: int, write_history
 
     if workers > 1 and len(tasks) > 1:
         tasks.sort(key=lambda tk: HEAVY_FIRST.get(W["sealed"][tk[0]].get("category"), 9))
-        with _pool(workers, source, W, sp, guide, out, n, write_history, built) as pool:
+        with _pool(workers, source, W, sp, out, n, write_history, built) as pool:
             for x in pool.imap_unordered(evaluate_one, tasks, chunksize=1):
                 take(x)
     else:
-        _set_context(W, sp, guide, out, n, write_history, built)
+        _set_context(W, sp, out, n, write_history, built)
         for tk in tasks:
             take(evaluate_one(tk))
     return rows, peaks
 
 
-def _write_outputs(rows: list, tables: SetTables, out: Path, built: str) -> dict:
+def _write_outputs(rows: list, tables: SetTables, out: Path, built: str, W: dict) -> dict:
     """Sets, card table, index and rules.json; -> bytes written per file, by kind."""
     sizes: dict[str, dict[str, int]] = {"products": {}, "sets": {}, "cards": {}, "history_line": {}, "index": {}, "status": {}}
     for x in rows:
@@ -216,13 +215,14 @@ def _write_outputs(rows: list, tables: SetTables, out: Path, built: str) -> dict
             sizes["history_line"][f"history/{safe_stem(x['id'])}.jsonl"] = x["history_bytes"]
     sizes["sets"], sizes["cards"] = tables.write(out)
     sizes["index"]["index.json"] = dump(out / "index.json", {"schema": P.SCHEMA, "built": built,
+                                                             "prices_dates": P.prices_dates(W),   # DECISIONS 120
                                                              "products": [x["index_row"] for x in rows]})
     sizes["index"]["rules.json"] = dump(out / "rules.json", rules.doc())   # thresholds and code labels for the site
     return sizes
 
 
-def build(uuids: list[str], W: dict, sp, guide, out: Path, n: int, load_s: float, write_history: bool = True,
-          workers: int = 1, source: str = "live", verbose: bool = True) -> dict:
+def build(uuids: list[str], W: dict, sp, out: Path, n: int, load_s: float, write_history: bool = True,
+          workers: int = 1, source: str = "live", verbose: bool = True, log: bool = False) -> dict:
     t_wall = time.perf_counter()
     built = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     skipped, todo = _split_skipped(W, uuids)
@@ -236,8 +236,8 @@ def build(uuids: list[str], W: dict, sp, guide, out: Path, n: int, load_s: float
         print(f"tcgcsv: {groups} groups ready in {prefetch_s:.1f}s ({getattr(sp, 'requests', 0)} requests)")
 
     tasks = [(u, ids[u], sealed_parts(W, u, ids)) for u in todo]
-    tables = SetTables(W, guide)
-    rows, peaks = _run_tasks(tasks, W, sp, guide, out, n, write_history, built, workers, source, verbose, tables, t_wall)
+    tables = SetTables(W)
+    rows, peaks = _run_tasks(tasks, W, sp, out, n, write_history, built, workers, source, verbose, tables, t_wall)
     rows.sort(key=lambda x: order[x["uuid"]])
     parts_not_used = apply_parts_rule(rows, out)
     if parts_not_used:
@@ -246,9 +246,11 @@ def build(uuids: list[str], W: dict, sp, guide, out: Path, n: int, load_s: float
     if n_check:
         print(f"to check (DECISIONS 108, 114): {n_check} products with a price-based flag")
 
-    sizes = _write_outputs(rows, tables, out, built)
+    sizes = _write_outputs(rows, tables, out, built, W)
     status = status_doc(rows, skipped, W, sp, len(uuids), built, load_s, prefetch_s, t_wall, workers, peaks)
     sizes["status"]["status.json"] = dump(out / "status.json", status)
+    if log:                                # the data branch's build only (--all)
+        log_sources(out, status)
     print_summary(status, sizes, load_s, prefetch_s, workers)
     return {"rows": rows, "status": status, "sizes": sizes}
 
@@ -268,15 +270,15 @@ def main(argv=None) -> int:
     if a.fixture:
         t0 = time.perf_counter()
         W = Wd.load_fixture(FIXTURE)
-        sp, guide, load_s = FixtureSealedPrices(W), None, time.perf_counter() - t0
+        sp, load_s = FixtureSealedPrices(W), time.perf_counter() - t0
     else:
-        W, sp, guide, load_s = load_live(a.offline)
+        W, sp, load_s = load_live(a.offline)
     if a.all and a.products:
         raise SystemExit("--all takes no product list")
     uuids = list(W["sealed"]) if a.all else resolve(W, a.products)
     workers = a.workers if a.workers is not None else ((os.cpu_count() or 1) if a.all else 1)
-    build(uuids, W, sp, guide, a.out, a.n, load_s, write_history=not a.fixture, workers=max(1, workers),
-          source="fixture" if a.fixture else "live", verbose=not a.quiet)
+    build(uuids, W, sp, a.out, a.n, load_s, write_history=not a.fixture, workers=max(1, workers),
+          source="fixture" if a.fixture else "live", verbose=not a.quiet, log=a.all)
     return 0
 
 

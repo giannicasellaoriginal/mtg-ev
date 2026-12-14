@@ -1,0 +1,56 @@
+# Hourly probe (DECISIONS 120): has either market's price source changed since the data branch was built? One HEAD
+# request to Cardmarket's price guide (Last-Modified, ETag) and one GET of tcgcsv's last-updated.txt, compared with the
+# times the last build recorded in the data branch's status.json (`sources`). If either is newer, start daily.yml
+# (unless a run is already queued or running: daily.yml's own `concurrency` group never lets two builds overlap).
+name: probe-sources
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write     # gh workflow run
+  contents: read     # status.json on the data branch
+
+concurrency:
+  group: probe-sources
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: pipeline/sources.py
+          sparse-checkout-cone-mode: false
+
+      - name: Compare source times
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GUIDE_URL: https://downloads.s3.cardmarket.com/productCatalog/priceGuide/price_guide_1.json
+          TCGCSV_URL: https://tcgcsv.com/last-updated.txt
+        run: |
+          set -euo pipefail
+          ua=$(sed -n 's/^USER_AGENT = "\([^"]*\)".*/\1/p' pipeline/sources.py)   # the project's one User-Agent
+          head=$(curl -sfSI -A "$ua" "$GUIDE_URL" | tr -d '\r' || true)   # a source down: no trigger
+          lm=$(printf '%s\n' "$head" | awk 'tolower($1)=="last-modified:"{sub(/^[^:]*: /,""); print}')
+          tcg=$(curl -sfS -A "$ua" "$TCGCSV_URL" | tr -d '\r\n' || true)
+          status=$(gh api -H "Accept: application/vnd.github.raw" \
+                   "repos/$GITHUB_REPOSITORY/contents/status.json?ref=data")
+          had_lm=$(jq -r '.sources.cardmarket.last_modified // ""' <<<"$status")
+          had_tcg=$(jq -r '.sources.tcgplayer.last_updated // ""' <<<"$status")
+          echo "Cardmarket guide: now '$lm', built from '$had_lm'"
+          echo "tcgcsv:           now '$tcg', built from '$had_tcg'"
+          epoch() { [ -n "$1" ] && date -u -d "$1" +%s || echo 0; }
+          newer=""
+          [ -n "$lm" ] && [ "$(epoch "$lm")" -gt "$(epoch "$had_lm")" ] && newer="$newer cardmarket"
+          [ -n "$tcg" ] && [ "$(epoch "$tcg")" -gt "$(epoch "$had_tcg")" ] && newer="$newer tcgplayer"
+          if [ -z "$newer" ]; then echo "no newer source"; exit 0; fi
+          busy=$(gh run list -R "$GITHUB_REPOSITORY" --workflow daily.yml --limit 10 --json status \
+                 -q '[.[] | select(.status != "completed")] | length')
+          if [ "$busy" -gt 0 ]; then echo "newer:$newer; a daily-data run is already queued or running"; exit 0; fi
+          echo "newer:$newer; starting daily.yml"
+          gh workflow run daily.yml -R "$GITHUB_REPOSITORY" --ref "${{ github.event.repository.default_branch }}"

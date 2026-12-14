@@ -210,7 +210,7 @@ def test_parts_rule_in_written_docs(tmp_path):
            "parts": [{"count": 6, "id": "ddj-pair"}]}
     (tmp_path / "products").mkdir()
     O.dump(tmp_path / "products" / "ddj-display.json", doc)
-    line = {"date": "2026-12-11", "source": "daily", "markets": {CM: {"value": 326.7, "pack_price": 79.95}}}
+    line = {"dates": {CM: "2026-12-11"}, "source": "daily", "markets": {CM: {"value": 326.7, "pack_price": 79.95}}}
     history.upsert(tmp_path / "history" / "ddj-display.jsonl", line)
     rows = [{"id": "ddj-display", "prices_not_used": [], "history_line": line, "index_row": None,
              "parts_check": {"parts": [(6, "ddj-pair")], "prices": {CM: 79.95}, "values": {CM: 326.7}}},

@@ -1,5 +1,6 @@
-"""The build's inputs: MTGJSON, ECB rate, Cardmarket guide and tcgcsv files (downloaded or from pipeline/cache) loaded
-into the world `W`, the sealed prices and the guide, card price outliers replaced (DECISIONS 113).
+"""The build's inputs: MTGJSON (contents), ECB rate, Cardmarket guide and tcgcsv files (card and sealed prices,
+DECISIONS 120), downloaded or from pipeline/cache, loaded into the world `W`, the sealed prices and the guide, card
+price outliers replaced (DECISIONS 113). W["snapshot"] holds each market's price date and every source's own time.
 
 The loaded inputs (before the outlier rule, so its constants can still be changed) are saved once as a pickle, keyed
 on the size and mtime of every input file and of the loader code; an offline run reuses it while the key matches.
@@ -14,7 +15,7 @@ from pathlib import Path
 
 import cm_guide
 import sources
-from products import spikes
+from products import card_prices, spikes
 from products import world as Wd
 from products.sealed_prices import SealedPrices
 
@@ -23,7 +24,9 @@ CACHE = ROOT / "pipeline" / "cache"
 SAVED = CACHE / "world.pickle"
 MTGJSON = "https://mtgjson.com/api/v5"
 FRESH_HOURS = 12      # a cached download younger than this is reused (e.g. the pilot build fetched it minutes earlier)
-LOADER_CODE = ("inputs.py", "cm_guide.py", "sources.py", "products/world.py", "products/sealed_prices.py")
+LOADER_CODE = ("inputs.py", "cm_guide.py", "sources.py", "products/world.py", "products/sealed_prices.py",
+               "products/card_prices.py")
+TCGCSV_UPDATED = "https://tcgcsv.com/last-updated.txt"
 
 
 def fetch(url: str, name: str, offline: bool) -> Path:
@@ -52,22 +55,24 @@ def input_key() -> list:
 
 def _load_files(offline: bool, quiet: bool):
     ap = fetch(f"{MTGJSON}/AllPrintings.json.xz", "AllPrintings.json.xz", offline)
-    pt = fetch(f"{MTGJSON}/AllPricesToday.json.gz", "AllPricesToday.json.gz", offline)
-    index = Wd.load_index(ap, CACHE)
-    prices, pmeta = Wd.load_prices(pt)
-    W = Wd.make_world(index, prices, pmeta, load_fx(offline, quiet))
-    guide = None
-    try:
-        guide = cm_guide.load(fetch(cm_guide.GUIDE_URL, "cm_price_guide_1.json", offline))
-    except Exception as e:  # noqa: BLE001 - optional (DECISIONS 50)
-        print(f"WARNING: Cardmarket price guide unavailable ({e})")
+    W = Wd.make_world(Wd.load_index(ap, CACHE), load_fx(offline, quiet))
+    gp = fetch(cm_guide.GUIDE_URL, "cm_price_guide_1.json", offline)    # required: Cardmarket's card prices
+    guide = cm_guide.load(gp)
     updated = None
     try:
-        updated = fetch("https://tcgcsv.com/last-updated.txt", "tcgcsv_last_updated.txt", offline).read_text().strip()
-    except Exception as e:  # noqa: BLE001
+        updated = fetch(TCGCSV_UPDATED, "tcgcsv_last_updated.txt", offline).read_text().strip()
+    except Exception as e:  # noqa: BLE001 - the TCGplayer date is then unknown
         print(f"WARNING: tcgcsv last-updated unavailable ({e})")
     sp = SealedPrices(W, guide, CACHE, offline, updated)
-    return W, sp, guide, sp.card_rows()
+    tcg_rows = sp.card_rows()
+    W["prices"] = card_prices.build(W["cards"], guide[1], tcg_rows)
+    snap = W["snapshot"]
+    snap["prices_dates"] = {"cardmarket": guide[0]["date"], "tcgplayer": (updated or "")[:10] or None}
+    snap["sources"] = {"cardmarket": {"url": cm_guide.GUIDE_URL, **sources.headers(gp),
+                                      "created_at": guide[0]["created_at"]},
+                       "tcgplayer": {"url": TCGCSV_UPDATED, "last_updated": updated},
+                       "mtgjson": {"version": snap["mtgjson_version"], "date": snap["mtgjson_date"]}}
+    return W, sp, guide, tcg_rows
 
 
 def _saved(key: list):
@@ -91,7 +96,7 @@ def _save(key: list, loaded: tuple) -> None:
 
 
 def load_live(offline: bool, quiet: bool = False):
-    """-> (W, sealed prices, guide, seconds). Offline, the saved world is reused while its input files are unchanged."""
+    """-> (W, sealed prices, seconds). Offline, the saved world is reused while its input files are unchanged."""
     t0 = time.perf_counter()
     loaded = None
     if offline:
@@ -102,6 +107,6 @@ def load_live(offline: bool, quiet: bool = False):
         _save(input_key(), loaded)       # after any download, so the key names the files just read
     W, sp, guide, tcg_rows = loaded
     sp.offline = offline                 # the saved copy may come from a run that was online
-    spikes.apply(W, {"cardmarket": spikes.cm_signals(W, guide[1] if guide else {}),   # DECISIONS 113, before valuing
+    spikes.apply(W, {"cardmarket": spikes.cm_signals(W, guide[1]),   # DECISIONS 113, before valuing
                      "tcgplayer": spikes.tcg_signals(W, tcg_rows)})
-    return W, sp, guide, time.perf_counter() - t0
+    return W, sp, time.perf_counter() - t0

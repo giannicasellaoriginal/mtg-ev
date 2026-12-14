@@ -1,0 +1,27 @@
+---
+// A market panel's histogram with its legend, one copy per bulk threshold (shown by `.bk-<t>`, DECISIONS 119): the
+// full value's chart at 0, the sellable value's at 1/2/5 on one log scale. ProductPanel places it; Histogram draws it.
+import Histogram from './Histogram.astro';
+import Info from './Info.astro';
+import { chance, money } from '../lib/format';
+
+interface Props { v: any; chart: any; mc: any; c: string; label: string; noun: { one: string; many: string }; id: (s: string) => string }
+const { v, chart, mc, c, label, noun, id } = Astro.props;
+const zero = v.key !== '0' && v.none > 0;
+const desc = v.key === '0' ? undefined : `Histogram of ${mc.n.toLocaleString('en-US')} simulated ${label} ${noun.many} on a log scale, counting only cards worth at least ${v.bulkTxt}. ` +
+  `${zero ? `${chance(v.none)} of ${noun.many} have nothing sellable and are not drawn. ` : ''}` +
+  `Median ${money(chart.median, c)}, mean ${money(chart.mean, c)}, 10th percentile ${money(chart.p10, c)}, 90th percentile ${money(chart.p90, c)}.`;
+const sfx = v.key === '0' ? '' : `-${v.key}`;
+---
+<div class={v.cls}>
+  <Histogram mc={chart} currency={c} label={label} noun={noun} desc={desc} />
+  <div class="slegend">
+    <span><i class="sw-bar" aria-hidden="true"></i>Share of {noun.many} worth that much
+      <Info id={id(`bars${sfx}`)} label="the chart" more="histogram">
+        Each bar is the share of {mc.n.toLocaleString('en-US')} simulated {noun.many} worth that much{v.key === '0' ? '' : `, counting only cards worth at least ${v.bulkTxt}`}. The scale grows
+        by multiples so both ends fit.{zero && ` The ${chance(v.none)} of ${noun.many} with nothing sellable are not drawn.`}
+      </Info></span>
+    <span><svg class="sw" viewBox="0 0 24 8" aria-hidden="true"><line class="sw-med" x1="1" y1="4" x2="23" y2="4" /></svg>Typical {noun.one} <strong>{money(chart.median, c)}</strong></span>
+    <span><svg class="sw" viewBox="0 0 24 8" aria-hidden="true"><line class="sw-exb" x1="1" y1="4" x2="23" y2="4" /></svg>{v.key === '0' ? 'Average' : 'Sellable'} value <strong>{money(chart.mean, c)}</strong></span>
+  </div>
+</div>

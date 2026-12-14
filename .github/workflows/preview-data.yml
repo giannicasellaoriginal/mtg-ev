@@ -1,0 +1,107 @@
+# Branch previews on the branch's own data (DECISIONS 96): on a push to any working branch, that branch's pipeline
+# values the sample products (the ones site/scripts/fetch-data.mjs keeps in sample mode, from main's `data`) and
+# force-pushes the output to `data-<branch>` (same layout as `data`, plus status_all.json). The Cloudflare preview
+# (https://<branch>.mtg-ev.pages.dev) fetches it; since Cloudflare's own build starts at push time, before this run
+# ends, the last step asks Cloudflare for a new preview build. That step needs two repository secrets (skipped
+# without them): CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN (a token with "Cloudflare Pages: Edit").
+# When a branch is deleted, its data-<branch> is deleted (this file must be on main for that: GitHub runs delete
+# events from the default branch).
+name: preview-data
+
+on:
+  push:
+    branches-ignore: [main, data, "data-**"]
+    paths-ignore: ["site/**", "docs/**", "**/*.md"]
+  delete:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: preview-data-${{ github.ref_name }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pipeline/requirements.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r pipeline/requirements.txt
+
+      - id: day
+        run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+
+      # Downloads younger than inputs.FRESH_HOURS are reused, older ones fetched again; one cache saved per day.
+      - name: Cached inputs
+        uses: actions/cache@v6
+        with:
+          path: pipeline/cache
+          key: pipeline-inputs-${{ steps.day.outputs.day }}
+          restore-keys: pipeline-inputs-
+
+      # The sample as the site defines it (one place: fetch-data.mjs), with every product's past days.
+      - name: Sample products from main's data
+        run: |
+          set -euo pipefail
+          BASE="$RUNNER_TEMP/base" OUT="$RUNNER_TEMP/out"
+          MTGEV_SAMPLE=1 node site/scripts/fetch-data.mjs --require --branch data --dest "$BASE"
+          python pipeline/data_branch.py sample "$BASE" "$OUT" > "$RUNNER_TEMP/ids.txt"
+          python pipeline/data_branch.py seed "$OUT"
+          echo "$(wc -l < "$RUNNER_TEMP/ids.txt") products"
+
+      - name: Build the sample
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/out"
+          python pipeline/build_products.py --quiet --workers "$(nproc)" --out "$OUT" $(cat "$RUNNER_TEMP/ids.txt")
+          python pipeline/data_branch.py slim "$OUT" "$OUT/status_all.json"
+          du -sh "$OUT"
+
+      # One orphan commit, force-pushed, as for `data`. [CF-Pages-Skip]: Cloudflare builds no preview of it.
+      - name: Publish to data-${{ github.ref_name }}
+        env:
+          GIT_INDEX_FILE: ${{ runner.temp }}/data.index
+          GIT_DIR: ${{ github.workspace }}/.git
+          GIT_WORK_TREE: ${{ runner.temp }}/out
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898183+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898183+github-actions[bot]@users.noreply.github.com
+        run: |
+          set -euo pipefail
+          cd "$GIT_WORK_TREE"
+          git add -A
+          commit=$(git commit-tree "$(git write-tree)" -m "Preview data $(date -u +%F) from ${GITHUB_SHA::7} [CF-Pages-Skip]")
+          git push --force origin "$commit:refs/heads/data-$GITHUB_REF_NAME"
+
+      - name: Rebuild the Cloudflare preview
+        env:
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$ACCOUNT" ] || [ -z "$TOKEN" ]; then
+            echo "::notice title=No preview rebuild::secrets CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_API_TOKEN not set; the preview uses data-$GITHUB_REF_NAME from its next build"
+            exit 0
+          fi
+          curl -sS --fail-with-body -X POST -H "Authorization: Bearer $TOKEN" -F "branch=$GITHUB_REF_NAME" \
+            "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/pages/projects/mtg-ev/deployments" \
+            | python -c "import json,sys; d=json.load(sys.stdin); print('Cloudflare deployment', d['result']['id'], d['result']['url'])"
+
+  cleanup:
+    if: github.event_name == 'delete' && github.event.ref_type == 'branch' && github.event.ref != 'data' && !startsWith(github.event.ref, 'data-')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete data-${{ github.event.ref }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF: ${{ github.event.ref }}
+        run: gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/data-$REF" || echo "no data-$REF"

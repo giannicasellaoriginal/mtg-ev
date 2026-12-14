@@ -6,10 +6,11 @@
 # On pull requests that touch the pipeline it runs the tests and the pilots as a check (no --all), never commits.
 name: daily-data
 
+# Also started by probe.yml when Cardmarket's guide or tcgcsv is newer than the last build (DECISIONS 120); this
+# workflow's `concurrency` group queues those runs, so two builds never overlap.
 on:
   schedule:
-    # 12:30 UTC. MTGJSON's files were last modified at 06:16 UTC on 2026-12-09; its build time is not
-    # documented, so this leaves a margin. Each panel shows the date of the prices actually used.
+    # 12:30 UTC: the fixed daily run, a fallback for the probe. Each market shows the date of its own prices.
     - cron: "30 12 * * *"
   workflow_dispatch:
     inputs:
@@ -66,7 +67,8 @@ jobs:
           fi
 
       # v0.6: every sealed product. History is seeded from the data branch (other products' past days) and from
-      # data/out/history (pilots). Never fails the job; the pilot commit to main goes ahead regardless.
+      # data/out/history (pilots); the build appends one line to the data branch's sources_log.jsonl. Never fails the
+      # job; the pilot commit to main goes ahead regardless.
       - name: Build all products (v0.6)
         id: all
         if: github.event_name != 'pull_request'
@@ -76,7 +78,10 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$ALL"
-          if git fetch -q --depth=1 origin data; then git archive FETCH_HEAD history | tar -x -C "$ALL"; fi
+          if git fetch -q --depth=1 origin data; then
+            git archive FETCH_HEAD history | tar -x -C "$ALL"
+            git archive FETCH_HEAD sources_log.jsonl 2>/dev/null | tar -x -C "$ALL" || true   # DECISIONS 120
+          fi
           python pipeline/data_branch.py seed "$ALL"
           echo "cores $(nproc); $(free -m | awk '/Mem:/{print "memory " $2 " MB"}')"
           # system-wide memory in use, sampled every 2 s (status.json has the per-process peaks too)

@@ -3,7 +3,8 @@
 - Cardmarket: the daily price guide's Price Trend for the product's `mcmId`, with its `low` (lowest current offer)
   and `avg` (the guide's average price), which the sanity gate reads (DECISIONS 97).
 - TCGplayer: tcgcsv.com Market Price (subType "Normal") for its `tcgplayerProductId`, in the tcgcsv group of the
-  product's set (`tcgplayerGroupId`). One request per group and UTC day, at least 100 ms apart, User-Agent below.
+  product's set (`tcgplayerGroupId`). One request per file and UTC day, at least 100 ms apart, the project's User-Agent.
+The same files give the card prices (products/card_prices.py, DECISIONS 120).
 
 Both optional: None when unavailable. A market never borrows the other market's sealed price.
 """
@@ -18,7 +19,6 @@ from pathlib import Path
 import sources
 
 TCGCSV_BASE = "https://tcgcsv.com/tcgplayer/1"
-USER_AGENT = "mtg-ev-pipeline/0.6"
 MIN_GAP_S = 0.1
 
 
@@ -46,19 +46,17 @@ class SealedPrices:
         day = time.strftime("%Y-%m-%d", time.gmtime(path.stat().st_mtime))
         return day == time.strftime("%Y-%m-%d", time.gmtime())
 
-    def _group(self, gid: int) -> dict | None:
-        if gid in self.groups:
-            return self.groups[gid]
-        path = self.cache / f"tcgcsv_{gid}_prices.json"
-        rows = None
+    def _json(self, name: str, url: str):
+        """A tcgcsv file from the cache (fresh) or downloaded, parsed; None (error recorded) when unavailable."""
+        path = self.cache / name
         try:
             if not self._fresh(path):
                 if self.offline:
-                    raise FileNotFoundError(f"{path.name} not cached (offline)")
+                    raise FileNotFoundError(f"{name} not cached (offline)")
                 wait = MIN_GAP_S - (time.monotonic() - self._last)
                 if wait > 0:
                     time.sleep(wait)
-                req = urllib.request.Request(f"{TCGCSV_BASE}/{gid}/prices", headers={"User-Agent": USER_AGENT})
+                req = urllib.request.Request(url, headers={"User-Agent": sources.USER_AGENT})
                 try:
                     with urllib.request.urlopen(req, timeout=60, context=sources._SSL) as r:
                         data = r.read()
@@ -69,12 +67,17 @@ class SealedPrices:
                 tmp = path.with_suffix(".part")
                 tmp.write_bytes(data)
                 tmp.replace(path)
-            d = json.loads(path.read_text(encoding="utf-8"))
-            rows = {(int(r["productId"]), r.get("subTypeName", "Normal")): r for r in d.get("results", [])}
+            return json.loads(path.read_text(encoding="utf-8"))
         except Exception as e:  # noqa: BLE001 - optional input
-            self.errors.append(f"tcgcsv group {gid}: {e}")
-        self.groups[gid] = rows
-        return rows
+            self.errors.append(f"tcgcsv {name}: {e}")
+            return None
+
+    def _group(self, gid: int) -> dict | None:
+        if gid not in self.groups:
+            d = self._json(f"tcgcsv_{gid}_prices.json", f"{TCGCSV_BASE}/{gid}/prices")
+            self.groups[gid] = None if d is None else {
+                (int(r["productId"]), r.get("subTypeName", "Normal")): r for r in d.get("results", [])}
+        return self.groups[gid]
 
     def group_of(self, product: dict) -> int | None:
         ids = product.get("identifiers") or {}
@@ -89,11 +92,12 @@ class SealedPrices:
         return len(gids)
 
     def card_rows(self) -> dict:
-        """Every tcgcsv row, by (productId, subType), of the groups of the sets whose cards have a TCGplayer price
-        (the card signals of DECISIONS 113)."""
-        sets = {(self.W["cards"].get(u) or {}).get("setCode") for u, r in self.W["prices"].items() if r.get("tcgplayer")}
-        gids = sorted({int(g) for s in sets if (g := (self.W["sets"].get(s) or {}).get("tcgplayerGroupId"))})
-        return {k: r for g in gids for k, r in (self._group(g) or {}).items()}
+        """Every tcgcsv row, by (productId, subType), of every Magic group tcgcsv lists and every set's group: the
+        TCGplayer card prices and their signals (DECISIONS 113, 120): a card's product may sit in another group."""
+        listed = (self._json("tcgcsv_groups.json", f"{TCGCSV_BASE}/groups") or {}).get("results", [])
+        gids = {int(g["groupId"]) for g in listed}
+        gids |= {int(g) for s in self.W["sets"].values() if (g := s.get("tcgplayerGroupId"))}
+        return {k: r for g in sorted(gids) for k, r in (self._group(g) or {}).items()}
 
     def get(self, product: dict, market: str) -> dict | None:
         ids = product.get("identifiers") or {}

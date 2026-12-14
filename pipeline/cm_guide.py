@@ -1,9 +1,9 @@
 """Cardmarket's public price guide (one JSON file per game per day; MTG = price_guide_1.json).
 
-Per product it gives `trend` (the Price Trend that MTGJSON also reports), `avg1` / `avg7` / `avg30` (average sale
-price over the last 1 / 7 / 30 days), `avg`, `low`, and the same with a `-foil` suffix; no sale or listing counts.
-The engine reads it for sealed prices (products/sealed_prices.py) and card price outliers (products/spikes.py,
-DECISIONS 113).
+Per product it gives `trend` (the Price Trend), `avg1` / `avg7` / `avg30` (average sale price over the last 1 / 7 /
+30 days), `avg`, `low`, and the same with a `-foil` suffix; no sale or listing counts. The engine reads it for card
+prices (products/card_prices.py, DECISIONS 120), sealed prices (products/sealed_prices.py) and card price outliers
+(products/spikes.py, DECISIONS 113).
 """
 
 from __future__ import annotations

@@ -1,14 +1,14 @@
 ---
 // One market's figures on a product page, below its verdict (PanelVerdict) (schema 3, docs/product-schema.md);
 // every tip links to the methodology section that explains the figure.
-import Histogram from './Histogram.astro';
+import PanelChart from './PanelChart.astro';
 import CardTags from './CardTags.astro';
 import Info from './Info.astro';
 import Sparkline from './Sparkline.astro';
 import { chance, money, pct, prettyDate, rarityLetter } from '../lib/format';
 import { th } from '../lib/rules';
 import { fixText, partLabel, slotLabel } from '../lib/products';
-import { bkCls, cardUrl, chanceThresholds, panelBase, perOf, slotGroups, topRecon } from '../lib/panel';
+import { bkCls, cardUrl, chartOf, covering, chanceThresholds, panelBase, perOf, slotGroups, topRecon } from '../lib/panel';
 
 interface Props { p: any; k: string; cards: (key: string) => any; history: any[]; noun: { one: string; many: string } }
 const { p, k, cards, history, noun } = Astro.props;
@@ -17,7 +17,10 @@ const value = m.value;
 const card = (key: string) => cards(key);
 const cardLink = (key: string) => cardUrl(card(key), k);
 const per = perOf(noun);
-const thresholds = chanceThresholds(mc);
+const sfx = (v: { key: string }) => (v.key === '0' ? '' : `-${v.key}`);
+// Chance table per threshold, only where something happens (chanceThresholds); the 0 block covers thresholds the data lacks.
+const chances = covering(variants, (v) => v.dist?.tails != null).map((v) => ({ v, ts: chanceThresholds(v.dist) }))
+  .filter((x) => x.ts.length > 0);
 const { multiPart, groups, partGap } = slotGroups(m, variants);
 const { topSum, recon, otherKeys } = topRecon(m, variants);
 
@@ -87,37 +90,30 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
             <dd>{money(v.sellable, c)}</dd>
           </div>
         ))}
-        {mc && (
-          <div>
-            <dt>Typical {noun.one} <Info id={id('med')} label={`typical ${noun.one}`} more="typical-pack">
+        {mc && covering(variants, (v) => v.dist?.median != null).map((v) => (
+          <div class={v.cls}>
+            <dt>Typical {noun.one} <Info id={id(`med${sfx(v)}`)} label={`typical ${noun.one}`} more="typical-pack">
               Half of all {noun.many} are worth less than this, half more. A few lucky {noun.many} with an expensive card
               pull the average above it.
             </Info></dt>
-            <dd>{money(mc.median, c)}</dd>
+            <dd>{money(v.dist.median, c)}</dd>
           </div>
-        )}
-        {mc && (
-          <div>
-            <dt>Most {noun.many} <Info id={id('p1090')} label={`most ${noun.many}`} more="range">
+        ))}
+        {mc && covering(variants, (v) => v.dist?.p10 != null).map((v) => (
+          <div class={v.cls}>
+            <dt>Most {noun.many} <Info id={id(`p1090${sfx(v)}`)} label={`most ${noun.many}`} more="range">
               8 out of 10 {noun.many} are worth something in this range. 1 in 10 is worth less, and 1 in 10 more.
             </Info></dt>
-            <dd>{money(mc.p10, c, 0)}–{money(mc.p90, c, 0)}</dd>
+            <dd>{money(v.dist.p10, c, 0)}–{money(v.dist.p90, c, 0)}</dd>
           </div>
-        )}
+        ))}
       </dl>
 
       {mc ? (
         <>
-          <Histogram mc={{ ...mc, mean: value }} currency={c} label={label} noun={noun} />
-          <div class="slegend">
-            <span><i class="sw-bar" aria-hidden="true"></i>Share of {noun.many} worth that much
-              <Info id={id('bars')} label="the chart" more="histogram">
-                Each bar is the share of {mc.n.toLocaleString('en-US')} simulated {noun.many} worth that much. The scale grows
-                by multiples so both ends fit.
-              </Info></span>
-            <span><svg class="sw" viewBox="0 0 24 8" aria-hidden="true"><line class="sw-med" x1="1" y1="4" x2="23" y2="4" /></svg>Typical {noun.one} <strong>{money(mc.median, c)}</strong></span>
-            <span><svg class="sw" viewBox="0 0 24 8" aria-hidden="true"><line class="sw-exb" x1="1" y1="4" x2="23" y2="4" /></svg>Average value <strong>{money(value, c)}</strong></span>
-          </div>
+          {covering(variants, (v) => chartOf(mc, v, value) != null).map((v) => (
+            <PanelChart v={v} chart={chartOf(mc, v, value)} mc={mc} c={c} label={label} noun={noun} id={id} />
+          ))}
         </>
       ) : (
         <div class="note">Every copy of this product holds the same cards, so there's no spread of values: no chart and no
@@ -160,24 +156,26 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
         ? <Sparkline points={points} currency={c} noun={noun.one} variants={variants.map((v) => ({ key: v.key, cls: v.cls, label: v.bulkTxt }))} />
         : <p class="note">The chart appears after the second day of data (first day: {points[0] ? prettyDate(points[0].date) : 'not yet'}).</p>}
 
-      {mc && thresholds.length > 0 && (
+      {mc && chances.length > 0 && (
         <>
           <h3>Chance a {noun.one} is worth more than…</h3>
-          <div class="scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Counting <Info id={id('pex')} label={`chance a ${noun.one} is worth more than`} more="chances">
-                    Your odds that one {noun.one} beats each amount, from the simulation. 25% means about 1 in 4.
-                  </Info></th>
-                  {thresholds.map((t) => <th>{money(Number(t), c, 0)}</th>)}
-                </tr>
-              </thead>
-              <tbody>
-                <tr><td>All cards</td>{thresholds.map((t) => <td>{chance(mc.tails[t])}</td>)}</tr>
-              </tbody>
-            </table>
-          </div>
+          {chances.map(({ v, ts }) => (
+            <div class={`scroll ${v.cls}`}>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Counting <Info id={id(`pex${sfx(v)}`)} label={`chance a ${noun.one} is worth more than`} more="chances">
+                      Your odds that one {noun.one} beats each amount, from the simulation. 25% means about 1 in 4.
+                    </Info></th>
+                    {ts.map((t) => <th>{money(Number(t), c, 0)}</th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td>{v.key === '0' ? 'All cards' : `Cards worth ≥ ${money(Number(v.key), c, 0)}`}</td>{ts.map((t) => <td>{chance(v.dist.tails[t])}</td>)}</tr>
+                </tbody>
+              </table>
+            </div>
+          ))}
         </>
       )}
 

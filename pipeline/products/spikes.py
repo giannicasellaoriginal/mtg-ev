@@ -1,13 +1,13 @@
 """Card prices that disagree with their own market (DECISIONS 113, generalizing 109) are replaced before any product
 is valued.
 
-Next to the card price we use, each market gives two signals of its own for the same card and finish:
-- Cardmarket: the price guide row of the card's `mcmId` (`-foil` fields for foil; etched is never judged: its rows
-  cannot be told apart). Price = `trend`; `low` = cheapest current offer; `ref` = `avg30`, the 30-day average sale.
-- TCGplayer: the tcgcsv row of the card's `tcgplayerProductId` (etched: `tcgplayerEtchedProductId`), subType Normal
-  or Foil. Price = `marketPrice`; `low` = `lowPrice`, cheapest listing; `ref` = `midPrice`, the median listing.
-The row must be the one behind our price (equal within SAME_PRICE: same day), else no verdict. A Cardmarket price
-backed by recent sales (avg7 AND avg both within SUPPORT_RATIO x of it) gets no verdict either.
+Next to the card price we use, each market's own row (the one the price comes from, products/card_prices.py) gives
+two signals for the same card and finish:
+- Cardmarket: the price guide row (`-foil` fields for foil and etched). Price = `trend`; `low` = cheapest current
+  offer; `ref` = `avg30`, the 30-day average sale.
+- TCGplayer: the tcgcsv row. Price = `marketPrice`; `low` = `lowPrice`, cheapest listing; `ref` = `midPrice`, the
+  median listing.
+A Cardmarket price backed by recent sales (avg7 AND avg both within SUPPORT_RATIO x of it) gets no verdict.
 
 An outlier lies more than AWAY_FROM_LOW x low AND more than AWAY_FROM_REF x ref away from them: `above` (a sale
 spike, recent or old) or `below` (a collapse). A price is never raised (DECISIONS 113). An `above` price is replaced,
@@ -25,6 +25,7 @@ W["price_low"][market]["<uuid>:<finish>"] (kept low).
 
 from __future__ import annotations
 
+from . import card_prices
 from .pricer import MARKETS, OTHER
 from .price_sanity import MEASURE, NAME, money
 
@@ -34,8 +35,6 @@ LOW_FLAG_SHARE = 0.10  # kept low prices that would add >= this share of the val
 SUPPORT_RATIO = 1.5   # a Cardmarket price with avg7 and avg both within this factor of it is backed by recent sales:
                       # no verdict (DECISIONS 113)
 MIN_GAP = 0.25        # a detection moving the price by less than this (EUR or USD, the market's own) is ignored
-SAME_PRICE = 0.01     # our price and the signal row's price at most this far apart: the same day's row
-TCG_SUBTYPE = {"normal": "Normal", "foil": "Foil", "etched": "Foil"}
 SIGNAL = {"cardmarket": {"low": "cheapest offer", "ref": "30-day average sale"},
           "tcgplayer": {"low": "cheapest listing", "ref": "median listing"}}
 
@@ -57,28 +56,22 @@ def supported(price: float, *sales) -> bool:
 
 
 def cm_signals(W: dict, guide_rows: dict) -> dict:
-    """{(uuid, finish): (price, low, ref)} for Cardmarket prices whose guide row is today's."""
+    """{(uuid, finish): (price, low, ref)} for the Cardmarket prices not backed by recent sales."""
     out = {}
     for uuid, row in W["prices"].items():
-        mcm = ((W["cards"].get(uuid) or {}).get("identifiers") or {}).get("mcmId")
-        g = guide_rows.get(int(mcm)) if mcm else None
-        for finish, p in (row.get("cardmarket") or {}).items() if g else ():
-            sfx = {"normal": "", "foil": "-foil"}.get(finish)
-            if (sfx is not None and g.get("trend" + sfx) and abs(p - g["trend" + sfx]) <= SAME_PRICE
-                    and not supported(p, *(g.get(f + sfx) for f in ("avg7", "avg")))):
+        for finish, p in (row.get("cardmarket") or {}).items():
+            g, sfx = card_prices.cm_row(W["cards"][uuid], finish, guide_rows), card_prices.CM_SUFFIX[finish]
+            if g and not supported(p, *(g.get(f + sfx) for f in ("avg7", "avg"))):
                 out[(uuid, finish)] = (p, g.get("low" + sfx), g.get("avg30" + sfx))
     return out
 
 
 def tcg_signals(W: dict, tcg_rows: dict) -> dict:
-    """{(uuid, finish): (price, low, ref)} for TCGplayer prices whose tcgcsv row (by (productId, subType)) is today's."""
+    """{(uuid, finish): (price, low, ref)} for the TCGplayer prices."""
     out = {}
     for uuid, row in W["prices"].items():
-        ids = (W["cards"].get(uuid) or {}).get("identifiers") or {}
         for finish, p in (row.get("tcgplayer") or {}).items():
-            tid = (ids.get("tcgplayerEtchedProductId") if finish == "etched" else None) or ids.get("tcgplayerProductId")
-            r = tcg_rows.get((int(tid), TCG_SUBTYPE[finish])) if tid and finish in TCG_SUBTYPE else None
-            if r and r.get("marketPrice") and abs(p - r["marketPrice"]) <= SAME_PRICE:
+            if r := card_prices.tcg_row(W["cards"][uuid], finish, tcg_rows):
                 out[(uuid, finish)] = (p, r.get("lowPrice"), r.get("midPrice"))
     return out
 
