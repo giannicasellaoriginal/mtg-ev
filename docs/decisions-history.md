@@ -1,4 +1,4 @@
-# Decisions history (items 1–119)
+# Decisions history (items 1–122)
 
 The full record, oldest first, as written at the time. Item numbers are stable; code cites them as "DECISIONS N". Current rulings: `pipeline/DECISIONS.md` (data) and `site/DECISIONS.md` (site). Read this file only to learn why a ruling exists.
 Not kept up to date: where this file and a current DECISIONS file disagree, the current one wins.
@@ -997,6 +997,34 @@ Not kept up to date: where this file and a current DECISIONS file disagree, the 
       read from the data branch through the GitHub API; either newer (by time) → `gh workflow run daily.yml`, unless
       a daily run is already queued or running. The guide updates about once a day (01:44 UTC), tcgcsv about 20:06
       UTC, so expect about two builds a day plus the fixed 12:30 fallback; each build downloads every tcgcsv file once.
+
+## Upcoming round (Ada): upcoming products, official Secret Lair prices
+121. **Upcoming products (user, 2026-12-14, docs/upcoming-products-plan.md).** A product whose release date (its
+    own, else its set's) is after the build date is upcoming. With card contents it is valued by the normal engine,
+    each card at the cheapest released printing of the same card (MTGJSON `scryfallOracleId`) on that market, any
+    set, any finish, from the market's own prices (never converted); a card with none counts 0. No sealed market price
+    (pre-order listings), never held back, no rankings; it becomes a normal product on its release day. Without card
+    contents it is an index row only (status `upcoming`).
+    - **Released printing:** its set is released and, when decks list it, at least one of them is (the deck's own
+      `releaseDate`, else its set's). Needed because Secret Lair's set dates from 2019: by set date alone the new Star
+      Trek printings, which already had TCGplayer pre-order prices of about $30 each, would price themselves. The
+      plan's U1 table had used those (Beam Me Up $93.81 = three new printings at $29.99–31.98).
+    - **Per card:** card rows of upcoming-only printings carry `priced_from` per market ({set, finish} or null) and
+      `new` when no released printing exists; a released product's row of the same key replaces it.
+    - **Counts (MTGJSON 10 Dec, guide 12 Dec, tcgcsv 13 Dec, build 14 Dec):** 64 upcoming: 12 valued (the Star Trek
+      drops, held back before, now shown), 52 listed. Values (Cardmarket / TCGplayer, foil and non-foil equal): Lower
+      Decks €25.21 / $28.10, Assimilation €9.54 / $11.19, KHAAAAAAAAN €6.25 / $8.64, Beam Me Up €10.09 / $8.89, New
+      Worlds €0.22 / $0.92 (10 basic lands, 2 of each), tlhIngan maH! €10.77 / $19.93. The oracle-id match made every
+      card a reprint (no `new` card): the 4 "A // A" art-back cards of Beam Me Up and the 5 of tlhIngan maH!.
+122. **Official sealed price of upcoming products (user, 2026-12-14: option 1, a mapping file).**
+    `pipeline/official_prices.csv` (data): MTGJSON sealed uuid, US and EU store page, who added it and when. Each
+    page of an upcoming product is read once per UTC day (project User-Agent, 1 s apart, cached), its schema.org JSON-LD
+    Offer `price` / `priceCurrency`; US → TCGplayer (USD), EU → Cardmarket (EUR); a wrong currency, no offer or two
+    different offers, or a failed request → no official price that day. Return = (value − official) / official.
+    - **Rows (2026-12-14):** the 12 Star Trek drops. Found by a web search for one page (US 1255840 / EU 1255853), then
+      the store's short product URLs of the neighbouring ids (US 1255840–1255851, EU 1255853–1255864), whose redirects
+      name each product; none was guessed from a name alone. Read the same day: $29.99 / €34.99 non-foil, $39.99 /
+      €44.99 foil; the US pages of New Worlds Foil and tlhIngan maH! Foil carried no price (no official USD price).
 
 ## Items 95–111 as written (newest first), moved from DECISIONS.md on 2026-12-11
 

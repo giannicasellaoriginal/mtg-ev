@@ -24,6 +24,8 @@ Read this, then `pipeline/DECISIONS.md` (data rulings). Output format: `docs/pro
 | `products/composition_packs.py` | one pack's slots, rarity mix and foil odds from the compiled model |
 | `products/sealed_prices.py` | sealed price per market (Cardmarket guide, tcgcsv); fetches the tcgcsv files |
 | `products/price_sanity.py` | sealed-price rules: not used / warning / to check |
+| `products/upcoming.py` | upcoming products: release date, cheapest released printing per card (DECISIONS 121) |
+| `products/official_prices.py` | official prices of upcoming products from `official_prices.csv` store pages (122) |
 | `products/rules.py` | `rules.json`: thresholds and the plain-English label of every published code (DECISIONS 116) |
 | `products/spikes.py` | card prices far from their own market's signals replaced (both markets) |
 | `measure.py` | a candidate constant (`--set module.NAME=value`) against the rules in force: counts and examples of what changes; writes nothing |

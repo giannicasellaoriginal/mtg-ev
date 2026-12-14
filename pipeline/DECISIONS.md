@@ -51,6 +51,14 @@ and its long form goes to the history file. Never two versions of a rule.
 - **A price not used is still published (117):** index row `unused_price` and `unused_return` (return the price would
   give on the full value), only next to `price_not_used`; `pack_price`, `return` and rankings stay null.
 
+## Upcoming products
+- **Upcoming (121):** release date (the product's own, else its set's) after the build date (`products/upcoming.py`).
+  With card contents: each card at the cheapest released printing of the same card (oracle id) on that market, any
+  set and finish, never converted; none → 0 (`new` if no released printing). Printing released = set released and,
+  if decks list it, one of them released. No sealed market price, never held back; without contents: index row only.
+- **Official price (122):** `pipeline/official_prices.csv` rows, store page JSON-LD offer read once a day while
+  upcoming; USD → TCGplayer, EUR → Cardmarket, else none; return = (value − official) ÷ official.
+
 ## Output and platform
 - `data/out/` on main: the 14 pilots, `status_all.json`, `data_sha.txt`. Full output: orphan branch `data`, one commit
   force-pushed daily; card table in 256 shards, Windows-safe names (78, 79, 91).

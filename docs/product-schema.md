@@ -213,3 +213,33 @@ its price guide, TCGplayer from tcgcsv (mapping in `pipeline/DECISIONS.md`); the
   `{at (UTC build time), prices_dates, sources}`.
 - **`cards/<xx>.json`** `tcg`: the TCGplayer product the price comes from; for a card whose foil is a separate
   TCGplayer product (MTGJSON `tcgplayerAlternativeFoilProductId`) its foil key links to that product.
+
+## Changes in the upcoming round (Ada): upcoming products, official prices (DECISIONS 121, 122)
+No schema bump (additive). An **upcoming** product has a release date (its own, else its set's) after the build date;
+on its release day it becomes a normal product and these fields go.
+- **`index.json`** rows of upcoming products: `upcoming: {release: "YYYY-MM-DD", priced: true | false}`. Two kinds:
+  - **valued** (card contents known): a normal row (`status` "ok", or "quarantined" with `priced: false` on an engine
+    failure), values from reprints (below). `pack_price`, `return`, `share_worth_more*` are always null: no sealed
+    market price is used before release. Market rows add `official_price` (number) and `official_return`
+    ((value − official_price) ÷ official_price, 4 dp) when an official price was read; absent otherwise.
+  - **listed** (no card contents yet): `{id, name, set, category, kind: null, status: "upcoming", groups,
+    markets: {}, upcoming: {release, priced: false}}`; no product file, no history. They also stay in status.json
+    `skipped` (`no_card_contents`).
+  Upcoming rows never enter rankings, best returns, the typical-booster figure or rank lines (the site filters on
+  `upcoming`).
+- **`products/<id>.json`** of a valued upcoming product: top-level `upcoming: {release}`. Each card's price is the
+  cheapest released printing of the same card (MTGJSON `scryfallOracleId`) on that market, any set and finish, never
+  converted; a card with none counts 0. Markets are always `shown: true` with `reasons: []` (never held back for
+  unpriced cards); `coverage.priced` counts the cards priced from a reprint, `total − priced` count 0. No
+  `pack_price_not_used`, no spike notes or `to_check`. `markets.<m>.official_price` (optional): `{value, currency,
+  source_url, date (UTC day the page was read), return}`.
+- **`cards/<xx>.json`** rows of printings that only upcoming products hold: `price` is the reprint price above;
+  `priced_from: {cardmarket: {set, finish} | null, tcgplayer: {set, finish} | null}` (the printing the price comes
+  from; null = no released printing priced on that market, the card counts 0 there); `new: true` when the card has no
+  released printing at all. No `spike`. A released product holding the same key writes its normal row instead.
+- **`history/<id>.jsonl`** of an upcoming product: line-level `upcoming: true`; market entries add `official_price`
+  (value) when read. `pack_price` is null.
+- **`status.json`**: `counts.upcoming {valued, listed}`; `official_price_errors` [string] (pages that gave no price).
+- **Official price source:** `pipeline/official_prices.csv`, one row per product: `uuid` (MTGJSON sealed uuid),
+  `us_url`, `eu_url` (either may be empty), `added_by`, `added_on`. The US page gives TCGplayer's official price (USD),
+  the EU page Cardmarket's (EUR); a page with no schema.org offer price, or a wrong currency, gives none that day.

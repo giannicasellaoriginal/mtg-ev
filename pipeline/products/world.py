@@ -3,11 +3,11 @@
 Same shape as Quinn's offline fixture (pipeline/verify/fixtures/inputs.json), so the engine runs unchanged on
 either the full MTGJSON data or the fixture:
 
-    cards   {uuid: {name, number, rarity, finishes, side, otherFaceIds, setCode, identifiers{CARD_IDS},
+    cards   {uuid: {name, number, rarity, finishes, side, otherFaceIds, setCode, identifiers{CARD_IDS incl. scryfallOracleId},
                     basicLand, token (only when true), foilLabel, frame (only when present)}}
     prices  {uuid: {"cardmarket"|"tcgplayer": {finish: price}}}     from each market's own file (card_prices.py)
     boosters {"SET/code": MTGJSON booster definition}
-    decks   {"SET/name": deck with its boards}                       deck_dupes: names listed twice in a set
+    decks   {"SET/name": deck with its boards and releaseDate}                       deck_dupes: names listed twice in a set
     sealed  {uuid: sealedProduct}
     sets    {code: {name, releaseDate, parentCode, tcgplayerGroupId}}
     snapshot {mtgjson_version, mtgjson_date, prices_dates {market: date}, ecb_usd_per_eur, ecb_date}
@@ -34,8 +34,9 @@ SEALED_FIELDS = ("uuid", "name", "setCode", "category", "subtype", "contents", "
                  "releaseDate")
 DECK_BOARDS = ("commander", "displayCommander", "mainBoard", "sideBoard", "planes", "schemes", "tokens")
 CARD_IDS = ("scryfallId", "mcmId", "tcgplayerProductId", "tcgplayerEtchedProductId",
-            "tcgplayerAlternativeFoilProductId")
-INDEX_FORMAT = 7   # 2: `basicLand` (87); 3: TCGplayer ids (113); 5: `token` (115); 6: labels (118); 7: alt foil (120)
+            "tcgplayerAlternativeFoilProductId", "scryfallOracleId")
+INDEX_FORMAT = 8   # 2: `basicLand` (87); 3: TCGplayer ids (113); 5: `token` (115); 6: labels (118); 7: alt foil (120);
+                   # 8: oracle id and deck release date (121)
 
 
 # UTF-8 text decoded as Windows-1252 ("310â€ " for "310†"): byte values of the cp1252 characters above 0x7F
@@ -122,7 +123,7 @@ def build_index(allprintings: Path) -> dict:
                 k = f"{code}/{d['name']}"
                 if k in decks:
                     deck_dupes.add(k)
-                decks[k] = {"code": d.get("code"), "name": d["name"], "type": d.get("type"),
+                decks[k] = {"code": d.get("code"), "name": d["name"], "type": d.get("type"), "releaseDate": d.get("releaseDate"),
                             **{b: [_entry(e) for e in d.get(b) or []] for b in DECK_BOARDS}}
             for p in st.get("sealedProduct", []) or []:
                 sealed[p["uuid"]] = {k: p[k] for k in SEALED_FIELDS if k in p}

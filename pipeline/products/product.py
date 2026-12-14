@@ -9,7 +9,7 @@ from collections import defaultdict
 import numpy as np
 
 from . import montecarlo as mc
-from . import price_sanity, spikes
+from . import price_sanity, spikes, upcoming
 from .composition import MAX_SIZE, composition
 from .model import (CURRENCY, MARKETS, MAX_DEPTH, ONLINE_SUBTYPES, UNPRICED, Fixed, Group, Pack, Pricer, Quarantine, Variable, compile_product, has_random,
                     linear_rows, list_in_token_slot, tree_value)
@@ -175,13 +175,16 @@ class Result:
         self.id, self.doc, self.tree = pid, doc, tree
         self.keys = keys or []
         self.prices = prices or {}      # market -> np.ndarray aligned with keys (None = missing -> nan)
-        self.sources = sources or {}    # market -> list of "own" | "converted" | "missing"
+        self.sources = sources or {}    # market -> list of "own" | "converted" | "missing" | "token" | "new"
+        self.origins = None             # upcoming products: per key {priced_from, new?} (DECISIONS 121)
         self.seconds = 0.0
 
 
 def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SEED, simulate: bool = True,
-             pid: str | None = None) -> Result:
+             pid: str | None = None, today: str | None = None) -> Result:
     p = W["sealed"].get(uuid)
+    today = today or upcoming.today_utc()
+    coming = upcoming.release_if_upcoming(W, p, today) if p else None   # DECISIONS 121
     pid = pid or (product_id(W, uuid) if p else uuid)
     st = (W["sets"].get(p["setCode"]) if p else None) or {}
     doc = {
@@ -197,6 +200,8 @@ def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SE
                            "source": "European Central Bank euro reference rate"}},
         "markets": {},
     }
+    if coming:
+        doc["upcoming"] = {"release": coming}
     try:
         tree, notes = compile_product(W, uuid)
         doc["notes"] = [{"code": c, "message": m} for c, m in notes]
@@ -239,7 +244,7 @@ def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SE
         res = Result(pid, doc, keys, tree=tree)
         price_vec, tables = {}, []
         for m in MARKETS:
-            pr = Pricer(W, m)
+            pr = upcoming.Pricer(W, m, today) if coming else Pricer(W, m)
             looked = [pr.lookup(k) for k in keys]
             v = np.array([x[0] if x[0] is not None else 0.0 for x in looked])
             res.prices[m] = np.array([x[0] if x[0] is not None else np.nan for x in looked])
@@ -264,7 +269,7 @@ def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SE
 
         # DECISIONS 87/97: a sealed price that fails the sanity rules is not used (kept, with the reason);
         # DECISIONS 107: one that fails only `illiquid` is used, with a warning
-        raw_pp = {m: (sealed_prices.get(p, m) if sealed_prices else None) for m in MARKETS}
+        raw_pp = {m: (sealed_prices.get(p, m) if sealed_prices and not coming else None) for m in MARKETS}
         not_used, warned = price_sanity.split(price_sanity.check({m: (x or {}).get("value") for m, x in raw_pp.items()},
                                       {m: float(exact[STRIDE * i]) for i, m in enumerate(MARKETS)},
                                       W["snapshot"].get("ecb_usd_per_eur"),
@@ -278,7 +283,7 @@ def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SE
             conv = np.array([s == "converted" for s in src])
             contrib_key = ec_key * v
             mk = {"currency": CURRENCY[m], "price_basis": PRICE_BASIS[m], **visibility(src, ec_key, contrib_key, value),
-                  "value": value,
+                  "value": value, **({"shown": True, "reasons": []} if coming else {}),   # never held back (121)
                   "sellable_by": {f"{t:g}": float(exact[STRIDE * i + 1 + j]) for j, t in enumerate(THRESHOLDS)}}
             # pack price and share of products worth more
             pp = raw_pp[m]
@@ -336,11 +341,13 @@ def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SE
             mk["unpriced_top"] = [{"key": _key(keys[j]), "name": W["cards"][keys[j][0]].get("name"),
                                    "number": W["cards"][keys[j][0]].get("number"), "expected_copies": r6(ec_key[j]),
                                    "converted_price": r6(v[j]) if conv[j] else None} for j in up[:TOP_N]]
-            found, flag = spikes.notes(W, m, keys, ec_key, value, SPIKE_NOTE_SHARE)   # DECISIONS 113
+            found, flag = ([], []) if coming else spikes.notes(W, m, keys, ec_key, value, SPIKE_NOTE_SHARE)   # 113
             doc["notes"] += found
             if flag and mk["shown"]:
                 doc.setdefault("to_check", []).extend(flag)
             doc["markets"][m] = mk
+        if coming:
+            res.origins = upcoming.card_origins(W, keys, today)
         if not any(doc["markets"][m]["shown"] for m in MARKETS):
             doc["status"] = "quarantined"
             doc["reasons"].append({"code": "too_many_unpriced", "message": "not available yet: too many cards "
