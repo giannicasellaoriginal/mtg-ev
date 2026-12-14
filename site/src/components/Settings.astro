@@ -14,8 +14,8 @@ for(const i of['mk-'+m,'bulk-'+s.b]){const x=d.getElementById(i);if(x)x.checked=
 d.addEventListener('change',e=>{if(/^(market|bulk)$/.test(e.target.name))L.setItem('mtgev',JSON.stringify({m:d.querySelector('[name=market]:checked').value,b:d.querySelector('[name=bulk]:checked').value}))})}catch(e){}})()`;
 ---
 <div class="prefs">
-  <fieldset class="bulkpick">
-    <legend>Market <Info id="mkpick" label="market" more="prices">
+  <fieldset class="bulkpick" aria-labelledby="mkpick-n">
+    <legend><span id="mkpick-n">Market</span> <Info id="mkpick" label="market" more="prices">
       Which marketplace's prices every figure on the site uses: Cardmarket (mostly Europe, euros) or TCGplayer (mostly
       North America, dollars). Each uses its own prices; nothing is converted, except a card with no price in one market.
       Your choice is remembered in this browser only.
@@ -27,8 +27,8 @@ d.addEventListener('change',e=>{if(/^(market|bulk)$/.test(e.target.name))L.setIt
       </>
     ))}
   </fieldset>
-  <fieldset class="bulkpick">
-    <legend>Bulk <Info id="bulkpick" label="bulk threshold" more="sellable-value">
+  <fieldset class="bulkpick" aria-labelledby="bulkpick-n">
+    <legend><span id="bulkpick-n">Bulk</span> <Info id="bulkpick" label="bulk threshold" more="sellable-value">
       Cards cheaper than this are "bulk": hard to sell one by one, so values and returns count them as worth nothing.
       0 means nothing is bulk: every card counts. The amount is in the chosen market's currency. It applies to every
       value, return and list on the site, and is remembered in this browser only.

@@ -26,6 +26,8 @@ h4{font-size:1rem;font-weight:650;margin:var(--s6) 0 var(--s3)}
 .built{color:var(--faint);font-size:var(--t-xs)}
 .kicker{font-size:var(--t-xs);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin:0 0 var(--s2)}
 /* ---- Header ---- */
+.skip{position:absolute;left:var(--s2);top:-4rem;z-index:3;padding:var(--s2) var(--s4);background:var(--raised);border:1px solid var(--accent);border-radius:var(--r)}
+.skip:focus{top:var(--s2)}
 header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2) var(--s5);min-height:4rem;border-bottom:1px solid var(--line)}
 header a{color:inherit;text-decoration:none}
 .brand{font-weight:700;font-size:1.0625rem;letter-spacing:-.02em;display:inline-flex;align-items:center;gap:.5rem}
@@ -111,7 +113,6 @@ caption{text-align:left;font-weight:600;padding:.25rem 0}
 /* ---- Product pages and index (v0.5) ---- */
 .crumb{font-size:var(--t-sm);color:var(--faint);margin:var(--s6) 0 0}
 .crumb+h1{margin-top:var(--s2)}
-.h1link{color:inherit;text-decoration:none}.h1link:hover{text-decoration:underline}.h1link .ext{font-size:.5em;color:var(--muted);vertical-align:super}
 .h-sm{font-size:var(--t-xs);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin:var(--s4) 0 var(--s2)}
 .inside{margin:0;padding-left:1.1rem;font-size:var(--t-sm);color:var(--muted)}
 .inside li{padding:.1rem 0}

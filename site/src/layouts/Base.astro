@@ -25,6 +25,7 @@ const navCurrent = (p: string) => (path === p || (p === '/products/' && /^\/(pro
   {canonical && <link rel="canonical" href={`https://mtg-ev.pages.dev${canonical}`} />}
 </head>
 <body>
+  <a class="skip" href="#main">Skip to content</a>
   <header>
     <a class="brand" href="/">mtg-ev</a>
     <nav>
@@ -34,7 +35,7 @@ const navCurrent = (p: string) => (path === p || (p === '/products/' && /^\/(pro
     {search && <Search />}
     <Settings />
   </header>
-  <main>
+  <main id="main">
     <slot />
   </main>
   <footer>

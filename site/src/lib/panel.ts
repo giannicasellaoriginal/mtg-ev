@@ -1,6 +1,6 @@
 // Figures a product-page market panel derives from one market's data (schema 3, docs/product-schema.md).
 import { money, oneIn } from './format';
-import { BULK_CHOICES, fixText } from './products';
+import { BULK_CHOICES, MARKET_LABEL, fixText } from './products';
 
 // Bulk variants: one per threshold, shown by the bulk switch.
 export const bulkVariants = (m: any, c: string) => BULK_CHOICES.filter((t) => m.sellable_by?.[t] != null).map((t) => ({
@@ -12,6 +12,25 @@ export const bulkVariants = (m: any, c: string) => BULK_CHOICES.filter((t) => m.
   none: m.mc?.zero_share_by?.[t],
 }));
 type Variant = ReturnType<typeof bulkVariants>[number];
+
+// What both halves of a market panel (PanelVerdict, ProductPanel) start from.
+export const panelBase = (p: any, k: string) => {
+  const m = p.markets[k];
+  const c = m.currency;
+  const otherK = Object.keys(p.markets).find((x) => x !== k);
+  const fx = p.sources?.fx;
+  const variants = bulkVariants(m, c);
+  const pp = m.pack_price && m.pack_price.value > 0 ? m.pack_price : null;
+  return {
+    m, c, variants, pp,
+    label: MARKET_LABEL[k] ?? k,
+    id: (s: string) => `${k}-${s}`,
+    other: otherK ? MARKET_LABEL[otherK] : 'the other market',
+    fxText: fx ? `1 EUR = ${fx.usd_per_eur.toFixed(4)} USD (European Central Bank, ${fx.date})` : '',
+    cov: m.coverage ?? {},
+    mc: m.mc && m.mc.n ? m.mc : null,
+  };
+};
 
 // Headline: sealed price vs the value at each bulk threshold (0 = the full value). One figure set per threshold.
 export const dealsOf = (variants: Variant[], pp: any) => pp ? variants.map((v) => {

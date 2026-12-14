@@ -1,0 +1,86 @@
+---
+// A market's verdict on a product page, shown first (schema 3, docs/product-schema.md): the return, sealed price vs
+// the value of the cards, or why the market is not shown. ProductPanel shows the figures behind it.
+import Info from './Info.astro';
+import { money, oneIn, pct, prettyDate, times } from '../lib/format';
+import { th } from '../lib/rules';
+import { dealsOf, panelBase } from '../lib/panel';
+
+interface Props { p: any; k: string; noun: { one: string; many: string } }
+const { p, k, noun } = Astro.props;
+const { m, c, label, id, other, fxText, cov, mc, variants, pp } = panelBase(p, k);
+const nu = !pp && m.pack_price_not_used?.value > 0 ? m.pack_price_not_used : null; // DECISIONS 87/90
+const deals = dealsOf(variants, pp);
+const unpriced = m.unpriced_top ?? [];
+const reason = (m.reasons ?? []).map((r: any) => r.message.replace(/^not available:\s*/i, '')).join('; ') || 'not enough reliable prices';
+---
+<section class={`panel mk mk-${k}`} aria-labelledby={id('h')}>
+  <h2 id={id('h')}>{label} <span class="muted">({c})</span></h2>
+  {!m.shown ? (
+    <div class="deal">
+      <p class="kicker">Not shown</p>
+      <div class="deal-say">Not available on {label}: {reason}.
+        <Info id={id('hidden')} label="not available" more="hidden-markets">
+          When cards with no {label} price carry more than {pct(th('HIDE_SHARE'), 0)} of the value (estimated with their {other} price,
+          converted), the {label} figures would mostly be guesses, so they're not shown. The {other} panel uses its own
+          prices and is unaffected.
+        </Info></div>
+    </div>
+  ) : (
+    <>
+      <div class="asof">
+        Prices from {prettyDate(p.sources.prices_date)} ·
+        {cov.missing + cov.converted === 0 ? 'every card priced' : `${(cov.missing + cov.converted).toLocaleString('en-US')} of ${cov.total.toLocaleString('en-US')} cards without a ${label} price`}
+        <Info id={id('asof')} label="prices" more="prices">
+          Each card is valued at its {m.price_basis}, updated once a day.
+          {cov.converted > 0 && ` ${cov.converted} cards have no ${label} price, so they use their ${other} price converted at ${fxText}.`}
+          {cov.missing > 0 && ` ${cov.missing} cards have no price anywhere and count as worth nothing${unpriced.length ? '; the ones that matter most are listed at the bottom' : ''}.`}
+          {cov.value_share_unpriced > 0 && ` Cards without a ${label} price carry about ${pct(cov.value_share_unpriced)} of the value.`}
+        </Info>
+      </div>
+
+      {pp ? (
+        <div class="deal">
+          <p class="kicker">Opening a sealed {noun.one}</p>
+          {deals.map((d: any) => {
+            const what = d.key === '0' ? 'the cards inside are worth' : `the cards inside, counting only those worth at least ${d.bulkTxt}, are worth`;
+            return (
+              <div class={d.cls}>
+                <p class="deal-ret"><span class="big">{d.ret < 0 ? '−' : '+'}{Math.abs(Math.round(d.ret * 100))}%</span>
+                  <span class="deal-say">A sealed {noun.one} costs <strong>{money(pp.value, c)}</strong>; {what}
+                    <strong>{money(d.sellable, c)}</strong>{mc ? ' on average' : ''}. A difference of <strong>{d.diff < 0 ? '−' : '+'}{money(Math.abs(d.diff), c)}</strong> per {noun.one}.{mc && d.share != null && <>
+                    {' '}{d.share >= 0.995 ? <>Almost every {noun.one} holds cards worth more than it costs.</> : d.share > 0.2 ? <><strong>{pct(d.share, 0)}</strong> of {noun.many} hold cards worth more than it costs.</> : d.share > 0 ? <>About <strong>{oneIn(d.share)}</strong> {noun.many} holds cards worth more than it costs.</> : `No simulated ${noun.one} held cards worth more than it costs.`}</>}</span></p>
+                <div class="cmp" role="img" aria-label={`Sealed price ${money(pp.value, c)}, ${d.key === '0' ? 'value' : `sellable value at ${d.bulkTxt}`} of the cards ${money(d.sellable, c)}`}>
+                  <span class="cmp-l">Sealed price</span><span class="cmp-t"><i class="cmp-b cmp-price" style={d.barW(pp.value)}></i></span><span class="cmp-v">{money(pp.value, c)}</span>
+                  <span class="cmp-l">Cards inside</span><span class="cmp-t"><i class="cmp-b cmp-ev" style={d.barW(d.sellable)}></i></span><span class="cmp-v">{money(d.sellable, c)}</span>
+                </div>
+              </div>
+            );
+          })}
+          <div class="note deal-note">
+            {pp.measure} on {label}, <span class="nw">{prettyDate(pp.date)}.
+            <Info id={id('pack')} label="sealed price" more="pack-price">
+              What one sealed {noun.one} sells for: {label}'s {pp.measure} on {prettyDate(pp.date)}
+              {pp.low != null && <>(lowest offer {money(pp.low, c)})</>}, from the <a href={pp.source_url} rel="noopener">{pp.source}</a>.
+              Sealed prices can rest on few sales, and unopened product often carries a collector's premium. The return
+              is (value of the cards − sealed price) ÷ sealed price, using the sellable value when a bulk threshold above 0 is picked at the top.{mc && ` How often a ${noun.one} beats its price is the share of the simulated ${noun.many} (the same simulation as the chart below) whose cards, at that threshold, are worth at least the sealed price.`}
+            </Info></span>
+          </div>
+        </div>
+      ) : nu ? (
+        <div class="note">Sealed price <s>{money(nu.value, c)}</s> not used (the warning at the top says why), so the return isn't shown; the value of the cards is.
+          <Info id={id('pack')} label="sealed price not used" more="price-sanity">
+            A sealed price is not used when it is not a price you could buy at: under {th('MIN_PRICE')}, the cards inside worth {times(th('MAX_VALUE_PER_PRICE'))} the price or
+            more, far from the other market's ({times(th('MAX_MARKET_RATIO'))} or more), or under {pct(th('MIN_PARTS_SHARE'), 0)} of what its sealed parts cost.
+            (No liquid market, the cheapest offer over {times(th('MAX_LOW_PER_PRICE'))} the price, only warns.) We keep it here so you can see what was ignored.
+          </Info></div>
+      ) : (
+        <div class="note">No sealed price on {label} today, so the return isn't shown; the value of the cards is.
+          <Info id={id('pack')} label="sealed price" more="pack-price">
+            The sealed price comes from {label}'s own price data. When it has none for this product, the page shows only
+            what the cards inside are worth.
+          </Info></div>
+      )}
+    </>
+  )}
+</section>

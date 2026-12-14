@@ -2,6 +2,8 @@
 // Small "ⓘ" disclosure explaining a number. Zero JS: a native <details>, so it opens on click, tap,
 // Enter or Space. The tip is positioned against the nearest .panel / .prose, so it never runs off-screen.
 // name="info" makes them exclusive (opening one closes the others) in browsers that support it.
+// In a heading or legend, give the text its own span and label the element by it (aria-labelledby), so the tip
+// is not read as part of the heading's name.
 // `more`: id of the methodology section with the full explanation; adds a "How it's calculated" link.
 interface Props { id: string; label: string; more?: string }
 const { id, label, more } = Astro.props;

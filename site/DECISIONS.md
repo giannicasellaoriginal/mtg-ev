@@ -35,5 +35,5 @@ and its long form goes to the history file. Never two versions of a rule.
 - **To check (108):** grey "To check" box on product pages (each code's label and why from `rules.json`); "Only products to check" filter on `/products/` (planned).
 - **Rules (116):** every threshold, market name and code label is read from `rules.json` (`lib/rules.ts`: data dir, else
   `data/out/`; the build fails if missing); methodology and tips build their numbers from it; `products.js` gets them as `data-*`.
-- **Shop links (111):** product title and card names link to the chosen market, new tab: by id (`pack_price.
-  source_url`, card `mcm` / `tcg`), else a name search on that market.
+- **Shop links (111):** a "See on <market> ↗" button under the product title (the title is plain text) and card names
+  link to the chosen market, new tab: by id (`pack_price.source_url`, card `mcm` / `tcg`), else a name search on that market.
