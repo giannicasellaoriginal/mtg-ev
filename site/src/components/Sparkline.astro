@@ -58,6 +58,8 @@ const first = points[0], last = points[points.length - 1];
 const wid = (s: string) => s.length * 8;
 const edgeL = L + wid(dayName(first.date)) + 8, edgeR = W - R - wid(dayName(last.date)) - 8;
 const xLabels = months.map((d) => ({ d, s: monthName(d) })).filter(({ d, s }) => x(d) - wid(s) / 2 > edgeL && x(d) + wid(s) / 2 < edgeR);
+// The dates of a line that have a value: each gets a dot (the last one larger) with its date and value as the title.
+const withVal = (get: (p: any) => number | undefined) => points.filter((p) => get(p) != null).map((p) => ({ p, v: get(p)! }));
 const bfPts = points.filter((p) => p.bf);
 const bfEnd = bfPts.length ? x(bfPts[bfPts.length - 1].date) : 0;
 const desc = `EV on ${points.length} days from ${first.date} to ${last.date}` +
@@ -87,11 +89,11 @@ const desc = `EV on ${points.length} days from ${first.date} to ${last.date}` +
   <text x={W - R} y={H - B + 17} text-anchor="end">{dayName(last.date)}</text>
   <text x={L} y={T - 8} text-anchor="start">Value, {currency}</text>
   <path class="full" d={linePath((p) => p.full)} />
-  <circle class="full-pt" cx={x(last.date).toFixed(1)} cy={y(last.full).toFixed(1)} r="3" />
+  <g class="full-pt">{withVal((p) => p.full).map(({ p, v }) => <circle cx={x(p.date).toFixed(0)} cy={y(v).toFixed(0)} r={p === last ? 3 : 1.6}><title>{dayName(p.date)}: {money(v, currency)}</title></circle>)}</g>
   {variants.map((v) => (
     <g class={v.cls}>
       <path class="exb" d={linePath((p) => p.exbBy[v.key])} />
-      {last.exbBy[v.key] != null && <circle class="exb-pt" cx={x(last.date).toFixed(1)} cy={y(last.exbBy[v.key]).toFixed(1)} r="3" />}
+      <g class="exb-pt">{withVal((p) => p.exbBy[v.key]).map(({ p, v: val }) => <circle cx={x(p.date).toFixed(0)} cy={y(val).toFixed(0)} r={p === last ? 3 : 1.6}><title>{dayName(p.date)}: {money(val, currency)}</title></circle>)}</g>
     </g>
   ))}
 </svg>

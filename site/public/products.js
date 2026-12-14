@@ -7,6 +7,7 @@
 // usable=1 (DECISIONS 106): hide products without a usable sealed price on the chosen market (none, or not used).
 (() => {
   const $ = (id) => document.getElementById(id);
+  const quick = [...document.querySelectorAll('.usable[data-q]')];
   const body = $('pb'), say = $('say'), more = $('more'), pq = $('pq');
   if (!body) return;
   const TITLE = { packs: 'Booster packs', boxes: 'Boxes and cases', bundles: 'Bundles', decks: 'Decks', collections: 'Collections', all: 'All products' };
@@ -30,7 +31,7 @@
   const st = {
     type: TITLE[P.get('type')] ? P.get('type') : 'packs', sort: SORT[P.get('sort')] ? P.get('sort') : 'return',
     rev: P.get('rev') === '1', mkt: mktNow(), t: bkNow(), q: (P.get('q') || '').trim().slice(0, 80), u: P.get('usable') === '1',
-    g: P.get('group') || '', c: P.get('tocheck') === '1',
+    g: (P.get('group') || '').split(',').filter(Boolean), c: P.get('tocheck') === '1',
   };
   let D = null, loading = null, n = STEP, live = false;
   const C = new Intl.Collator('en'), nf = {};
@@ -48,14 +49,14 @@
   const urlFor = (s) => {
     const u = new URLSearchParams();
     if (s.type !== 'packs') u.set('type', s.type);
-    if (s.g) u.set('group', s.g);
+    if (s.g.length) u.set('group', s.g.join(','));
     if (s.c) u.set('tocheck', '1');
     if (s.sort !== 'return') u.set('sort', s.sort);
     if (s.rev) u.set('rev', '1');
     if (s.mkt !== 'eur') u.set('mkt', s.mkt);
     if (s.q) u.set('q', s.q);
     if (s.u) u.set('usable', '1');
-    const q = u.toString();
+    const q = u.toString().replace(/%2C/g, ',');
     return '/products/' + (q ? '?' + q : '');
   };
 
@@ -93,13 +94,13 @@
   };
 
   const render = () => {
-    const [label, cur, one] = MKT[st.mkt], bulk = st.t ? `cards under ${money0(st.t, cur)} count as 0 (bulk threshold ${money0(st.t, cur)})` : 'every card counts (bulk threshold 0)', mi = st.mkt === 'eur' ? 0 : 1, w = words();
+    const [label, cur, one] = MKT[st.mkt], bulk = st.t ? `cards under ${money0(st.t, cur)} count as 0` : 'every card counts (bulk threshold 0)', mi = st.mkt === 'eur' ? 0 : 1, w = words();
     const found = w.length ? D.rows.filter((r) => w.every((x) => hay(r).includes(x))) : D.rows;
     // Usable sealed price on the chosen market: a number (not a reason code, not null; held back and n/a cells are 0).
     const hit = st.u ? found.filter((r) => r[4 + mi][1] > 0) : found;
-    // Quick filters (bit i of r[7] = D.quick[i]): a group chip (one at a time) and "to check".
+    // Quick filters (bit i of r[7] = D.quick[i]): the group boxes (either group) and "to check" (narrows further).
     const bit = (q) => { const i = D.quick.indexOf(q); return i < 0 ? 0 : 1 << i; };
-    const gOk = (r) => !st.g || r[7] & bit(st.g), cOk = (r) => !st.c || r[7] & bit('to_check');
+    const gOk = (r) => !st.g.length || st.g.some((q) => r[7] & bit(q)), cOk = (r) => !st.c || r[7] & bit('to_check');
     const gi = D.groups.indexOf(st.type), ofType = gi < 0 ? hit : hit.filter((r) => r[3] === gi);
     const counts = D.groups.map(() => 0);
     for (const r of hit) if (gOk(r) && cOk(r)) counts[r[3]]++;
@@ -109,11 +110,10 @@
       a.href = urlFor({ ...st, type: t });
       if (t === st.type) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     }
-    for (const a of document.querySelectorAll('#chips a')) {
-      const q = a.dataset.q, on = q === 'to_check' ? st.c : st.g === q;
-      a.lastElementChild.textContent = num(ofType.filter((r) => (q === 'to_check' ? gOk(r) : cOk(r)) && r[7] & bit(q)).length);
-      a.href = urlFor(q === 'to_check' ? { ...st, c: !st.c } : { ...st, g: on ? '' : q });
-      if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+    for (const l of quick) {
+      const q = l.dataset.q;
+      l.querySelector('span').textContent = num(ofType.filter((r) => (q === 'to_check' ? gOk(r) : cOk(r)) && r[7] & bit(q)).length);
+      l.firstElementChild.checked = q === 'to_check' ? st.c : st.g.includes(q);
     }
     for (const a of document.querySelectorAll('#sorts a[data-s]')) {
       a.href = urlFor({ ...st, sort: a.dataset.s, rev: false });
@@ -128,7 +128,7 @@
     const all = ranked.concat(rest), shown = Math.min(n, all.length);
     const off = st.u ? found.filter((r) => (gi < 0 || r[3] === gi) && gOk(r) && cOk(r)).length - list.length : 0;
     body.innerHTML = all.slice(0, shown).map((x) => row(x[1], mi, cur)).join('');
-    const T = TITLE[st.type] + ([...document.querySelectorAll('#chips a[aria-current]')].map((x) => x.dataset.l).join(', ').replace(/^(.+)$/, ' ($1)')), a = ranked.length, b = rest.length;
+    const T = TITLE[st.type] + (quick.filter((l) => l.firstElementChild.checked).map((l) => l.dataset.l).join(', ').replace(/^(.+)$/, ' ($1)')), a = ranked.length, b = rest.length;
     const sk = st.sort === 'return' ? ranked.filter((x) => typeof at(x[1][4 + mi])?.[1] === 'string').length : 0;
     const what = { return: 'ranked by return', value: 'with a value there', price: 'with a sealed price there', newest: 'with a release date' }[st.sort];
     const why = { return: st.u ? `not ranked (price or value under ${one})` : `not ranked (no sealed price there, or price or value under ${one})`, value: 'without one (not shown there, or held back)', price: 'without one', newest: 'without one' }[st.sort];
@@ -167,17 +167,24 @@
     e.preventDefault(); f(a); n = STEP; go();
   });
   click('#tabs', (a) => { st.type = a.dataset.t; });
-  click('#chips', (a) => { const q = a.dataset.q; if (q === 'to_check') st.c = !st.c; else st.g = st.g === q ? '' : q; });
   click('#sorts', (a) => { if (a.id === 'rev') st.rev = !st.rev; else { st.sort = a.dataset.s; st.rev = false; } });
   more.addEventListener('click', () => { n += STEP; go(); });
   const us = $('usable');
   us.checked = st.u;
   us.parentNode.hidden = false;
+  for (const l of quick) {
+    l.hidden = false;
+    l.firstElementChild.addEventListener('change', (e) => {
+      const q = l.dataset.q, on = e.target.checked;
+      if (q === 'to_check') st.c = on; else st.g = on ? [...st.g, q] : st.g.filter((x) => x !== q);
+      n = STEP; go();
+    });
+  }
   us.addEventListener('change', () => { st.u = us.checked; n = STEP; go(); });
   pq.hidden = false;
   pq.value = st.q;
   let t;
   pq.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { st.q = pq.value.trim().slice(0, 80); n = STEP; go(); }, 150); });
   more.hidden = !(+more.dataset.left > 0);
-  if (st.type !== 'packs' || st.sort !== 'return' || st.rev || st.q || st.t || st.u || st.g || st.c) go();
+  if (st.type !== 'packs' || st.sort !== 'return' || st.rev || st.q || st.t || st.u || st.g.length || st.c) go();
 })();

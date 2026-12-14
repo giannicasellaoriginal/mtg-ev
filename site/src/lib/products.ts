@@ -2,6 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { DATA_DIR, OUT_DIR } from './datadir.js';
+import { prettyDate } from './format';
 import { safeStem } from './safename.js';
 import { BULK_CHOICES, markets } from './rules';
 
@@ -10,8 +11,8 @@ const readJson = (p: string) => JSON.parse(readFileSync(resolve(OUT, p), 'utf-8'
 
 export const index = readJson('index.json');
 export const status = existsSync(resolve(OUT, 'status.json')) ? readJson('status.json') : null;
-// The last `build_products.py --all` run (every sealed product), slimmed for /status/ (DECISIONS 78). Main only.
-export const statusAll = existsSync(resolve(OUT_DIR, 'status_all.json')) ? JSON.parse(readFileSync(resolve(OUT_DIR, 'status_all.json'), 'utf-8')) : null;
+// The last `build_products.py --all` run (every sealed product), slimmed for /status/ (DECISIONS 78). The data folder's own (a branch preview), else main's in data/out/.
+export const statusAll = [DATA_DIR, OUT_DIR].map((d) => resolve(d, 'status_all.json')).filter(existsSync).map((f) => JSON.parse(readFileSync(f, 'utf-8')))[0] ?? null;
 
 // Not cached: 4,112 product files are ~42 MB of JSON; each page reads its own once. Lists use lib/sets.ts rows.
 export const product = (id: string) => readJson(`products/${safeStem(id)}.json`);
@@ -32,6 +33,13 @@ export const historyOf = (id: string): any[] => {
 
 export const MARKET_LABEL: Record<string, string> = Object.fromEntries(Object.entries(markets).map(([k, m]) => [k, m.name]));
 export { BULK_CHOICES };
+
+// The price date of each market (DECISIONS 120): `prices_dates` of a product's `sources`, index.json or status; older
+// data has one date (`prices_date`, else `fallback`) for both.
+export const priceDates = (src: any, fallback = ''): Record<string, string> =>
+  Object.fromEntries(Object.keys(markets).map((k) => [k, src?.prices_dates?.[k] ?? src?.prices_date ?? fallback]));
+// "Cardmarket 12 Dec 2026 · TCGplayer 13 Dec 2026".
+export const datesText = (d: Record<string, string>) => Object.entries(d).map(([k, v]) => `${MARKET_LABEL[k]} ${prettyDate(v)}`).join(' · ');
 export const BULK_DEFAULT = 0;
 
 // What one unit of the product is called in sentences ("a sealed box costs…", "1 in 12 boxes").

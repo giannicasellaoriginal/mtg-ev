@@ -1,6 +1,6 @@
 ---
 // /products/ (v0.8, DECISIONS 93, 95, 100): the one list of every product. Type tabs with counts, sort and order,
-// filter and "Hide products without a usable sealed price" (DECISIONS 106) (folded behind "Sort and filter" on phones); market and bulk threshold come from the site-wide setting in the
+// filter, "Hide products without a usable sealed price" (DECISIONS 106) and the quick-filter checkboxes (117) (folded behind "Sort and filter" on phones); market and bulk threshold come from the site-wide setting in the
 // header. One sentence states what is shown and in what order. Rendered here: booster packs by return in both markets
 // at bulk threshold 0, first 100 rows; public/products.js takes over on the first change, or at once when the setting
 // or the URL asks for another view (the static rows are then hidden, keeping their space: no layout shift).
@@ -9,7 +9,7 @@ import Info from '../../components/Info.astro';
 import { MARKET_LABEL } from '../../lib/products';
 import { BK, CUR, MARKETS, SHORT, fig, rows, sets } from '../../lib/sets';
 import { BADGE } from '../../lib/badge';
-import { QUICK, STEP, TYPES, TYPE_TAB, byReturn, quickCount, rowHtml, sayReturn, typeCount } from '../../lib/plist';
+import { QUICK, STEP, onlyLabel, TYPES, TYPE_TAB, byReturn, quickCount, rowHtml, sayReturn, typeCount } from '../../lib/plist';
 
 const setNames = new Map([...sets().values()].map((s) => [s.code, s.name]));
 const T = 'packs';
@@ -36,14 +36,14 @@ const SORTS = [['return', 'Return'], ['value', 'Value'], ['price', 'Price'], ['n
   <input type="checkbox" id="fold" class="fold" />
   <label for="fold" class="foldb">Sort and filter</label>
   <div class="pctl">
-    <p class="mklinks" id="chips">Show: {QUICK.map(([q, label]) => (
-      <a href={`/products/?${q === 'to_check' ? 'tocheck=1' : `group=${q}`}`} data-q={q} data-l={label}>{label} <span>{quickCount(q, T).toLocaleString('en-US')}</span></a>
-    ))}</p>
     <p class="mklinks" id="sorts">Sort: {SORTS.map(([s, label]) => (
       <a href={s === 'return' ? '/products/' : `/products/?sort=${s}`} data-s={s} aria-current={s === 'return' ? 'page' : undefined}>{label}</a>
     ))} <a id="rev" href="/products/?rev=1">Reverse order</a></p>
     <input id="pq" type="search" hidden autocomplete="off" placeholder="Filter: set name or code, product name" aria-label="Filter by set name or code, or product name" />
     <label class="usable" hidden><input id="usable" type="checkbox" /> Hide products without a usable sealed price</label>
+    {QUICK.map(([q, label]) => (
+      <label class="usable" data-q={q} data-l={label} hidden><input type="checkbox" /> {onlyLabel(q, label)} (<span>{quickCount(q, T).toLocaleString('en-US')}</span>)</label>
+    ))}
   </div>
   <p id="say" class="say">{views.map((v) => <span class={SHORT[v.k]}>{v.say}</span>)}</p>
   <p class="note nojs">Without JavaScript this list counts every card (bulk threshold 0) whatever the setting at the top.</p>
@@ -87,8 +87,6 @@ const SORTS = [['return', 'Return'], ['value', 'Value'], ['price', 'Price'], ['n
 .pctl .mklinks{margin:0;border:0;padding:0}
 .mklinks a[aria-current]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent);font-weight:600}
 .mklinks #rev{border-style:dashed}
-#chips a span{color:var(--faint);font-variant-numeric:tabular-nums;margin-left:.15rem}
-#chips a[aria-current] span{color:var(--accent)}
 .usable{display:inline-flex;align-items:center;gap:.4rem;font-size:var(--t-sm);color:var(--muted);cursor:pointer;min-height:24px}
 .usable input{width:1rem;height:1rem;margin:0;accent-color:var(--accent)}
 #pq{flex:1 1 14rem;max-width:22rem;font:inherit;font-size:var(--t-sm);padding:.45rem .6rem;border:1px solid var(--line);border-radius:var(--r);background:var(--bg);color:var(--fg)}
