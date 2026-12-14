@@ -1,23 +1,20 @@
-"""Sealed-price sanity gate (DECISIONS 87, 97, 104, 107, 108): a market's sealed price that is clearly not a real price
-is not used; a doubtful one is used with a warning; a product we cannot explain is flagged "to check".
+"""Sealed-price sanity gate (DECISIONS 87, 97, 108, 123, 124): a market's sealed price that is clearly not a real
+price is not used; a product we cannot explain is flagged "to check".
 
-A price that fails a rule is kept for transparency (`markets.<m>.pack_price_not_used`, with a reason code and a
-plain-English message) but `pack_price` is null, so no return and no "chance worth more" is computed from it. A price
-whose only failure is a code in WARNING_CODES (`illiquid`) is used as normal and carries
-`pack_price.warning = {"code", "message"}`. The card value is unaffected. Rules, in order (thresholds and the
-measurements behind them: DECISIONS 87, 97, 104, 107, docs/decisions-history.md):
+First, `lift` (DECISIONS 124): a market's sealed price is never lower than that market's cheapest current offer
+(`low`), no exceptions; every rule below judges the lifted price. A price that fails a rule is kept for transparency
+(`markets.<m>.pack_price_not_used`, with a reason code and a plain-English message) but `pack_price` is null, so no
+return and no "chance worth more" is computed from it. The card value is unaffected. Rules, in order (thresholds and
+the measurements behind them: DECISIONS 87, 97, 123, docs/decisions-history.md):
 
 - `price_under_1`: the price is under MIN_PRICE (EUR on Cardmarket, USD on TCGplayer).
 - `price_far_below_value`: the cards inside are worth at least MAX_VALUE_PER_PRICE times the price (a product that
   cheap would be bought and opened, so the price is stale or mislisted). The opposite direction (price far above the
   cards' value) is the normal collector premium of old sealed product and is not a rule.
-- `illiquid` (a WARNING, the price is used): the market gives no cheapest current offer (`low`), or that offer is more
-  than MAX_LOW_PER_PRICE times the price, so nobody sells it at about that price today. A warned price counts as used
-  everywhere else: cross-checked with the other market (`markets_disagree` then replaces the warning), checked
-  against its parts, serving as a part's price, and entering the "to check" flag. A cheapest offer far BELOW the
-  price is not a rule (those listings are mostly another language, a damaged item or a part of the product).
-- `markets_disagree`: both markets' prices passed the rules above, but after converting with the day's ECB rate one
-  is more than MAX_MARKET_RATIO times the other. We can't tell which is right, so neither is used.
+- `no_offer` (DECISIONS 123): the market gives no cheapest current offer (`low`): nobody sells it there right now.
+- `markets_disagree`: both markets' prices passed the rules above (or one is `no_offer`, which this replaces), but
+  after converting with the day's ECB rate one is more than MAX_MARKET_RATIO times the other. We can't tell which is
+  right, so neither is used.
 
 One rule needs the other products and runs after all of them (`check_parts`, DECISIONS 97):
 
@@ -36,7 +33,7 @@ The "to check" flag (DECISIONS 108, a temporary debug aid for the user; it chang
 
 More "to check" codes (DECISIONS 114), same list: `price_far_above_value` (a used price > MAX_PRICE_PER_VALUE x the
 cards' value), `markets_apart` (both prices used, > MIN_MARKETS_APART x apart in one currency; > MAX_MARKET_RATIO is
-`markets_disagree`, not used). Entries the engine sets itself (ENGINE_CODES) come first in the list.
+`markets_disagree`, not used).
 """
 
 from __future__ import annotations
@@ -44,15 +41,13 @@ from __future__ import annotations
 MIN_PRICE = 1.0            # in the market's currency
 MAX_VALUE_PER_PRICE = 10.0  # value / price at or above this: the price is not used
 MAX_MARKET_RATIO = 10.0    # the two markets' prices (in one currency) further apart than this: neither is used
-MAX_LOW_PER_PRICE = 3.0   # the cheapest current offer above this many times the price: no liquid market
 MIN_PARTS_SHARE = 0.5      # a container priced under this share of its parts' prices (and under its value): not used
 MAX_PARTS_RATIO = 2.0      # DECISIONS 108: a container priced above this many times its contents bought separately: "to check"
 MAX_PRICE_PER_VALUE = 5.0   # DECISIONS 114: a used price above this many times the cards' value: "to check"
 MIN_MARKETS_APART = 2.0    # DECISIONS 114: both used prices (one currency) further apart than this: "to check"
-ENGINE_CODES = ("card_price_low",)   # "to check" codes set by the engine per product (DECISIONS 113; kept by to_check_docs)
 
-WARNING_CODES = ("illiquid",)   # DECISIONS 107: the price is used, with this warning (`pack_price.warning`)
-PER_PRODUCT = ("price_under_1", "price_far_below_value", "illiquid", "markets_disagree")
+CROSS_CHECKED = ("no_offer",)   # still compared across markets; markets_disagree replaces it (123)
+PER_PRODUCT = ("price_under_1", "price_far_below_value", "no_offer", "markets_disagree")
 CROSS_PRODUCT = ("price_below_parts",)
 
 SYMBOL = {"cardmarket": "€", "tcgplayer": "$"}
@@ -64,12 +59,19 @@ def money(m: str, x: float) -> str:
     return f"{SYMBOL[m]}{x:,.2f}"
 
 
+def lift(pp: dict | None) -> dict | None:
+    """DECISIONS 124: a market sealed price ({value, low, ...}) raised to the cheapest current offer when that is
+    higher; nothing records the lift in the data (the user's choice)."""
+    low = (pp or {}).get("low")
+    return {**pp, "value": low} if low and low > pp["value"] else pp
+
+
 def check(prices: dict, values: dict, usd_per_eur: float | None, facts: dict | None = None) -> dict:
     """prices: market -> sealed price or None; values: market -> the cards' value on that market; facts: market ->
     the price's own fields (`low`, the cheapest current offer; on Cardmarket also `avg`); a missing key means
     unknown, so no rule uses it.
-    -> market -> {"code", "message"} for every price that is not used or is used with a warning (code in
-    WARNING_CODES); markets that pass are absent. `split` separates the two."""
+    -> market -> {"code", "message"} for every price that is not used; markets that pass are absent. Prices are
+    already lifted (`lift`)."""
     out: dict = {}
     facts = facts or {}
     for m, p in prices.items():
@@ -87,17 +89,11 @@ def check(prices: dict, values: dict, usd_per_eur: float | None, facts: dict | N
                                  f"are worth ({money(m, v)}); a product that cheap would be bought and opened, so "
                                  f"the price is most likely stale or mislisted"}
         elif "low" in f and not f["low"]:
-            out[m] = {"code": "illiquid",
-                      "message": f"nobody offers it on {NAME[m]} today, so its {MEASURE[m]} ({money(m, p)}) may "
-                                 f"not be a price you can buy at: there may be no liquid market for it"}
-        elif "low" in f and f["low"] > MAX_LOW_PER_PRICE * p:
-            k = f["low"] / p
-            out[m] = {"code": "illiquid",
-                      "message": f"nobody offers it near this price on {NAME[m]} today (cheapest offer "
-                                 f"{money(m, f['low'])}, {k:.1f}× the {MEASURE[m]}): there may be no liquid market "
-                                 f"at this price"}
+            out[m] = {"code": "no_offer",
+                      "message": f"not used: no one is selling it on {NAME[m]} right now, so its {MEASURE[m]} "
+                                 f"({money(m, p)}) is not a price you can buy at"}
     cm, tc = prices.get("cardmarket"), prices.get("tcgplayer")
-    dropped = {m for m, x in out.items() if x["code"] not in WARNING_CODES}
+    dropped = {m for m, x in out.items() if x["code"] not in CROSS_CHECKED}
     if cm is not None and tc is not None and usd_per_eur and not ({"cardmarket", "tcgplayer"} & dropped):
         ratio = cm * usd_per_eur / tc
         if not (1 / MAX_MARKET_RATIO <= ratio <= MAX_MARKET_RATIO):
@@ -106,14 +102,8 @@ def check(prices: dict, values: dict, usd_per_eur: float | None, facts: dict | N
                    f"day's ECB rate) and TCGplayer's {money('tcgplayer', tc)} differ {k:.0f}-fold; we can't tell "
                    f"which is right, so neither is used")
             for m in ("cardmarket", "tcgplayer"):
-                out[m] = {"code": "markets_disagree", "message": msg}   # replaces an `illiquid` warning
+                out[m] = {"code": "markets_disagree", "message": msg}   # replaces `no_offer`
     return out
-
-
-def split(verdict: dict) -> tuple[dict, dict]:
-    """A `check` / `check_docs` verdict for one product (market -> {"code", "message"}) -> (not used, warnings)."""
-    return ({m: x for m, x in verdict.items() if x["code"] not in WARNING_CODES},
-            {m: x for m, x in verdict.items() if x["code"] in WARNING_CODES})
 
 
 def check_parts(items: dict) -> dict:
@@ -216,8 +206,8 @@ def price_flags(items: dict) -> dict:
 
 
 def raw_fields(pp: dict) -> dict:
-    """A used `pack_price` without what was derived from it (return, share worth more, warning): the not-used shape."""
-    return {k: v for k, v in pp.items() if k not in ("return", "share_worth_more", "share_worth_more_by", "warning")}
+    """A used `pack_price` without what was derived from it (return, share worth more): the not-used shape."""
+    return {k: v for k, v in pp.items() if k not in ("return", "share_worth_more", "share_worth_more_by")}
 
 
 def _raw(x: dict) -> dict:
@@ -226,10 +216,11 @@ def _raw(x: dict) -> dict:
 
 def check_doc(doc: dict) -> dict:
     """The per-product rules re-applied to a written product document (its raw prices are `pack_price` or
-    `pack_price_not_used`); used by the invariant tests and the sample checks."""
+    `pack_price_not_used`, lifted again: a no-op on documents written since DECISIONS 124); used by the invariant
+    tests, the sample checks and measure.py."""
     prices, values, facts = {}, {}, {}
     for m, x in (doc.get("markets") or {}).items():
-        pp = _raw(x)
+        pp = lift(_raw(x)) or {}
         prices[m] = pp.get("value")
         values[m] = x.get("value")
         facts[m] = {k: pp[k] for k in ("low", "avg") if k in pp}
@@ -237,19 +228,18 @@ def check_doc(doc: dict) -> dict:
 
 
 def parts_item(doc: dict, per_product: dict) -> dict:
-    """A written document as a `check_parts` item: its parts (`parts` field) and its prices that passed `check` (a
-    price with only a warning counts as passed, DECISIONS 107)."""
+    """A written document as a `check_parts` item: its parts (`parts` field) and its (lifted) prices that passed
+    `check`."""
     prices, values = {}, {}
-    dropped = split(per_product)[0]
     for m, x in (doc.get("markets") or {}).items():
-        prices[m] = None if m in dropped else _raw(x).get("value")
+        prices[m] = None if m in per_product else (lift(_raw(x)) or {}).get("value")
         values[m] = x.get("value")
     return {"parts": [(p["count"], p["id"]) for p in doc.get("parts") or []], "prices": prices, "values": values}
 
 
 def check_docs(docs: list[dict]) -> dict:
-    """Every rule re-applied to a set of written documents -> product id -> market -> {"code", "message"} (prices not
-    used and prices used with a warning; `split` separates them)."""
+    """Every rule re-applied to a set of written documents -> product id -> market -> {"code", "message"} (prices
+    not used)."""
     per = {d["id"]: check_doc(d) for d in docs}
     out = {i: dict(x) for i, x in per.items() if x}
     for i, x in check_parts({d["id"]: parts_item(d, per[d["id"]]) for d in docs}).items():
@@ -259,12 +249,9 @@ def check_docs(docs: list[dict]) -> dict:
 
 def to_check_docs(docs: list[dict]) -> dict:
     """The "to check" flags (DECISIONS 108, 114) re-derived from written documents (`pack_price` = the price finally
-    used); entries with an ENGINE_CODES code are taken from the document."""
-    out = {d["id"]: [t for t in d.get("to_check") or [] if t["code"] in ENGINE_CODES] for d in docs}
-    for pid, flags in price_flags({d["id"]: {
+    used)."""
+    return price_flags({d["id"]: {
         "name": d.get("name"), "parts": [(p["count"], p["id"]) for p in d.get("parts") or []],
         "prices": {m: (x.get("pack_price") or {}).get("value") for m, x in (d.get("markets") or {}).items()},
         "values": {m: x.get("value") for m, x in (d.get("markets") or {}).items()},
-        "fx": ((d.get("sources") or {}).get("fx") or {}).get("usd_per_eur")} for d in docs}).items():
-        out[pid] += flags
-    return {pid: f for pid, f in out.items() if f}
+        "fx": ((d.get("sources") or {}).get("fx") or {}).get("usd_per_eur")} for d in docs})

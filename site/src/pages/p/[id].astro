@@ -7,6 +7,9 @@ import '../../styles/panel.css';
 import BulkNote from '../../components/BulkNote.astro';
 import Info from '../../components/Info.astro';
 import PanelVerdict from '../../components/PanelVerdict.astro';
+import UpcomingBanner from '../../components/UpcomingBanner.astro';
+import UpcomingPanel from '../../components/UpcomingPanel.astro';
+import UpcomingVerdict from '../../components/UpcomingVerdict.astro';
 import ProductPanel from '../../components/ProductPanel.astro';
 import ProductRow from '../../components/ProductRow.astro';
 import { money, pct, prettyDate } from '../../lib/format';
@@ -14,18 +17,21 @@ import { codeOf, th } from '../../lib/rules';
 import { compositionHtml } from '../../lib/composition';
 import { safeStem } from '../../lib/safename.js';
 import {
-  MARKET_LABEL, cardRow, datesText, historyOf, index, insideList, nounOf, priceDates, product, typeLabel,
+  MARKET_LABEL, STORE_LABEL, cardRow, datesText, historyOf, index, insideList, nounOf, priceDates, product, typeLabel,
 } from '../../lib/products';
-import { CUR, SHORT, SLD, fig, perT, setHref, sets } from '../../lib/sets';
+import { CUR, SHORT, SLD, fig, perT, rows, setHref, sets } from '../../lib/sets';
 import { GROUP_NOUN, TYPE_TITLE, groupKey, ordinal, standing, typeHref, whyNot } from '../../lib/plist';
-import { NU_HREF, nuOf } from '../../lib/badge';
+import { NU_HREF, nuOf, stageTag } from '../../lib/badge';
 
 export function getStaticPaths() {
   return index.products.map((r: any) => ({ params: { id: r.id } }));
 }
 
 const { id } = Astro.params as { id: string };
-const p = product(id);
+const row = index.products.find((r: any) => r.id === id);
+// Upcoming (DECISIONS 121): valued from reprints, or listed only (no contents, no product file: a stub of the index row).
+const up = row.upcoming ?? null, listed = row.status === 'upcoming';
+const p = listed ? { name: row.name, set: { code: row.set, name: row.set_name ?? row.set, released: '' }, category: row.category, markets: {}, sources: {} } : product(id);
 const quarantined = p.status !== 'ok';
 const noun = nounOf(p);
 const type = typeLabel(p.category, p.subtype);
@@ -47,21 +53,21 @@ const shopHref: Record<string, string> = {
   cardmarket: p.markets?.cardmarket?.pack_price?.source_url ?? `https://www.cardmarket.com/en/Magic/Products/Search?searchString=${q}`,
   tcgplayer: p.markets?.tcgplayer?.pack_price?.source_url ?? `https://www.tcgplayer.com/search/magic/product?q=${q}`,
 };
-const files: [string, string][] = [
+const files: [string, string][] = listed ? [] : [
   [`${id}.json`, `/data/products/${safeStem(id)}.json`],
   ['daily history', `/data/history/${safeStem(id)}.jsonl`],
   [`${p.set.code.toLowerCase()} sheets and decks`, `/data/sets/${safeStem(p.set.code.toLowerCase())}.json`],
 ];
 // v0.7 (F5, <= 3 KB): breadcrumb, up to 8 other products of the set (same group first, then set-page order), link.
-const st = sets().get(index.products.find((r: any) => r.id === id).set)!;
-const self = st.rows.find((r) => r.id === id)!;
-const siblings = st.code === SLD ? [] : [...st.rows.filter((r) => r.id !== id && r.group === self.group), ...st.rows.filter((r) => r.group !== self.group)].slice(0, 8);
+const st = sets().get(row.set)!; // none for an upcoming product of a set with no released product: its pages link /upcoming/
+const self = rows().find((r) => r.id === id)!;
+const siblings = up || st.code === SLD ? [] : [...st.rows.filter((r) => r.id !== id && r.group === self.group), ...st.rows.filter((r) => r.group !== self.group)].slice(0, 8);
 // v0.8 rank line (DECISIONS 86, 101): where the product stands by return among its type on /products/, per market and
 // bulk threshold (the site-wide setting shows one), linked to that list; or one line per market saying why it isn't
 // ranked. Same order as /products/ (lib/plist.ts).
 const gk = groupKey(self);
 const gn = GROUP_NOUN[gk];
-const ranks = marketKeys.filter((k) => SHORT[k]).flatMap((k) => {
+const ranks = up ? [] : marketKeys.filter((k) => SHORT[k]).flatMap((k) => {
   const lbl = MARKET_LABEL[k];
   const link = `<a href="${typeHref(gk, k).replace(/&/g, "&amp;")}">${TYPE_TITLE[gk].toLowerCase()} by return</a>`;
   const why = whyNot(self, k);
@@ -86,15 +92,21 @@ const nuBoxes = quarantined ? [] : marketKeys.flatMap((k) => {
 });
 // "To check" (DECISIONS 108): each code once, label and why from rules.json.
 const toCheck = [...new Set<string>((p.to_check ?? []).map((c: any) => c.code))].map((c) => codeOf(c, 'to_check'));
-const desc = quarantined
+const desc = up
+  ? `${p.name}: not on sale yet. What the cards we can count are worth, at least, before release.`
+  : quarantined
   ? `${p.name}: not available yet on mtg-ev.`
   : `Value of the cards in a ${p.name} vs its sealed price on Cardmarket (EUR) and TCGplayer (USD)` +
     (anyMc ? ', with the simulated spread of values.' : '.');
 ---
 <Base title={`${p.name} – value vs price – mtg-ev`} description={desc} path={`/p/${id}/`} files={files}>
-  <nav class="crumb" aria-label="Breadcrumb"><a href="/products/">Products</a> › <a href={setHref(st.code)}>{p.set.name}</a> <span class="muted">{p.set.code}{year ? `, ${year}` : ''}</span> › {self.short}</nav>
-  <h1>{p.name}</h1>
-  <p>{Object.entries(shopHref).map(([m, href]) => <a class={`btn mk mk-${m}`} href={href} target="_blank" rel="noopener">See on {MARKET_LABEL[m]} <span aria-hidden="true">↗</span></a>)}</p>
+  <nav class="crumb" aria-label="Breadcrumb">{up
+    ? <><a href="/upcoming/">Upcoming</a> › <a href={`/upcoming/?q=${encodeURIComponent(p.set.code)}`}>{p.set.name}</a> <span class="muted">{p.set.code}</span> › {self.short}</>
+    : <><a href="/products/">Products</a> › <a href={setHref(st.code)}>{p.set.name}</a> <span class="muted">{p.set.code}{year ? `, ${year}` : ''}</span> › {self.short}</>}</nav>
+  <h1>{p.name}{up && <> <Fragment set:html={stageTag(up.stage)} /></>}</h1>
+  {up && <UpcomingBanner release={up.release} stage={up.stage} listed={listed} />}
+  {up ? (marketKeys.some((k) => up.store?.[k]) && <p>{marketKeys.filter((k) => up.store?.[k]).map((k) => <a class={`btn mk mk-${k}`} href={up.store[k]} target="_blank" rel="noopener">See on {STORE_LABEL} <span aria-hidden="true">↗</span></a>)}</p>)
+  : <p>{Object.entries(shopHref).map(([m, href]) => <a class={`btn mk mk-${m}`} href={href} target="_blank" rel="noopener">See on {MARKET_LABEL[m]} <span aria-hidden="true">↗</span></a>)}</p>}
 
   {nuBoxes.map((b) => (
     <div class={`nubox mk mk-${b.k}`} role="note">
@@ -110,7 +122,7 @@ const desc = quarantined
       <ul>{toCheck.map((c) => <li><strong>{c.label}.</strong> {c.why}</li>)}</ul>
     </div>
   )}
-  {quarantined ? (
+  {listed ? null : quarantined ? (
     <section class="quar" aria-labelledby="q-h">
       <h2 id="q-h">Not available yet</h2>
       <div class="note">This product's figures failed an automatic check, so none are shown: a missing number is
@@ -125,13 +137,15 @@ const desc = quarantined
   ) : (<>
     <p class="note"><BulkNote /></p>
     <div class="panels">
-      {marketKeys.map((k) => <PanelVerdict p={p} k={k} noun={noun} uret={fig(self, k)?.uret} />)}
+      {marketKeys.map((k) => up ? <UpcomingVerdict p={p} k={k} /> : <PanelVerdict p={p} k={k} noun={noun} uret={fig(self, k)?.uret} />)}
     </div>
   </>)}
 
+  {!listed && (<>
   <p class="lead">
     {type}. {quarantined
       ? 'Its figures are held back today, for the reason above.'
+      : up ? "The cards we can count inside, at today's Cardmarket and TCGplayer prices of their existing printings. Tap ⓘ next to any number for what it means."
       : "What the cards inside are worth, and what a sealed one costs, at today's Cardmarket and TCGplayer prices. Tap ⓘ next to any number for what it means."} <a href="/methodology/#products">How products are valued</a>.
   </p>
   <div class="built">
@@ -141,13 +155,13 @@ const desc = quarantined
       automatically once a day.
     </Info>
   </div>
-  {quarantined
+  {up ? null : quarantined
     ? <p class="note rkl">Not ranked among <a href={typeHref(gk)}>{gn.many}</a> by return: its figures are held back.</p>
     : ranks.map((x) => <p class={`note rkl ${x.cls}`} set:html={x.html} />)}
 
   {!quarantined && (
     <div class="panels">
-      {marketKeys.map((k) => <ProductPanel p={p} k={k} cards={cards} history={history} noun={noun} />)}
+      {marketKeys.map((k) => up ? <UpcomingPanel p={p} k={k} cards={cards} /> : <ProductPanel p={p} k={k} cards={cards} history={history} noun={noun} />)}
     </div>
   )}
 
@@ -184,6 +198,7 @@ const desc = quarantined
     </div>
   )}
 
+  {!up && (<>
   <h2 class="h-sm sib">{st.rows.length > 1 ? `Also in ${p.set.name}` : p.set.name}</h2>
   {siblings.length > 0 && (
     <div class="scroll">
@@ -193,4 +208,6 @@ const desc = quarantined
   {st.rows.length > 1
     ? <p class="note"><a href={setHref(st.code)}>All {st.rows.length} products of {p.set.name}</a>, by type and price; the market and bulk threshold picked at the top apply.</p>
     : <p class="note">This is the only product of <a href={setHref(st.code)}>{p.set.name}</a> on mtg-ev.</p>}
+  </>)}
+  </>)}
 </Base>

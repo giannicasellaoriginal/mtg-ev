@@ -36,12 +36,16 @@ def history_line(res: P.Result, W: dict, built: str) -> dict:
                  "p90": r(st.get("p90"), 2), "pack_price": (x.get("pack_price") or {}).get("value"),
                  "priced": x["coverage"]["priced"], "converted": x["coverage"]["converted"],
                  "total": x["coverage"]["total"]}
+        if x.get("official_price"):        # DECISIONS 122: an upcoming product's official price, as read
+            mk[m]["official_price"] = x["official_price"]["value"]
         if st == {}:
             for k in ("median", "p10", "p90"):
                 del mk[m][k]
     dates = {m: day or built for m, day in P.prices_dates(W).items()}    # DECISIONS 120: each market's own date
-    return {"dates": dates, "source": "daily",
-            "usd_per_eur": W["snapshot"].get("ecb_usd_per_eur"), "markets": mk}
+    line = {"dates": dates, "source": "daily", "usd_per_eur": W["snapshot"].get("ecb_usd_per_eur"), "markets": mk}
+    if d.get("upcoming"):                  # DECISIONS 121: valued from reprints, before release
+        line["upcoming"] = True
+    return line
 
 
 def index_row(res: P.Result) -> dict:
@@ -63,10 +67,13 @@ def index_row(res: P.Result) -> dict:
             if nu.get("value"):            # DECISIONS 117: the struck-through price and the return it would give
                 mk[m]["unused_price"] = nu["value"]
                 mk[m]["unused_return"] = r((x["value"] - nu["value"]) / nu["value"]) if x["shown"] else None
-        if pp.get("warning"):              # DECISIONS 107: the price is used, with a warning
-            mk[m]["price_warning"] = pp["warning"]["code"]
+        if x.get("official_price"):        # DECISIONS 122
+            mk[m]["official_price"] = x["official_price"]["value"]
+            mk[m]["official_return"] = r(x["official_price"]["return"])
     row = {"id": d["id"], "name": d["name"], "set": d["set"]["code"], "category": d["category"], "kind": d["kind"],
            "status": d["status"], "groups": groups_of(d), "markets": mk}
+    if d.get("upcoming"):                  # DECISIONS 121
+        row["upcoming"] = {**d["upcoming"], "priced": d["status"] == "ok"}   # release, stage, store
     if d.get("to_check"):                  # DECISIONS 108: codes only, each once
         row["to_check"] = list(dict.fromkeys(t["code"] for t in d["to_check"]))
     return row
@@ -109,10 +116,11 @@ class SetTables:
         t["decks"].update(part["decks"])
         cards = self.cards
         pr = part["prices"]
+        origins = part.get("origins")
         for j, k in enumerate(part["keys"]):
             key = f"{k[0]}:{k[1]}"
-            if key in cards:
-                continue
+            if key in cards and (origins or "priced_from" not in cards[key]):
+                continue                  # a released product's row replaces an upcoming product's (DECISIONS 121)
             c = self.W["cards"][k[0]]
             row = {"name": c.get("name"), "number": c.get("number"), "set": c.get("setCode"),
                    "rarity": c.get("rarity"), **shop_ids(c, k[1])}
@@ -126,8 +134,10 @@ class SetTables:
             if conv:
                 row["converted"] = conv
             sp = {m: x[key] for m, x in (self.W.get("spikes") or {}).items() if key in x}
-            if sp:                            # DECISIONS 113: the market's price disagreed with its own signals
+            if sp and not origins:            # DECISIONS 113: the market's price disagreed with its own signals
                 row["spike"] = sp
+            if origins:                       # DECISIONS 121: the printing each market's price comes from
+                row.update(origins[j])
             cards[key] = row
 
     def write(self, out: Path) -> tuple[dict[str, int], dict[str, int]]:

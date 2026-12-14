@@ -53,7 +53,6 @@ def status_doc(rows: list, skipped: list, W: dict, sp, n_requested: int, built: 
     quarantined = [x for x in rows if x["status"] != "ok"]
     hidden = [{"id": x["id"], **h} for x in rows for h in x["hidden"]]
     not_used = [{"id": x["id"], **u} for x in rows for u in x.get("prices_not_used", [])]
-    warnings = [{"id": x["id"], **u} for x in rows for u in x.get("price_warnings", [])]
     to_check = [{"id": x["id"], "name": x["name"], "set": x["set"], "codes": list(dict.fromkeys(x["to_check"]))}
                 for x in rows if x.get("to_check")]
     ev_s = [x["seconds"] for x in rows] or [0.0]
@@ -65,21 +64,19 @@ def status_doc(rows: list, skipped: list, W: dict, sp, n_requested: int, built: 
         "fx": {"usd_per_eur": W["snapshot"].get("ecb_usd_per_eur"), "date": W["snapshot"].get("ecb_date")},
         "counts": {"requested": n_requested, "skipped": len(skipped), "evaluated": len(rows),
                    "ok": len(rows) - len(quarantined), "quarantined": len(quarantined), "hidden_markets": len(hidden),
-                   "prices_not_used": len(not_used), "price_warnings": len(warnings), "to_check": len(to_check),
+                   "prices_not_used": len(not_used), "to_check": len(to_check),
                    "card_price_spikes": sum(len(x) for x in (W.get("spikes") or {}).values())},
         "counts_by_reason": {
             "quarantined": by_code(x["reasons"][0]["code"] for x in quarantined),
             "skipped": by_code(s["reason"]["code"] for s in skipped),
             "hidden_markets": by_code(h["reasons"][0]["code"] for h in hidden if h["reasons"]),
             "prices_not_used": by_code(u["code"] for u in not_used),
-            "price_warnings": by_code(u["code"] for u in warnings),
             "card_price_spikes": by_code(f"{m}_{s['dir']}" for m, x in (W.get("spikes") or {}).items() for s in x.values()),
         },
         "quarantined": [{"id": x["id"], "name": x["name"], "set": x["set"], "reasons": x["reasons"]}
                         for x in quarantined],
         "hidden_markets": hidden,
         "prices_not_used": not_used,
-        "price_warnings": warnings,
         "to_check": to_check,
         "skipped": skipped,
         "repaired_text_fields": W.get("repaired_text", 0),

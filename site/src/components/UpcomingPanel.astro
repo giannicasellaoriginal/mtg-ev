@@ -1,0 +1,59 @@
+---
+// One market's figures for an upcoming product (DECISIONS 121), where ProductPanel stands for released ones: the value as
+// "at least" with the Estimate pill, and the cards counted with the printing each price comes from. No chart, chances or
+// rank before release. Phones: "Priced from" moves under the card name (3 columns).
+import CardTags from './CardTags.astro';
+import Info from './Info.astro';
+import { estimate } from '../lib/badge';
+import { money, prettyDate } from '../lib/format';
+import { bulkVariants, cardUrl } from '../lib/panel';
+import { MARKET_LABEL, priceDates } from '../lib/products';
+
+interface Props { p: any; k: string; cards: (key: string) => any }
+const { p, k, cards } = Astro.props;
+const m = p.markets[k], c = m.currency, label = MARKET_LABEL[k] ?? k, cov = m.coverage, top = m.top ?? [];
+const variants = bulkVariants(m, c);
+const id = (s: string) => `${k}-${s}`;
+const from = (t: any) => { const r = cards(t.key); return { r, o: r?.priced_from?.[k] ?? null, isNew: !!r?.new }; };
+const fin = (f: string) => (f === 'normal' ? '' : `, ${f}`);
+---
+<section class={`panel mk mk-${k} upc`} aria-labelledby={id('uh')}>
+  <h3 id={id('uh')} class="h-sm">{label}: the cards counted</h3>
+  <div class="asof">Prices from {prettyDate(priceDates(p.sources)[k])} · {cov.priced.toLocaleString('en-US')} of {cov.total.toLocaleString('en-US')} cards priced from a reprint</div>
+  <dl class="stats">
+    {variants.map((v) => (
+      <div class={v.cls}>
+        <dt>Cards inside, at least <Info id={id(`uval${v.key}`)} label="cards inside, at least" more="upcoming">
+          The cards we can count{v.key === '0' ? '' : `, only those worth at least ${v.bulkTxt} (change it at the top of the page)`}: each card that already exists is valued at the
+          cheapest price of any existing printing on {label} (any set, any finish); a card with no existing printing priced there counts 0. So the real value is likely higher.
+        </Info></dt>
+        <dd><Fragment set:html={estimate(money(v.sellable, c))} /></dd>
+      </div>
+    ))}
+  </dl>
+  <p class="note">The chart of value over time, the chance of beating a price and the rank by return appear once the product is on sale.</p>
+  <h3>{top.length === 1 ? 'The card inside' : top.length === cov.total ? `The ${top.length} cards counted` : `The ${top.length} cards worth the most`}</h3>
+  <p class="note">{cov.priced === cov.total
+    ? <>Every card is a reprint, priced at its cheapest existing printing.</>
+    : <>{cov.priced.toLocaleString('en-US')} of {cov.total.toLocaleString('en-US')} cards are reprints, priced at their cheapest existing printing; the other {(cov.total - cov.priced).toLocaleString('en-US')} count as 0 (new cards, or no printing priced on {label}).</>}</p>
+  <div class="scroll">
+    <table class="top upc">
+      <thead><tr><th>Card</th><th>Reprint or new</th><th class="pf-col">Priced from</th><th>Price</th></tr></thead>
+      <tbody>
+        {top.map((t: any) => {
+          const { r, o, isNew } = from(t);
+          const src = isNew ? 'New: counted as 0' : o ? `${o.set}${fin(o.finish)}` : `No ${label} price: counted as 0`;
+          const url = isNew ? null : cardUrl(r, k);
+          return (
+            <tr>
+              <td>{url ? <a href={url} target="_blank" rel="noopener">{t.name}</a> : t.name}<CardTags k={t.key} row={r} /><span class="pf">{src}</span></td>
+              <td>{isNew ? 'New' : 'Reprint'}</td>
+              <td class="pf-col">{src}</td>
+              <td>{money(t.price, c)}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  </div>
+</section>

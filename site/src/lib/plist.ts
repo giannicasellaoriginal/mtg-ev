@@ -11,10 +11,10 @@
 // - Value order: products with a shown value (at the threshold); price order: products with a sealed price; the rest
 //   follow, A-Z.
 // - Name: A-Z. Newest: set release date, newest first, ties A-Z.
-import { money } from './format';
-import { BK, CUR, GROUPS, MARKETS, fig, rows, sets, type Row } from './sets';
-import { badge, nuOf } from './badge';
-import { amt, priceCell, retBar, retCell } from './cells';
+import { money, shortDate } from './format';
+import { BK, CUR, GROUPS, MARKETS, fig, listRows, type Row } from './sets';
+import { badge, nuOf, stageTag } from './badge';
+import { priceCell, retBar, retCell, valueCell } from './cells';
 import { groupLabels } from './rules';
 
 export const STEP = 100;
@@ -39,11 +39,12 @@ export const groupKey = (r: Row) => GROUPS[r.group].key;
 export const inQuick = (r: Row, q: string) => (q === 'to_check' ? r.toCheck : r.groups.includes(q));
 // A tab's rows: a product type, a quick tab or all.
 export const inType = (r: Row, t: string) => t === 'all' || groupKey(r) === t || inQuick(r, t);
-export const typeCount = (t: string) => rows().filter((r) => inType(r, t)).length;
+// `up`: count /upcoming/'s rows (DECISIONS 121) instead of /products/'s.
+export const typeCount = (t: string, up = false) => listRows(up).filter((r) => inType(r, t)).length;
 export const typeHref = (t: string, k = 'cardmarket') => `/products/?type=${t}${k === 'cardmarket' ? '' : `&mkt=${MK[k]}`}`;
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
-// One market of a row: [value, sealed price (the reason's code, e.g. "illiquid", when not used; null = none), return, value at 1, at 2, at 5] (the
+// One market of a row: [value, sealed price (the reason's code, e.g. "markets_disagree", when not used; null = none), return, value at 1, at 2, at 5] (the
 // last three as rows() rounds them, 4 dp: products.js computes the return at a threshold from them) or 0 (no figures).
 // A market not shown: the code of its reason (string, '' if none); absent: 0. A price not used adds [price, return] at
 // the end (the return at threshold 0; products.js computes the others from the value).
@@ -55,12 +56,15 @@ const cell = (r: Row, k: string) => {
     ...BK.filter((t) => t > 0).map((t) => r.sell[k]?.[t] ?? null), ...(f.up != null ? [r2(f.up), f.uret != null ? r4(f.uret) : null] : [])];
 };
 // /data/list.json: { built, groups, quick, sets: {code: [name, released]},
-//   rows: [[id, name, set, group index, cardmarket, tcgplayer, held back (its reason code, or 1) or 0, quick filters (bit i = quick[i])]] }.
-export function listData(built: string): string {
+//   rows: [[id, name, set, group index, cardmarket, tcgplayer, held back (its reason code, or 1) or 0, quick filters (bit i = quick[i]),
+//   release date, stage (upcoming rows only)]] }. /data/list.json has the released products, /data/upcoming.json the upcoming
+//   ones (DECISIONS 121): there the price is the official price and the return a floor.
+export function listData(built: string, up = false): string {
   const S: Record<string, [string, string]> = {};
-  for (const s of sets().values()) S[s.code] = [s.name, s.released];
-  const R = rows().map((r) => [r.id, r.name, r.set, r.group, ...MARKETS.map((k) => cell(r, k)), r.status === 'ok' ? 0 : r.held || 1,
-    QUICK.reduce((b, [q], i) => b | (inQuick(r, q) ? 1 << i : 0), 0)]);
+  const list = listRows(up);
+  for (const r of list) S[r.set] = [r.setName, r.released];
+  const R = list.map((r) => [r.id, r.name, r.set, r.group, ...MARKETS.map((k) => cell(r, k)), r.status === 'ok' || r.status === 'upcoming' ? 0 : r.held || 1,
+    QUICK.reduce((b, [q], i) => b | (inQuick(r, q) ? 1 << i : 0), 0), ...(r.up ? [r.up.release, r.up.stage] : [])]);
   return JSON.stringify({ built, groups: GROUPS.map((g) => g.key), quick: QUICK.map(([q]) => q), sets: S, rows: R });
 }
 
@@ -85,11 +89,13 @@ export function whyNot(r: Row, k: string): string | null {
 // The return order of one type, market and threshold: ranked first, then the rest A-Z.
 const byName = (a: Row, b: Row) => a.name.localeCompare(b.name, 'en') || a.id.localeCompare(b.id);
 const retKey = (r: Row, k: string, t: number) => { const f = fig(r, k, t)!; return Math.round((f.ret ?? f.uret!) * 1000); };
+// Soonest release first (upcoming products, DECISIONS 121).
+export const byRelease = (a: Row, b: Row) => a.up!.release.localeCompare(b.up!.release) || byName(a, b);
 const memo = new Map<string, { ranked: Row[]; used: Row[]; rest: Row[]; total: number }>();
-export function byReturn(type: string, k: string, t = 0) {
-  const key = `${type}|${k}|${t}`;
+export function byReturn(type: string, k: string, t = 0, up = false) {
+  const key = `${type}|${k}|${t}|${up}`;
   if (memo.has(key)) return memo.get(key)!;
-  const list = rows().filter((r) => inType(r, type));
+  const list = listRows(up).filter((r) => inType(r, type));
   const ranked: { r: Row; key: number }[] = [], rest: Row[] = [];
   for (const r of list) if (ranks(r, k)) ranked.push({ r, key: retKey(r, k, t) }); else rest.push(r);
   ranked.sort((a, b) => b.key - a.key || byName(a.r, b.r));
@@ -125,21 +131,23 @@ export const ordinal = (n: number) =>
   n.toLocaleString('en-US') + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'));
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-// One row at threshold 0: product · set · sealed · value · return with its bar. Same markup as public/products.js row().
+// One row at threshold 0: product (with its stage tag and release date when upcoming) · set · sealed · value · return with its
+// bar. Same markup as public/products.js row(). An upcoming product's value and return are floors (lib/cells.ts).
 export function rowHtml(r: Row, k: string, setNames: Map<string, string>) {
   const f = fig(r, k);
-  const h = `<tr><td><a href="/p/${r.id}/">${esc(r.name)}</a><td><abbr title="${esc(setNames.get(r.set) ?? r.set)}">${esc(r.set)}</abbr>`;
+  const h = `<tr><td><a href="/p/${r.id}/">${esc(r.name)}</a>${r.up ? ` ${stageTag(r.up.stage)} <span class=muted>${shortDate(r.up.release)}</span>` : ''}<td><abbr title="${esc(setNames.get(r.set) ?? r.set)}">${esc(r.set)}</abbr>`;
+  if (r.up && !f) return h + '<td>–<td>–<td>–</tr>';
   if (r.status !== 'ok') return h + `<td colspan=3 class=na>${badge('held', r.held)}</tr>`;
   if (!f) return h + `<td colspan=3 class=na>${badge('hid', r.hid[k] ?? '')}</tr>`;
-  const bar = retBar(r, k, 0);
-  return h + `<td>${priceCell(r, k)}<td>${amt(f.value, CUR[k])}<td>${bar ? `<span${bar}>${retCell(r, k, 0)}</span>` : ''}</tr>`;
+  const bar = retBar(r, k, 0), ret = retCell(r, k, 0);
+  return h + `<td>${priceCell(r, k)}<td>${valueCell(r, k, 0)}<td>${bar ? `<span${bar}>${ret}</span>` : ret}</tr>`;
 }
 
 // The bulk threshold in sentences (same words as products.js).
 export const sayBulk = (t: number, cur: string) => (t ? `cards under ${money(t, cur, 0)} count as 0` : 'every card counts (bulk threshold 0)');
 // The sentence that states what the list shows, in what order (same words as products.js say()).
-export const sayReturn = (t: string, label: string, cur: string, n: number, rest: number, shown: number, struck = 0) =>
-  `${TYPE_TITLE[t]} on ${label}, best return first, ${sayBulk(0, cur)}: ${n.toLocaleString('en-US')} ranked by return` +
+export const sayReturn = (title: string, label: string, cur: string, n: number, rest: number, shown: number, struck = 0) =>
+  `${title} on ${label}, best return first, ${sayBulk(0, cur)}: ${n.toLocaleString('en-US')} ranked by return` +
   (struck ? ` (${struck.toLocaleString('en-US')} of them by the return of a sealed price not used, struck through)` : '') +
   (rest ? `, then ${rest.toLocaleString('en-US')} not ranked (no sealed price there, or price or value under ${money(1, cur, 0)}), A–Z` : '') +
   `. Showing ${shown.toLocaleString('en-US')} of ${(n + rest).toLocaleString('en-US')}.`;

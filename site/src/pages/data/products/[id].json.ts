@@ -6,7 +6,7 @@ import { index } from '../../../lib/products';
 import { safeStem } from '../../../lib/safename.js';
 
 export function getStaticPaths() {
-  return index.products.map((p: any) => ({ params: { id: safeStem(p.id) } }));
+  return index.products.filter((p: any) => p.status !== 'upcoming').map((p: any) => ({ params: { id: safeStem(p.id) } }));
 }
 
 export function GET({ params }: { params: { id: string } }) {

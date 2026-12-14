@@ -10,7 +10,7 @@ import BulkNote from './BulkNote.astro';
 import Info from './Info.astro';
 import ProductRow from './ProductRow.astro';
 import { DATA_DIR } from '../lib/datadir.js';
-import { money, pct, prettyDate } from '../lib/format';
+import { money, pct, plural, prettyDate } from '../lib/format';
 import { th } from '../lib/rules';
 import { safeStem } from '../lib/safename.js';
 import { CUR, GROUPS, MARKETS, fig, fmtRet, headline, perT, sldHref, type Row, type SetInfo } from '../lib/sets';
@@ -44,6 +44,7 @@ const title = `${s.name}${paged ? ` (${page} of ${pages})` : ''} – every produ
   <nav class="crumb" aria-label="Breadcrumb"><a href="/products/">Products</a> › {s.name}</nav>
   <h1>{s.name}</h1>
   <p class="lead">{s.code}{date && ` · released ${date}`} · {n} product{n === 1 ? '' : 's'}. What the cards inside each product are worth, what a sealed one costs, and the return. <a href="/methodology/#products">How products are valued</a>.</p>
+  {s.up > 0 && <p class="note"><a href={`/upcoming/?q=${encodeURIComponent(s.code)}`}>{plural(s.up, 'upcoming product')} in this set →</a></p>}
   {!paged && (
     <div class="hl">{heads.map(({ k, cls, h, html }) => (
       <span class={cls}>{h && html

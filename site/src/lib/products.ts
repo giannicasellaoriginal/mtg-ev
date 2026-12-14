@@ -31,6 +31,8 @@ export const historyOf = (id: string): any[] => {
   return existsSync(p) ? readFileSync(p, 'utf-8').split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l)) : [];
 };
 
+// The official price's source, named on the link to its store page (DECISIONS 122).
+export const STORE_LABEL = 'Secret Lair store';
 export const MARKET_LABEL: Record<string, string> = Object.fromEntries(Object.entries(markets).map(([k, m]) => [k, m.name]));
 export { BULK_CHOICES };
 

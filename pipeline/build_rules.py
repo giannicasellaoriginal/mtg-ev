@@ -28,7 +28,6 @@ def apply_parts_rule(rows: list[dict], out: Path) -> int:
             mk["pack_price_not_used"] = {**price_sanity.raw_fields(mk["pack_price"]), **v}
             mk["pack_price"] = None
             x["parts_check"]["prices"][m] = None       # for the "to check" flag (108): no longer a used price
-            x["price_warnings"] = [w for w in x.get("price_warnings", []) if w["market"] != m]
             x["prices_not_used"].append({"market": m, "code": v["code"], "value": mk["pack_price_not_used"]["value"]})
             if x.get("history_line") and m in x["history_line"]["markets"]:
                 x["history_line"]["markets"][m]["pack_price"] = None
@@ -50,7 +49,7 @@ def apply_to_check(rows: list[dict], out: Path) -> int:
             continue
         path = out / "products" / f"{safe_stem(x['id'])}.json"
         d = json.loads(path.read_text(encoding="utf-8"))
-        d["to_check"] = d.get("to_check", []) + flags     # after the engine's own (ENGINE_CODES)
+        d["to_check"] = flags
         x["to_check"] = [t["code"] for t in d["to_check"]]
         x["product_bytes"] = dump(path, d)
         x["index_row"] = index_row(P.Result(x["id"], d))

@@ -9,13 +9,17 @@ and its long form goes to the history file. Never two versions of a rule.
   Cardmarket: guide by `mcmId`, `trend` / `trend-foil`; etched = `trend-foil` only without a foil finish. TCGplayer:
   tcgcsv `marketPrice` of every listed group: normal (`tcgplayerProductId`, Normal), foil (alternative foil product
   if any, else main; Foil), etched (`tcgplayerEtchedProductId`, Foil). Not in the file: unpriced. MTGJSON = contents.
+- **Floor (125, user):** "a card's price on a market is never below that market's cheapest current listing for that
+  card and finish, with no exceptions": any price used (own, other face, converted) is raised to that market's `low`
+  / `low-foil` (TCGplayer `lowPrice`) and is then the market's own; a listing with no price of any source makes none.
+  No marker in the data (`card_prices.floors`, `W["price_floor"]`, `pricer.Pricer`).
 - **Missing price:** the other market's price for the same card and finish, converted at the day's ECB rate and
   marked `converted`; else 0. Another face's price stands in for a missing face (4, 52–54, 70).
-- **Price far from its own market (113, was 109):** a card price > 3× away from the market's cheapest offer AND > 2×
-  from its reference (Cardmarket 30-day average sale; TCGplayer median listing), from the price's own row; not when
-  Cardmarket's avg7 AND avg are both within 1.5× of it (sales back it) or the change is < 0.25 EUR/USD. Above:
-  replaced by the other market's price converted if lower, else the lower signal. Below: kept, never raised; noted,
-  "to check" `card_price_low` if its lowest other signal adds ≥ 10% (`spikes.LOW_FLAG_SHARE`). Notes name cards ≥ 1%.
+- **Price far from its own market (113, was 109):** a card price > 3× above the market's cheapest offer AND > 2×
+  above its reference (Cardmarket 30-day average sale; TCGplayer median listing), from the price's own row; not when
+  Cardmarket's avg7 AND avg are both within 1.5× of it (sales back it) or the change is < 0.25 EUR/USD: replaced by
+  the other market's price converted if lower and not under the cheapest offer, else the cheapest offer (the floor
+  wins, 125; no price lies below it). Notes name cards ≥ 1%.
 - **Hidden market:** a market is not shown when over 10% (`product.HIDE_SHARE`) of its value is estimated from the
   other market, or over 10% of its expected cards have no price in either market, or its value is 0; both hidden =
   held back `too_many_unpriced` (52–54, 70, 112).
@@ -40,16 +44,33 @@ and its long form goes to the history file. Never two versions of a rule.
 ## Sealed prices
 - **Source:** Cardmarket guide trend by `mcmId`; TCGplayer Market Price via tcgcsv (61).
 - **Not used** (struck through, reason shown, no return; card value unchanged), in order: `price_under_1`;
-  `price_far_below_value` (cards ≥ 10× the price); `markets_disagree` (markets > 10× apart: neither used);
-  `price_below_parts` (under half its sealed parts and under its card value) (87, 90, 97).
-- **Warning, price still used:** `illiquid` = no cheapest current offer, or it is > 3× the price
-  (`price_sanity.MAX_LOW_PER_PRICE`). Data: `pack_price.warning`, index `price_warning` (104, 107).
+  `price_far_below_value` (cards ≥ 10× the price); `no_offer` (no cheapest current offer on the market, 123);
+  `markets_disagree` (markets > 10× apart: neither used; also checked against a `no_offer` or `illiquid` price, which
+  it replaces); `price_below_parts` (under half its sealed parts and under its card value) (87, 90, 97).
+- **Floor (124, user):** a market's sealed price is "never lower than the cheapest listing, no exceptions": raised to
+  the market's cheapest current offer (`low`) first (`price_sanity.lift`), every rule then judges the raised price;
+  nothing marks the lift in the data. Replaces 107's `illiquid` warning (gone).
 - **To check (108):** a temporary debug flag for the user, figures unchanged. `price_above_parts`: sealed price > 2×
   its contents bought separately. `price_far_above_value`: a used price > 5× the card value; `markets_apart`: both
   used prices 2–10× apart (114). Data: product `to_check`, index `to_check`, status `to_check`. New checks go here.
 - Price checks compare a product only with **identical** products inside bundles, never "similar" ones (97).
 - **A price not used is still published (117):** index row `unused_price` and `unused_return` (return the price would
   give on the full value), only next to `price_not_used`; `pack_price`, `return` and rankings stay null.
+
+## Upcoming products
+- **Upcoming (121):** release date (the product's own, else its set's) after the build date (`products/upcoming.py`);
+  **just released (U4):** released on or after `upcoming.JUST_RELEASED_SINCE` (2026-12-15) and neither market has a
+  usable sealed price (`pack_price` after the not-used rules; a warned price counts), judged on its normal valuation.
+  No time limit. Both stay on the upcoming page (`upcoming.stage`) and are valued as below; the first usable price
+  makes it a normal product. The parts rule (97) runs after the move: none in scope today (22 older products lose
+  every price to it).
+  With card contents: each card at the cheapest released printing of the same card (oracle id) on that market, any
+  set and finish, never converted; none → 0 (`new` if no released printing). Printing released = set released and,
+  if decks list it, one of them released. No sealed market price, never held back; without contents: index row only.
+  Without contents, listed while on the page.
+- **Official price (122):** `pipeline/official_prices.csv` rows, store page JSON-LD offer read once a day while
+  upcoming; USD → TCGplayer, EUR → Cardmarket, else none; return = (value − official) ÷ official at every bulk
+  threshold (`return_by`). Each row's pages are the product's store links (`upcoming.store`), read or not (U4).
 
 ## Output and platform
 - `data/out/` on main: the 14 pilots, `status_all.json`, `data_sha.txt`. Full output: orphan branch `data`, one commit

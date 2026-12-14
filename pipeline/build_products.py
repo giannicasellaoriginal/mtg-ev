@@ -27,12 +27,15 @@ import history
 from build_output import SetTables, dump, history_line, index_row
 from build_rules import apply_parts_rule, apply_to_check
 from build_status import log_sources, peak_memory_mb, print_summary, status_doc
-from inputs import load_live
+from inputs import CACHE, load_live
 from safe_name import safe_stem
 from products import montecarlo as mc
+from products import official_prices, upcoming
 from products import product as P
 from products import rules
 from products import world as Wd
+from products.groups import groups_of
+from products.tree_doc import structure
 from products.sealed_prices import FixtureSealedPrices
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -88,18 +91,18 @@ def product_ids(W: dict, uuids: list[str]) -> dict[str, str]:
 _CTX: dict = {}
 
 
-def _set_context(W, sp, out: Path, n: int, write_history: bool, built: str) -> None:
-    _CTX.update(W=W, sp=sp, out=out, n=n, write_history=write_history, built=built)
+def _set_context(W, sp, out: Path, n: int, write_history: bool, built: str, official: dict) -> None:
+    _CTX.update(W=W, sp=sp, out=out, n=n, write_history=write_history, built=built, official=official)
 
 
-def _init_worker(source: str, out: Path, n: int, write_history: bool, built: str) -> None:
+def _init_worker(source: str, out: Path, n: int, write_history: bool, built: str, official: dict) -> None:
     """Spawned worker (Windows): load the same inputs from the cache the main process has just filled."""
     if source == "fixture":
         W = Wd.load_fixture(FIXTURE)
         sp = FixtureSealedPrices(W)
     else:
         W, sp, _ = load_live(offline=True, quiet=True)
-    _set_context(W, sp, out, n, write_history, built)
+    _set_context(W, sp, out, n, write_history, built, official)
 
 
 def sealed_parts(W: dict, uuid: str, ids: dict) -> list[dict]:
@@ -116,9 +119,10 @@ def evaluate_one(task: tuple) -> dict:
     C = _CTX
     W = C["W"]
     t = time.perf_counter()
-    res = P.evaluate(W, uuid, C["sp"], n=C["n"], pid=pid)
+    res = P.evaluate(W, uuid, C["sp"], n=C["n"], pid=pid, today=C["built"])
     res.seconds = time.perf_counter() - t
     d = res.doc
+    official_prices.apply(d, C["official"].get(uuid, {}))   # DECISIONS 122
     if parts:
         d["parts"] = parts
     size = dump(C["out"] / "products" / f"{safe_stem(pid)}.json", d)
@@ -129,8 +133,9 @@ def evaluate_one(task: tuple) -> dict:
         history.upsert(C["out"] / "history" / f"{safe_stem(pid)}.jsonl", line)
     part = None
     if res.keys:
-        sheets, decks = P.structure(res.tree)
-        part = {"keys": res.keys, "prices": res.prices, "sources": res.sources, "sheets": sheets, "decks": decks}
+        sheets, decks = structure(res.tree)
+        part = {"keys": res.keys, "prices": res.prices, "sources": res.sources, "sheets": sheets, "decks": decks,
+                "origins": res.origins}
     vals = "  ".join(f"{m[:3]} {x['value']:.2f}{'' if x['shown'] else ' (hidden)'}" for m, x in d["markets"].items())
     return {"uuid": uuid, "id": pid, "name": d["name"], "set": d["set"]["code"], "status": d["status"],
             "kind": d["kind"], "reasons": d["reasons"], "index_row": index_row(res), "to_check": [t["code"] for t in d.get("to_check") or []],
@@ -138,8 +143,6 @@ def evaluate_one(task: tuple) -> dict:
             "prices_not_used": [{"market": m, "code": x["pack_price_not_used"]["code"],
                                  "value": x["pack_price_not_used"]["value"]}
                                 for m, x in d["markets"].items() if x.get("pack_price_not_used")],
-            "price_warnings": [{"market": m, "code": x["pack_price"]["warning"]["code"], "value": x["pack_price"]["value"]}
-                               for m, x in d["markets"].items() if (x.get("pack_price") or {}).get("warning")],
             "line": f"{res.seconds:6.2f}s  {pid:52} {d['kind'] or '-':9} {d['status']:11} {vals} "
                     f"{'; '.join(x['message'] for x in d['reasons'])}",
             "parts_check": {"name": d["name"], "parts": [(q["count"], q["id"]) for q in parts or []], "fx": W["snapshot"].get("ecb_usd_per_eur"),
@@ -156,12 +159,12 @@ HEAVY_FIRST = {"booster_case": 0, "bundle_case": 0, "limited_aid_case": 0, "box_
                "bundle": 2, "prerelease_kit": 2}
 
 
-def _pool(workers: int, source: str, W, sp, out: Path, n: int, write_history: bool, built: str):
+def _pool(workers: int, source: str, W, sp, out: Path, n: int, write_history: bool, built: str, official: dict):
     if sys.platform != "win32" and "fork" in mp.get_all_start_methods():
-        _set_context(W, sp, out, n, write_history, built)   # forked workers share the loaded inputs
+        _set_context(W, sp, out, n, write_history, built, official)   # forked workers share the loaded inputs
         return mp.get_context("fork").Pool(workers)
     return mp.get_context("spawn").Pool(workers, initializer=_init_worker,
-                                        initargs=(source, out, n, write_history, built))
+                                        initargs=(source, out, n, write_history, built, official))
 
 
 def _split_skipped(W: dict, uuids: list[str]) -> tuple[list, list]:
@@ -177,8 +180,8 @@ def _split_skipped(W: dict, uuids: list[str]) -> tuple[list, list]:
     return skipped, todo
 
 
-def _run_tasks(tasks: list, W: dict, sp, out: Path, n: int, write_history: bool, built: str, workers: int,
-               source: str, verbose: bool, tables: SetTables, t_wall: float) -> tuple[list, dict]:
+def _run_tasks(tasks: list, W: dict, sp, out: Path, n: int, write_history: bool, built: str, official: dict,
+               workers: int, source: str, verbose: bool, tables: SetTables, t_wall: float) -> tuple[list, dict]:
     rows: list[dict] = []
     peaks: dict[int, float] = {}
 
@@ -196,17 +199,30 @@ def _run_tasks(tasks: list, W: dict, sp, out: Path, n: int, write_history: bool,
 
     if workers > 1 and len(tasks) > 1:
         tasks.sort(key=lambda tk: HEAVY_FIRST.get(W["sealed"][tk[0]].get("category"), 9))
-        with _pool(workers, source, W, sp, out, n, write_history, built) as pool:
+        with _pool(workers, source, W, sp, out, n, write_history, built, official) as pool:
             for x in pool.imap_unordered(evaluate_one, tasks, chunksize=1):
                 take(x)
     else:
-        _set_context(W, sp, out, n, write_history, built)
+        _set_context(W, sp, out, n, write_history, built, official)
         for tk in tasks:
             take(evaluate_one(tk))
     return rows, peaks
 
 
-def _write_outputs(rows: list, tables: SetTables, out: Path, built: str, W: dict) -> dict:
+def upcoming_listed(W: dict, skipped: list, built: str) -> list[tuple]:
+    """(uuid, (release, stage), groups) of the products on the upcoming page with no card contents: list entries only
+    (DECISIONS 121)."""
+    out = []
+    for s in skipped:
+        p = W["sealed"][s["uuid"]]
+        page = upcoming.page_stage(W, p, built)
+        if page and s["reason"]["code"] == "no_card_contents":
+            st = W["sets"].get(p["setCode"]) or {}
+            out.append((s["uuid"], page, groups_of({**p, "set": {"type": st.get("type")}})))
+    return out
+
+
+def _write_outputs(rows: list, listed: list, tables: SetTables, out: Path, built: str, W: dict) -> dict:
     """Sets, card table, index and rules.json; -> bytes written per file, by kind."""
     sizes: dict[str, dict[str, int]] = {"products": {}, "sets": {}, "cards": {}, "history_line": {}, "index": {}, "status": {}}
     for x in rows:
@@ -216,7 +232,7 @@ def _write_outputs(rows: list, tables: SetTables, out: Path, built: str, W: dict
     sizes["sets"], sizes["cards"] = tables.write(out)
     sizes["index"]["index.json"] = dump(out / "index.json", {"schema": P.SCHEMA, "built": built,
                                                              "prices_dates": P.prices_dates(W),   # DECISIONS 120
-                                                             "products": [x["index_row"] for x in rows]})
+                                                             "products": [x["index_row"] for x in rows] + listed})
     sizes["index"]["rules.json"] = dump(out / "rules.json", rules.doc())   # thresholds and code labels for the site
     return sizes
 
@@ -226,7 +242,8 @@ def build(uuids: list[str], W: dict, sp, out: Path, n: int, load_s: float, write
     t_wall = time.perf_counter()
     built = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     skipped, todo = _split_skipped(W, uuids)
-    ids = product_ids(W, todo)
+    listed = upcoming_listed(W, skipped, built)
+    ids = product_ids(W, todo + [u for u, _, _ in listed])
     order = {u: i for i, u in enumerate(todo)}
 
     t = time.perf_counter()
@@ -235,9 +252,12 @@ def build(uuids: list[str], W: dict, sp, out: Path, n: int, load_s: float, write
     if groups:
         print(f"tcgcsv: {groups} groups ready in {prefetch_s:.1f}s ({getattr(sp, 'requests', 0)} requests)")
 
+    official = official_prices.OfficialPrices(W, CACHE, source != "live" or sp.offline, built)
+    official.read()                       # DECISIONS 122: before the workers start
     tasks = [(u, ids[u], sealed_parts(W, u, ids)) for u in todo]
     tables = SetTables(W)
-    rows, peaks = _run_tasks(tasks, W, sp, out, n, write_history, built, workers, source, verbose, tables, t_wall)
+    rows, peaks = _run_tasks(tasks, W, sp, out, n, write_history, built, official.entries, workers, source, verbose,
+                             tables, t_wall)
     rows.sort(key=lambda x: order[x["uuid"]])
     parts_not_used = apply_parts_rule(rows, out)
     if parts_not_used:
@@ -246,8 +266,13 @@ def build(uuids: list[str], W: dict, sp, out: Path, n: int, load_s: float, write
     if n_check:
         print(f"to check (DECISIONS 108, 114): {n_check} products with a price-based flag")
 
-    sizes = _write_outputs(rows, tables, out, built, W)
+    listed = [upcoming.list_row(W, u, ids[u], page, g, official.entries.get(u, {}).get("store"))
+              for u, page, g in listed]
+    sizes = _write_outputs(rows, listed, tables, out, built, W)
     status = status_doc(rows, skipped, W, sp, len(uuids), built, load_s, prefetch_s, t_wall, workers, peaks)
+    status["counts"]["upcoming"] = {"valued": sum(1 for x in rows if x["index_row"].get("upcoming")),
+                                    "listed": len(listed)}
+    status["official_price_errors"] = official.errors
     sizes["status"]["status.json"] = dump(out / "status.json", status)
     if log:                                # the data branch's build only (--all)
         log_sources(out, status)

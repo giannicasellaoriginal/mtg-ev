@@ -11,10 +11,10 @@ from . import product as P
 from . import spikes
 from .model import CURRENCY, MARKETS
 
-CONSTANTS = ((S, ("MIN_PRICE", "MAX_VALUE_PER_PRICE", "MAX_MARKET_RATIO", "MAX_LOW_PER_PRICE", "MIN_PARTS_SHARE",
+CONSTANTS = ((S, ("MIN_PRICE", "MAX_VALUE_PER_PRICE", "MAX_MARKET_RATIO", "MIN_PARTS_SHARE",
                   "MAX_PARTS_RATIO", "MAX_PRICE_PER_VALUE", "MIN_MARKETS_APART")),
              (P, ("THRESHOLDS", "HIDE_SHARE", "Z_MAX", "SPIKE_NOTE_SHARE")),
-             (spikes, ("AWAY_FROM_LOW", "AWAY_FROM_REF", "LOW_FLAG_SHARE", "SUPPORT_RATIO", "MIN_GAP")),
+             (spikes, ("AWAY_FROM_LOW", "AWAY_FROM_REF", "SUPPORT_RATIO", "MIN_GAP")),
              (mc, ("N", "SEED")))
 
 
@@ -35,14 +35,11 @@ def codes() -> dict:
             "markets_disagree": {"label": "Markets disagree", "why": f"Cardmarket's and TCGplayer's prices are more "
                                  f"than {S.MAX_MARKET_RATIO:g} times apart; we can't tell which is right, so neither "
                                  f"is used."},
+            "no_offer": {"label": "No one selling it", "why": "No one is selling it on this market right now (no "
+                         "current offer), so its price is not one you can buy at."},
             "price_below_parts": {"label": "Priced below its contents", "why": f"The price is under "
                                   f"{S.MIN_PARTS_SHARE:.0%} of what the sealed products inside cost, so it is most "
                                   f"likely the price of one part, or stale."},
-        },
-        "warning": {
-            "illiquid": {"label": "No liquid market", "why": f"Nobody offers it near this price today (no offer at "
-                         f"all, or the cheapest is over {S.MAX_LOW_PER_PRICE:g}× the price), so it may not be a "
-                         f"price you can buy at."},
         },
         "to_check": {
             "price_above_parts": {"label": "Priced above its contents", "why": f"The price is over "
@@ -51,9 +48,6 @@ def codes() -> dict:
                                       f"{S.MAX_PRICE_PER_VALUE:g}× what its cards are worth."},
             "markets_apart": {"label": "Markets apart", "why": f"The two markets' prices are {S.MIN_MARKETS_APART:g}"
                               f"–{S.MAX_MARKET_RATIO:g} times apart."},
-            "card_price_low": {"label": "Card prices far below their market", "why": f"Cards priced far below their "
-                               f"own market's signals would add {spikes.LOW_FLAG_SHARE:.0%} or more to the value at the "
-                               f"lowest of those signals; we keep the low prices, as we never raise one."},
         },
         "hidden_market": {
             "too_many_unpriced": {"label": f"too many cards without a price (over {hide} of the value estimated from "
@@ -85,9 +79,6 @@ def codes() -> dict:
             "other": {"label": "accessories and other non-card items count 0"},
             "card_price_replaced": {"label": f"a card price far from its own market's signals was replaced (named "
                                              f"when worth ≥ {P.SPIKE_NOTE_SHARE:.0%} of the value)"},
-            "card_price_kept_low": {"label": f"a card price far below its own market's signals was kept, not raised "
-                                             f"(named when worth ≥ {P.SPIKE_NOTE_SHARE:.0%} of the value at the lowest "
-                                             f"signal)"},
         },
     }
 

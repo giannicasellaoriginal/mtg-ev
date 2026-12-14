@@ -18,12 +18,15 @@ Read this, then `pipeline/DECISIONS.md` (data rulings). Output format: `docs/pro
 | `products/nodes.py` | tree nodes (`Pack`, `SheetModel`, `Fixed`, `Group`, `Variable`), `Quarantine`, exact draw maths, `linear_rows`, `tree_value` |
 | `products/pricer.py` | `MARKETS`, `CURRENCY`, `OTHER`; `Pricer`: own, other face, converted price of a card key |
 | `products/product.py` | one product → its document, or a quarantine with reasons |
+| `products/tree_doc.py` | a compiled tree as published data: product `contents`, set file sheets and decks |
 | `products/montecarlo.py` | simulation (value distribution, z-check) |
 | `products/composition.py` | plain-English pack composition |
 | `products/composition_words.py` | small text helpers and the plain-text rendering of a composition (DECISIONS 85) |
 | `products/composition_packs.py` | one pack's slots, rarity mix and foil odds from the compiled model |
 | `products/sealed_prices.py` | sealed price per market (Cardmarket guide, tcgcsv); fetches the tcgcsv files |
 | `products/price_sanity.py` | sealed-price rules: not used / warning / to check |
+| `products/upcoming.py` | upcoming products: release date, cheapest released printing per card (DECISIONS 121) |
+| `products/official_prices.py` | official prices of upcoming products from `official_prices.csv` store pages (122) |
 | `products/rules.py` | `rules.json`: thresholds and the plain-English label of every published code (DECISIONS 116) |
 | `products/spikes.py` | card prices far from their own market's signals replaced (both markets) |
 | `measure.py` | a candidate constant (`--set module.NAME=value`) against the rules in force: counts and examples of what changes; writes nothing |

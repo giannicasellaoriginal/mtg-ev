@@ -33,6 +33,7 @@ svg.hist,svg.spark{width:100%;max-width:720px;height:auto;display:block;margin:v
 .hist .grid,.spark .grid{stroke:var(--line);stroke-width:1}
 .hist .axis,.spark .axis{stroke:var(--line2);stroke-width:1}
 .hist .median{stroke:var(--fg);stroke-width:1.5}
+.hist .pct{stroke:var(--muted);stroke-width:1;stroke-dasharray:2 3}
 .hist .mean{stroke:var(--accent2);stroke-width:1.5;stroke-dasharray:4 3}
 .hist .lbl{fill:var(--fg);font-size:11.5px;font-weight:600}
 .spark .plot{fill:none}
@@ -51,6 +52,7 @@ svg.hist,svg.spark{width:100%;max-width:720px;height:auto;display:block;margin:v
 .sw{width:22px;height:8px}
 .sw-full{stroke:var(--accent);stroke-width:2.5}
 .sw-exb{stroke:var(--accent2);stroke-width:2;stroke-dasharray:4 3}
+.sw-pct{stroke:var(--muted);stroke-width:2;stroke-dasharray:2 3}
 .sw-med{stroke:var(--fg);stroke-width:2}
 .sw-bf{display:inline-block;width:14px;height:10px;background:var(--fg);opacity:.08;border-radius:2px}
 .sw-bar{display:inline-block;width:10px;height:10px;background:var(--accent);border-radius:1px}
@@ -59,7 +61,6 @@ svg.hist,svg.spark{width:100%;max-width:720px;height:auto;display:block;margin:v
 .top td:first-child a{color:var(--fg);text-decoration:underline;text-decoration-color:var(--line2);text-decoration-thickness:1px}
 .top td:first-child a:hover{color:var(--accent);text-decoration-color:currentColor}
 .shr i{display:inline-block;height:.5rem;background:var(--accent);border-radius:1px;margin-right:.5rem;vertical-align:.05em}
-.tag{display:inline-block;white-space:nowrap;text-transform:uppercase;font-size:.625rem;font-weight:700;letter-spacing:.06em;color:var(--accent);background:var(--accent-soft);padding:.1rem .35rem;border-radius:3px;vertical-align:.12em;margin-left:.2rem}
 .foot{margin-top:var(--s5);font-size:var(--t-sm);color:var(--muted)}
 .foot summary{cursor:pointer}
 .foot summary:hover{color:var(--fg)}
@@ -71,6 +72,8 @@ svg.hist,svg.spark{width:100%;max-width:720px;height:auto;display:block;margin:v
   .stats>div,.stats>div+div{padding:var(--s3) var(--s3) var(--s3) 0;border-left:0;border-bottom:1px solid var(--line)}
   .stats dd{font-size:var(--t-lg)}
   .hist text,.spark text,.hist .lbl{font-size:14px}
+  .upc .pf-col{display:none}
+  .upc .pf{display:block}
 }
 .about{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:var(--s3) var(--s6);margin:var(--s7) 0 var(--s4)}
 .quar{margin:var(--s6) 0;padding:var(--s5) 0;border-block:1px solid var(--line)}
@@ -82,3 +85,11 @@ svg.hist,svg.spark{width:100%;max-width:720px;height:auto;display:block;margin:v
 .pc-d summary{cursor:pointer}
 .pc-d summary:hover{color:var(--fg)}
 .pc-n{margin:var(--s2) 0 0}
+/* Upcoming products (DECISIONS 121): estimates, never filled bars; Priced from sits under the name on phones */
+.cmp.est .cmp-b{box-sizing:border-box;background:transparent;border:2px solid}
+.cmp.est .cmp-price{border-color:var(--faint)}
+.cmp.est .cmp-ev{border-color:var(--accent)}
+.upc td:first-child{min-width:9.5rem}
+.upc td:nth-child(2){text-align:left}
+.upc td:nth-child(3){text-align:left;color:var(--muted)}
+.upc .pf{display:none;color:var(--muted);font-size:var(--t-xs)}

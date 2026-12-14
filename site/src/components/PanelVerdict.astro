@@ -74,8 +74,8 @@ const reason = (m.reasons ?? []).map((r: any) => r.message.replace(/^not availab
         <div class="note"><Fragment set:html={badge('nu', nu.code)} /> Sealed price <Fragment set:html={struck(money(nu.value, c))} />{uret != null && <>, return <Fragment set:html={struck(fmtRet(uret))} /></>} not used (the warning at the top says why): that return is what the price would give, not a result we stand behind. The value of the cards is.
           <Info id={id('pack')} label="sealed price not used" more="price-sanity">
             A sealed price is not used when it is not a price you could buy at: under {th('MIN_PRICE')}, the cards inside worth {times(th('MAX_VALUE_PER_PRICE'))} the price or
-            more, far from the other market's ({times(th('MAX_MARKET_RATIO'))} or more), or under {pct(th('MIN_PARTS_SHARE'), 0)} of what its sealed parts cost.
-            (No liquid market, the cheapest offer over {times(th('MAX_LOW_PER_PRICE'))} the price, only warns.) We keep it here so you can see what was ignored.
+            more, with no current listing on its market, far from the other market's ({times(th('MAX_MARKET_RATIO'))} or more), or under {pct(th('MIN_PARTS_SHARE'), 0)} of what its sealed parts cost.
+            We keep it here so you can see what was ignored.
           </Info></div>
       ) : (
         <div class="note"><Fragment set:html={badge('none')} /> No sealed price on {label} today, so the return isn't shown; the value of the cards is.

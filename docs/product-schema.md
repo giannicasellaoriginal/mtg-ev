@@ -32,7 +32,7 @@ here and never restates them.
 schema: 3
 thresholds: {"<module>.<CONSTANT>": value}   e.g. "price_sanity.MAX_VALUE_PER_PRICE": 10.0, "product.HIDE_SHARE": 0.1,
             "product.THRESHOLDS": [0, 1, 2, 5] (bulk), "montecarlo.N": 100000 (names as in measure.py --set)
-codes: {group: {code: {label, why?}}}   groups: not_used, warning, to_check (label + why, one sentence each),
+codes: {group: {code: {label, why?}}}   groups: not_used, to_check (label + why, one sentence each),
        hidden_market, quarantine, skipped, notes (label only)
 markets: {market: {name, currency, symbol, measure, price_basis}}
 ```
@@ -141,19 +141,18 @@ parts sum to the product's, odds in [0, 1] and summing to 1.
 
 ## Changes in v0.8 (Ada): illiquid is a warning; the "to check" flag (DECISIONS 107, 108)
 No schema bump (additive, like 87/97/104).
-- **`markets.<m>.pack_price.warning`** (optional): `{code, message}` when the price is used but doubtful. Only code
-  today: `illiquid` (the cheapest current offer is missing or > 3× the price; no longer a `pack_price_not_used`
-  code). The price is used as normal: `return`, `share_worth_more*`, history, rankings. The message does not start
-  with "not used". A warned price counts as used for `markets_disagree` and `price_below_parts` (either may then drop
-  it, and then the warning goes: the not-used code replaces it).
-- **`index.json`** market rows: `price_warning: "illiquid"` when the above applies (absent otherwise; never together
-  with `price_not_used`). Row top level: `to_check: ["price_above_parts"]` (codes, each once) only when non-empty.
+- **Sealed price floor (DECISIONS 124; replaces 107's warning):** `pack_price.value` (and `pack_price_not_used.value`)
+  is never lower than its own `low` (the market's cheapest current offer): the price trend / market price is raised to
+  it, with no marker in the data, before every rule judges it. `pack_price.warning`, index `price_warning`, status
+  `price_warnings` and the `illiquid` code and rules.json `warning` group are gone. A missing cheapest offer is the
+  `pack_price_not_used` code `no_offer` (DECISIONS 123, message "not used: no one is selling it on <market> right now
+  …"; index `price_not_used: "no_offer"`, `unused_price`, `unused_return` as for the others).
+- **`index.json`** row top level: `to_check: ["price_above_parts"]` (codes, each once) only when non-empty.
 - **`to_check`** (product document, top level, optional, absent when empty): `[{code, market, price, contents_price,
   ratio, message}]`, one entry per market. Code `price_above_parts`: the used sealed price is more than 2×
   (`price_sanity.MAX_PARTS_RATIO`) `contents_price` = Σ count × part's used price + max(0, product value − Σ count ×
   part's value). `ratio` = price / contents_price (2 decimals), `contents_price` rounded to cents. No price changes.
-- **`status.json`**: `counts.price_warnings`, `counts_by_reason.price_warnings {code: n}`, `price_warnings: [{id,
-  market, code, value}]`; `counts.to_check`, `to_check: [{id, name, set, codes}]` (kept in `status_all.json`).
+- **`status.json`**: `counts.to_check`, `to_check: [{id, name, set, codes}]` (kept in `status_all.json`).
 
 ## Changes in v0.8 (Ada): unused price, groups, card labels (DECISIONS 117, 118)
 - **`index.json`** market rows: `unused_price` and `unused_return` ((value - price) / price, as `return`) next to
@@ -166,12 +165,12 @@ No schema bump (additive, like 87/97/104).
 - **`markets.<m>.coverage.missing_card_share`** (112): share of the expected cards with no price in either market.
   A market is also hidden (`shown: false`, reason `too_many_unpriced`) when it is > 0.10 or the value is 0.
 - **Card price far from its own market** (113, replaces 109's Cardmarket-only spike): product note code
-  `card_price_replaced` (was `card_price_spike`); card rows `spike: {<market>: {was, low, ref, dir: "above" | "below",
-  used: <other market> | "low" | "ref", price}}` (was Cardmarket only, `{trend, low, avg30, avg1, avg7, used, price}`);
+  `card_price_replaced` (was `card_price_spike`); card rows `spike: {<market>: {was, low, ref, dir: "above",
+  used: <other market> | "low", price}}` (was Cardmarket only, `{trend, low, avg30, avg1, avg7, used, price}`);
   `status.json` `counts.card_price_spikes` (both markets), `counts_by_reason.card_price_spikes` keyed
-  `<market>_<above|below>`. A price far below its signals is never replaced (`dir` is always `above`): product note
-  `card_price_kept_low` `{code, card, message}`; `to_check` entry `card_price_low` `{code, market, value, added,
-  message}` when those cards at their lowest other signal would add ≥ 10% (`spikes.LOW_FLAG_SHARE`) to the value.
+  `<market>_above`. Since the card floor (DECISIONS 125) no card price lies below its cheapest offer: the note
+  `card_price_kept_low`, the `to_check` code `card_price_low` and `spikes.LOW_FLAG_SHARE` are gone, and `price` is
+  never under `low`.
 - **New `to_check` codes** (114; same list, index row and status as 108): `price_far_above_value` `{code, market,
   price, value, ratio, message}` (used price > 5× the cards' value); `markets_apart` `{code, market: null, ratio,
   message}` (both used prices 2–10× apart). Order: 108's, then 114's price checks.
@@ -213,3 +212,48 @@ its price guide, TCGplayer from tcgcsv (mapping in `pipeline/DECISIONS.md`); the
   `{at (UTC build time), prices_dates, sources}`.
 - **`cards/<xx>.json`** `tcg`: the TCGplayer product the price comes from; for a card whose foil is a separate
   TCGplayer product (MTGJSON `tcgplayerAlternativeFoilProductId`) its foil key links to that product.
+
+## Changes in the upcoming round (Ada): upcoming products, official prices (DECISIONS 121, 122)
+No schema bump (additive). An **upcoming** product has a release date (its own, else its set's) after the build date;
+from its release day it is **just released** (stage below) when released on or after 2026-12-15
+(`upcoming.JUST_RELEASED_SINCE`) and neither market has a usable sealed price (`pack_price` non-null after the
+not-used rules, judged on its normal valuation); with one it becomes a normal product and these fields go. Both
+stages are valued, listed and read for official prices the same way.
+- **`index.json`** rows of upcoming products: `upcoming: {release: "YYYY-MM-DD", stage, priced: true | false, store?}`.
+  `stage`: `"upcoming"` (release after the build date) or `"just_released"` (release passed, still on `/upcoming/`). `store` (optional): `{cardmarket?: <EU store page URL>, tcgplayer?: <US store page URL>}` from
+  `pipeline/official_prices.csv`, present whenever the product has a row there (read or not). Two kinds:
+  - **valued** (card contents known): a normal row (`status` "ok", or "quarantined" with `priced: false` on an engine
+    failure), values from reprints (below). `pack_price`, `return`, `share_worth_more*` are always null: no sealed
+    market price is used while on the page. Market rows add `official_price` (number) and `official_return`
+    ((value − official_price) ÷ official_price, 4 dp) when an official price was read; absent otherwise. The return at
+    bulk threshold t is (`sellable_t` − `official_price`) ÷ `official_price`, as for `unused_return`.
+  - **listed** (no card contents yet): `{id, name, set, set_name, category, kind: null, status: "upcoming", groups,
+    markets: {}, upcoming: {release, stage, priced: false, store?}}`; `set_name` = MTGJSON set name (valued products carry it in
+    their product file's `set.name`); no product file, no history. They also stay in status.json
+    `skipped` (`no_card_contents`).
+  Upcoming rows never enter rankings, best returns, the typical-booster figure or rank lines (the site filters on
+  `upcoming`).
+- **`products/<id>.json`** of a valued upcoming product: top-level `upcoming: {release, stage, store?}` (as in the
+  index). Values at every bulk threshold are the usual `sellable_by` (cards under the threshold count 0). Each card's price is the
+  cheapest released printing of the same card (MTGJSON `scryfallOracleId`) on that market, any set and finish, never
+  converted; a card with none counts 0. Markets are always `shown: true` with `reasons: []` (never held back for
+  unpriced cards); `coverage.priced` counts the cards priced from a reprint, `total − priced` count 0. No
+  `pack_price_not_used`, no spike notes or `to_check`. `markets.<m>.official_price` (optional): `{value, currency,
+  source_url, date (UTC day the page was read), return, return_by {"0","1","2","5"}}`: return_by[t] =
+  (`sellable_by[t]` − official `value`) ÷ official `value`; `return` = `return_by["0"]`.
+- **`cards/<xx>.json`** rows of printings that only upcoming products hold: `price` is the reprint price above;
+  `priced_from: {cardmarket: {set, finish} | null, tcgplayer: {set, finish} | null}` (the printing the price comes
+  from; null = no released printing priced on that market, the card counts 0 there); `new: true` when the card has no
+  released printing at all. No `spike`. A released product holding the same key writes its normal row instead.
+- **`history/<id>.jsonl`** of an upcoming product: line-level `upcoming: true`; market entries add `official_price`
+  (value) when read. `pack_price` is null.
+- **`status.json`**: `counts.upcoming {valued, listed}`; `official_price_errors` [string] (pages that gave no price).
+- **`/data/upcoming.json`** (proposed; built by the site from `index.json` like `/data/list.json`, for `/upcoming/`):
+  list.json's exact shape `{built, groups, quick, sets, rows}`, rows `[id, name, set, group index, cardmarket,
+  tcgplayer, held back or 0, quick bits, release, stage]` for the rows with `upcoming` only (list.json then drops
+  them). A market cell is list.json's `[value, price, return, value at 1, at 2, at 5]` with price = `official_price`
+  and return = `official_return` (null when none), so products.js computes returns at a threshold unchanged; a listed
+  row has cells 0.
+- **Official price source:** `pipeline/official_prices.csv`, one row per product: `uuid` (MTGJSON sealed uuid),
+  `us_url`, `eu_url` (either may be empty), `added_by`, `added_on`. The US page gives TCGplayer's official price (USD),
+  the EU page Cardmarket's (EUR); a page with no schema.org offer price, or a wrong currency, gives none that day.

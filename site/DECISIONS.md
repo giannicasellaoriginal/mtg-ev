@@ -16,7 +16,7 @@ and its long form goes to the history file. Never two versions of a rule.
   uses `data-X` when it exists: X's own pipeline on that sample (`preview-data.yml`), with its own /status/.
 
 ## Structure
-- Nav `Products · Methodology`, status in the footer. Landing `/` with type tiles (best 3 returns each); one
+- Nav `Products · Upcoming · Methodology`, status in the footer. Landing `/` with type tiles (best 3 returns each); one
   `/products/` list (type tabs, search, sort, filter; URL holds the view; first view static, `public/products.js`
   fetches `/data/list.json` on change); product pages `/p/<id>/`; plain set pages `/s/<set>/`; methodology; status.
   `/sets/` and `/rank/` are removed, with 301 redirects (93, 95, 100).
@@ -32,7 +32,7 @@ and its long form goes to the history file. Never two versions of a rule.
 - **One badge for "no number" (117):** `lib/badge.ts`, the same in `products.js` (templates and rules.json labels as
   `data-badge`): grey "No price"; amber "⚠ Price not used: <reason>" with the unused price and its return struck
   through (`<s>`, "not used" for screen readers); grey "Not shown: <reason>" (market hidden, or product held back). Each
-  with ⓘ and a methodology link. `illiquid` shows price and return plus the amber "No liquid market" warning (105, 107, 116).
+  with ⓘ and a methodology link.
 - **Struck returns in lists (117):** the return order ranks a price not used by `unused_return` (price held to the
   usual minimum of 1), so it is not pushed to the bottom; home tiles, rank lines and medians use real returns only.
 - **"Hide products without a usable sealed price"** checkbox on `/products/`, off by default, `&usable=1` (106).
@@ -45,5 +45,10 @@ and its long form goes to the history file. Never two versions of a rule.
 - **Card tags (118):** at most two pills after a card name (`CardTags.astro`): finish (`finish_label`, else FOIL / ETCHED), then `frame`; full words in the title.
 - **Rules (116):** every threshold, market name and code label is read from `rules.json` (`lib/rules.ts`: data dir, else
   `data/out/`; the build fails if missing); methodology and tips build their numbers from it; `products.js` gets them as `data-*`.
+- **Upcoming products (121):** own page `/upcoming/` (the `/products/` list code and products.js, `data-src|base|def`; data `/data/upcoming.json`);
+  never on `/products/`, set pages (one line "N upcoming products in this set →"), tiles or rank lines. Sealed = official price; value and return
+  are floors: "≥" (sr "at least") plus the grey Estimate pill, per bulk threshold; ranked among upcoming only. Grey tag "Upcoming" / "Just
+  released" (`stage`) by the name. Home "Coming soon" (6 rows). Product page: banner, `UpcomingVerdict` / `UpcomingPanel`, "See on Secret
+  Lair store" (EU on Cardmarket, US on TCGplayer), no chart, chances, rank or market link; listed-only products: banner and "Contents not published yet".
 - **Shop links (111):** a "See on <market> ↗" button under the product title (the title is plain text) and card names
   link to the chosen market, new tab: by id (`pack_price.source_url`, card `mcm` / `tcg`), else a name search on that market.

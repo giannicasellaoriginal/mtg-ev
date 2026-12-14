@@ -1,11 +1,13 @@
 ---
 // The methodology sections on other products, lists, sources, reproduction, assumptions and limitations.
+import MethodUpcoming from './MethodUpcoming.astro';
 import { index } from '../lib/products';
 import { count, pct, times } from '../lib/format';
-import { groupCodes, th } from '../lib/rules';
+import { codeOf, groupCodes, th } from '../lib/rules';
 import { REPO, CHK_ID, P, history, item, sheets, order, markets, both, choices, seed, fx, sellable } from '../lib/methodology';
 const hide = pct(th('HIDE_SHARE'), 0);
-const lists = { toCheck: Object.values(groupCodes('to_check')), warning: Object.values(groupCodes('warning')), held: Object.values(groupCodes('quarantine')) };
+const noOffer = codeOf('no_offer', 'not_used').label;
+const lists = { toCheck: Object.values(groupCodes('to_check')), held: Object.values(groupCodes('quarantine')) };
 ---
     <h2 id="products">Other products: boxes, bundles, decks</h2>
     <p>
@@ -65,8 +67,9 @@ const lists = { toCheck: Object.values(groupCodes('to_check')), warning: Object.
       The cards' value is unchanged. Lists show an amber badge naming the reason (⚠ Price not used: {[...new Set(Object.values(groupCodes('not_used')).map((c: any) => c.label))].join(', ')}),
       the price and the return it would give both struck through; the list of all products ranks such a product by that
       struck return, so you can judge it yourself; the product page has
-      an amber box at the top with the full reason. The list of all products can hide these products. Four rules,
-      checked per market in this order:
+      an amber box at the top with the full reason. The list of all products can hide these products. Before any rule, the
+      price is raised to the market's cheapest current listing if it is lower (<a href="#price-floor">below</a>). Five rules,
+      checked per market in this order, each judging the raised price:
     </p>
     <ol>
       <li><strong>Under {th('MIN_PRICE')}.</strong> The price is under {th('MIN_PRICE')} (EUR on Cardmarket, USD on
@@ -75,6 +78,8 @@ const lists = { toCheck: Object.values(groupCodes('to_check')), warning: Object.
         the price. A product that cheap would be bought and opened, so the price is stale or mislisted. The other
         direction, a price far above the cards, is the normal collector premium of old sealed product: it is not dropped,
         only flagged for checking (<a href="#to-check">below</a>).</li>
+      <li><strong>{noOffer}.</strong> The market shows no current listing for the product, so nobody could buy it at that
+        price today; the price is not used.</li>
       <li><strong>The markets disagree.</strong> Both prices passed rules 1 and 2, but Cardmarket's price converted at the
         day's ECB rate and TCGplayer's are more than {times(th('MAX_MARKET_RATIO'))} apart. We can't tell which is right,
         so neither is used. Prices that failed 1 or 2 are not cross-checked.</li>
@@ -83,11 +88,14 @@ const lists = { toCheck: Object.values(groupCodes('to_check')), warning: Object.
         {' '}{pct(th('MIN_PARTS_SHARE'), 0)} of what those parts cost together and under what its cards are worth. Anyone could buy it and sell the
         parts for more than it costs, so the price is most likely that of one part, or stale.</li>
     </ol>
+    <h3 id="price-floor">The price floor</h3>
     <p>
-      <strong>No liquid market (a warning, the price is still used).</strong> A price is only worth trusting if you could
-      buy the product at about that price today. When the market shows no cheapest current offer, or the cheapest offer is
-      more than {times(th('MAX_LOW_PER_PRICE'))} the price, the product page and lists show "{lists.warning[0].label}" next to the price
-      and the return. A cheapest offer far <em>below</em> the price is not a warning: you can buy at or under the price.
+      A sealed price is never below the market's cheapest current listing for the product: you could not buy it for
+      less, so a lower price would flatter the return. When the price (Cardmarket's Price Trend, TCGplayer's Market
+      Price) is under that listing, the listing is used instead, with no marker. Cards follow the same rule: a card's
+      price on a market, per finish, is never below that market's cheapest current listing for that card and finish.
+      A price with a listing but no price of its own stays missing and is handled as a missing price (<a href="#prices">prices</a>).
+      When the market shows no current listing at all, the sealed price is not used ("{noOffer}").
     </p>
     <h3 id="to-check">Products to check</h3>
     <p>
@@ -140,14 +148,15 @@ const lists = { toCheck: Object.values(groupCodes('to_check')), warning: Object.
       its value simply is or isn't above the price.
     </p>
 
+    <MethodUpcoming />
+
     <h2 id="sources">Sources and versions</h2>
     <ul>
       <li>Data built {index.built ?? P.sources.prices_date} from MTGJSON version <code>{P.sources.mtgjson_version}</code>:
-        <code>AllPrintings</code> (cards, booster definitions and sealed products) and <code>AllPricesToday</code> (card
-        prices, dated {P.sources.prices_date}).</li>
-      <li>Cardmarket's public price guide{P.sources.guide_date ? `, dated ${P.sources.guide_date}` : ''}, for sealed prices
-        on Cardmarket and the <a href="#price-check">price-reliability</a> check; TCGplayer sealed prices from
-        <a href="https://tcgcsv.com/">tcgcsv.com</a>.</li>
+        <code>AllPrintings</code> (cards, booster definitions and sealed products), not prices.</li>
+      <li>Prices, card and sealed, from each market's own file: Cardmarket's public price guide{P.sources.guide_date ? `, dated ${P.sources.guide_date}` : ''}
+        (also used for the <a href="#price-check">price-reliability</a> check) and, for TCGplayer,
+        <a href="https://tcgcsv.com/">tcgcsv.com</a>{P.sources.prices_date ? `, dated ${P.sources.prices_date}` : ''}.</li>
       <li>European Central Bank euro reference rates{fx ? ` (1 EUR = ${fx.usd_per_eur.toFixed(4)} USD on ${fx.date})` : ''},
         only to fill missing or replaced prices and to compare the two markets.</li>
       <li>Rebuilt by a scheduled GitHub Actions job once a day. No ads, no affiliate links, no sponsorship.</li>
@@ -167,7 +176,7 @@ const lists = { toCheck: Object.values(groupCodes('to_check')), warning: Object.
 
     <h2 id="assumptions">Assumptions</h2>
     <ul>
-      <li>Card value is Cardmarket's Price Trend or TCGplayer's Near Mint Market Price. What a seller receives, or a buylist
+      <li>Card value is Cardmarket's Price Trend or TCGplayer's Near Mint Market Price, never below the market's cheapest listing. What a seller receives, or a buylist
         pays, is usually lower.</li>
       <li>No marketplace fees, payment fees or shipping are deducted. A realistic fee model may be added later.</li>
       <li>The bulk thresholds are a judgement of what's worth selling singly, the same number in each market's own currency.</li>

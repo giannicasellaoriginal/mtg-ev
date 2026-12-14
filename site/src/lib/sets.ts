@@ -1,7 +1,7 @@
 // Lists of products and sets (v0.7 R1, DECISIONS 83): one slim row per product (index.json figures plus the few
 // fields of the product file a list needs), the five product groups, the order inside a set page, and the headline
 // booster pack of each set. Built once per build and shared by set pages, product pages and search.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { DATA_DIR } from './datadir.js';
 import { index, typeLabel } from './products';
@@ -63,6 +63,7 @@ export interface Row {
   groups: string[]; toCheck: boolean; // quick filters of /products/ (index row `groups`, `to_check`)
   markets: Record<string, any>; // index.json figures per market: shown, value, pack_price, return, ...
   sell: Record<string, Record<number, number | null>>; // per market, per bulk threshold 1/2/5: sellable value (4 dp)
+  up: { release: string; stage: string; priced: boolean; store?: Record<string, string> } | null; // upcoming (DECISIONS 121): lives on /upcoming/ only
   rnd: Record<string, boolean>; // per market: random contents (simulated: chart and chances), not fixed
 }
 
@@ -91,8 +92,9 @@ let _rows: Row[] | null = null;
 export function rows(): Row[] {
   if (_rows) return _rows;
   _rows = index.products.map((r: any) => {
-    const p = JSON.parse(readFileSync(resolve(DATA_DIR, `products/${safeStem(r.id)}.json`), 'utf-8'));
-    const setName = p.set?.name ?? r.set;
+    const file = resolve(DATA_DIR, `products/${safeStem(r.id)}.json`);
+    const p = existsSync(file) ? JSON.parse(readFileSync(file, 'utf-8')) : {}; // an upcoming product without contents has no file
+    const setName = p.set?.name ?? r.set_name ?? r.set;
     return {
       id: r.id, name: r.name, short: shorten(r.name, setName), set: r.set, setName, released: p.set?.released ?? '',
       category: r.category, subtype: p.subtype ?? null, type: typeLabel(r.category, p.subtype), group: groupOf(r.category, r.name),
@@ -107,6 +109,7 @@ export function rows(): Row[] {
         const v = r.markets[k]?.[`sellable_${t}`] ?? p.markets?.[k]?.sellable_by?.[String(t)];
         return [t, v == null ? null : Math.round(v * 1e4) / 1e4];
       }))])),
+      up: r.upcoming ?? null,
       rnd: Object.fromEntries(Object.entries(p.markets ?? {}).map(([k, m]: [string, any]) => [k, !!m?.mc?.n])),
     };
   });
@@ -120,8 +123,9 @@ export function rows(): Row[] {
 export const fig = (r: Row, k: string, t = 0) => {
   const m = r.markets[k];
   if (!m || m.shown === false || r.status !== 'ok') return null;
-  const price = m.pack_price > 0 ? m.pack_price : null;
-  const ret0 = price != null && m.return != null ? (m.return as number) : null;
+  // An upcoming product (DECISIONS 121, 122): its official price stands for the sealed price, its return is a floor.
+  const price = m.pack_price > 0 ? m.pack_price : r.up && m.official_price > 0 ? (m.official_price as number) : null;
+  const ret0 = r.up ? (m.official_return ?? null) : price != null && m.return != null ? (m.return as number) : null;
   const value = t ? r.sell[k]?.[t] ?? null : (m.value as number);
   if (value == null) return null;
   const nu = price == null && m.price_not_used ? (m.price_not_used as string) : null;
@@ -133,16 +137,20 @@ export const fig = (r: Row, k: string, t = 0) => {
   };
 };
 
-export interface SetInfo { code: string; name: string; released: string; rows: Row[] }
+// The rows of /products/ (released) or of /upcoming/ (DECISIONS 121).
+export const listRows = (up: boolean) => rows().filter((r) => !!r.up === up);
+
+export interface SetInfo { code: string; name: string; released: string; rows: Row[]; up: number } // up: upcoming products of the set
 let _sets: Map<string, SetInfo> | null = null;
 export function sets(): Map<string, SetInfo> {
   if (_sets) return _sets;
   _sets = new Map();
-  for (const r of rows()) {
+  for (const r of listRows(false)) {
     let s = _sets.get(r.set);
-    if (!s) _sets.set(r.set, (s = { code: r.set, name: r.setName, released: r.released, rows: [] }));
+    if (!s) _sets.set(r.set, (s = { code: r.set, name: r.setName, released: r.released, rows: [], up: 0 }));
     s.rows.push(r);
   }
+  for (const r of listRows(true)) if (_sets.has(r.set)) _sets.get(r.set)!.up++;
   for (const s of _sets.values()) {
     s.rows.sort(setOrder);
     const pre = s.rows.length > 1 ? commonPrefix(s.rows.map((r) => r.name)) : '';
@@ -176,7 +184,7 @@ export const ratio = (ret: number) => Math.max(0, Math.min(2, 1 + ret)).toFixed(
 // it has a sealed price there: exactly the packs whose return the product pages show. Median of an even count = the
 // mean of the two middle returns.
 export const packReturns = (k: string, t = 0) => {
-  const rets = rows().filter((r) => r.category === 'booster_pack').map((r) => fig(r, k, t)?.ret).filter((v): v is number => v != null).sort((a, b) => a - b);
+  const rets = listRows(false).filter((r) => r.category === 'booster_pack').map((r) => fig(r, k, t)?.ret).filter((v): v is number => v != null).sort((a, b) => a - b);
   const n = rets.length;
   const median = n ? (n % 2 ? rets[(n - 1) / 2] : (rets[n / 2 - 1] + rets[n / 2]) / 2) : null;
   return { rets, n, median, pos: rets.filter((v) => v > 0).length };

@@ -5,26 +5,18 @@ import { P, item, sheets, sheetLabel, byOrder, markets, both, commonItem, fx, xm
 ---
     <h2 id="prices">Which prices are used</h2>
     <p>
-      Prices come from MTGJSON's daily file of the latest paper <em>retail</em> price per card and finish. MTGJSON doesn't
-      document which marketplace figure that is, so we checked one card by hand on 2026-12-10, Sensei's Divining Top (CHK
-      268), against the marketplaces' own pages (MTGJSON's values were dated a day earlier):
+      Every price comes from the market's own daily file, each dated on its own day. <strong>Cardmarket</strong>: the
+      <em>Price Trend</em> (<code>trend</code>, <code>trend-foil</code> for foils) of its public price guide{P.sources.guide_date ? `, today's dated ${P.sources.guide_date}` : ''}.
+      <strong>TCGplayer</strong>: the <em>Market Price</em> (Near Mint) from <a href="https://tcgcsv.com/">tcgcsv.com</a>, a free
+      daily copy of its catalogue. Only the finishes a card has are priced; a card not in the file is unpriced. MTGJSON
+      supplies the card lists and pack odds, not prices. The two markets use different measures, so a gap between the EUR
+      and USD figures isn't purely a market difference.
     </p>
-    <div class="scroll">
-      <table>
-        <thead><tr><th>Market, finish</th><th>MTGJSON</th><th>Marketplace page, 2026-12-10</th></tr></thead>
-        <tbody>
-          <tr><td>Cardmarket, foil</td><td>€78.80</td><td>Price Trend <strong>€78.80</strong> · 30-day average €73.23 · 7-day €86.95 · 1-day €105.45 · lowest offer €44.99</td></tr>
-          <tr><td>Cardmarket, normal</td><td>€20.71</td><td>Price Trend €20.88 · 30-day average €21.01 · 7-day €20.86 · 1-day €20.18 · lowest offer €15.99</td></tr>
-          <tr><td>TCGplayer, foil</td><td>$136.76</td><td>Market Price, Near Mint <strong>$136.76</strong> · most recent sale $136.76</td></tr>
-          <tr><td>TCGplayer, normal</td><td>$40.47</td><td>Market Price, Near Mint $39.90 · listed median $40.76 · most recent sale (Moderately Played) $33.27</td></tr>
-        </tbody>
-      </table>
-    </div>
     <p>
-      The foil prices match one figure to the cent and no other, which identifies the metric: <strong>Cardmarket's Price
-      Trend</strong> and <strong>TCGplayer's Market Price for Near Mint</strong>. For Cardmarket this is since confirmed
-      for every card (see <a href="#price-check">price reliability</a>). The two markets use different metrics, so a gap
-      between the EUR and USD figures isn't purely a market difference.
+      <strong>The floor.</strong> A price is never below that market's cheapest current listing for the same card and
+      finish (TCGplayer: its lowest listed price): if the Price Trend or Market Price is lower, the listing is used, with no
+      marker. A card with a listing but no price of its own stays unpriced. Sealed products follow the same rule (see
+      <a href="#price-floor">the price floor</a>).
     </p>
     <p>
       <strong>Missing prices.</strong> A card with no price in one market takes the other market's price for the same

@@ -9,9 +9,10 @@ from collections import defaultdict
 import numpy as np
 
 from . import montecarlo as mc
-from . import price_sanity, spikes
+from . import price_sanity, spikes, upcoming
 from .composition import MAX_SIZE, composition
-from .model import (CURRENCY, MARKETS, MAX_DEPTH, ONLINE_SUBTYPES, UNPRICED, Fixed, Group, Pack, Pricer, Quarantine, Variable, compile_product, has_random,
+from .tree_doc import _key, contents_doc
+from .model import (CURRENCY, MARKETS, MAX_DEPTH, ONLINE_SUBTYPES, UNPRICED, Group, Pack, Pricer, Quarantine, compile_product, has_random,
                     linear_rows, list_in_token_slot, tree_value)
 
 SCHEMA = 3
@@ -86,46 +87,6 @@ def kind_of(tree: Group) -> str:
     return "composite" if has_random(tree) else "fixed"
 
 
-def _key(k) -> str:
-    return f"{k[0]}:{k[1]}"
-
-
-def contents_doc(W: dict, node, ids: dict) -> dict | list:
-    if isinstance(node, Group):
-        return [{"count": c, "label": lab, "item": contents_doc(W, n, ids)} for c, lab, n in node.items]
-    if isinstance(node, Variable):
-        return {"one_of": [{"probability": round(p, 9), "contents": contents_doc(W, n, ids)} for p, n in node.options]}
-    if isinstance(node, Pack):
-        return {"pack": node.key, "name": node.name, "configs": len(node.config_probs),
-                "sheet_columns": ["sheet", "foil", "cards", "expected_draws", "fixed", "allowDuplicates",
-                                  "balanceColors"],
-                "sheets": [[s.name, s.foil, len(s.keys), round(node.expected_draws(s), 9), s.fixed, s.allow_dup,
-                            s.balance] for s in node.sheets]}
-    if len(node.entries) == 1 and node.entries[0][0] == "card":
-        return {"card": _key(node.entries[0][1])}
-    return {"deck": node.label, "cards": sum(c for _, _, c in node.entries),
-            "boards": sorted({slot for slot, _, _ in node.entries})}   # card list: sets/<set>.json "decks"
-
-
-def structure(node, sheets: dict | None = None, decks: dict | None = None) -> tuple[dict, dict]:
-    """Sheet and deck membership of a compiled tree: {"SET/code:sheet": [[key, weight]]}, {deck: [[slot, key, n]]}."""
-    sheets = {} if sheets is None else sheets
-    decks = {} if decks is None else decks
-    if isinstance(node, Group):
-        for _, label, n in node.items:
-            if isinstance(n, Fixed) and label.startswith("deck "):
-                decks[label[5:]] = [[slot, _key(k), c] for slot, k, c in n.entries]
-            else:
-                structure(n, sheets, decks)
-    elif isinstance(node, Variable):
-        for _, n in node.options:
-            structure(n, sheets, decks)
-    elif isinstance(node, Pack):
-        for sh in node.sheets:
-            sheets[f"{node.key}:{sh.name}"] = [[_key(k), int(w)] for k, w in zip(sh.keys, sh.weights)]
-    return sheets, decks
-
-
 def prices_dates(W: dict) -> dict:
     """{market: the date of the file its card prices come from} (DECISIONS 120); Quinn's fixture has MTGJSON's one."""
     snap = W["snapshot"]
@@ -175,12 +136,26 @@ class Result:
         self.id, self.doc, self.tree = pid, doc, tree
         self.keys = keys or []
         self.prices = prices or {}      # market -> np.ndarray aligned with keys (None = missing -> nan)
-        self.sources = sources or {}    # market -> list of "own" | "converted" | "missing"
+        self.sources = sources or {}    # market -> list of "own" | "converted" | "missing" | "token" | "new"
+        self.origins = None             # upcoming products: per key {priced_from, new?} (DECISIONS 121)
         self.seconds = 0.0
 
 
 def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SEED, simulate: bool = True,
-             pid: str | None = None) -> Result:
+             pid: str | None = None, today: str | None = None) -> Result:
+    """DECISIONS 121: a product on the upcoming page is valued from reprints; a just released one only until either
+    market has a usable sealed price, judged on its normal valuation (then it is a normal product)."""
+    today = today or upcoming.today_utc()
+    page = upcoming.page_stage(W, W["sealed"].get(uuid), today)
+    if page and page[1] == upcoming.STAGES[1]:
+        res = _value(W, uuid, sealed_prices, n, seed, simulate, pid, today, None)
+        if upcoming.has_usable_price(res.doc):
+            return res
+    return _value(W, uuid, sealed_prices, n, seed, simulate, pid, today, page)
+
+
+def _value(W: dict, uuid: str, sealed_prices, n: int, seed: int, simulate: bool, pid: str | None, today: str,
+           coming: tuple | None) -> Result:
     p = W["sealed"].get(uuid)
     pid = pid or (product_id(W, uuid) if p else uuid)
     st = (W["sets"].get(p["setCode"]) if p else None) or {}
@@ -197,6 +172,8 @@ def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SE
                            "source": "European Central Bank euro reference rate"}},
         "markets": {},
     }
+    if coming:
+        doc["upcoming"] = {"release": coming[0], "stage": coming[1]}
     try:
         tree, notes = compile_product(W, uuid)
         doc["notes"] = [{"code": c, "message": m} for c, m in notes]
@@ -239,7 +216,7 @@ def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SE
         res = Result(pid, doc, keys, tree=tree)
         price_vec, tables = {}, []
         for m in MARKETS:
-            pr = Pricer(W, m)
+            pr = upcoming.Pricer(W, m, today) if coming else Pricer(W, m)
             looked = [pr.lookup(k) for k in keys]
             v = np.array([x[0] if x[0] is not None else 0.0 for x in looked])
             res.prices[m] = np.array([x[0] if x[0] is not None else np.nan for x in looked])
@@ -262,13 +239,13 @@ def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SE
         if simulate and has_random(tree):
             sim, sim_se = mc.simulate(tree, V, kidx, n, seed)
 
-        # DECISIONS 87/97: a sealed price that fails the sanity rules is not used (kept, with the reason);
-        # DECISIONS 107: one that fails only `illiquid` is used, with a warning
-        raw_pp = {m: (sealed_prices.get(p, m) if sealed_prices else None) for m in MARKETS}
-        not_used, warned = price_sanity.split(price_sanity.check({m: (x or {}).get("value") for m, x in raw_pp.items()},
+        # DECISIONS 124: never below the cheapest current offer; 87/97/123: a price failing the rules is not used
+        raw_pp = {m: price_sanity.lift(sealed_prices.get(p, m) if sealed_prices and not coming else None)
+                  for m in MARKETS}
+        not_used = price_sanity.check({m: (x or {}).get("value") for m, x in raw_pp.items()},
                                       {m: float(exact[STRIDE * i]) for i, m in enumerate(MARKETS)},
                                       W["snapshot"].get("ecb_usd_per_eur"),
-                                      {m: {k: x[k] for k in ("low", "avg") if k in x} for m, x in raw_pp.items() if x}))
+                                      {m: {k: x[k] for k in ("low", "avg") if k in x} for m, x in raw_pp.items() if x})
 
         for i, m in enumerate(MARKETS):
             v = price_vec[m]
@@ -278,7 +255,7 @@ def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SE
             conv = np.array([s == "converted" for s in src])
             contrib_key = ec_key * v
             mk = {"currency": CURRENCY[m], "price_basis": PRICE_BASIS[m], **visibility(src, ec_key, contrib_key, value),
-                  "value": value,
+                  "value": value, **({"shown": True, "reasons": []} if coming else {}),   # never held back (121)
                   "sellable_by": {f"{t:g}": float(exact[STRIDE * i + 1 + j]) for j, t in enumerate(THRESHOLDS)}}
             # pack price and share of products worth more
             pp = raw_pp[m]
@@ -287,8 +264,6 @@ def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SE
                 pp = None
             if pp:
                 pp = dict(pp)
-                if m in warned:
-                    pp["warning"] = warned[m]
                 if sim is not None:
                     pp["share_worth_more"] = float((sim[STRIDE * i] >= pp["value"]).mean())
                     pp["share_worth_more_by"] = {f"{t:g}": float((sim[STRIDE * i + 1 + j] >= pp["value"]).mean())
@@ -336,11 +311,10 @@ def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SE
             mk["unpriced_top"] = [{"key": _key(keys[j]), "name": W["cards"][keys[j][0]].get("name"),
                                    "number": W["cards"][keys[j][0]].get("number"), "expected_copies": r6(ec_key[j]),
                                    "converted_price": r6(v[j]) if conv[j] else None} for j in up[:TOP_N]]
-            found, flag = spikes.notes(W, m, keys, ec_key, value, SPIKE_NOTE_SHARE)   # DECISIONS 113
-            doc["notes"] += found
-            if flag and mk["shown"]:
-                doc.setdefault("to_check", []).extend(flag)
+            doc["notes"] += [] if coming else spikes.notes(W, m, keys, ec_key, value, SPIKE_NOTE_SHARE)   # 113
             doc["markets"][m] = mk
+        if coming:
+            res.origins = upcoming.card_origins(W, keys, today)
         if not any(doc["markets"][m]["shown"] for m in MARKETS):
             doc["status"] = "quarantined"
             doc["reasons"].append({"code": "too_many_unpriced", "message": "not available yet: too many cards "

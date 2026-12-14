@@ -28,6 +28,10 @@ export const chance = (p: number) => (p > 0 && p < 0.005 ? '<1%' : p < 1 && p > 
 export const prettyDate = (d: string) =>
   new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
+// "16 Dec": a release date in lists (public/products.js has the same line).
+export const shortDate = (d: string) =>
+  new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
 // Customary one-letter rarity: C, U, R, M (S for special).
 export const rarityLetter = (r: string) =>
   ({ common: 'C', uncommon: 'U', rare: 'R', mythic: 'M', special: 'S', bonus: 'B' } as Record<string, string>)[r] ?? r;

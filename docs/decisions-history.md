@@ -1,4 +1,4 @@
-# Decisions history (items 1–119)
+# Decisions history (items 1–125)
 
 The full record, oldest first, as written at the time. Item numbers are stable; code cites them as "DECISIONS N". Current rulings: `pipeline/DECISIONS.md` (data) and `site/DECISIONS.md` (site). Read this file only to learn why a ruling exists.
 Not kept up to date: where this file and a current DECISIONS file disagree, the current one wins.
@@ -997,6 +997,99 @@ Not kept up to date: where this file and a current DECISIONS file disagree, the 
       read from the data branch through the GitHub API; either newer (by time) → `gh workflow run daily.yml`, unless
       a daily run is already queued or running. The guide updates about once a day (01:44 UTC), tcgcsv about 20:06
       UTC, so expect about two builds a day plus the fixed 12:30 fallback; each build downloads every tcgcsv file once.
+
+## Upcoming round (Ada): upcoming products, official Secret Lair prices
+121. **Upcoming products (user, 2026-12-14, docs/upcoming-products-plan.md).** A product whose release date (its
+    own, else its set's) is after the build date is upcoming. With card contents it is valued by the normal engine,
+    each card at the cheapest released printing of the same card (MTGJSON `scryfallOracleId`) on that market, any
+    set, any finish, from the market's own prices (never converted); a card with none counts 0. No sealed market price
+    (pre-order listings), never held back, no rankings; it becomes a normal product on its release day. Without card
+    contents it is an index row only (status `upcoming`).
+    - **Released printing:** its set is released and, when decks list it, at least one of them is (the deck's own
+      `releaseDate`, else its set's). Needed because Secret Lair's set dates from 2019: by set date alone the new Star
+      Trek printings, which already had TCGplayer pre-order prices of about $30 each, would price themselves. The
+      plan's U1 table had used those (Beam Me Up $93.81 = three new printings at $29.99–31.98).
+    - **Per card:** card rows of upcoming-only printings carry `priced_from` per market ({set, finish} or null) and
+      `new` when no released printing exists; a released product's row of the same key replaces it.
+    - **Counts (MTGJSON 10 Dec, guide 12 Dec, tcgcsv 13 Dec, build 14 Dec):** 64 upcoming: 12 valued (the Star Trek
+      drops, held back before, now shown), 52 listed. Values (Cardmarket / TCGplayer, foil and non-foil equal): Lower
+      Decks €25.21 / $28.10, Assimilation €9.54 / $11.19, KHAAAAAAAAN €6.25 / $8.64, Beam Me Up €10.09 / $8.89, New
+      Worlds €0.22 / $0.92 (10 basic lands, 2 of each), tlhIngan maH! €10.77 / $19.93. The oracle-id match made every
+      card a reprint (no `new` card): the 4 "A // A" art-back cards of Beam Me Up and the 5 of tlhIngan maH!.
+122. **Official sealed price of upcoming products (user, 2026-12-14: option 1, a mapping file).**
+    `pipeline/official_prices.csv` (data): MTGJSON sealed uuid, US and EU store page, who added it and when. Each
+    page of an upcoming product is read once per UTC day (project User-Agent, 1 s apart, cached), its schema.org JSON-LD
+    Offer `price` / `priceCurrency`; US → TCGplayer (USD), EU → Cardmarket (EUR); a wrong currency, no offer or two
+    different offers, or a failed request → no official price that day. Return = (value − official) / official.
+    - **Rows (2026-12-14):** the 12 Star Trek drops. Found by a web search for one page (US 1255840 / EU 1255853), then
+      the store's short product URLs of the neighbouring ids (US 1255840–1255851, EU 1255853–1255864), whose redirects
+      name each product; none was guessed from a name alone. Read the same day: $29.99 / €34.99 non-foil, $39.99 /
+      €44.99 foil; the US pages of New Worlds Foil and tlhIngan maH! Foil carried no price (no official USD price).
+    - **U4 step 1 (user, 14 Dec):** index and product `upcoming.stage` ("upcoming" / "just_released"), `upcoming.store` {market: store page} from the mapping file whether or
+      not a price was read, `official_price.return_by` per bulk threshold (Lower Decks, Cardmarket €34.99: −28.0% /
+      −30.2% / −38.2% / −50.9% at 0 / 1 / 2 / 5; TCGplayer $29.99: −6.3% / −9.5% / −20.2% / −20.2%). Values unchanged.
+    - **Just released (user, 14 Dec: option (a) of Ada's question; "usable" as Ada proposed):** a released product
+      stays on the upcoming page only when released on or after 2026-12-15 (`JUST_RELEASED_SINCE`), so the 617
+      released products with no usable price today (2019–2026, 572 with no price at all) never come back; no stored
+      state, no time limit. It moves as soon as either market has a usable sealed price, judged on its normal
+      valuation (the product is valued normally first; without a usable price it is valued again from reprints, where
+      its own printings now count as released). The parts rule (97) runs after the build, so it cannot move a product
+      back: 22 products on the full data lose every price to it, all released long before 2026-12-15, so 0 in scope;
+      left as is. **Check on the 12 drops with a build date of 17 Dec (cached prices of 12–13 Dec):** 10 stay "just
+      released" with unchanged values; both Assimilation drops move to the regular products at once, on tcgcsv's
+      market price $149.99 / $199.99 (a pre-release listing, used under the normal rules; value $61.59 / $61.62 with
+      the new printings' own TCGplayer prices, Cardmarket no price).
+
+## No current offer (Ada, 14 Dec)
+123. **A sealed price with no current offer is not used (user, 14 Dec, option (a) of Ada's measurement).** A
+    market's sealed price whose row gives no cheapest current offer (Cardmarket guide `low` null) becomes the not-used
+    code `no_offer` (label "No one selling it"): struck through, no return or rank on that market, and not a usable
+    price for the just-released move (121). The `illiquid` warning (107) keeps only its other half (cheapest offer >
+    3× the price). TCGplayer has the same signal (tcgcsv `lowPrice`) but never lacks it: 0 of 163,948 rows with a
+    market price. Unlike the other not-used codes it is still cross-checked with the other market (conservative,
+    user via PM): `markets_disagree` replaces it, so no other product's price changes.
+    - **Counts (data branch of 14 Dec):** 106 Cardmarket prices on 106 products (103 ranked today); 89 products lose
+      their only usable price; 4 prices leave a home "Best returns" top 3 (6 of 48 tile lists change); the typical
+      Cardmarket booster pack return moves −28.35% → −27.89% at threshold 0 (513 → 499 packs), −53.09% → −51.47% at
+      1; TCGplayer unchanged. The cheapest-offer-above-3× half (28 prices) stays a warning.
+    - **Examples:** DDT Goblins Deck €3.01, no offer, +879% → not used; DDT Merfolk Deck €3.41, +613% → not used;
+      GNT Magic Set €24.54, +255% → not used (all three were in a top 3).
+    - **Why still cross-checked:** without it, KTK Intro Packs Set of 5 (Cardmarket €9.99 with no offer, TCGplayer
+      $299.99, both `markets_disagree`) would have had its TCGplayer price used; it stays not used on both markets.
+124. **Sealed price floor (user, 14 Dec, option (c) of Ada's measurement: "never lower than the cheapest listing, no
+    exceptions"; the cheapest listing is what the market offers, the trend only a fallback).** Each market's sealed
+    price is raised to that market's cheapest current offer (Cardmarket guide `low`, tcgcsv `lowPrice`) before any
+    rule; the rules judge the raised price. The `illiquid` warning (107: offer > 3× the price) is removed, with
+    `pack_price.warning`, index `price_warning`, status `price_warnings`, rules.json `warning` and
+    `MAX_LOW_PER_PRICE`. Nothing in the data marks a lift (user: the site does not say it).
+    - **Counts (data branch of 14 Dec, against the rules in force incl. 123):** Cardmarket 669 prices lifted (median
+      ×1.17; 36 over 3×, 10 over 10×), TCGplayer 895 (median ×1.09, max ×9.0); 1,513 returns change; 9 prices change
+      used / not used (7 placeholders of €0.02 under `price_under_1` or far below value become used at their cheapest
+      listing; IKO Theme Booster Monsters' TCGplayer $45.77 becomes `markets_disagree`); 18 prices leave a home top 3,
+      21 enter; typical booster pack return Cardmarket −27.89% → −29.18%, TCGplayer −43.10% → −45.20% (threshold 0).
+    - **Examples:** LEA Alpha Starter Deck €0.02 (not used) → €82,999.95 used; 2ED Unlimited Starter Deck €0.02 →
+      €12,500; ONE Draft Booster Box Case TCGplayer $1,328 → $12,000; LEA Alpha Booster Pack €2,500 → €44,000.
+125. **Card price floor (user, 15 Dec: "a card's price on a market is never below that market's cheapest current
+    listing for that card and finish, with no exceptions"; a price nobody can buy at is not real; odd cases are rare,
+    mysterious cards that can fairly be priced high).** `card_prices.build` raises each own price (trend / market
+    price) to the same row's cheapest listing (`low` / `low-foil`, `lowPrice`); `pricer.Pricer` raises any other price
+    used (another face's, or converted: 146 Cardmarket and 546 TCGplayer were under the own listing) to it, and the
+    price is then the market's own. A listing with no price of any source makes no price (user: fine; pricing such
+    rows at their listing would have made new prices and let values fall). Spike rule (113): a replacement is
+    never under the cheapest offer (the converted price only when at least it; else the offer, never the reference);
+    the `below` branch, `card_price_kept_low`, `card_price_low` and `LOW_FLAG_SHARE` went (no price is below now).
+    - **Counts (cached inputs of 14 Dec, engine before → after):** card prices lifted Cardmarket 3,516 (median ×1.25,
+      593 over 3×, 81 over 100×; max ×300,000: Summer Magic €0.02 trends with €6,000 listings), TCGplayer 3,334
+      (median ×1.17, 273 over 3×, max ×1,000). Values changed: Cardmarket 1,906 products (median +0.08%, 121 over
+      +10%, max +9,360%), TCGplayer 1,830 (median +0.23%, 111 over +10%, max +8,786%); none fell. 1 status change, 3
+      sealed prices change used / not used, 39 markets change shown. Home "Best returns" top 3 unchanged on both
+      markets. Typical booster pack median return Cardmarket −29.18% → −28.52%, TCGplayer −45.20% → −44.35%. Spike
+      rule: Cardmarket 143 → 135 replaced, TCGplayer 396 → 396 (95 now at the cheapest offer, was 20); 242 + 163
+      kept-low prices are now lifted by the floor.
+    - **Examples:** Exocomp (TRC #145) Cardmarket trend €0.40, cheapest listing €1,000 → €1,000: TRK Welcome Deck Blue
+      €21.36 → €2,020.56. Growth Spiral foil (M3C #265) €0.72, listing €1,000: M3C Tricky Terrain Collector's Edition
+      €368.45 → €4,415.52. Mana Crypt foil (SPG #17a) €3,111.74, listing €30,000: LCI Collector Booster Pack €36.82 →
+      €47.50.
 
 ## Items 95–111 as written (newest first), moved from DECISIONS.md on 2026-12-11
 
