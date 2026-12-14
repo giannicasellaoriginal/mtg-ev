@@ -26,8 +26,8 @@ export function checkPage(S, r, html, type, canon) {
     for (const [, c, ol] of html.matchAll(/<div class="([eu])\d?">\s*<ol class="best">([\s\S]*?)<\/ol>/g))
       for (const [, id] of ol.matchAll(/href="\/p\/([^"]+)\/"/g)) S.homeBest.push([c, id]);
     if (!S.homeBest.length) fail(r, 'no best-3 products in the tiles');
-  } else if (type === 'products') {
-    // /products/ (DECISIONS 95): market switch; type tabs (N_TABS, counts, one current); sort links (5 + reverse, one
+  } else if (type === 'products' || type === 'upcoming') {
+    // /products/ and /upcoming/ (DECISIONS 95, 121): market switch; type tabs (N_TABS, counts, one current); sort links (5 + reverse, one
     // current); the sentence that states type, market and order; static rows that link product pages.
     S.hasProducts = true;
     checkFigures(r, html, { perT: false });
@@ -37,11 +37,15 @@ export function checkPage(S, r, html, type, canon) {
     const so = html.match(/<p class="mklinks" id="sorts">[\s\S]*?<\/p>/)?.[0] ?? '';
     if ((so.match(/data-s=/g) || []).length !== 5 || (so.match(/aria-current="page"/g) || []).length !== 1 || !/id="rev"/.test(so)) fail(r, 'sort links: expected 5, one current, and a reverse link');
     const say = text(html.match(/<p id="say"[\s\S]*?<\/p>/)?.[0] ?? '');
-    for (const m of ['Cardmarket', 'TCGplayer']) if (!new RegExp(`Booster packs on ${m}, best return first, every card counts \\(bulk threshold 0\\): [\\d,]+ ranked by return`).test(say)) fail(r, `sentence does not state type, market (${m}), threshold and order`);
+    for (const m of ['Cardmarket', 'TCGplayer']) if (!new RegExp(`${type === 'upcoming' ? 'Upcoming products' : 'Booster packs'} on ${m}, best return first, every card counts \\(bulk threshold 0\\): [\\d,]+ ranked by return`).test(say)) fail(r, `sentence does not state type, market (${m}), threshold and order`);
     const more = html.match(/<button id="more"[^>]*>([^<]*)</);
     if (!more || !/\shidden/.test(more[0]) || /Show (0|-\d+) more/.test(more[1])) fail(r, '"Show N more" button: must start hidden and never say 0');
     if (!/href="\/methodology\/#rankings"/.test(html)) fail(r, 'no link to /methodology/#rankings');
-    for (const [, id] of html.matchAll(/<td><a href="(\/p\/[^"]+\/)"/g)) S.productsLinked.add(id);
+    // Upcoming products live on /upcoming/ only: its rows all carry the stage tag, /products/ has none.
+    for (const [, id, tag] of html.matchAll(/<td><a href="(\/p\/[^"]+\/)">[^<]*<\/a>( <span class="tag g">)?/g)) {
+      S.productsLinked.add(id);
+      if (!!tag !== (type === 'upcoming')) fail(r, `${id}: ${tag ? 'an upcoming row on /products/' : 'a released row on /upcoming/'}`);
+    }
     if (S.productsLinked.size === 0) fail(r, 'no product rows');
   } else if (type === 'product') {
     S.productRoutes.push(r);
@@ -51,9 +55,11 @@ export function checkPage(S, r, html, type, canon) {
     if (figs) checkFigures(r, html, { panels: true, perT: !upbox });
     else if (!/Not available yet/.test(html) && !listedPage) fail(r, 'no market panels and no "Not available yet" reason');
     if (upbox) {
-      if (!/Not on sale yet: release \d+ \w+ \d{4}/.test(html)) fail(r, 'upcoming page without its release banner');
-      if (/Value over time|worth more than|See on |class="big"|class="note rkl/.test(html)) fail(r, 'upcoming page shows a chart, chance, rank, shop link or plain return');
-      const says = (html.match(/Cards inside: at least /g) || []).length, pills = (html.match(/Cards inside: at least <strong>[^<]*<\/strong><span class=est>Estimate<\/span>/g) || []).length;
+      if (!/(Not on sale yet: release|Just released \() ?\d+ \w+ \d{4}/.test(html) || !/<span class="tag g">(Upcoming|Just released)<\/span><\/h1>/.test(html)) fail(r, 'upcoming page without its banner and stage tag by the title');
+      if (/Value over time|worth more than|See on (Cardmarket|TCGplayer)|class="big"|class="note rkl/.test(html)) fail(r, 'upcoming page shows a chart, chance, rank, market shop link or plain return');
+      // The store link goes to the panel's own region: EU page for Cardmarket, US page for TCGplayer (DECISIONS 122).
+      for (const [, k, href] of html.matchAll(/<a class="btn mk mk-(\w+)" href="([^"]+)"[^>]*>See on Secret Lair store/g)) if (!href.includes(k === 'cardmarket' ? '/eu/' : '/us/')) fail(r, `store link on ${k} is not its region's page: ${href}`);
+      const says = (html.match(/: at least <strong>/g) || []).length, pills = (html.match(/: at least <strong>[^<]*<\/strong><span class=est>Estimate<\/span>/g) || []).length;
       if (says !== pills || (figs && !says)) fail(r, `upcoming values: ${says} "at least" figures, ${pills} with the Estimate pill`);
     }
     // Rank line (DECISIONS 86, 101): on a page with figures, one per market (.e/.u) or per market and threshold
@@ -89,24 +95,29 @@ export function checkPage(S, r, html, type, canon) {
   } else if (type === 'set' || type === 'sld') {
     // A set whose figures read the same at every threshold (or are all held back) has no per-threshold classes;
     // at least one set page must have them.
-    if (!/This set is not released yet/.test(html)) checkFigures(r, html, { perT: false }); // a set of listed products has no figures
+    checkFigures(r, html, { perT: false });
+    if (/class="tag g"/.test(html)) fail(r, 'set page with an upcoming row');
+    const upn = html.match(/>(\d+) upcoming products? in this set →</);
+    if (upn && !/href="\/upcoming\/\?q=[^"]+"/.test(html)) fail(r, 'upcoming line of a set page without its /upcoming/?q= link');
     if (/class="?[eu][0125][\s">]/.test(html)) S.nSetPerT++;
     if (!/Order: /.test(text(html))) fail(r, 'list does not name its order ("Order: …")');
     if (canon) fail(r, `set page with rel=canonical to ${canon}`);
   }
-  // Upcoming rows (DECISIONS 121): "–" or "≥ value" with the Estimate pill, never a return or a bar.
-  if (html.includes('Upcoming · '))
-    for (const [row] of html.matchAll(/<tr>[\s\S]*?<\/tr>/g)) {
-      if (!row.includes('Upcoming · ')) continue;
-      if (!(/<td>–<td>/.test(row) || (row.includes('<span class=est>Estimate</span>') && row.includes('aria-hidden=true>≥ '))) || /\d%|<s>|style=--v/.test(row)) { fail(r, `upcoming row without "≥ value" and the Estimate pill, or with a return: ${text(row).trim().slice(0, 80)}`); break; }
+  // Upcoming rows (DECISIONS 121, 122): value and return are "–" or "≥ …" with the Estimate pill, never a bar or struck figure.
+  if (html.includes('class="tag g"'))
+    for (const [row] of html.matchAll(/<tr><td>[\s\S]*?<\/tr>/g)) {
+      if (!row.includes('class="tag g"')) continue;
+      const cells = row.replace('</tr>', '').split('<td>'), value = cells.at(-2), ret = cells.at(-1);
+      const floor = (c) => c.includes('<span class=est>Estimate</span>') && c.includes('aria-hidden=true>≥ ');
+      if (!(value === '–' || floor(value)) || !(ret === '' || ret === '–' || floor(ret)) || /<s>|style=--v/.test(row)) { fail(r, `upcoming row without "≥ …" and the Estimate pill on its value and return: ${text(row).trim().slice(0, 80)}`); break; }
     }
   if (r === '/') {
     const soon = html.match(/<section class="soon"[\s\S]*?<\/section>/)?.[0] ?? '';
-    if (soon && (!/href="\/products\/\?type=upcoming"/.test(soon) || (soon.match(/<li>/g) || []).length > 6)) fail(r, '"Coming soon": more than 6 rows or no link to the Upcoming tab');
+    if (soon && (!/href="\/upcoming\/"/.test(soon) || (soon.match(/<li>/g) || []).length > 6)) fail(r, '"Coming soon": more than 6 rows or no link to /upcoming/');
     for (const [, id] of soon.matchAll(/href="\/p\/([^"]+)\/"/g)) S.soonIds.push(id);
   }
   const nav = html.match(/<nav>([\s\S]*?)<\/nav>/)?.[1] ?? '';
-  if ([...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1]).join(' ') !== '/products/ /methodology/') fail(r, 'header nav is not Products, Methodology');
+  if ([...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1]).join(' ') !== '/products/ /upcoming/ /methodology/') fail(r, 'header nav is not Products, Upcoming, Methodology');
   if (!/<footer[\s\S]*href="\/status\/"/.test(html)) fail(r, 'no link to /status/ in the footer');
   if (type === 'home' && !/<header[\s\S]*?<\/header>/.test(html)) fail(r, 'no <header>');
   // Every badge for no number (DECISIONS 105, 117): amber "⚠ Price not used: label" with a link to #price-sanity; grey
@@ -116,7 +127,7 @@ export function checkPage(S, r, html, type, canon) {
     if (amber) S.nBadges++;
     const ok = /<span aria-hidden=true> ⓘ<\/span><\/summary><div class=tip role=note>\S[^<]*[\s\S]*href="\/methodology\/#[\w-]+"/.test(b)
       && (amber ? /<summary>⚠ Price not used: [A-Za-z]/.test(b) && b.includes('href="/methodology/#price-sanity"') && /role=note>Sealed price not used\. \S/.test(b)
-        : /<summary>(No price|Not shown: \S[^<]*|Upcoming · \d+ \w+)<span/.test(b));
+        : /<summary>(No price|Not shown: \S[^<]*)<span/.test(b));
     if (!ok) { fail(r, 'badge without its words, ⓘ, reason or methodology link: ' + b.slice(0, 160)); break; }
   }
 }

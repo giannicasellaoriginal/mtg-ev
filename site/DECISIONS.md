@@ -16,7 +16,7 @@ and its long form goes to the history file. Never two versions of a rule.
   uses `data-X` when it exists: X's own pipeline on that sample (`preview-data.yml`), with its own /status/.
 
 ## Structure
-- Nav `Products · Methodology`, status in the footer. Landing `/` with type tiles (best 3 returns each); one
+- Nav `Products · Upcoming · Methodology`, status in the footer. Landing `/` with type tiles (best 3 returns each); one
   `/products/` list (type tabs, search, sort, filter; URL holds the view; first view static, `public/products.js`
   fetches `/data/list.json` on change); product pages `/p/<id>/`; plain set pages `/s/<set>/`; methodology; status.
   `/sets/` and `/rank/` are removed, with 301 redirects (93, 95, 100).
@@ -45,9 +45,10 @@ and its long form goes to the history file. Never two versions of a rule.
 - **Card tags (118):** at most two pills after a card name (`CardTags.astro`): finish (`finish_label`, else FOIL / ETCHED), then `frame`; full words in the title.
 - **Rules (116):** every threshold, market name and code label is read from `rules.json` (`lib/rules.ts`: data dir, else
   `data/out/`; the build fails if missing); methodology and tips build their numbers from it; `products.js` gets them as `data-*`.
-- **Upcoming products (121, sketch):** never ranked, never in tiles or the typical booster. Value always "at least" (sr text + "≥") with
-  the grey Estimate pill, at bulk threshold 0; Sealed and Return cells show the grey "Upcoming · 16 Dec" badge. Tab "Upcoming" after To check;
-  sorts put them last. Home "Coming soon" (6 rows). Product page: banner, `UpcomingVerdict` / `UpcomingPanel`, no chart, chances, rank or shop
-  link; listed-only products (status `upcoming`, no file) get banner and "Contents not published yet". Set page: "not released yet" line.
+- **Upcoming products (121):** own page `/upcoming/` (the `/products/` list code and products.js, `data-src|base|def`; data `/data/upcoming.json`);
+  never on `/products/`, set pages (one line "N upcoming products in this set →"), tiles or rank lines. Sealed = official price; value and return
+  are floors: "≥" (sr "at least") plus the grey Estimate pill, per bulk threshold; ranked among upcoming only. Grey tag "Upcoming" / "Just
+  released" (`stage`) by the name. Home "Coming soon" (6 rows). Product page: banner, `UpcomingVerdict` / `UpcomingPanel`, "See on Secret
+  Lair store" (EU on Cardmarket, US on TCGplayer), no chart, chances, rank or market link; listed-only products: banner and "Contents not published yet".
 - **Shop links (111):** a "See on <market> ↗" button under the product title (the title is plain text) and card names
   link to the chosen market, new tab: by id (`pack_price.source_url`, card `mcm` / `tcg`), else a name search on that market.

@@ -9,7 +9,7 @@ export const MiB = 1024 * 1024;
 // twice its baseline below (uncompressed bytes, measured on full data at the v0.8 build, 2026-12-11). Re-measure and
 // update a baseline when a page grows on purpose.
 export const BASELINE = {
-  home: 53 * KB, products: 62 * KB, methodology: 58 * KB, status: 39 * KB, notfound: 16 * KB,
+  home: 53 * KB, products: 62 * KB, upcoming: 62 * KB, methodology: 58 * KB, status: 39 * KB, notfound: 16 * KB,
   product: 120 * KB, set: 41 * KB, sld: 144 * KB, other: 16 * KB,
 };
 // External scripts (DECISIONS 92, 103): any same-origin file, deferred, with an empty body.
@@ -35,6 +35,7 @@ export const TIP_NO_LINK_OK = ['data built']; // ⓘ tips allowed without a "How
 export const typeOf = (r) => {
   if (r === '/') return 'home';
   if (r === '/products/') return 'products';
+  if (r === '/upcoming/') return 'upcoming';
   if (r === '/methodology/') return 'methodology';
   if (r === '/status/') return 'status';
   if (r === '/404') return 'notfound';

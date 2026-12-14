@@ -1,25 +1,28 @@
 ---
-// Home: the next upcoming products (DECISIONS 121), soonest first, linking to the Upcoming tab. Never ranked; a value is
-// "at least" with the Estimate pill (lib/badge.ts), a product without contents says so.
+// Home: the next upcoming products (DECISIONS 121), soonest first, linking to /upcoming/. Each: name, stage tag, release date,
+// "≥ value" and, with an official price, "≥ return", all with the Estimate pill (lib/badge.ts); no contents says so.
 import { plural, shortDate } from '../lib/format';
-import { estimate } from '../lib/badge';
+import { estimate, stageTag } from '../lib/badge';
 import { amt } from '../lib/cells';
-import { CUR, fig, rows, vary } from '../lib/sets';
-import { byRelease, typeHref } from '../lib/plist';
+import { CUR, fig, fmtRet, listRows, vary } from '../lib/sets';
+import { byRelease } from '../lib/plist';
 
 const MAX = 6;
-const all = rows().filter((r) => r.up).sort(byRelease);
-const say = (r: (typeof all)[number], k: string) => { const f = fig(r, k); return f ? `cards ${estimate(amt(f.value, CUR[k]))}` : 'contents not published yet'; };
+const all = listRows(true).sort(byRelease);
+const say = (r: (typeof all)[number], k: string, t: number) => {
+  const f = fig(r, k, t);
+  return f ? `cards ${estimate(amt(f.value, CUR[k]))}${f.ret != null ? `, return ${estimate(fmtRet(f.ret))}` : ''}` : 'contents not published yet';
+};
 ---
 {all.length > 0 && (
   <section class="soon" aria-labelledby="soon-h">
     <h2 id="soon-h">Coming soon <span class="muted">{all.length.toLocaleString('en-US')}</span></h2>
-    <p class="note">Not on sale yet: no sealed price, return or rank. Each reprinted card is counted at its cheapest existing
-      printing and new cards at 0, so the real value is likely higher.</p>
+    <p class="note">Not on sale yet, so no sealed market price: the return is against the official price. Each reprinted card is
+      counted at its cheapest existing printing and new cards at 0, so the real value is likely higher.</p>
     <ul class="best soonl">{all.slice(0, MAX).map((r) => (
       <li><a href={`/p/${r.id}/`}>{r.name}</a>
-        <span class="fig">{shortDate(r.up!.release)} · <Fragment set:html={vary((k) => say(r, k))} /></span></li>
+        <span class="fig"><Fragment set:html={stageTag(r.up!.stage)} /> {shortDate(r.up!.release)} · <Fragment set:html={vary((k, t) => say(r, k, t))} /></span></li>
     ))}</ul>
-    <a class="all" href={typeHref('upcoming')}>All {plural(all.length, 'upcoming product')} →</a>
+    <a class="all" href="/upcoming/">All {plural(all.length, 'upcoming product')} →</a>
   </section>
 )}

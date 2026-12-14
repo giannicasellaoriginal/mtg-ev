@@ -1,4 +1,4 @@
-// /products/ (v0.8, DECISIONS 95, 100, 101): type tabs, sort, order and filter over /data/list.json, 100 rows at a
+// /products/ and /upcoming/ (v0.8, DECISIONS 95, 100, 101, 121; the table's data-src, data-base and data-def tell which): type tabs, sort, order and filter over /data/list.json, 100 rows at a
 // time, at the market and bulk threshold of the site-wide setting (header radios; components/Settings.astro has
 // already applied the stored setting, or the URL's ?mkt=, before this runs). The data loads on the first change, or at
 // once when the URL or the setting asks for another view than the static one (booster packs by return, threshold 0),
@@ -17,12 +17,13 @@
   };
   const MKT = { eur: ['Cardmarket', 'EUR', '€1', 'cardmarket'], usd: ['TCGplayer', 'USD', '$1', 'tcgplayer'] };
   // Bulk thresholds and the badge words (templates and rules.json labels, lib/badge.ts) come as data-bk / data-badge.
-  const STEP = 100, BK = JSON.parse(body.closest('table').dataset.bk), B = JSON.parse(body.closest('table').dataset.badge);
+  const TB = body.closest('table').dataset;
+  const STEP = 100, BK = JSON.parse(TB.bk), B = JSON.parse(TB.badge);
   const fill = (tpl, v) => tpl.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
   // The one badge for "no number": kind none | nu | hid | held (same as badge() and struck() of lib/badge.ts).
   const badge = (kind, code = '') => {
     const k = B.kinds[kind], c = B.codes[kind]?.[code] || { label: code.replace(/_/g, ' '), why: '' }, l = esc(c.label || k.dflt || '');
-    return fill(B.tpl, { g: k.g, c: '', s: k.s ? fill(k.s, { code: l }) : k.pre + l.replace(/\s*\(.*$/, ''), t: fill(k.t, { why: esc(c.why || c.label || k.dflt || '') }) });
+    return fill(B.tpl, { g: k.g, c: '', s: k.s ?? k.pre + l.replace(/\s*\(.*$/, ''), t: fill(k.t, { why: esc(c.why || c.label || k.dflt || '') }) });
   };
   const struck = (x) => fill(B.struck, { x, c: '' });
   const est = (x) => fill(B.est, { x, w: B.estWord });
@@ -33,7 +34,7 @@
   // Old links: ?group=main (first of a list) and ?tocheck=1 open the matching tab.
   const type = P.get('type') || P.get('group')?.split(',')[0] || (P.get('tocheck') === '1' ? 'to_check' : '');
   const st = {
-    type: TITLE[type] ? type : 'packs', sort: SORT[P.get('sort')] ? P.get('sort') : 'return',
+    type: TITLE[type] ? type : TB.def, sort: SORT[P.get('sort')] ? P.get('sort') : 'return',
     rev: P.get('rev') === '1', mkt: mktNow(), t: bkNow(), q: (P.get('q') || '').trim().slice(0, 80), u: P.get('usable') === '1',
   };
   let D = null, loading = null, n = STEP, live = false;
@@ -51,14 +52,14 @@
 
   const urlFor = (s) => {
     const u = new URLSearchParams();
-    if (s.type !== 'packs') u.set('type', s.type);
+    if (s.type !== TB.def) u.set('type', s.type);
     if (s.sort !== 'return') u.set('sort', s.sort);
     if (s.rev) u.set('rev', '1');
     if (s.mkt !== 'eur') u.set('mkt', s.mkt);
     if (s.q) u.set('q', s.q);
     if (s.u) u.set('usable', '1');
     const q = u.toString();
-    return '/products/' + (q ? '?' + q : '');
+    return TB.base + (q ? '?' + q : '');
   };
 
   // A market cell at the current threshold: [value, sealed price, return, value at 0, price not used, its return]
@@ -73,12 +74,11 @@
   // order ranks under the ranking rule: price and value (counting every card, m[3] of the cell) at least 1; a price
   // not used ranks by the return it would give (m[5], DECISIONS 117), its price held to the same minimum.
   const keyOf = (r, mi) => {
-    if (r[8]) return st.sort === 'newest' ? r[8] : st.sort === 'name' ? 0 : null; // upcoming: never ranked, listed last
     const m = at(r[4 + mi]);
     if (st.sort === 'return') { const v = m?.[2] ?? m?.[5]; return v != null && (typeof m[1] === 'number' ? m[1] : m[4]) >= 1 && m[3] >= 1 ? -Math.round(v * 1000) : null; }
     if (st.sort === 'value') return Array.isArray(m) && m[0] != null ? -Math.round(m[0] * 100) : null;
     if (st.sort === 'price') return Array.isArray(m) && m[1] > 0 ? Math.round(m[1] * 100) : null;
-    if (st.sort === 'newest') return D.sets[r[2]]?.[1] || null;
+    if (st.sort === 'newest') return r[8] || D.sets[r[2]]?.[1] || null;
     return 0;
   };
   const words = () => st.q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -86,14 +86,15 @@
 
   const row = (r, mi, cur) => {
     const m = at(r[4 + mi]);
-    let h = `<tr><td><a href="/p/${esc(r[0])}/">${esc(r[1])}</a><td><abbr title="${esc(D.sets[r[2]]?.[0] ?? r[2])}">${esc(r[2])}</abbr>`;
-    if (r[8]) { const b = badge('up', shortDate(r[8])); return h + `<td>${b}<td>${Array.isArray(m) && m[0] != null ? est(money(m[3], cur)) : '–'}<td>${b}</tr>`; }
+    const up = r[8]; // upcoming (DECISIONS 121): stage tag and release date by the name; value and return are floors
+    let h = `<tr><td><a href="/p/${esc(r[0])}/">${esc(r[1])}</a>${up ? ` ${fill(B.tag, { s: B.stages[r[9]] ?? r[9] })} <span class=muted>${shortDate(up)}</span>` : ''}<td><abbr title="${esc(D.sets[r[2]]?.[0] ?? r[2])}">${esc(r[2])}</abbr>`;
+    if (up && !Array.isArray(m)) return h + '<td>–<td>–<td>–</tr>';
     if (r[6]) return h + `<td colspan=3 class=na>${badge('held', typeof r[6] === 'string' ? r[6] : '')}</tr>`;
     if (!Array.isArray(m) || m[0] == null) return h + `<td colspan=3 class=na>${badge('hid', typeof m === 'string' ? m : '')}</tr>`;
     h += m[1] > 0 ? `<td>${money(m[1], cur)}` : typeof m[1] === 'string' ? `<td>${badge('nu', m[1])}${m[4] > 0 ? ' ' + struck(money(m[4], cur)) : ''}` : `<td>${badge('none')}`;
-    h += `<td>${money(m[0], cur)}`;
+    h += `<td>${up ? est(money(m[0], cur)) : money(m[0], cur)}`;
     const v = m[2] ?? m[5];
-    return h + (v == null ? '<td></tr>' : `<td><span style=--v:${ratio(v)}>${m[2] != null ? ret(v) : struck(ret(v))}</span></tr>`);
+    return h + (v == null ? '<td></tr>' : up ? `<td>${est(ret(v))}</tr>` : `<td><span style=--v:${ratio(v)}>${m[2] != null ? ret(v) : struck(ret(v))}</span></tr>`);
   };
 
   const render = () => {
@@ -116,21 +117,20 @@
     }
     $('rev').href = urlFor({ ...st, rev: !st.rev });
     const list = ofType;
-    const dir = st.rev ? -1 : 1, ranked = [], rest = [], up = [];
-    for (const r of list) { const k = keyOf(r, mi); (k != null ? ranked : r[8] ? up : rest).push([k, r]); }
+    const dir = st.rev ? -1 : 1, ranked = [], rest = [];
+    for (const r of list) { const k = keyOf(r, mi); (k == null ? rest : ranked).push([k, r]); }
     ranked.sort((a, b) => (typeof a[0] === 'string' ? C.compare(b[0], a[0]) : a[0] - b[0]) * dir || byName(a[1], b[1]) * (st.sort === 'name' ? dir : 1));
     rest.sort((a, b) => byName(a[1], b[1]));
-    up.sort((a, b) => a[1][8].localeCompare(b[1][8]) || byName(a[1], b[1])); // soonest release first
-    const all = ranked.concat(rest, up), shown = Math.min(n, all.length);
+    const all = ranked.concat(rest), shown = Math.min(n, all.length);
     const off = st.u ? found.filter((r) => has(r, st.type)).length - list.length : 0;
     body.innerHTML = all.slice(0, shown).map((x) => row(x[1], mi, cur)).join('');
-    const T = TITLE[st.type], a = ranked.length, b = rest.length, u = up.length;
+    const T = TITLE[st.type], a = ranked.length, b = rest.length;
     const sk = st.sort === 'return' ? ranked.filter((x) => typeof at(x[1][4 + mi])?.[1] === 'string').length : 0;
     const what = { return: 'ranked by return', value: 'with a value there', price: 'with a sealed price there', newest: 'with a release date' }[st.sort];
     const why = { return: st.u ? `not ranked (price or value under ${one})` : `not ranked (no sealed price there, or price or value under ${one})`, value: 'without one (not shown there, or held back)', price: 'without one', newest: 'without one' }[st.sort];
     const hid = off ? ` Hidden: ${num(off)} without a usable sealed price on ${label}.` : '';
     say.textContent = !all.length ? (st.q ? `No ${T.toLowerCase()} match “${st.q}”. Try All, or fewer words.` : `No ${T.toLowerCase()} shown.`) + hid
-      : `${T} on ${label}${st.q ? ` matching “${st.q}”` : ''}, ${SORT[st.sort][+st.rev]}, ${bulk}` + (what ? `: ${num(a)} ${what}` + (sk ? ` (${num(sk)} of them by the return of a sealed price not used, struck through)` : '') + (b ? `, then ${num(b)} ${why}, A–Z` : '') + (u ? `, then ${num(u)} upcoming (no sealed price, return or rank yet), soonest first` : '') : '')
+      : `${T} on ${label}${st.q ? ` matching “${st.q}”` : ''}, ${SORT[st.sort][+st.rev]}, ${bulk}` + (what ? `: ${num(a)} ${what}` + (sk ? ` (${num(sk)} of them by the return of a sealed price not used, struck through)` : '') + (b ? `, then ${num(b)} ${why}, A–Z` : '') : '')
         + `. Showing ${num(shown)} of ${num(all.length)}.` + hid;
     more.hidden = shown >= all.length;
     if (!more.hidden) more.textContent = `Show ${Math.min(STEP, all.length - shown)} more`;
@@ -141,7 +141,7 @@
   const go = async () => {
     if (!D) {
       body.setAttribute('aria-busy', 'true');
-      try { D = await (loading ||= fetch('/data/list.json').then((r) => r.json())); } catch { say.textContent = 'The list could not be loaded; reload the page to try again.'; return; }
+      try { D = await (loading ||= fetch(TB.src).then((r) => r.json())); } catch { say.textContent = 'The list could not be loaded; reload the page to try again.'; return; }
       body.removeAttribute('aria-busy');
     }
     if (!live) {
@@ -168,10 +168,11 @@
   const us = $('usable');
   us.checked = st.u;
   us.parentNode.hidden = false;
+  us.addEventListener('change', () => { st.u = us.checked; n = STEP; go(); });
   pq.hidden = false;
   pq.value = st.q;
   let t;
   pq.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { st.q = pq.value.trim().slice(0, 80); n = STEP; go(); }, 150); });
   more.hidden = !(+more.dataset.left > 0);
-  if (st.type !== 'packs' || st.sort !== 'return' || st.rev || st.q || st.t || st.u) go();
+  if (st.type !== TB.def || st.sort !== 'return' || st.rev || st.q || st.t || st.u) go();
 })();

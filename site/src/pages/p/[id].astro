@@ -17,11 +17,11 @@ import { codeOf, th } from '../../lib/rules';
 import { compositionHtml } from '../../lib/composition';
 import { safeStem } from '../../lib/safename.js';
 import {
-  MARKET_LABEL, cardRow, datesText, historyOf, index, insideList, nounOf, priceDates, product, typeLabel,
+  MARKET_LABEL, STORE_LABEL, cardRow, datesText, historyOf, index, insideList, nounOf, priceDates, product, typeLabel,
 } from '../../lib/products';
-import { CUR, SHORT, SLD, fig, perT, setHref, sets } from '../../lib/sets';
+import { CUR, SHORT, SLD, fig, perT, rows, setHref, sets } from '../../lib/sets';
 import { GROUP_NOUN, TYPE_TITLE, groupKey, ordinal, standing, typeHref, whyNot } from '../../lib/plist';
-import { NU_HREF, nuOf } from '../../lib/badge';
+import { NU_HREF, nuOf, stageTag } from '../../lib/badge';
 
 export function getStaticPaths() {
   return index.products.map((r: any) => ({ params: { id: r.id } }));
@@ -31,7 +31,7 @@ const { id } = Astro.params as { id: string };
 const row = index.products.find((r: any) => r.id === id);
 // Upcoming (DECISIONS 121): valued from reprints, or listed only (no contents, no product file: a stub of the index row).
 const up = row.upcoming ?? null, listed = row.status === 'upcoming';
-const p = listed ? { name: row.name, set: { code: row.set, name: row.set, released: '' }, category: row.category, markets: {}, sources: {} } : product(id);
+const p = listed ? { name: row.name, set: { code: row.set, name: row.set_name ?? row.set, released: '' }, category: row.category, markets: {}, sources: {} } : product(id);
 const quarantined = p.status !== 'ok';
 const noun = nounOf(p);
 const type = typeLabel(p.category, p.subtype);
@@ -59,15 +59,15 @@ const files: [string, string][] = listed ? [] : [
   [`${p.set.code.toLowerCase()} sheets and decks`, `/data/sets/${safeStem(p.set.code.toLowerCase())}.json`],
 ];
 // v0.7 (F5, <= 3 KB): breadcrumb, up to 8 other products of the set (same group first, then set-page order), link.
-const st = sets().get(row.set)!;
-const self = st.rows.find((r) => r.id === id)!;
-const siblings = st.code === SLD ? [] : [...st.rows.filter((r) => r.id !== id && r.group === self.group), ...st.rows.filter((r) => r.group !== self.group)].slice(0, 8);
+const st = sets().get(row.set)!; // none for an upcoming product of a set with no released product: its pages link /upcoming/
+const self = rows().find((r) => r.id === id)!;
+const siblings = up || st.code === SLD ? [] : [...st.rows.filter((r) => r.id !== id && r.group === self.group), ...st.rows.filter((r) => r.group !== self.group)].slice(0, 8);
 // v0.8 rank line (DECISIONS 86, 101): where the product stands by return among its type on /products/, per market and
 // bulk threshold (the site-wide setting shows one), linked to that list; or one line per market saying why it isn't
 // ranked. Same order as /products/ (lib/plist.ts).
 const gk = groupKey(self);
 const gn = GROUP_NOUN[gk];
-const ranks = marketKeys.filter((k) => SHORT[k]).flatMap((k) => {
+const ranks = up ? [] : marketKeys.filter((k) => SHORT[k]).flatMap((k) => {
   const lbl = MARKET_LABEL[k];
   const link = `<a href="${typeHref(gk, k).replace(/&/g, "&amp;")}">${TYPE_TITLE[gk].toLowerCase()} by return</a>`;
   const why = whyNot(self, k);
@@ -100,10 +100,13 @@ const desc = up
     (anyMc ? ', with the simulated spread of values.' : '.');
 ---
 <Base title={`${p.name} – value vs price – mtg-ev`} description={desc} path={`/p/${id}/`} files={files}>
-  <nav class="crumb" aria-label="Breadcrumb"><a href="/products/">Products</a> › <a href={setHref(st.code)}>{p.set.name}</a> <span class="muted">{p.set.code}{year ? `, ${year}` : ''}</span> › {self.short}</nav>
-  <h1>{p.name}</h1>
-  {up && <UpcomingBanner release={up.release} listed={listed} />}
-  {!up && <p>{Object.entries(shopHref).map(([m, href]) => <a class={`btn mk mk-${m}`} href={href} target="_blank" rel="noopener">See on {MARKET_LABEL[m]} <span aria-hidden="true">↗</span></a>)}</p>}
+  <nav class="crumb" aria-label="Breadcrumb">{up
+    ? <><a href="/upcoming/">Upcoming</a> › <a href={`/upcoming/?q=${encodeURIComponent(p.set.code)}`}>{p.set.name}</a> <span class="muted">{p.set.code}</span> › {self.short}</>
+    : <><a href="/products/">Products</a> › <a href={setHref(st.code)}>{p.set.name}</a> <span class="muted">{p.set.code}{year ? `, ${year}` : ''}</span> › {self.short}</>}</nav>
+  <h1>{p.name}{up && <> <Fragment set:html={stageTag(up.stage)} /></>}</h1>
+  {up && <UpcomingBanner release={up.release} stage={up.stage} listed={listed} />}
+  {up ? (marketKeys.some((k) => up.store?.[k]) && <p>{marketKeys.filter((k) => up.store?.[k]).map((k) => <a class={`btn mk mk-${k}`} href={up.store[k]} target="_blank" rel="noopener">See on {STORE_LABEL} <span aria-hidden="true">↗</span></a>)}</p>)
+  : <p>{Object.entries(shopHref).map(([m, href]) => <a class={`btn mk mk-${m}`} href={href} target="_blank" rel="noopener">See on {MARKET_LABEL[m]} <span aria-hidden="true">↗</span></a>)}</p>}
 
   {nuBoxes.map((b) => (
     <div class={`nubox mk mk-${b.k}`} role="note">
@@ -132,7 +135,7 @@ const desc = up
       <ul class="reasons">{reasons.map((r: string) => <li>{r.charAt(0).toUpperCase() + r.slice(1)}</li>)}</ul>
     </section>
   ) : (<>
-    {!up && <p class="note"><BulkNote /></p>}
+    <p class="note"><BulkNote /></p>
     <div class="panels">
       {marketKeys.map((k) => up ? <UpcomingVerdict p={p} k={k} /> : <PanelVerdict p={p} k={k} noun={noun} uret={fig(self, k)?.uret} />)}
     </div>
@@ -195,6 +198,7 @@ const desc = up
     </div>
   )}
 
+  {!up && (<>
   <h2 class="h-sm sib">{st.rows.length > 1 ? `Also in ${p.set.name}` : p.set.name}</h2>
   {siblings.length > 0 && (
     <div class="scroll">
@@ -204,5 +208,6 @@ const desc = up
   {st.rows.length > 1
     ? <p class="note"><a href={setHref(st.code)}>All {st.rows.length} products of {p.set.name}</a>, by type and price; the market and bulk threshold picked at the top apply.</p>
     : <p class="note">This is the only product of <a href={setHref(st.code)}>{p.set.name}</a> on mtg-ev.</p>}
+  </>)}
   </>)}
 </Base>

@@ -4,19 +4,17 @@
 // for a Cardmarket figure the same at every threshold, <i class=e0> … <i class=u5> otherwise), shown by the site-wide
 // setting (DECISIONS 100). Written as one compact string (optional </td> left out, unquoted one-word attributes, valid
 // HTML); amounts of 100 or more have no cents (DECISIONS 83).
-// An upcoming product: "≥ value" with the Estimate pill and the Upcoming badge twice (cells.ts).
 // No number is a badge (lib/badge.ts, lib/cells.ts): No price, ⚠ Price not used (struck price and return), Not shown
 // (market hidden, or held back = failed a check, listed below).
 import { MARKETS, SHORT, vary, type Row } from '../lib/sets';
 import { badge } from '../lib/badge';
-import { priceCell, retBar, retCell, upCell, valueCell } from '../lib/cells';
+import { priceCell, retBar, retCell, valueCell } from '../lib/cells';
 
 interface Props { r: Row }
 const { r } = Astro.props;
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 let html = `<tr><td><a href="/p/${r.id}/">${esc(r.short)}</a>`;
-if (r.up) html += `<td>${vary((k) => valueCell(r, k, 0))}<td>${upCell(r)}<td>${upCell(r)}</tr>`;
-else if (r.status !== 'ok') html += `<td colspan=3 class=na>${badge('held', r.held)}</tr>`;
+if (r.status !== 'ok') html += `<td colspan=3 class=na>${badge('held', r.held)}</tr>`;
 else {
   html += '<td>' + vary((k, t) => valueCell(r, k, t));
   html += '<td>' + MARKETS.map((k) => priceCell(r, k, SHORT[k])).join('');

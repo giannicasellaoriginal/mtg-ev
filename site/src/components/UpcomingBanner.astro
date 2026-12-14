@@ -3,11 +3,12 @@
 // the one section that says so. Words about the method are the same as the home box.
 import { prettyDate } from '../lib/format';
 
-interface Props { release: string; listed: boolean }
-const { release, listed } = Astro.props;
+interface Props { release: string; stage: string; listed: boolean }
+const { release, stage, listed } = Astro.props;
+const lead = stage === 'just_released' ? `Just released (${prettyDate(release)}), no sealed market price yet.` : `Not on sale yet: release ${prettyDate(release)}.`;
 ---
 <div class="upbox" role="note">
-  <p><strong>Not on sale yet: release {prettyDate(release)}.</strong> {listed
+  <p><strong>{lead}</strong> {listed
     ? 'Wizards has not published its contents, so there is nothing to value yet.'
     : 'We count each reprinted card at its cheapest existing printing and new cards at 0, so the real value is likely higher.'}</p>
 </div>

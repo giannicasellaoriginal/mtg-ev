@@ -26,8 +26,7 @@ if (S.known.has('/_redirects')) {
   for (const s of ['/sets/', '/sets/value-usd/', '/rank/*', '/rank/packs-eur/*', '/s/:code/return-eur/']) if (![...from].some((f) => f === s || (f.endsWith('*') && s.startsWith(f.slice(0, -1))))) fail('/_redirects', `no redirect for ${s}`);
 } else fail('/_redirects', 'missing');
 if (S.productRoutes.length === 0) fail('/p/', 'no product pages');
-// Every product page is reachable from its set page (v0.7).
-for (const r of S.productRoutes) if (!S.linkedProducts.has(r)) fail(r, 'not linked from a set page');
+
 
 // Sitemap: every URL is a page here, and every product page is listed.
 if (S.known.has('/sitemap.xml')) {
@@ -55,38 +54,46 @@ for (const [f, size] of S.fontFiles) {
 for (const f of S.jsFiles) {
   if (S.jsSizes.get(f) > MAX_EXT_JS) fail(f, `${(S.jsSizes.get(f) / KB).toFixed(1)} KB > ${MAX_EXT_JS / KB} KB`);
 }
-// /data/list.json (DECISIONS 95): one row per product page, each id a product page, every market cell well formed.
+// /data/list.json (released) and /data/upcoming.json (DECISIONS 95, 121): one row per product page, each id a product page,
+// every market cell well formed; an upcoming row has release and stage, its price is the official price (a return is a floor).
+const ids = new Set();
 if (S.listSize < 0) fail('/data/list.json', 'missing');
-else {
-  if (S.listSize > MAX_LIST) fail('/data/list.json', `${(S.listSize / KB).toFixed(0)} KB > ${MAX_LIST / KB} KB`);
+else if (S.listSize > MAX_LIST) fail('/data/list.json', `${(S.listSize / KB).toFixed(0)} KB > ${MAX_LIST / KB} KB`);
+for (const [file, up] of [['list.json', false], ['upcoming.json', true]]) {
+  const where = `/data/${file}`;
   let L = null;
-  try { L = JSON.parse(readFileSync(join(DIST, 'data', 'list.json'), 'utf8')); } catch { fail('/data/list.json', 'not JSON'); }
-  if (L) {
-    const pr = new Set(S.productRoutes), ids = new Set();
-    if (JSON.stringify(L.groups) !== JSON.stringify(RANK_GROUPS)) fail('/data/list.json', 'groups differ from the five product types');
-    for (const row of L.rows) {
-      const [id, name, set, g, ...m] = row;
-      ids.add(`/p/${id}/`);
-      if (!pr.has(`/p/${id}/`)) { fail('/data/list.json', `${id}: no product page`); continue; }
-      if (typeof name !== 'string' || !L.sets[set] || !(g >= 0 && g < 5) || (row.length !== 8 && row.length !== 9)) fail('/data/list.json', `${id}: malformed row`);
-      if (row[8]) { S.upIds.add(id); if (!/^\d{4}-\d\d-\d\d$/.test(row[8]) || m.slice(0, 2).some((c) => Array.isArray(c) && (c[1] !== null || c[2] !== null))) fail('/data/list.json', `${id}: upcoming row with a date not YYYY-MM-DD, a sealed price or a return`); }
-      // Market cell (DECISIONS 100): [value (cents), price, return, value at bulk 1, 2, 5 (4 dp)], each ≤ the one before.
-      // Sealed price: a number > 0, null (none) or the code of a rule that set it aside (then no return; DECISIONS 105).
-      m.slice(0, 2).forEach((c, i) => {
-        if (!Array.isArray(c)) return;
-        if (typeof c[1] === 'string') { S.nuCells.set(`${'eu'[i]} ${id}`, c[1]); if (!NU_CODES.includes(c[1]) || c[2] !== null) fail('/data/list.json', `${id}: unknown price-not-used code ${c[1]} or a return with it`); }
-        else if (!(c[1] === null || c[1] > 0)) fail('/data/list.json', `${id}: sealed price ${c[1]}`);
-      });
-      // A market not shown is 0 (absent) or the code of its reason; a price not used adds its price and return (8 long).
-      for (const c of m.slice(0, 2)) if (c !== 0 && typeof c !== 'string' && !(Array.isArray(c) && (c.length === 6 || c.length === 8 && typeof c[1] === 'string' && c[6] > 0) && typeof c[0] === 'number' && c.slice(3, 6).every((v, i) => v === null || (typeof v === 'number' && v <= (i ? c[2 + i] ?? Infinity : c[0] + 0.005) + 1e-3)))) fail('/data/list.json', `${id}: malformed market cell`);
+  try { L = JSON.parse(readFileSync(join(DIST, 'data', file), 'utf8')); } catch { fail(where, 'missing or not JSON'); }
+  if (!L) continue;
+  const pr = new Set(S.productRoutes);
+  if (JSON.stringify(L.groups) !== JSON.stringify(RANK_GROUPS)) fail(where, 'groups differ from the five product types');
+  for (const row of L.rows) {
+    const [id, name, set, g, ...m] = row;
+    ids.add(`/p/${id}/`);
+    if (!pr.has(`/p/${id}/`)) { fail(where, `${id}: no product page`); continue; }
+    if (typeof name !== 'string' || !L.sets[set] || !(g >= 0 && g < 5) || row.length !== (up ? 10 : 8)) fail(where, `${id}: malformed row`);
+    if (up) {
+      S.upIds.add(id);
+      if (!/^\d{4}-\d\d-\d\d$/.test(row[8]) || !['upcoming', 'just_released'].includes(row[9])) fail(where, `${id}: upcoming row with a release not YYYY-MM-DD or an unknown stage`);
     }
-    for (const p of S.productRoutes) if (!ids.has(p)) { fail('/data/list.json', `no row for ${p}`); break; }
-    if (S.nuCells.size && !S.nBadges) fail("/", "prices not used in list.json but no warning badge on any page");
-    for (const [, id] of S.homeBest) if (S.upIds.has(id)) fail('/', `best-3 tile lists upcoming product ${id}`);
-    for (const id of S.soonIds) if (!S.upIds.has(id)) fail('/', `"Coming soon" lists ${id}, which is not upcoming`);
-    for (const [c, id] of S.homeBest) if (S.nuCells.has(`${c} ${id}`)) fail('/', `best-3 tile lists ${id}, whose ${c === 'e' ? 'Cardmarket' : 'TCGplayer'} price is not used`);
+    // Market cell (DECISIONS 100): [value (cents), price, return, value at bulk 1, 2, 5 (4 dp)], each ≤ the one before.
+    // Sealed price: a number > 0, null (none) or the code of a rule that set it aside (then no return; DECISIONS 105).
+    m.slice(0, 2).forEach((c, i) => {
+      if (!Array.isArray(c)) return;
+      if (typeof c[1] === 'string') { S.nuCells.set(`${'eu'[i]} ${id}`, c[1]); if (up || !NU_CODES.includes(c[1]) || c[2] !== null) fail(where, `${id}: unknown price-not-used code ${c[1]} or a return with it`); }
+      else if (!(c[1] === null || c[1] > 0)) fail(where, `${id}: sealed price ${c[1]}`);
+    });
+    // A market not shown is 0 (absent) or the code of its reason; a price not used adds its price and return (8 long).
+    for (const c of m.slice(0, 2)) if (c !== 0 && typeof c !== 'string' && !(Array.isArray(c) && (c.length === 6 || c.length === 8 && typeof c[1] === 'string' && c[6] > 0) && typeof c[0] === 'number' && c.slice(3, 6).every((v, i) => v === null || (typeof v === 'number' && v <= (i ? c[2 + i] ?? Infinity : c[0] + 0.005) + 1e-3)))) fail(where, `${id}: malformed market cell`);
   }
 }
+for (const p of S.productRoutes) if (!ids.has(p)) { fail('/data/list.json', `no row for ${p}`); break; }
+if (S.nuCells.size && !S.nBadges) fail("/", "prices not used in list.json but no warning badge on any page");
+for (const [, id] of S.homeBest) if (S.upIds.has(id)) fail('/', `best-3 tile lists upcoming product ${id}`);
+for (const id of S.soonIds) if (!S.upIds.has(id)) fail('/', `"Coming soon" lists ${id}, which is not upcoming`);
+for (const [c, id] of S.homeBest) if (S.nuCells.has(`${c} ${id}`)) fail('/', `best-3 tile lists ${id}, whose ${c === 'e' ? 'Cardmarket' : 'TCGplayer'} price is not used`);
+
+// Every product page is reachable from its set page, an upcoming one from /upcoming/ (v0.7, DECISIONS 121).
+for (const r of S.productRoutes) if (!S.linkedProducts.has(r) && !(S.upIds.has(r.split('/')[2]) && S.productsLinked.has(r))) fail(r, 'not linked from a set page or /upcoming/');
 
 // Global guards.
 if (S.nFiles > MAX_FILES) fail('dist', `${S.nFiles} files > ${MAX_FILES} (Cloudflare Pages limit 20,000)`);

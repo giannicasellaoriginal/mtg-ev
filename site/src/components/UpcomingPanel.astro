@@ -6,12 +6,13 @@ import CardTags from './CardTags.astro';
 import Info from './Info.astro';
 import { estimate } from '../lib/badge';
 import { money, prettyDate } from '../lib/format';
-import { cardUrl } from '../lib/panel';
+import { bulkVariants, cardUrl } from '../lib/panel';
 import { MARKET_LABEL, priceDates } from '../lib/products';
 
 interface Props { p: any; k: string; cards: (key: string) => any }
 const { p, k, cards } = Astro.props;
 const m = p.markets[k], c = m.currency, label = MARKET_LABEL[k] ?? k, cov = m.coverage, top = m.top ?? [];
+const variants = bulkVariants(m, c);
 const id = (s: string) => `${k}-${s}`;
 const from = (t: any) => { const r = cards(t.key); return { r, o: r?.priced_from?.[k] ?? null, isNew: !!r?.new }; };
 const fin = (f: string) => (f === 'normal' ? '' : `, ${f}`);
@@ -20,13 +21,15 @@ const fin = (f: string) => (f === 'normal' ? '' : `, ${f}`);
   <h3 id={id('uh')} class="h-sm">{label}: the cards counted</h3>
   <div class="asof">Prices from {prettyDate(priceDates(p.sources)[k])} · {cov.priced.toLocaleString('en-US')} of {cov.total.toLocaleString('en-US')} cards priced from a reprint</div>
   <dl class="stats">
-    <div>
-      <dt>Cards inside, at least <Info id={id('uval')} label="cards inside, at least" more="products">
-        The cards we can count: each card that already exists is valued at the cheapest price of any existing printing on {label}
-        (any set, any finish); a card with no existing printing priced there counts 0. So the real value is likely higher.
-      </Info></dt>
-      <dd><Fragment set:html={estimate(money(m.value, c))} /></dd>
-    </div>
+    {variants.map((v) => (
+      <div class={v.cls}>
+        <dt>Cards inside, at least <Info id={id(`uval${v.key}`)} label="cards inside, at least" more="products">
+          The cards we can count{v.key === '0' ? '' : `, only those worth at least ${v.bulkTxt} (change it at the top of the page)`}: each card that already exists is valued at the
+          cheapest price of any existing printing on {label} (any set, any finish); a card with no existing printing priced there counts 0. So the real value is likely higher.
+        </Info></dt>
+        <dd><Fragment set:html={estimate(money(v.sellable, c))} /></dd>
+      </div>
+    ))}
   </dl>
   <p class="note">The chart of value over time, the chance of beating a price and the rank by return appear once the product is on sale.</p>
   <h3>{top.length === 1 ? 'The card inside' : top.length === cov.total ? `The ${top.length} cards counted` : `The ${top.length} cards worth the most`}</h3>

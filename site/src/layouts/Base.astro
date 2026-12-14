@@ -30,6 +30,7 @@ const navCurrent = (p: string) => (path === p || (p === '/products/' && /^\/(pro
     <a class="brand" href="/">mtg-ev</a>
     <nav>
       <a href="/products/" aria-current={navCurrent('/products/')}>Products</a>
+      <a href="/upcoming/" aria-current={navCurrent('/upcoming/')}>Upcoming</a>
       <a href="/methodology/" aria-current={navCurrent('/methodology/')}>Methodology</a>
     </nav>
     {search && <Search />}
