@@ -48,10 +48,20 @@ Hand-added products (not in MTGJSON) are out of scope for now (user, 2026-12-14)
   no sitemap, no link between MTGJSON and the store, US and EU ids differ, and names differ ("Secret Lair Drop Star
   Trek Assimilation Foil" vs "Secret Lair x Star Trek: Assimilation Foil Edition"). Expansion boxes and decks have
   no official store price: this works for Secret Lair only.
-- **Options for the official price:** (1) one small data file maps each MTGJSON product to its US and EU store
-  pages, filled once per drop (Claude drafts it, the user checks); the pipeline reads the two prices daily (S).
-  (2) fully automatic: a headless browser lists the store, names are matched loosely, unmatched ones are flagged
-  "to check" (M-L, fragile). **Open (user):** (1), (2), or value only until release?
+- **Decided (user): option 1, a mapping file** (option 2, a headless browser matching names, was rejected as fragile).
+
+## U1b. Official Secret Lair price (option 1; Ada S, then a small per-drop routine)
+- **Data file** (repo, data not code, work rule 1 holds): one row per MTGJSON sealed product: MTGJSON uuid, US
+  store page URL, EU store page URL (either may be empty), who added it and when.
+- **Pipeline:** for each row whose product is upcoming, read the store page once per build (one plain GET per page,
+  the project's User-Agent; robots.txt allows product pages) and take the schema.org `price` and `priceCurrency`.
+  USD → TCGplayer market's official price, EUR → Cardmarket market's. Published with its source URL and the date
+  read. A page that fails or has no price: no official price that day (value only), never a guess.
+- **Checks:** the currency must match the market; a price that changes between days is kept as read (official
+  prices can change) and noted in the product's history; a product past its release date stops being read.
+- **Per-drop routine (when a drop is announced):** Claude finds the drop's US and EU store pages and drafts the
+  rows; the user checks them (right product, foil vs non-foil); commit. About 6-12 rows per superdrop.
+- **Site:** the verdict box shows "Official price $39.99 (Secret Lair store, read 14 Dec)" with a link to the page.
 
 ## U2. Data (Ada, after U3's sketch is approved)
 - A product is **upcoming** when its release date (product's own, else its set's) is after the build date.
@@ -114,5 +124,5 @@ only with colour. Existing colours only.
   the value is a floor.
 
 ## Order
-Merge `next` → new branch → U2 data (Ada) and a U3 sketch with the Star Trek drops (Builder) → user feedback on the
-preview → finish U3 → methodology → merge.
+Merge `next` → new branch → U2 data + U1b official price file (Ada) and a U3 sketch with the Star Trek drops
+(Builder) → user feedback on the preview → finish U3 → methodology → merge.
