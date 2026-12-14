@@ -12,8 +12,17 @@ interface Props {
 }
 const { mc, currency, label, noun = { one: 'pack', many: 'packs' }, linear = false } = Astro.props;
 
-// Each mark's label sits right of its line on a row of its own (ROW apart) so labels never overlap; T leaves room for two.
-const W = 460, H = 252, L = 34, R = 10, T = 42, B = 38, ROW = 16;
+// Each mark's label sits right of its line on a row of its own (ROW apart) so labels never overlap; T leaves room for
+// all of them and H grows with it, so the bars keep their height (172).
+const marks: Mark[] = Astro.props.marks ?? [
+  { v: mc.median, label: `Typical ${money(mc.median, currency)}`, cls: 'median' },
+  { v: mc.mean, label: `Average ${money(mc.mean, currency)}`, cls: 'mean' },
+  ...(mc.p10 != null && mc.p90 != null ? [
+    { v: mc.p10, label: `10%: ${money(mc.p10, currency)}`, cls: 'pct' },
+    { v: mc.p90, label: `90%: ${money(mc.p90, currency)}`, cls: 'pct' },
+  ] : []),
+];
+const W = 460, L = 34, R = 10, B = 38, ROW = 16, T = 10 + ROW * marks.length, H = T + 172 + B;
 const rowY = (i: number) => 14 + i * ROW;
 const edges: number[] = mc.hist.edges;
 const n: number = mc.n;
@@ -49,10 +58,6 @@ const desc = Astro.props.desc ?? `Histogram of ${n.toLocaleString('en-US')} simu
   `10th percentile ${money(mc.p10, currency)}, 90th percentile ${money(mc.p90, currency)}.`;
 const cap = noun.one.charAt(0).toUpperCase() + noun.one.slice(1);
 const axis = Astro.props.axis ?? `${cap} value, ${currency} (log scale)`;
-const marks: Mark[] = Astro.props.marks ?? [
-  { v: mc.median, label: `Typical ${money(mc.median, currency)}`, cls: 'median' },
-  { v: mc.mean, label: `Average ${money(mc.mean, currency)}`, cls: 'mean' },
-];
 ---
 <svg class="hist" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={desc}>
   {yTicks.filter((t) => t > 0).map((t) => <line class="grid" x1={L} x2={W - R} y1={y(t).toFixed(1)} y2={y(t).toFixed(1)} />)}

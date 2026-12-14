@@ -96,12 +96,16 @@ export const slotGroups = (m: any, variants: Variant[]) => {
   const groups = (multiPart ? parts : [null]).map((part) => {
     let rows = m.slots.filter((s: any) => !multiPart || s.part === part).slice()
       .sort((a: any, b: any) => b.contribution - a.contribution);
+    // What a slot adds at each threshold (`slots[].sellable_by`, DECISIONS 82); null where the data lacks it.
+    const addsOf = (xs: any[]) => Object.fromEntries(variants.map((v) => [v.key,
+      v.key === '0' ? sumBy(xs, (s) => s.contribution) : xs.every((s) => s.sellable_by?.[v.key] != null) ? sumBy(xs, (s) => s.sellable_by[v.key]) : null]));
     if (rows.length > MAXROWS) {
       const rest = rows.slice(MAXROWS - 1);
       const ec = sumBy(rest, (s) => s.expected_cards);
       const con = sumBy(rest, (s) => s.contribution);
-      rows = [...rows.slice(0, MAXROWS - 1), { slot: `${restN(rest)} other slots`, expected_cards: ec, avg_value: ec ? con / ec : 0, contribution: con }];
+      rows = [...rows.slice(0, MAXROWS - 1), { slot: `${restN(rest)} other slots`, expected_cards: ec, avg_value: ec ? con / ec : 0, contribution: con, adds: addsOf(rest) }];
     }
+    rows = rows.map((s: any) => (s.adds ? s : { ...s, adds: addsOf([s]) }));
     // Per-part total at each bulk threshold: the sum of the part's slots' sellable values (slots[].sellable_by,
     // DECISIONS 82). Data without it (older data branch) gives the total at threshold 0 only, never an estimate.
     const all = m.slots.filter((s: any) => !multiPart || s.part === part);

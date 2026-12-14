@@ -74,18 +74,11 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
     <>
 
       <dl class="stats">
-        <div>
-          <dt>{mc ? 'Average value' : 'Value'} <Info id={id('full')} label="average value" more="average-value">
-            What the cards in one {noun.one} are worth on average at {label} prices{p.kind === 'composite' ? `: every part listed under "What's inside" added up` : ''}.
-            Compare it with what you pay: if the {noun.one} costs more, the difference is what you pay for the fun of opening it.
-          </Info></dt>
-          <dd>{money(value, c)}</dd>
-        </div>
         {variants.map((v) => (
           <div class={v.cls}>
-            <dt>Sellable value <Info id={id(`exb${v.key}`)} label="sellable value" more="sellable-value">
-              The same value, counting only cards worth at least {v.bulkTxt} (change it at the top of the page). Cheaper
-              cards are hard to sell one by one. Cards under {v.bulkTxt} make up {pct(v.bulkShare, 0)} of the value.
+            <dt>{mc ? 'Average value' : 'Value'}{v.key === '0' ? '' : `, cards ≥ ${v.bulkTxt}`} <Info id={id(`full${sfx(v)}`)} label="average value" more={v.key === '0' ? 'average-value' : 'sellable-value'}>
+              What the cards in one {noun.one} are worth on average at {label} prices{p.kind === 'composite' ? `: every part listed under "What's inside" added up` : ''}{v.key === '0' ? '' : `, counting only cards worth at least ${v.bulkTxt} (change it at the top of the page). Cheaper cards are hard to sell one by one: they make up ${pct(v.bulkShare, 0)} of the value`}.
+              Compare it with what you pay: if the {noun.one} costs more, the difference is what you pay for the fun of opening it.
             </Info></dt>
             <dd>{money(v.sellable, c)}</dd>
           </div>
@@ -195,8 +188,8 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
                     <td>{slotLabel(s.slot)}</td>
                     <td>{s.expected_cards < 10 ? s.expected_cards.toFixed(2) : s.expected_cards.toFixed(1)}</td>
                     <td>{money(s.avg_value, c)}</td>
-                    <td>{money(s.contribution, c)}</td>
-                    <td class="shr nw"><i style={`width:${(Math.max(0, s.contribution / value) * 3.5).toFixed(2)}rem`}></i>{pct(value ? s.contribution / value : 0, 0)}</td>
+                    <td>{variants.map((v) => <span class={v.cls}>{s.adds[v.key] != null ? money(s.adds[v.key], c) : '–'}</span>)}</td>
+                    <td class="shr nw">{variants.map((v) => <span class={v.cls}>{s.adds[v.key] != null ? <><i style={`width:${(Math.max(0, s.adds[v.key] / (v.sellable || 1)) * 3.5).toFixed(2)}rem`}></i>{pct(v.sellable ? s.adds[v.key] / v.sellable : 0, 0)}</> : '–'}</span>)}</td>
                   </tr>
                 ))}
               </>
