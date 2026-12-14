@@ -1,7 +1,7 @@
 // Per page type checks of check.mjs (home, /products/, product, set pages) and the badge and row checks every page gets.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { BULK, DIST, RANK_GROUPS, SHORT, checkFigures, fail, text } from './check-lib.mjs';
+import { BULK, DIST, RANK_GROUPS, checkFigures, fail, text } from './check-lib.mjs';
 
 const NU_CODES = ['price_under_1', 'price_far_below_value', 'illiquid', 'no_offers', 'markets_disagree', 'price_below_parts'];
 // The /products/ tabs: the quick tabs of list.json, the five types, all (DECISIONS 117).

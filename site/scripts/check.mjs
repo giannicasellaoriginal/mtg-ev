@@ -8,7 +8,7 @@
 // Cross-page anchors are verified at the end by re-reading the few target pages, not by keeping every page.
 import { opendirSync, readFileSync, statSync } from 'node:fs';
 import { join, sep } from 'node:path';
-import { BASELINE, BULK, DIST, KB, LEGAL, MAX_INDEX, MAX_DATA_FILE, R, T0, TIP_NO_LINK_OK, checkSetting, fail, idsOf, text, typeOf } from './check-lib.mjs';
+import { BASELINE, DIST, KB, LEGAL, MAX_INDEX, MAX_DATA_FILE, R, T0, TIP_NO_LINK_OK, checkSetting, fail, idsOf, text, typeOf } from './check-lib.mjs';
 import { checkPage } from './check-pages.mjs';
 import { checkGlobal } from './check-global.mjs';
 
