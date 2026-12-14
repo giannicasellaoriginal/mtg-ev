@@ -15,8 +15,27 @@ Section B (`site-b`, 14 Dec): bulk reminder line, home Main boosters tile, quick
 To check) on /products/, sort and filter always visible, per-market price dates, search Enter, value-over-time dots,
 chart labels on separate rows, `status_all.json` from the data dir.
 
-## U. Next: upcoming products (top priority)
-Planned in `docs/upcoming-products-plan.md` (decisions, facts check, manual products, look and feel). Nothing built.
+## Done (2026-12-15, `upcoming` merged into `main`)
+Upcoming products (pipeline DECISIONS 121-122, site DECISIONS): own page `/upcoming/` (Upcoming / Just released
+tags, official Secret Lair price as Sealed, "≥" values and returns, store links, home "Coming soon", set-page line),
+methodology section. Price rules: no current offer → sealed price not used (123); sealed and card prices never below
+the market's cheapest listing, no exceptions (124, 125; `illiquid` warning removed). Product page: average value and
+slot Adds follow the bulk threshold, one "Average value" (no separate sellable value), 10%/90% lines on the chart.
+`check.mjs` split by job. Hotfix on main: the usable-price checkbox.
+
+## Next (start here)
+1. **Watch the price floors (DECISIONS 124/125), user = debugger.** Live since 15 Dec. Cardmarket sellers list cards
+   at €1,000+ as placeholders; the floor lifts those cards (e.g. Exocomp €0.40 → €1,000, TRK Welcome Deck Blue
+   €21 → €2,021; 20 card prices lifted > 100×). The user accepted this; report the biggest jumps after each daily run
+   and let the user decide. No caps or warnings unless the user asks.
+2. **Figures still at bulk 0 only** (product page; data has no per-threshold value): foil value and its share,
+   top-10 chase weight, top-cards Adds and Share, slots table Cards and Avg card (shown next to a per-threshold Adds).
+   Ada adds per-threshold data, then Builder. Measure → decide → build.
+3. **Quinn:** `verify/sample_check.py` predates DECISIONS 120 and the floors; update it to the market files and
+   floors, then re-audit.
+4. **Upcoming:** watch the Star Trek drops on release (16 Dec): 10 should turn "Just released"; both Assimilation
+   drops move to the regular list on day one (TCGplayer listings $149.99 / $199.99). New Secret Lair drops need
+   rows in `pipeline/official_prices.csv` (Claude drafts, user checks).
 
 ## C. Carried over from the old plan
 - "Best deal in <set>" line on set pages.
@@ -37,13 +56,10 @@ Planned in `docs/upcoming-products-plan.md` (decisions, facts check, manual prod
 - D7. Reader test (fresh agent, 3 tasks) on the live site.
 - D8. Data rule: the home "Best returns" boxes open with unusual products (Nightmare Bundle Booster, Collector
   Booster Sample Pack, Starter Collection +178%). B5's field rule may help. Measure → decide → build.
-- D10. Chart label "Average €4.14" is the sellable value, while the "Average value" box says €5.92 (CHK): one name per
-  number.
 - D9. Not checked: a product page with a To check box (needs a full build of this branch), Lighthouse speed.
 
 ## Known issues
 - Search dropdown does not match set codes ("MKM" finds no products there; /products/?q= does).
 - Preview data rebuilds on push need two repo secrets the user adds: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`
-  ("Cloudflare Pages: Edit"). Until then, rebuild a preview by hand (Cloudflare dashboard, retry deployment).
-- Quinn's `verify/sample_check.py` still reads MTGJSON prices, so it disagrees with the engine since DECISIONS 120.
+  ("Cloudflare Pages: Edit"). Until then, after `preview-data.yml` finishes, push an empty commit to the branch to rebuild the preview.
 - Full site is 571 MB; own guard raised to 700 MB (warn 600) in `check.mjs`; Cloudflare caps 20,000 files (13,303).
