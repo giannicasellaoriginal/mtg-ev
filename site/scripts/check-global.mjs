@@ -1,9 +1,12 @@
 // Cross-page checks of check.mjs, after the pass over the pages: links, sitemap, assets, list.json, search index.
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { DATA_DIR, OUT_DIR } from '../src/lib/datadir.js';
 import { DIST, KB, MAX_DATA_FILE, MAX_DIST, MAX_FILES, MAX_LIST, MAX_SEARCH, MiB, RANK_GROUPS, R, MAX_EXT_JS, FONT_BUDGET, WARN_DIST, WARN_FILES, fail, idsOf } from './check-lib.mjs';
 
-const NU_CODES = ['price_under_1', 'price_far_below_value', 'illiquid', 'no_offers', 'markets_disagree', 'price_below_parts'];
+
+// The codes of a price not used are the keys of rules.json's "not_used" group.
+const NU_CODES = Object.keys(JSON.parse(readFileSync([DATA_DIR, OUT_DIR].map((d) => resolve(d, 'rules.json')).find(existsSync), 'utf8')).codes.not_used);
 
 export function checkGlobal(S) {
 if (!S.hasHome) fail('/', 'home page missing');

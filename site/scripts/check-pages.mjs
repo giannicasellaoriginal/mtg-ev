@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BULK, DIST, RANK_GROUPS, checkFigures, fail, text } from './check-lib.mjs';
 
-const NU_CODES = ['price_under_1', 'price_far_below_value', 'illiquid', 'no_offers', 'markets_disagree', 'price_below_parts'];
 // The /products/ tabs: the quick tabs of list.json, the five types, all (DECISIONS 117).
 const QUICK_N = (() => { try { return JSON.parse(readFileSync(join(DIST, 'data', 'list.json'), 'utf8')).quick.length; } catch { return 0; } })();
 const N_TABS = QUICK_N + RANK_GROUPS.length + 1;

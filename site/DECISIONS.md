@@ -32,7 +32,7 @@ and its long form goes to the history file. Never two versions of a rule.
 - **One badge for "no number" (117):** `lib/badge.ts`, the same in `products.js` (templates and rules.json labels as
   `data-badge`): grey "No price"; amber "⚠ Price not used: <reason>" with the unused price and its return struck
   through (`<s>`, "not used" for screen readers); grey "Not shown: <reason>" (market hidden, or product held back). Each
-  with ⓘ and a methodology link. `illiquid` shows price and return plus the amber "No liquid market" warning (105, 107, 116).
+  with ⓘ and a methodology link.
 - **Struck returns in lists (117):** the return order ranks a price not used by `unused_return` (price held to the
   usual minimum of 1), so it is not pushed to the bottom; home tiles, rank lines and medians use real returns only.
 - **"Hide products without a usable sealed price"** checkbox on `/products/`, off by default, `&usable=1` (106).

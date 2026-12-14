@@ -17,7 +17,7 @@ export const th = (name: string): any => {
 export const markets: Record<string, { name: string; currency: string; symbol: string }> = rules.markets;
 export const BULK_CHOICES: number[] = th('THRESHOLDS');
 
-// Label and why of a published code in any group ("not_used", "warning", "to_check"…); an unknown code reads as its name.
+// Label and why of a published code in any group ("not_used", "to_check"…); an unknown code reads as its name.
 export const codeOf = (code: string, ...groups: string[]): { label: string; why: string } => {
   for (const g of groups) { const c = rules.codes[g]?.[code]; if (c) return { label: c.label, why: c.why ?? '' }; }
   return { label: code.replace(/_/g, ' '), why: '' };

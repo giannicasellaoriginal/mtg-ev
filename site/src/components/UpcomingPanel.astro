@@ -23,7 +23,7 @@ const fin = (f: string) => (f === 'normal' ? '' : `, ${f}`);
   <dl class="stats">
     {variants.map((v) => (
       <div class={v.cls}>
-        <dt>Cards inside, at least <Info id={id(`uval${v.key}`)} label="cards inside, at least" more="products">
+        <dt>Cards inside, at least <Info id={id(`uval${v.key}`)} label="cards inside, at least" more="upcoming">
           The cards we can count{v.key === '0' ? '' : `, only those worth at least ${v.bulkTxt} (change it at the top of the page)`}: each card that already exists is valued at the
           cheapest price of any existing printing on {label} (any set, any finish); a card with no existing printing priced there counts 0. So the real value is likely higher.
         </Info></dt>

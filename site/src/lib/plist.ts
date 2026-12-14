@@ -44,7 +44,7 @@ export const typeCount = (t: string, up = false) => listRows(up).filter((r) => i
 export const typeHref = (t: string, k = 'cardmarket') => `/products/?type=${t}${k === 'cardmarket' ? '' : `&mkt=${MK[k]}`}`;
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
-// One market of a row: [value, sealed price (the reason's code, e.g. "illiquid", when not used; null = none), return, value at 1, at 2, at 5] (the
+// One market of a row: [value, sealed price (the reason's code, e.g. "markets_disagree", when not used; null = none), return, value at 1, at 2, at 5] (the
 // last three as rows() rounds them, 4 dp: products.js computes the return at a threshold from them) or 0 (no figures).
 // A market not shown: the code of its reason (string, '' if none); absent: 0. A price not used adds [price, return] at
 // the end (the return at threshold 0; products.js computes the others from the value).

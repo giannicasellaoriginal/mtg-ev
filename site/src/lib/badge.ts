@@ -4,7 +4,7 @@
 import { codeOf, groupCodes } from './rules';
 const M = '/methodology/#';
 export const NU_HREF = M + 'price-sanity';
-export const nuOf = (code: string) => codeOf(code, 'not_used', 'warning');
+export const nuOf = (code: string) => codeOf(code, 'not_used');
 const more = (id: string, text: string) => `<a class=more href="${M}${id}">${text} →</a>`;
 // kind: s = fixed summary, or pre + the code's label (without its parenthesis); t = tip ({why} = the code's why, else label).
 export const BADGE = {
@@ -20,7 +20,7 @@ export const BADGE = {
     hid: { pre: 'Not shown: ', g: ' g', dflt: 'not enough reliable prices', t: `Not shown on this market: {why}. ${more('hidden-markets', "When a market isn't shown")}` },
     held: { pre: 'Not shown: ', g: ' g', dflt: 'failed an automatic check', t: `Held back by an automatic check: {why}. ${more('quarantine', 'Products held back')}` },
   } as Record<string, { s?: string; pre?: string; g: string; dflt?: string; t: string }>,
-  codes: { nu: groupCodes('not_used', 'warning'), hid: groupCodes('hidden_market'), held: groupCodes('quarantine') } as Record<string, Record<string, { label: string; why: string }>>,
+  codes: { nu: groupCodes('not_used'), hid: groupCodes('hidden_market'), held: groupCodes('quarantine') } as Record<string, Record<string, { label: string; why: string }>>,
 };
 const fill = (tpl: string, v: Record<string, string>) => tpl.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

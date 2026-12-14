@@ -16,7 +16,8 @@ import { CHK_ID, P, history, item, sheets, keysOf, sheetLabel, order, markets, f
       Cardmarket's daily public price guide, the same file used for the <a href="#price-check">price check</a>.
       TCGplayer: the <em>Market Price</em> from <a href="https://tcgcsv.com/">tcgcsv.com</a>, a free daily copy of
       TCGplayer's catalogue. Both are fetched once a day with the card prices; if either fails, that market shows no
-      booster price that day rather than an old one. Each day's price is kept in the <a href={`/data/history/${CHK_ID}.jsonl`}>daily history</a>.</p>
+      booster price that day rather than an old one. The price is never below the market's cheapest current listing,
+      and with no listing the price is not used (<a href="#price-floor">the price floor</a>). Each day's price is kept in the <a href={`/data/history/${CHK_ID}.jsonl`}>daily history</a>.</p>
     <p><strong>How to read it.</strong> CHK was printed in 2004. Sealed boosters are now collectibles: their price is
       what collectors pay for an unopened pack, not what the cards are worth, and it rests on few sales, so it can jump
       from one day to the next. A large negative return is expected: on average you get back far less than you pay.
@@ -225,10 +226,6 @@ import { CHK_ID, P, history, item, sheets, keysOf, sheetLabel, order, markets, f
     </ul>
     <p>Cards whose price row is from another day than the price get no verdict. Product pages name each replaced card
       worth at least {pct(th('SPIKE_NOTE_SHARE'), 0)} of the value. Today, {spikes === 0 ? 'no card of the CHK booster' : `${spikes} of the ${packRows.length} card entries of the CHK booster`} {spikes === 1 ? 'is' : spikes === 0 ? 'is' : 'are'} replaced.</p>
-    <p><strong>Independent confirmation.</strong> The guide's Price Trend equalled the Cardmarket price from MTGJSON for
-      all 594 CHK card entries, to the cent, when we checked on 2026-12-10, which confirms which Cardmarket price
-      MTGJSON reports (see <a href="#prices">prices</a>). TCGplayer publishes no comparable data, so there is no such
-      check for it.</p>
 
     <h2 id="top-cards">Top cards: odds and value added</h2>
     <ul>
@@ -252,7 +249,7 @@ import { CHK_ID, P, history, item, sheets, keysOf, sheetLabel, order, markets, f
 
     <h2 id="history">Pack value over time</h2>
     <p>
-      One point per price date. The daily build adds a point each day from MTGJSON's daily prices.{nBackfill > 0 && (<>
+      One point per price date. The daily build adds a point each day from each market's own price file.{nBackfill > 0 && (<>
       {' '}For the CHK booster, the first {nBackfill} points (shaded) were reconstructed once from MTGJSON's file of the last 90
       days, with the same calculation and each day's own prices, by the first, CHK-only version of the pipeline; they
       have no booster price, and the sale-spike check (see <a href="#price-check">price reliability</a>), which needs
