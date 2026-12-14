@@ -163,6 +163,7 @@
   const us = $('usable');
   us.checked = st.u;
   us.parentNode.hidden = false;
+  us.addEventListener('change', () => { st.u = us.checked; n = STEP; go(); });
   pq.hidden = false;
   pq.value = st.q;
   let t;
