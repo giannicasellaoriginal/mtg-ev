@@ -29,7 +29,7 @@ const notUsed: any[] = s?.prices_not_used ?? [];
 const quarantined = [...(s?.quarantined ?? [])].sort((a: any, b: any) => a.set.localeCompare(b.set) || a.name.localeCompare(b.name));
 // Source file times per market (status `sources`; none in older runs): "Cardmarket price guide 12 Dec 2026, 02:44 UTC".
 const at = (v?: string) => { const d = v && new Date(v); return d && !isNaN(+d) ? `${prettyDate(d.toISOString().slice(0, 10))}, ${d.toISOString().slice(11, 16)} UTC` : null; };
-const srcTimes = [['Cardmarket', at(s?.sources?.cardmarket?.created_at ?? s?.sources?.cardmarket?.last_modified)], ['TCGplayer', at(s?.sources?.tcgplayer?.last_updated)]].filter(([, v]) => v);
+const srcTimes = [[markets.cardmarket.name, at(s?.sources?.cardmarket?.created_at ?? s?.sources?.cardmarket?.last_modified)], [markets.tcgplayer.name, at(s?.sources?.tcgplayer?.last_updated)]].filter(([, v]) => v);
 const t = s?.timings ?? {};
 const mem = s?.peak_memory_mb ?? {};
 ---
