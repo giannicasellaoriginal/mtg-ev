@@ -30,3 +30,13 @@ def test_seed_copies_pilot_history_and_drops_retired_files(tmp_path):
     assert (out / "history" / "chk-booster-pack.jsonl").read_text() == "new\n"
     assert (out / "history" / "other.jsonl").read_text() == "kept\n"
     assert not any((out / name).exists() for name in db.RETIRED)
+
+
+def test_sample_lists_ids_and_copies_only_their_history(tmp_path):
+    base, out = tmp_path / "base", tmp_path / "out"
+    (base / "history").mkdir(parents=True)
+    (base / "index.json").write_text(json.dumps({"products": [{"id": "a"}, {"id": "con"}]}))
+    for stem in ("a", "con_", "other"):
+        (base / "history" / f"{stem}.jsonl").write_text(stem)
+    assert db.sample(base, out) == ["a", "con"]
+    assert sorted(p.name for p in (out / "history").iterdir()) == ["a.jsonl", "con_.jsonl"]
