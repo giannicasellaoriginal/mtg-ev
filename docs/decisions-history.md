@@ -1,7 +1,7 @@
-# Decisions history (items 1–97)
+# Decisions history (items 1–119)
 
-The full record, oldest first, as written at the time. Item numbers are stable. Current rulings: `DECISIONS.md`.
-Not kept up to date: where this file and `DECISIONS.md` disagree, `DECISIONS.md` wins.
+The full record, oldest first, as written at the time. Item numbers are stable; code cites them as "DECISIONS N". Current rulings: `pipeline/DECISIONS.md` (data) and `site/DECISIONS.md` (site). Read this file only to learn why a ruling exists.
+Not kept up to date: where this file and a current DECISIONS file disagree, the current one wins.
 
 ## Data
 1. **Pack model from MTGJSON** `CHK.json` `booster.draft`: 8 configs (total weight 343,000), 6 sheets, 15 cards
@@ -799,3 +799,263 @@ Not kept up to date: where this file and `DECISIONS.md` disagree, `DECISIONS.md`
       `/products/` 99/100/100/100 0.000; `/p/lea-alpha-booster-pack/` 100/100/100/100 0.000; `/s/lea/`
       100/100/100/100 0.000. Sizes: home 53.4 KB, /products/ 63.3 KB, largest product page 97.4 KB, list.json 714 KB,
       products.js 11.5 KB.
+
+## v0.8 round 3 (Ada): illiquid prices used with a warning; the "to check" flag
+107. **`illiquid` is a warning, not a removal (user, 2026-12-11).**
+    - **Code:** `price_sanity.WARNING_CODES = ("illiquid",)`; `check` still returns it, `split` separates prices not
+      used from warned ones. The engine keeps the price as `pack_price` (return, share worth more as normal) with
+      `pack_price.warning = {code, message}`; index rows `price_warning: "illiquid"`; status `counts.price_warnings`,
+      `counts_by_reason.price_warnings`, `price_warnings: [{id, market, code, value}]` (kept in status_all.json).
+    - **Messages** no longer say "not used": "nobody offers it near this price on Cardmarket today (cheapest offer
+      €44,000.00, 17.6× the price trend): there may be no liquid market at this price"; with no offer: "nobody
+      offers it on Cardmarket today, so its price trend (€x) may not be a price you can buy at: there may be no liquid
+      market for it".
+    - **Interactions (decided by Ada):** a warned price is a used price everywhere: it is cross-checked with the other
+      market (`markets_disagree` then replaces the warning and both prices go), it is checked as a container and used
+      as a part's price by `price_below_parts` (which then replaces the warning), and it enters the "to check" flag.
+      Reason: the user wants these prices treated as real; a rule that would drop a real price should drop this one.
+    - **Counts (full offline run 2026-12-11, prices of 12-10, 3 workers, 3.1 GB peak, 4,097 ok):** warned 131
+      (Cardmarket 123, TCGplayer 8); not used 52: `price_below_parts` 27 (was 13: 13 containers that were illiquid are
+      now caught by the parts rule, and DDP Zendikar vs Eldrazi because its warned decks now count as parts),
+      `price_under_1` 19, `price_far_below_value` 4, `markets_disagree` 2 (KTK Intro Packs set of 5: its Cardmarket
+      €9.99 was illiquid, so TCGplayer's $299.99 is again not used, as under 87). Invariant: 0 violations.
+108. **The "to check" flag: `price_above_parts` (user, 2026-12-11).**
+    - **Rule** (`price_sanity.check_above_parts`, `build_products.apply_to_check`, after `apply_parts_rule`, on the
+      prices finally used): for a product with `parts`, on a market where its price is used and every part has a used
+      price: contents = Σ count × part price + max(0, product value − Σ count × part value); flag if price >
+      `MAX_PARTS_RATIO` (2) × contents. No price changes. Product `to_check: [{code, market, price, contents_price,
+      ratio, message}]`; index row `to_check: ["price_above_parts"]`; status `counts.to_check`, `to_check: [{id, name,
+      set, codes}]`.
+    - **Example:** Bloomburrow Bundle, Cardmarket €163.66 vs 9 Play Boosters + €11 of other cards = €70.53 (2.32×);
+      on the data branch's prices (12-11) €163.19 vs €70.80 (2.3×). TCGplayer 2.03× on 12-10 (1.93× on 12-11).
+    - **Counts (same run):** 38 products, 40 market flags. Highest: DDT Merfolk vs Goblins CM 4.5× (€28.87 vs
+      €6.42), M13 Intro Pack Mob Rule TCG 3.66×, M21 PW Deck Liliana CM 3.23×, RTR Holiday Gift Box CM 2.99×, TSP
+      Gift Box CM 2.94×, M19 PW Deck Liliana CM 2.78×, LTR Retail Tins One Ring / Galadriel TCG 2.69× / 2.49×, ZEN Fat
+      Pack CM 2.48×, BLB Tin Otter TCG 2.48×. The PM's 33 was an estimate; 38 re-applied to the data branch too.
+    - **Tests:** the Bloomburrow numbers and message, the 2× boundary, missing part price, loose value floored at 0,
+      two part kinds and markets, written files, prices after the parts rule; the output invariant re-derives
+      `to_check` and `price_warning`.
+
+## v0.8 data round (Ada): Quinn's audit of 2026-12-11
+112. **Cards with no price anywhere also hide a market (PM brief from Quinn's audit).**
+    - **Why:** a card with no price in either market counts 0, so it never raises the unpriced share of the *value*
+      (70): 6 products were shown at value 0 (5 Secret Lair drops not yet priced, Rivals Quick Start Set) and products
+      with a fifth to half of their cards unpriced were shown as if complete.
+    - **Rule** (`product.visibility`): a market is hidden when its value share estimated from the other market >
+      `HIDE_SHARE`, or the share of expected cards with source `missing` > `HIDE_SHARE`, or its value is 0. The same
+      10% is reused on purpose: one tolerance for "how much of this product we could not price". Same code
+      `too_many_unpriced`, message names the cause. New field `coverage.missing_card_share`.
+    - **Counts (offline, every product, prices of 12-10):** shown markets Cardmarket 3,939 → 3,922, TCGplayer 4,000
+      → 3,968 (49 markets newly hidden); held back 16 → 59 (`too_many_unpriced` 4 → 47): 28 Secret Lair drops, 5
+      Foreign Black Border, 4 DSK Welcome Decks, 3 Salvat theme decks, 2 4th Ed. Black Bordered, Rivals Quick Start.
+      Examples: FBB Booster Pack (20.3% of cards unpriced; was shown €96.39), Salvat Theme Deck Gatos (45%; €72.50),
+      SLD Star Trek KHAAAAAAAAN (100%; was shown at €0).
+113. **One rule: a card price far from its own market's signals (generalizes 109; PM brief from Quinn's audit).**
+    - **Signals per card and finish:** Cardmarket guide (`mcmId`): `low` (cheapest offer), `avg30` (30-day average
+      sale), plus `avg`, `avg1`, `avg7`; the price is `trend`. TCGplayer: MTGJSON carries only the Market Price, but
+      tcgcsv (already used for sealed prices) gives each card product's `lowPrice` (cheapest listing), `midPrice`
+      (median listing), `marketPrice` (our price), `directLowPrice`; read by `tcgplayerProductId` (etched:
+      `tcgplayerEtchedProductId`) and subType Normal / Foil from the group of the card's set. The world now keeps those
+      ids (index format 3; this also fills the `tcg` link ids of 111, which were always empty). A signal row counts only
+      when its price equals ours within 0.01 (same day). TCGplayer has no sale average per card: its reference is the
+      median listing.
+    - **Rule:** outlier = price > 3× (`AWAY_FROM_LOW`) away from `low` AND > 2× (`AWAY_FROM_REF`) away from the
+      reference, either direction. 109's recency test (1- or 7-day average > 2× avg30) is dropped: it missed spikes
+      older than a week. Replacement: the other market's price converted (a `converted` price, as before) when it moves
+      the price toward its signals and is not itself an outlier; if the other market sides with our price, it stands.
+      Without another market: above → the lower of the two signals (109 used `low`); below → no change.
+    - **Collapses are raised (reversed below: "Never raise a price"):** a Cardmarket trend far below both its own
+      cheapest offer and its own month of sales is not a price anyone sells at (Eldrazi Confluence, M3C: trend €0.02,
+      cheapest offer €11.00, 30-day average sale €10.38, TCGplayer $56.79). On 254 Cardmarket collapses with a TCGplayer
+      price, TCGplayer converted is a median 26× the trend; without the raise about 50 products are > 1% too low. A raise
+      needs the other market's agreement; own listings alone never raise a price (TCGplayer listings far above recent
+      sales are common on rare cards).
+    - **Counts (cached inputs: prices 12-10, guide 12-09, 306 of the 384 tcgcsv groups a live run fetches):** 1,179
+      prices replaced (815 worth ≥ 0.50 before or after): Cardmarket above 488 (the 319 of 109 + 169 older spikes;
+      451 by TCGplayer, 37 by its own signal), Cardmarket below 254, TCGplayer above 374 (335 by Cardmarket, 39 by its
+      cheapest listing), TCGplayer below 63. 268 product markets move > 1% (61 up); 465 products carry a note.
+      Shown markets Cardmarket 3,922 → 3,917, TCGplayer 3,968 → 3,964: a price replaced by the other market is
+      `converted`, so it counts in the value share estimated from the other market (70), as under 109.
+    - **Before → after:** 10E Sample Deck Liliana Vess TCGplayer $15.22 → $6.58 (Swamp: market $3.10 vs listings
+      $0.12 / $0.49 → Cardmarket $0.22); HOB Welcome Deck Green Cardmarket €40.58 → €31.79; M3C Eldrazi Incursion
+      Collector's Edition Cardmarket €313.67 → €378.66 (four collapsed trends); HOB Collector Booster €40.46 → €44.16
+      (Smaug the Magnificent: trend €300 vs offer €22,999.99 and average sale €10,100 → TCGplayer €22,570.24).
+    - **Data:** note code `card_price_replaced` (was `card_price_spike`), naming the market and both signals; card
+      rows `spike: {<market>: {was, low, ref, dir, used, price}}`; status `counts_by_reason.card_price_spikes` by
+      `<market>_<above|below>`.
+    - **Never raise a price (user, on Quinn's spot check):** a price far below its own market's signals is kept as
+      it is (two raises were implausible: BOT Ultra Magnus foil €58 → €377, above its €275 cheapest offer; BRR Helm of
+      the Host €88 → €587). Its floor = the lowest of its cheapest offer, its reference and the other market's price
+      converted. A product note `card_price_kept_low` names the card when it is worth ≥ 1% of the value at that floor;
+      the "to check" code `card_price_low` (an engine code) is set when the product's kept-low cards would add ≥ 10%
+      (`LOW_FLAG_SHARE`) at their floors. Counts (same cached inputs): 425 prices kept low (Cardmarket 315, TCGplayer
+      110); 862 replaced, all above (Cardmarket 488, TCGplayer 374); 58 products carry a kept-low note, 431 a
+      replaced note (was 468); 4 flagged (e.g. SLD Manufactured Grounds, WC03 Dave Humpherys deck); 63 product markets
+      move > 1%, all down (shown: Cardmarket 3,888 → 3,889, TCGplayer 3,966 → 3,968). M3C Eldrazi Incursion
+      Collector's Edition Cardmarket €378.66 → €313.67 (shown again); HOB Collector Booster €44.16 → €40.45; MB1
+      Convention Booster Box €305.70 → €281.29.
+114. **Three more "to check" codes (108's flag; figures unchanged; PM brief from Quinn's audit).**
+    - `price_far_above_value`: a used sealed price > 10× (`MAX_PRICE_PER_VALUE`) the cards' value on that market
+      (the mirror of `price_far_below_value`, which drops a price; this one only flags). `markets_apart`: both prices
+      used and 3× (`MIN_MARKETS_APART`) to 10× apart in one currency; above 10× is `markets_disagree` and neither is
+      used. Both run with 108's check after the parts rule (`price_sanity.price_flags`).
+    - `foreign_language`: MTGJSON's sealed product field `language` (57 products: Japanese 38, Italian 9, Phyrexian 4,
+      French 3, German 3) is set and not English, and some expected cards are English printings (card `language`;
+      the world keeps it only when not English; index format 4). Products whose cards are all printings in their own
+      language (3 Japanese, 3 French, 3 Italian; 3 German products hold French printings) are valued at those
+      printings' prices and are not flagged. Set by the engine; apply_to_check appends the price flags after it.
+    - **Counts (cached inputs, before the parts rule):** 97 products: `foreign_language` 43 (e.g. DRK Italian
+      Booster Pack, 100% English printings; WAR Japanese Booster Pack, 88%), `price_far_above_value` 30 (e.g. CON
+      Six-Card Booster Pack €152.04 vs €1.41 of cards, 108×), `markets_apart` 26 (e.g. GNT Magic Set €24.54 vs
+      $179.50, 6.7×).
+    - **`foreign_language` dropped (user, on Ada's report):** a foreign-language product valued at English prices is
+      normal, not something to check. Code, card / product `language` in the world (index back to format 3) and
+      tests removed.
+    - **`price_far_above_value` from 5× (user):** `MAX_PRICE_PER_VALUE` 10 → 5. Same inputs: 30 → 113 flags.
+    - **`markets_apart` from 2× (user):** `MIN_MARKETS_APART` 3 → 2, one threshold: 26 → 137 flags; only 3 of them
+      have the lower price under €3 (sealed prices under 1 are already not used), so no second tier.
+115. **Token-only products are held back (PM brief from Quinn's audit).** Already the engine's behaviour: tokens are
+    not a counted deck board (71), so a product whose decks hold only tokens has no row to value and is quarantined
+    `nothing_to_value`; now a ruling with its own test (`tests/test_nothing_to_value.py`). Today: 1 product, TMT Enemy
+    Deck (28 tokens). 5 decks in MTGJSON hold only tokens; the other 4 are SLD Oishii Tokens and SLD The Hobbit: Second
+    Breakfast and Beyond (and their foils), shown at their one non-token card (€5.66–€7.98): their tokens count 0 like
+    every token (question for the PM). The products shown at 0 were unpriced real cards, held back by 112.
+    - **Replaced (user, on Ada's report): tokens are cards like any other.** The deck `tokens` board is counted (71's
+      "tokens count 0" ends); a token is valued at its own market price, else the other market's converted, as any
+      card. A token with no price anywhere counts 0 with price source `token`: not unpriced, so it raises neither the
+      value share estimated from the other market (70) nor the share of cards with no price (112); coverage gets
+      `unpriced_tokens`. The world marks cards from a set's `tokens` list `token: true` (index format 5; 4 was used
+      once by the dropped language fields, so it is skipped). The `nothing_to_value` special case is gone: a product of
+      only unpriced tokens has value 0 and is hidden by 112. The model's "tokens are valued 0" note is removed.
+    - **Counts (cached inputs):** 252 products change value. TMT Enemy Deck: held back → shown, €4.83 / $8.23 (28
+      priced tokens). SLD Oishii Tokens €7.98 → €40.46, $7.15 → $46.83 (foil €55.10 / $50.83); SLD The Hobbit: Second
+      Breakfast and Beyond €5.66 → €51.87, $6.43 → $65.12 (foil €53.04 / $70.49). Shown markets Cardmarket 3,917 →
+      3,888, TCGplayer 3,964 → 3,966: tokens that Cardmarket does not price are converted from TCGplayer and can push
+      the estimated share over 10% (70), e.g. DDI Koth deck (Koth Emblem). Held back 59 → 59 (TMT out, one in).
+      The 14 golden pilots and `verify/` tests still agree (no pilot holds a priced token).
+
+116. **`rules.json`: the site's thresholds and code labels from the pipeline (PM brief, tooling round).** The site
+    restated thresholds (10%, 3×, 10 times, 100,000 draws, 4 standard errors) and wrote its own label per code (`nu.ts`,
+    `status.astro`, `public/products.js`), which drift when a constant changes (114 moved two). Every build now writes
+    `rules.json` next to `index.json` from the module constants (`products/rules.py`): thresholds by
+    `<module>.<CONSTANT>` and every published code with a label (and a one-line why for sealed-price codes). A test
+    checks that every code the engine's source can emit has a label and no label is stale. Figures unchanged.
+
+## v0.8 data round 2 (Ada): spike refinement, distributions per threshold
+113 (refinement; user, on Quinn's Q-spike recommendations 1 and 3; made stricter by the PM). **A Cardmarket price
+    backed by recent sales is not an outlier:** avg7 AND avg both within 1.5× (`spikes.SUPPORT_RATIO`) of the price.
+    **A detection changing the price by < 0.25 (`MIN_GAP`, EUR or USD: one rule for both markets) is ignored**, above
+    and below.
+    - **First version (≥ 2 of trend, avg7, avg), replaced:** trend is the price itself, so one of avg7 / avg was
+      enough; it kept 109's own case, VOW Belligerent Guest (trend €9.50, avg7 €7.30 from one €80 sale, avg €0.04),
+      and raised VOW Theme Booster Red €11.37 → €21.70. The PM required both, under "never raise a price on a guess".
+    - **Counts (cached inputs of 12-10, every card):** Cardmarket replaced 505 → 144 (38 dropped as backed by sales,
+      323 as a gap < €0.25), kept low 315 → 250; TCGplayer replaced 374 → 372, kept low 110 → 103 (gap only).
+    - **Examples:** Belligerent Guest and LEA Demonic Hordes (avg €3,999 disagrees) are still replaced; TOR Petradon
+      foil €26.06 kept (was €17.28); PVOW Investigator's Journal foil €0.79 → €0.64 no longer applied (gap). HOB
+      Welcome Deck White Cardmarket €19.36 → €34.50, shown again; VOW Theme Booster Red unchanged at €11.37.
+119. **Distributions at every bulk threshold (user: "everything follows the bulk threshold").** The simulation already
+    valued every draw at thresholds 0, 1, 2, 5 (median, p10, p90, zero share, share worth more than the price); it now
+    also publishes the histogram and the "chance worth more than" tails per threshold, from the same draws. Thresholds
+    1, 2, 5 share one log scale given as `[lo, hi]` (edges not listed) with shares to 4 decimals, and draws worth 0
+    are left out of the shares (they are `zero_share_by`). Threshold 0 is byte-identical to before. Pilot files grow
+    ~2.4–3.4 KB (largest: JMP booster pack 28.1 → 29.8 KB, under the 30 KB target; listing 51 edges per market would
+    have put it over). Run time: ~30 ms more per product (two markets) for the summaries; the draws are unchanged.
+
+## Items 95–111 as written (newest first), moved from DECISIONS.md on 2026-12-11
+
+111. **Shop links (user, 2026-12-11: to check prices while browsing):** names link to the chosen market, in a new
+    tab. Card names: Cardmarket product (`mcm` = MTGJSON mcmId) or TCGplayer product (`tcg` = tcgplayerProductId, the
+    etched one for etched), else a name search; replaces Scryfall. Product title: the sealed price's source page on
+    that market, else a name search.
+
+110. **Legacy CHK pipeline retired (PM, 2026-12-11; Ada):** the methodology's worked example reads the engine's own
+    files for the CHK booster pack (`products/chk-booster-pack.json`, `sets/chk.json`, `cards/`,
+    `history/chk-booster-pack.jsonl`), the ones `/p/chk-booster-pack/` is built from, so its numbers equal that page's
+    (incl. the spike rule, 109). Removed: `build_data.py`, `ev.py`, `pack_price.py`, `test_ev.py`, the CHK-only parts
+    of `sources.py` / `history.py` / `cm_guide.py`, `chk.json`, `history/chk.jsonl`, `cm_guide_chk.jsonl` (the data
+    branch drops them too), the daily `Build data` step and the site's `/data/chk.json` routes. The methodology loses
+    the 8-configuration weight table (now the slot mixes with their chances) and the per-card price-agreement indicator
+    (47-49; the price-reliability section now explains the spike rule). The 90 legacy history days (89 backfilled +
+    2026-12-09) were converted once into the engine's format, kept with `"source": "backfill"` / `"daily"` and no
+    booster price; the spike rule was not applied to them (no guide for those days).
+109. **Cardmarket sale spikes (user, 2026-12-11; Ada + PM):** a Cardmarket card price (guide `trend`) is a spike when
+    trend > 3× the cheapest offer AND > 2× the 30-day average sale AND the 1- or 7-day average sale is > 2× the
+    30-day one (a recent jump; the user asked for the 1/7/30-day averages as the check). Such a price is replaced by
+    TCGplayer's near-mint price converted at ECB (listed as converted), else Cardmarket's cheapest offer; never
+    raised. The product page names each replaced card worth ≥ 1% of the value. Example: Belligerent Guest (VOW)
+    €9.50 → €0.21; VOW Theme Booster Red €21.70 → €11.37. ~220 card prices ≥ €0.50 on 2026-12-10.
+    Code: `pipeline/products/spikes.py`.
+
+108. **"To check" flag for the user (user, 2026-12-11: "add a debugging error on the website for those types of
+    products … it will always be my role to check what does not check out"):** a temporary debug aid, to be removed
+    later. The pipeline flags a product it cannot explain; the price stays used and every figure stays. First check:
+    `price_above_parts`: on a market, the sealed price is more than **2×** what its contents cost bought separately
+    (its sealed parts' prices + the value of the loose cards not inside those parts), e.g. Bloomburrow Bundle €163
+    vs 9 Play Boosters at €6.63 + €11 of loose cards (2.3×). 38 products (40 market flags) on the full run of
+    2026-12-11 (prices of 12-10). A warned (illiquid) price counts as used for the container and its parts. Data:
+    product `to_check: [{code, market, price, contents_price, ratio, message}]`, index row `to_check: [codes]`,
+    status `counts.to_check` + `to_check: [{id, name, set, codes}]` (Ada). The product page shows a
+    grey "To check" box with one line on why; `/products/` has a "Only products to check" filter. The user does the
+    checking; findings come back as fixes or rulings. More checks can be added under the same flag.
+107. **Illiquid prices are shown and used, with the warning (user, 2026-12-11: "I want the user to be able to look
+    into the prices and still see them in the list … I would not like the return figure to be canceled"):** changes
+    104/105 for `illiquid` only: the price stays `pack_price` (return and chance worth more computed) and carries the
+    amber "No liquid market" warning in lists and on the product page; the "hide unusable" filter (106) still hides
+    these rows. The other rules (`price_under_1`, `price_far_below_value`, `markets_disagree`, `price_below_parts`)
+    still drop the price. Many flagged rows are fine (user). A warned price counts as a used price for
+    `markets_disagree` and `price_below_parts` (checked as a container, and as a part's price): either may still
+    drop it, and its code then replaces the warning (Ada). Data: `pack_price.warning {code, message}`, index row
+    `price_warning: "illiquid"`.
+106. **"Hide products without a usable sealed price" (user, 2026-12-11; Builder, v0.8 round 2):** a checkbox on
+    `/products/`, off by default, `&usable=1` in the URL. On the chosen market it hides every product whose sealed
+    price is not used (105) **and** every product with no sealed price there (incl. held back and market not shown):
+    the label says "sealed price", so both. Tab counts and the order sentence follow it; the sentence ends "Hidden: N
+    without a usable sealed price on <market>." JS only (the checkbox is hidden without JS, like the filter box).
+105. **Warning for a sealed price not used (user, 2026-12-11; Builder, v0.8 round 2):** in every list row (`/products/`,
+    set pages, "Also in this set") the price cell shows an amber badge "⚠ <label>" instead of the price, the return
+    shows "–"; the badge is a `<details>` whose tip gives one line on why and links to methodology #price-sanity.
+    Labels: `illiquid` / `no_offers` "No liquid market"; `price_below_parts` "Priced below its contents";
+    `price_under_1` / `price_far_below_value` "Not a real price"; `markets_disagree` "Markets disagree" (`lib/nu.ts`,
+    mirrored in `products.js`). Product page: an amber-bordered box above the figures with the pipeline's message, per
+    market (follows the setting). One warning colour (`--nu*`: text 7.2:1 light, 9.4:1 dark on its background),
+    always icon + words; returns keep the accent. Landing tiles never show one: the ranking rule excludes a price not
+    used, and `check.mjs` fails a tile that lists one. `list.json` carries the rule's code in place of the price.
+104. **Liquid market (user, 2026-12-11: "a rule for a liquid market, when the cheapest listing is comparable with the
+    price trend"):** a sealed price is used only if the market shows a cheapest current offer (`low`) and it is at most
+    **3×** the price (`price_sanity.MAX_LOW_PER_PRICE`, one constant; the 3 is also in the methodology and /status/
+    texts). Code `illiquid`, both markets, after `price_far_below_value`, before `markets_disagree`; replaces
+    `no_offers`. A cheapest offer far *below* the price is not a rule. Evidence and counts: history 104.
+103. **check.mjs after the speed rule (92; Builder, v0.8 build):** the per-type HTML budgets, row budgets, the 1 KB
+    inline-JS and one-script rules are gone; inline scripts are free and any same-origin deferred empty `<script src>`
+    is allowed. One loose guard: a page type fails when its largest page is > 2× its baseline in `check.mjs`
+    (measured on full data at this build). Correctness checks stay; new: the header setting on every page, figures per
+    market and threshold, `_redirects` targets exist and the removed lists stay removed, list.json cells of 6.
+102. **`deck_box` named Case or Display = Boxes & cases (Builder, v0.8 build):** a `deck_box` whose name has the word
+    "Case" or "Display" is a sealed display or case of decks (157 of 169 on 2026-12-11); it is listed with boxes and
+    cases (Boxes 629 → 786, Decks 1,155 → 998). The other 12 (sets of decks, World Championship deck boxes) stay
+    Decks. Other categories are unchanged (11 "Case" products in box_set / multiple_decks / subset stay where they are).
+101. **Lists at a bulk threshold (Builder, v0.8 build):** return at threshold t = (sellable value at t − sealed price)
+    ÷ sealed price, from index.json's `value` / `sellable_1|2|5` (4 dp, the same numbers in pages and list.json). The
+    ranking rule (86: sealed price and value ≥ 1) uses the value counting every card, so the same products rank at every
+    threshold and only their order changes. Product pages keep their rank line ("12th best return of 340 booster
+    packs"), now per market and threshold in the `/products/` order, linking to that type's list.
+100. **Site-wide setting and removals (Builder, v0.8 build):** market and bulk threshold are radio buttons in the
+    header of every page; CSS `:has()` rules show one market (`.mk-<k>`, `.e`/`.u`) and one threshold (`.bk-<t>`,
+    `.e0`…`.u5`) everywhere; every variant is in the HTML. A ~0.5 KB inline script right after them applies the stored
+    choice before first paint (localStorage `mtgev`, no cookie, nothing sent) and stores changes; on `/products/` a
+    `?mkt=` in the URL wins. Without JS the defaults (Cardmarket, 0) render and the switch works, except `/products/`
+    whose static rows are threshold 0 (it says so). `/products/` at a threshold above 0 hides its static rows (space
+    kept: no shift) until `products.js` renders from `list.json`. On phones its sort and filter fold behind "Sort and
+    filter". Removed `/sets/` (10 pages), `/rank/` (hub, group pages, full lists) and set-page orders, with 301
+    redirects to the matching `/products/?type=&sort=&mkt=` or to `/s/<set>/`.
+99. **v0.8 settings (user, 2026-12-11, answers to PM's questions):** market and bulk threshold are one site-wide
+    setting in the header, applied to every value and return incl. lists, and **remembered between visits** in the
+    reader's own browser (localStorage, no cookie, nothing sent); defaults Cardmarket / 0. **Set pages stay** as plain
+    lists. The landing page keeps the "typical booster pack returns X%" line under the one-sentence explanation.
+98. **Workflow (PM3, 2026-12-11):** agents on branches in the main checkout, sequentially (worktree setup and junctions
+    cost more than they saved); delete each branch after merging; `scripts/refresh_live.sh`; this file split into
+    current rulings (here) and `docs/decisions-history.md`.
+95. **v0.8 sketch (Builder, 2026-12-11):** nav `Products · Methodology`, status in the footer; landing page with type
+    tiles (best 3 returns each); one `/products/` list (type tabs, market, sort, filter, URL holds the view), first
+    view rendered at build, `public/products.js` fetches `/data/list.json` only on change. Detail in the history file.

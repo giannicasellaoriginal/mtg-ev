@@ -18,6 +18,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "pipeline")]
 
 from products import composition as C  # noqa: E402
+from products import composition_packs as CP  # noqa: E402
+from products import composition_words as CW  # noqa: E402
 from products import model as M  # noqa: E402
 from products import product as P  # noqa: E402
 from products import world as Wd  # noqa: E402
@@ -54,7 +56,7 @@ def docs(W):
 
 
 def lines_of(doc):
-    return C.render(doc["composition"])
+    return CW.render(doc["composition"])
 
 
 # --- every pilot ---------------------------------------------------------------------------------------------------
@@ -65,7 +67,7 @@ def test_every_pilot_has_a_composition(docs, pid):
     comp = d["composition"]
     assert comp["cards"] == pytest.approx(d["expected_cards"], abs=1e-6)
     assert len(json.dumps(comp, separators=(",", ":")).encode()) <= C.MAX_SIZE
-    for line in C.render(comp):
+    for line in CW.render(comp):
         assert line.strip()
 
 
@@ -147,7 +149,7 @@ def test_mythic_odds_single_draw(W, docs):
 def test_slot_groups(W):
     tree, _ = M.compile_product(W, GOLDEN["products"]["CHK-draft-pack"]["sealed_uuid"])
     pack = tree.items[0][2]
-    groups = C.slot_groups(pack)
+    groups = CP.slot_groups(pack)
     names = sorted(sorted(pack.sheets[i].name for i in g) for g in groups)
     assert names == [["common", "foilCommonOrBasic"], ["foilRare", "rare"], ["foilUncommon", "uncommon"]]
 
@@ -160,12 +162,12 @@ def test_jumpstart_is_summarised(docs):
 def test_too_many_varying_sheets_says_less(W):
     tree, _ = M.compile_product(W, GOLDEN["products"]["CHK-draft-pack"]["sealed_uuid"])
     pack = copy.copy(tree.items[0][2])
-    old = C.MAX_VARYING
-    C.MAX_VARYING = 1
+    old = CP.MAX_VARYING
+    CP.MAX_VARYING = 1
     try:
-        comp = C.pack_composition(W, pack)
+        comp = CP.pack_composition(W, pack)
     finally:
-        C.MAX_VARYING = old
+        CP.MAX_VARYING = old
     assert comp["items"][0]["text"].endswith("(the slots vary too much to list)")
     assert comp["cards"] == pytest.approx(15)
 
@@ -177,11 +179,11 @@ def test_oversize_composition_is_left_out(W, monkeypatch):
 
 
 def test_odds_phrase():
-    assert C.odds_phrase(0.125) == "1 in 8"
-    assert C.odds_phrase(0.8) == "80%"
-    assert C.odds_phrase(1 / 3) == "1 in 3"
-    assert C.odds_phrase(0.03) == "1 in 33"
-    assert C.odds_phrase(0.6) == "60%"
+    assert CW.odds_phrase(0.125) == "1 in 8"
+    assert CW.odds_phrase(0.8) == "80%"
+    assert CW.odds_phrase(1 / 3) == "1 in 3"
+    assert CW.odds_phrase(0.03) == "1 in 33"
+    assert CW.odds_phrase(0.6) == "60%"
 
 
 # --- snapshot texts ------------------------------------------------------------------------------------------------

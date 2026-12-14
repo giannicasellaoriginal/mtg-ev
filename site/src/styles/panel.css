@@ -59,21 +59,11 @@ svg.hist,svg.spark{width:100%;max-width:720px;height:auto;display:block;margin:v
 .top td:first-child a{color:var(--fg);text-decoration:underline;text-decoration-color:var(--line2);text-decoration-thickness:1px}
 .top td:first-child a:hover{color:var(--accent);text-decoration-color:currentColor}
 .shr i{display:inline-block;height:.5rem;background:var(--accent);border-radius:1px;margin-right:.5rem;vertical-align:.05em}
-.foil{display:inline-block;font-size:.625rem;font-weight:700;letter-spacing:.06em;color:var(--accent);background:var(--accent-soft);padding:.1rem .35rem;border-radius:3px;vertical-align:.12em;margin-left:.2rem}
+.tag{display:inline-block;white-space:nowrap;text-transform:uppercase;font-size:.625rem;font-weight:700;letter-spacing:.06em;color:var(--accent);background:var(--accent-soft);padding:.1rem .35rem;border-radius:3px;vertical-align:.12em;margin-left:.2rem}
 .foot{margin-top:var(--s5);font-size:var(--t-sm);color:var(--muted)}
 .foot summary{cursor:pointer}
 .foot summary:hover{color:var(--fg)}
 .foot table{margin-top:var(--s2)}
-/* ---- Where the value is: one stacked bar, accent tints from commons (light) to rares (full); foils in ink ---- */
-.split{display:flex;height:1rem;margin:0 0 var(--s3);max-width:44rem}
-.split .seg+.seg{border-left:2px solid var(--bg)}
-.seg-c{background:#c3cdee;background:color-mix(in srgb,var(--accent) 28%,var(--bg))}
-.seg-u{background:#8597dc;background:color-mix(in srgb,var(--accent) 58%,var(--bg))}
-.seg-r{background:var(--accent)}
-.seg-f{background:var(--accent2)}
-.split-legend{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s5);font-size:var(--t-sm);color:var(--muted)}
-.split-legend .dot{display:inline-block;width:.625rem;height:.625rem;border-radius:2px;margin-right:.4rem;vertical-align:-.03rem}
-.reliab{margin-top:var(--s5)}
 @media (max-width:600px){
   .deal-ret{gap:var(--s3)}
   .cmp{gap:var(--s2) var(--s3)}
@@ -82,7 +72,7 @@ svg.hist,svg.spark{width:100%;max-width:720px;height:auto;display:block;margin:v
   .stats dd{font-size:var(--t-lg)}
   .hist text,.spark text,.hist .lbl{font-size:14px}
 }
-.about{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:var(--s3) var(--s6);margin:0 0 var(--s4)}
+.about{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:var(--s3) var(--s6);margin:var(--s7) 0 var(--s4)}
 .quar{margin:var(--s6) 0;padding:var(--s5) 0;border-block:1px solid var(--line)}
 .reasons{margin:0;padding-left:1.1rem;font-weight:600}
 .slots td:first-child{min-width:10rem}

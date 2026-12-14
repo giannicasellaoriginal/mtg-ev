@@ -179,3 +179,17 @@ reference's choice is given.
 - `sealedProduct` items whose contents tree ends only in `other`, MTGO redemptions (`subtype: mtgo_redemption`, `deck`-based but online), or
   `card` promos (most SLD `box_set` entries with only `card` are single-card promos like the Sol Ring) are valid
   but trivial. **Recommend:** value them, but don't feature them. Skip `subtype: mtgo_redemption`.
+
+## Q-spike. Price far from its own market, DECISIONS 113 spot check (Open)
+
+- 20 random replacements from 103 in a 58-product build (40 CM above, 45 TCG above, 9 + 9 below): 17 real detections,
+  3 weak. All 7 TCG-above are clear (Multani's Decree foil $44.24 vs listings $3.00 / $13.49, CM trend €3.23).
+  CM-above weak: Safe Passage M11 foil trend €1.20 with avg/avg1/avg7 €1.04, avg30 €0.50 (a rise, replaced by €0.39,
+  below the recent sales); Concordia Pegasus RNA (avg7 €0.16 agrees with trend €0.14); Rubblebelt Maaka MM3.
+- Below: 6/6 detections are real, 2 replacements are not plausible: BOT Ultra Magnus foil CM trend €58 (low €275,
+  avg30 €123) raised to €377, above its cheapest offer; BRR Helm of the Host #82z €88 → €587 (low €300). TCG-below
+  (CEI Evil Presence, Red Ward) is one stale listing; CM agrees with the old price.
+- Ids (cards in builds of): con-six-card-booster-pack, hob-collector-booster-pack, 10e-sample-deck-liliana-vess.
+- **Recommend:** (1) a CM price is a spike only if the recent sales avg1/avg7 do not support it (≥ 2 of trend, avg7, avg
+  within 1.5× of it = not a spike); (2) a replacement never exceeds the market's cheapest offer × 1.0 on a "below"
+  case: flag, don't raise (as already planned); (3) ignore when the gap is under €0.25.

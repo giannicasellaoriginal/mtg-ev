@@ -3,8 +3,8 @@
 Same shape as Quinn's offline fixture (pipeline/verify/fixtures/inputs.json), so the engine runs unchanged on
 either the full MTGJSON data or the fixture:
 
-    cards   {uuid: {name, number, rarity, finishes, side, otherFaceIds, setCode, identifiers{scryfallId, mcmId},
-                    basicLand (only when true)}}
+    cards   {uuid: {name, number, rarity, finishes, side, otherFaceIds, setCode, identifiers{CARD_IDS},
+                    basicLand, token (only when true), foilLabel, frame (only when present)}}
     prices  {uuid: {"cardmarket"|"tcgplayer": {finish: price}}}     latest paper retail price per finish
     boosters {"SET/code": MTGJSON booster definition}
     decks   {"SET/name": deck with its boards}                       deck_dupes: names listed twice in a set
@@ -28,13 +28,15 @@ from pathlib import Path
 
 import ijson
 
-MARKETS = ("cardmarket", "tcgplayer")
-CURRENCY = {"cardmarket": "EUR", "tcgplayer": "USD"}
+from . import card_labels
+from .model import CURRENCY, MARKETS
+
 CARD_FIELDS = ("name", "number", "rarity", "finishes", "side", "otherFaceIds", "setCode")
 SEALED_FIELDS = ("uuid", "name", "setCode", "category", "subtype", "contents", "identifiers", "cardCount",
                  "releaseDate")
 DECK_BOARDS = ("commander", "displayCommander", "mainBoard", "sideBoard", "planes", "schemes", "tokens")
-INDEX_FORMAT = 2   # 2: cards carry `basicLand` (DECISIONS 87)
+CARD_IDS = ("scryfallId", "mcmId", "tcgplayerProductId", "tcgplayerEtchedProductId")
+INDEX_FORMAT = 6   # 2: `basicLand` (87); 3: TCGplayer ids (113); 5: `token` (115); 6: `foilLabel`, `frame` (118)
 
 
 # UTF-8 text decoded as Windows-1252 ("310â€ " for "310†"): byte values of the cp1252 characters above 0x7F
@@ -89,8 +91,11 @@ def _card(c: dict) -> dict:
     out = {k: c[k] for k in CARD_FIELDS if k in c}
     if is_basic_land(c):
         out["basicLand"] = True
+    for field, label in (("foilLabel", card_labels.foil_label(c)), ("frame", card_labels.frame_label(c))):
+        if label:
+            out[field] = label
     ids = c.get("identifiers") or {}
-    out["identifiers"] = {k: ids[k] for k in ("scryfallId", "mcmId") if k in ids}
+    out["identifiers"] = {k: ids[k] for k in CARD_IDS if k in ids}
     return out
 
 
@@ -108,8 +113,10 @@ def build_index(allprintings: Path) -> dict:
     with lzma.open(allprintings, "rb") as f:
         for code, st in ijson.kvitems(f, "data", use_float=True):
             sets[code] = {k: st.get(k) for k in ("name", "releaseDate", "parentCode", "tcgplayerGroupId", "type")}
-            for c in st.get("cards", []) + st.get("tokens", []):
+            for c in st.get("cards", []):
                 cards[c["uuid"]] = _card(c)
+            for c in st.get("tokens", []):
+                cards[c["uuid"]] = {**_card(c), "token": True}
             for bcode, b in (st.get("booster") or {}).items():
                 boosters[f"{code}/{bcode}"] = b
             for d in st.get("decks", []) or []:

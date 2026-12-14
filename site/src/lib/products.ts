@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { DATA_DIR, OUT_DIR } from './datadir.js';
 import { safeStem } from './safename.js';
+import { BULK_CHOICES, markets } from './rules';
 
 const OUT = DATA_DIR;
 const readJson = (p: string) => JSON.parse(readFileSync(resolve(OUT, p), 'utf-8'));
@@ -16,7 +17,7 @@ export const statusAll = existsSync(resolve(OUT_DIR, 'status_all.json')) ? JSON.
 export const product = (id: string) => readJson(`products/${safeStem(id)}.json`);
 
 // One card table for every product (data/out/cards/<xx>.json, xx = first two characters of the card key; DECISIONS 79).
-// Row: name, number, set, rarity, price per market, `converted`. A shard loads on first use.
+// Row: name, number, set, rarity, mcm (Cardmarket id), price per market, `converted`. A shard loads on first use.
 const shards = new Map<string, any>();
 export const cardRow = (key: string) => {
   const sh = key.slice(0, 2);
@@ -29,8 +30,8 @@ export const historyOf = (id: string): any[] => {
   return existsSync(p) ? readFileSync(p, 'utf-8').split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l)) : [];
 };
 
-export const MARKET_LABEL: Record<string, string> = { cardmarket: 'Cardmarket', tcgplayer: 'TCGplayer' };
-export const BULK_CHOICES = [0, 1, 2, 5];
+export const MARKET_LABEL: Record<string, string> = Object.fromEntries(Object.entries(markets).map(([k, m]) => [k, m.name]));
+export { BULK_CHOICES };
 export const BULK_DEFAULT = 0;
 
 // What one unit of the product is called in sentences ("a sealed box costs…", "1 in 12 boxes").
@@ -55,9 +56,6 @@ export const typeLabel = (category: string, subtype?: string) => {
   const s = subtype && SUBTYPE_LABEL[subtype];
   return s ? `${s} ${t.toLowerCase()}` : t;
 };
-// Order inside a set on the index: packs, boxes, bundles, decks, the rest.
-export const typeOrder = (category: string) =>
-  ['booster_pack', 'booster_box', 'bundle', 'deck'].indexOf(category) >>> 0;
 
 // Some MTGJSON collector numbers arrive double-encoded (UTF-8 read as Windows-1252, e.g. "310â€ " for "310†").
 const CP1252: Record<string, number> = { '€': 0x80, '‚': 0x82, 'ƒ': 0x83, '„': 0x84, '…': 0x85, '†': 0x86, '‡': 0x87,

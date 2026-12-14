@@ -1,0 +1,71 @@
+# Data rulings in force (pipeline/)
+
+Current rules only, one bullet each, ≤ 4 lines. `(N)` = item N in `docs/decisions-history.md` (why, evidence).
+A change edits the bullet in place; a new rule gets the next free number (the last is in `docs/decisions-history.md`)
+and its long form goes to the history file. Never two versions of a rule.
+
+## Card prices
+- **Source:** MTGJSON `AllPricesToday`, paper retail. Cardmarket = Price Trend (EUR); TCGplayer = Market Price, Near
+  Mint (USD). Finish looked up exactly: normal / foil / etched (5, 40, 69).
+- **Missing price:** the other market's price for the same card and finish, converted at the day's ECB rate and
+  marked `converted`; else 0. Another face's price stands in for a missing face (4, 52–54, 70).
+- **Price far from its own market (113, was 109):** a card price > 3× away from the market's cheapest offer AND > 2×
+  from its reference (Cardmarket 30-day average sale; TCGplayer median listing), same day; not when Cardmarket's avg7
+  AND avg are both within 1.5× of it (sales back it) or the change is < 0.25 EUR/USD. Above: replaced by the other
+  market's price converted if lower, else the lower signal. Below: kept, never raised; noted, "to check"
+  `card_price_low` if its lowest other signal adds ≥ 10% (`spikes.LOW_FLAG_SHARE`). Notes name cards ≥ 1%.
+- **Hidden market:** a market is not shown when over 10% (`product.HIDE_SHARE`) of its value is estimated from the
+  other market, or over 10% of its expected cards have no price in either market, or its value is 0; both hidden =
+  held back `too_many_unpriced` (52–54, 70, 112).
+
+## Values
+- **No fees** (23). **Bulk threshold** 0 / 1 / 2 / 5 in the market's currency, all computed daily; return =
+  (sellable value at the threshold − sealed price) ÷ sealed price (57, 76).
+- **Engine** (`products/`): every MTGJSON paper sealed product through its `contents` tree; online products and
+  products without cards are out of scope (74, 77). Exact expected value, draws without duplicates by exact
+  successive-draw inclusion probabilities (80). Monte Carlo 100,000 draws; a product whose simulated mean is > 4
+  standard errors from the exact value fails (8, 9, 77).
+- **Decks** count every listed card incl. the display commander and the `tokens` board; non-cards count 0. Tokens
+  are cards like any other, valued at their price; a token with no price anywhere counts 0 and is not unpriced
+  (source `token`; it raises neither hidden-market share). Unweighted `variable` contents: equal chances, flagged
+  (71, 73, 115).
+- **Distributions per bulk threshold (119):** the same simulated draws give the sellable value's median, p10–p90,
+  histogram (one log scale for thresholds 1, 2, 5; draws worth 0 apart), chance worth more than each reference and
+  share worth more than the price at every threshold; threshold 0 is the full value's, unchanged.
+- **Held back (quarantine):** a product failing a check is published with its reason and no numbers (74, 77).
+- **Composition text** is generated from the data only (85, 88).
+
+## Sealed prices
+- **Source:** Cardmarket guide trend by `mcmId`; TCGplayer Market Price via tcgcsv (61).
+- **Not used** (struck through, reason shown, no return; card value unchanged), in order: `price_under_1`;
+  `price_far_below_value` (cards ≥ 10× the price); `markets_disagree` (markets > 10× apart: neither used);
+  `price_below_parts` (under half its sealed parts and under its card value) (87, 90, 97).
+- **Warning, price still used:** `illiquid` = no cheapest current offer, or it is > 3× the price
+  (`price_sanity.MAX_LOW_PER_PRICE`). Data: `pack_price.warning`, index `price_warning` (104, 107).
+- **To check (108):** a temporary debug flag for the user, figures unchanged. `price_above_parts`: sealed price > 2×
+  its contents bought separately. `price_far_above_value`: a used price > 5× the card value; `markets_apart`: both
+  used prices 2–10× apart (114). Data: product `to_check`, index `to_check`, status `to_check`. New checks go here.
+- Price checks compare a product only with **identical** products inside bundles, never "similar" ones (97).
+- **A price not used is still published (117):** index row `unused_price` and `unused_return` (return the price would
+  give on the full value), only next to `price_not_used`; `pack_price`, `return` and rankings stay null.
+
+## Output and platform
+- `data/out/` on main: the 14 pilots, `status_all.json`, `data_sha.txt`. Full output: orphan branch `data`, one commit
+  force-pushed daily; card table in 256 shards, Windows-safe names (78, 79, 91).
+- **Groups (117):** index row `groups` from category, subtype and the set's type (`products/groups.py`): `main` =
+  booster pack/box, subtype play/draft/set/collector/default, set type expansion/core/masters/draft_innovation;
+  `secret_lair` = subtype secret_lair(_bundle). Labels in `rules.json` `groups`. `to_check` codes are in the row (108).
+- **Card finish and frame labels (118):** card rows `finish_label` (special foil from `promoTypes`, foil/etched keys
+  only) and `frame` (borderless > showcase > extended art > full art), from `products/card_labels.py`; omitted if absent.
+- **`rules.json`** (next to `index.json`): every threshold the site explains and every published code's label, written
+  from the module constants (`products/rules.py`); the site reads it and never restates them (116).
+- Card table rows carry shop ids `mcm` (Cardmarket) and `tcg` (TCGplayer; etched product for etched) for links (111).
+- Methodology's worked example = the engine's CHK booster pack files; no second pipeline (110).
+- **Daily job** `daily.yml`, 12:30 UTC: tests, pilots, `--all`, publish `data`, commit main; `--all` failing never
+  blocks main (78, 91).
+- **Independent reference:** `verify/` (written without reading the engine) must agree on the 14 golden pilots (80).
+
+## Sources and terms
+- Cardmarket's terms ask for written agreement; the user chose to proceed while the site has no traffic; remove its
+  output if Cardmarket objects (46). tcgcsv: custom User-Agent, one sync a day, ≥ 100 ms between requests (61, 77).
+  MTGJSON credited (18).

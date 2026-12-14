@@ -1,21 +1,23 @@
 ---
-// Product page template: one page per product in data/out/index.json (schema 3). Same switches, tiles, charts and
-// tips as the CHK page. States: quarantined (reason, no numbers), hidden market (reason, unpriced cards),
-// composite (what's inside), fixed contents (no chart or chances), engine notes as caveats.
+// Product page template: one page per product in data/out/index.json (schema 3). States: quarantined (reason, no
+// numbers), hidden market (reason, unpriced cards), composite (what's inside), fixed contents (no chart or chances),
+// engine notes as caveats.
 import Base from '../../layouts/Base.astro';
 import '../../styles/panel.css';
 import Info from '../../components/Info.astro';
+import PanelVerdict from '../../components/PanelVerdict.astro';
 import ProductPanel from '../../components/ProductPanel.astro';
 import ProductRow from '../../components/ProductRow.astro';
-import { money, prettyDate } from '../../lib/format';
+import { money, pct, prettyDate } from '../../lib/format';
+import { codeOf, th } from '../../lib/rules';
 import { compositionHtml } from '../../lib/composition';
 import { safeStem } from '../../lib/safename.js';
 import {
   MARKET_LABEL, cardRow, historyOf, index, insideList, nounOf, product, typeLabel,
 } from '../../lib/products';
-import { CUR, SHORT, SLD, perT, setHref, sets } from '../../lib/sets';
+import { CUR, SHORT, SLD, fig, perT, setHref, sets } from '../../lib/sets';
 import { GROUP_NOUN, TYPE_TITLE, groupKey, ordinal, standing, typeHref, whyNot } from '../../lib/plist';
-import { NU_HREF, nuOf } from '../../lib/nu';
+import { NU_HREF, nuOf } from '../../lib/badge';
 
 export function getStaticPaths() {
   return index.products.map((r: any) => ({ params: { id: r.id } }));
@@ -38,6 +40,12 @@ const notes = (p.notes ?? []).map((n: any) =>
   (n.message.charAt(0).toUpperCase() + n.message.slice(1)).replace(/<=/g, '≤').replace(/>=/g, '≥'));
 const reasons = (p.reasons ?? []).map((r: any) => r.message.replace(/^not available( yet)?:\s*/i, ''));
 const anyMc = marketKeys.some((k) => p.markets[k].mc?.n);
+// DECISIONS 111: "See on <market>" links to the product on the chosen market (its price page, else a search)
+const q = encodeURIComponent(p.name);
+const shopHref: Record<string, string> = {
+  cardmarket: p.markets?.cardmarket?.pack_price?.source_url ?? `https://www.cardmarket.com/en/Magic/Products/Search?searchString=${q}`,
+  tcgplayer: p.markets?.tcgplayer?.pack_price?.source_url ?? `https://www.tcgplayer.com/search/magic/product?q=${q}`,
+};
 const files: [string, string][] = [
   [`${id}.json`, `/data/products/${safeStem(id)}.json`],
   ['daily history', `/data/history/${safeStem(id)}.jsonl`],
@@ -67,7 +75,7 @@ const ranks = marketKeys.filter((k) => SHORT[k]).flatMap((k) => {
   };
   return perT(k, line).map(({ cls, t }) => ({ cls, html: line(t) }));
 });
-// Sealed prices not used (DECISIONS 105): one amber box per market at the top, above every figure, with the
+// Sealed prices not used (DECISIONS 105): one amber box per market above the verdict, with the
 // pipeline's message; the site-wide market setting shows the chosen market's (class mk mk-<market>).
 const nuBoxes = quarantined ? [] : marketKeys.flatMap((k) => {
   const m = p.markets[k], nu = m?.pack_price_not_used;
@@ -75,6 +83,8 @@ const nuBoxes = quarantined ? [] : marketKeys.flatMap((k) => {
   const msg = String(nu.message ?? '').replace(/^not used:\s*/i, '');
   return [{ k, label: nuOf(nu.code).label, mkt: MARKET_LABEL[k] ?? k, price: money(nu.value, m.currency), measure: nu.measure, date: prettyDate(nu.date), msg }];
 });
+// "To check" (DECISIONS 108): each code once, label and why from rules.json.
+const toCheck = [...new Set<string>((p.to_check ?? []).map((c: any) => c.code))].map((c) => codeOf(c, 'to_check'));
 const desc = quarantined
   ? `${p.name}: not available yet on mtg-ev.`
   : `Value of the cards in a ${p.name} vs its sealed price on Cardmarket (EUR) and TCGplayer (USD)` +
@@ -83,9 +93,43 @@ const desc = quarantined
 <Base title={`${p.name} – value vs price – mtg-ev`} description={desc} path={`/p/${id}/`} files={files}>
   <nav class="crumb" aria-label="Breadcrumb"><a href="/products/">Products</a> › <a href={setHref(st.code)}>{p.set.name}</a> <span class="muted">{p.set.code}{year ? `, ${year}` : ''}</span> › {self.short}</nav>
   <h1>{p.name}</h1>
+  <p>{Object.entries(shopHref).map(([m, href]) => <a class={`btn mk mk-${m}`} href={href} target="_blank" rel="noopener">See on {MARKET_LABEL[m]} <span aria-hidden="true">↗</span></a>)}</p>
+
+  {nuBoxes.map((b) => (
+    <div class={`nubox mk mk-${b.k}`} role="note">
+      <p><strong>⚠ {b.label} on {b.mkt}: sealed price not used.</strong> {b.mkt} lists <s>{b.price}</s> ({b.measure},
+        {b.date}), but {b.msg}. So it does not count as a return: lists show the return it would give struck through, and the
+        product is left out of the home tiles and rank lines. The value of the cards below is unchanged. <a href={NU_HREF}>Which prices are not used →</a></p>
+    </div>
+  ))}
+  {toCheck.length > 0 && (
+    <div class="tcbox" role="note">
+      <p><strong>To check</strong>: the figures are unchanged; a person should look at this product.
+        <a href="/methodology/#to-check">What this means →</a></p>
+      <ul>{toCheck.map((c) => <li><strong>{c.label}.</strong> {c.why}</li>)}</ul>
+    </div>
+  )}
+  {quarantined ? (
+    <section class="quar" aria-labelledby="q-h">
+      <h2 id="q-h">Not available yet</h2>
+      <div class="note">This product's figures failed an automatic check, so none are shown: a missing number is
+        better than a wrong one.
+        <Info id="quar" label="not available yet" more="quarantine">
+          Every product is checked automatically before it's published: the model must support all its parts, the exact
+          value and the simulation must agree, and at least {pct(1 - th('HIDE_SHARE'), 0)} of the value must come from priced cards. A product that
+          fails any check is held back until it's fixed.
+        </Info></div>
+      <ul class="reasons">{reasons.map((r: string) => <li>{r.charAt(0).toUpperCase() + r.slice(1)}</li>)}</ul>
+    </section>
+  ) : (
+    <div class="panels">
+      {marketKeys.map((k) => <PanelVerdict p={p} k={k} noun={noun} uret={fig(self, k)?.uret} />)}
+    </div>
+  )}
+
   <p class="lead">
     {type}. {quarantined
-      ? 'Its figures are held back today; the reason is below.'
+      ? 'Its figures are held back today, for the reason above.'
       : "What the cards inside are worth, and what a sealed one costs, at today's Cardmarket and TCGplayer prices. Tap ⓘ next to any number for what it means."} <a href="/methodology/#products">How products are valued</a>.
   </p>
   <div class="built">
@@ -95,36 +139,21 @@ const desc = quarantined
       automatically once a day.
     </Info>
   </div>
-
-  {nuBoxes.map((b) => (
-    <div class={`nubox mk mk-${b.k}`} role="note">
-      <p><strong>⚠ {b.label} on {b.mkt}: sealed price not used.</strong> {b.mkt} lists <s>{b.price}</s> ({b.measure},
-        {b.date}), but {b.msg}. So no return is shown and the product is not ranked; the value of the cards below is
-        unchanged. <a href={NU_HREF}>Which prices are not used →</a></p>
-    </div>
-  ))}
-  {quarantined ? (
-    <section class="quar" aria-labelledby="q-h">
-      <h2 id="q-h">Not available yet</h2>
-      <div class="note">This product's figures failed an automatic check, so none are shown: a missing number is
-        better than a wrong one.
-        <Info id="quar" label="not available yet" more="quarantine">
-          Every product is checked automatically before it's published: the model must support all its parts, the exact
-          value and the simulation must agree, and at least 90% of the value must come from priced cards. A product that
-          fails any check is held back until it's fixed.
-        </Info></div>
-      <ul class="reasons">{reasons.map((r: string) => <li>{r.charAt(0).toUpperCase() + r.slice(1)}</li>)}</ul>
-    </section>
-  ) : null}
   {quarantined
     ? <p class="note rkl">Not ranked among <a href={typeHref(gk)}>{gn.many}</a> by return: its figures are held back.</p>
     : ranks.map((x) => <p class={`note rkl ${x.cls}`} set:html={x.html} />)}
+
+  {!quarantined && (
+    <div class="panels">
+      {marketKeys.map((k) => <ProductPanel p={p} k={k} cards={cards} history={history} noun={noun} />)}
+    </div>
+  )}
 
   {(comp || inside.length > 0 || notes.length > 0) && (
     <div class="about">
       {comp && (
         <section class="comp" aria-labelledby="comp-h">
-          <h2 class="h-sm" id="comp-h">{compHead} <Info id="comp" label={compHead.toLowerCase()} more="composition">
+          <h2 class="h-sm" aria-labelledby="comp-h"><span id="comp-h">{compHead}</span> <Info id="comp" label={compHead.toLowerCase()} more="composition">
             Built from MTGJSON's booster configurations: each pack layout and how often it occurs. A slot is a group
             of cards that is always there; where cards trade places (a foil replacing a common), each mix is listed with
             its odds. Every part is valued on its own; non-card items count as 0.
@@ -134,7 +163,7 @@ const desc = quarantined
       )}
       {inside.length > 0 && (
         <div>
-          <h2 class="h-sm">What's inside <Info id="inside" label="what's inside" more="products">
+          <h2 class="h-sm" aria-labelledby="inside-h"><span id="inside-h">What's inside</span> <Info id="inside" label="what's inside" more="products">
             The parts this product is valued from, as MTGJSON lists them. Each part is valued on its own and the values
             are added up; non-card items (dice, boxes, inserts) count as 0.
           </Info></h2>
@@ -143,19 +172,13 @@ const desc = quarantined
       )}
       {notes.length > 0 && (
         <div>
-          <h2 class="h-sm">Caveats <Info id="caveats" label="caveats" more="products">
+          <h2 class="h-sm" aria-labelledby="caveats-h"><span id="caveats-h">Caveats</span> <Info id="caveats" label="caveats" more="products">
             Simplifications and choices the model makes for this product, each explained in the methodology. Read them
             before relying on a figure.
           </Info></h2>
           <ul class="inside">{notes.map((n: string) => <li>{n}.</li>)}</ul>
         </div>
       )}
-    </div>
-  )}
-
-  {!quarantined && (
-    <div class="panels">
-      {marketKeys.map((k) => <ProductPanel p={p} k={k} cards={cards} history={history} noun={noun} />)}
     </div>
   )}
 

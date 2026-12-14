@@ -233,7 +233,23 @@ def simulate(tree, V: np.ndarray, kidx: dict, n: int = N, seed: int = SEED) -> t
     return (out / sim.scale, se / sim.scale) if sim.scale != 1.0 else (out, se)
 
 
-def summarize(x: np.ndarray, exact: float, refs: list[float], bins: int = 50, hist: bool = True,
+HIST_BINS = 50     # log-scale bins of a value histogram
+SHARE_DIGITS = 4   # decimals of the sellable histograms' shares and tails (file size: DECISIONS 119)
+
+
+def log_edges(x: np.ndarray, bins: int = HIST_BINS) -> np.ndarray:
+    """Log-spaced edges from the smallest value (at least 0.01) to the largest of x."""
+    lo, hi = (max(float(x.min()), 1e-2), max(float(x.max()), 2e-2)) if len(x) else (1e-2, 2e-2)
+    return np.geomspace(lo, max(hi, lo * 1.01), bins + 1)   # all values equal (a fixed deck): edges must still increase
+
+
+def shares(x: np.ndarray, edges: np.ndarray, n: int, nd: int) -> list[float]:
+    """Share of n draws in each bin; x outside the edges counts in the first or last bin."""
+    counts, _ = np.histogram(np.clip(x, edges[0], edges[-1]), bins=edges)
+    return [round(float(c) / n, nd) for c in counts]
+
+
+def summarize(x: np.ndarray, exact: float, refs: list[float], bins: int = HIST_BINS, hist: bool = True,
               se: float | None = None) -> dict:
     """`se`: standard error of the mean from the simulator (needed when rows share pooled copies); default: the
     rows' own s / sqrt(n), valid for independent rows."""
@@ -249,11 +265,19 @@ def summarize(x: np.ndarray, exact: float, refs: list[float], bins: int = 50, hi
     out = {"n": n, "mean": mean, "stderr": se, "z": z,
            "median": float(np.median(x)), "p10": float(np.percentile(x, 10)), "p90": float(np.percentile(x, 90))}
     if hist:
-        lo, hi = max(float(x.min()), 1e-2), max(float(x.max()), 2e-2)
-        hi = max(hi, lo * 1.01)   # all values equal (a fixed deck): edges must still increase
-        edges = np.geomspace(lo, hi, bins + 1)
-        counts, _ = np.histogram(np.clip(x, lo, hi), bins=edges)
-        out["hist"] = {"scale": "log", "edges": [round(float(e), 4) for e in edges],
-                       "shares": [round(float(c) / n, 6) for c in counts]}
+        edges = log_edges(x, bins)
+        out["hist"] = {"scale": "log", "edges": [round(float(e), 4) for e in edges], "shares": shares(x, edges, n, 6)}
         out["tails"] = {f"{r:g}": float((x > r).mean()) for r in refs}
     return out
+
+
+def sellable_hists(rows: list[np.ndarray], refs: list[float]) -> tuple[list[float], list[dict]]:
+    """Sellable values at the bulk thresholds above 0 (DECISIONS 119): one log scale for all, HIST_BINS bins from the
+    smallest non-zero value to the largest, published as its range [lo, hi] (edge k = lo x (hi / lo)^(k / bins));
+    draws worth 0 are left out of the shares (they are `zero_share_by`). -> ([lo, hi], [{hist_shares, tails}] per row)."""
+    e = log_edges(np.concatenate([x[x > 0] for x in rows]))
+    lo, hi = round(float(e[0]), 4), round(float(e[-1]), 4)
+    edges = lo * (hi / lo) ** (np.arange(HIST_BINS + 1) / HIST_BINS)   # the schema's formula on the published range
+    return ([lo, hi],
+            [{"hist_shares": shares(x[x > 0], edges, len(x), SHARE_DIGITS),
+              "tails": {f"{r:g}": round(float((x > r).mean()), SHARE_DIGITS) for r in refs}} for x in rows])

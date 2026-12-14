@@ -9,13 +9,12 @@ from collections import defaultdict
 import numpy as np
 
 from . import montecarlo as mc
-from . import price_sanity
+from . import price_sanity, spikes
 from .composition import MAX_SIZE, composition
-from .model import (MARKETS, MAX_DEPTH, ONLINE_SUBTYPES, Fixed, Group, Pack, Pricer, Quarantine, Variable, compile_product, has_random,
+from .model import (CURRENCY, MARKETS, MAX_DEPTH, ONLINE_SUBTYPES, UNPRICED, Fixed, Group, Pack, Pricer, Quarantine, Variable, compile_product, has_random,
                     linear_rows, list_in_token_slot, tree_value)
 
 SCHEMA = 3
-CURRENCY = {"cardmarket": "EUR", "tcgplayer": "USD"}
 PRICE_BASIS = {"cardmarket": "Cardmarket Price Trend", "tcgplayer": "TCGplayer Market Price (Near Mint)"}
 THRESHOLDS = (0.0, 1.0, 2.0, 5.0)         # sellable value: a card strictly below counts 0; 0 = nothing is bulk (DECISIONS 21, 57, 76)
 STRIDE = 1 + len(THRESHOLDS)               # rows of V per market: full value, then one per threshold
@@ -131,6 +130,33 @@ def r6(x):
     return None if x is None else round(float(x), 6)
 
 
+def visibility(src: list, ec_key, contrib_key, value: float) -> dict:
+    """A market's `shown`, `reasons` and `coverage`. Hidden when over HIDE_SHARE of its value is estimated from the
+    other market (DECISIONS 70) or of its expected cards have no price in either market, or its value is 0 (112)."""
+    unpriced = np.isin(src, UNPRICED)
+    missing = np.array([s == "missing" for s in src])
+    share = float(contrib_key[unpriced].sum()) / value if value > 0 else 0.0
+    cards = float(ec_key.sum())
+    missing_share = float(ec_key[missing].sum()) / cards if cards > 0 else 0.0
+    if share > HIDE_SHARE:
+        why = f"{share:.1%} of the value is estimated from the other market"
+    elif missing_share > HIDE_SHARE:
+        why = f"{missing_share:.1%} of the expected cards have no price in either market"
+    elif not value > 0:
+        why = "no card in it has a price"
+    else:
+        why = None
+    return {"shown": why is None,
+            "reasons": [{"code": "too_many_unpriced", "message": f"not available: too many cards without a price "
+                                                                 f"({why})"}] if why else [],
+            "coverage": {"priced": int((np.array(src) == "own").sum()),
+                         "converted": int((np.array(src) == "converted").sum()), "missing": int(missing.sum()),
+                         "unpriced_tokens": int((np.array(src) == "token").sum()), "total": len(src),
+                         "expected_unpriced_copies": float(ec_key[unpriced].sum()),
+                         "value_share_unpriced": share, "missing_card_share": missing_share,
+                         "face_fallbacks": None}}
+
+
 class Result:
     """Everything produced for one product: the document plus what index/sets/history need."""
 
@@ -149,7 +175,8 @@ def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SE
     st = (W["sets"].get(p["setCode"]) if p else None) or {}
     doc = {
         "schema": SCHEMA, "id": pid, "name": p["name"] if p else None, "uuid": uuid,
-        "set": {"code": p["setCode"] if p else None, "name": st.get("name"), "released": st.get("releaseDate")},
+        "set": {"code": p["setCode"] if p else None, "name": st.get("name"), "released": st.get("releaseDate"),
+                "type": st.get("type")},
         "category": p.get("category") if p else None, "subtype": p.get("subtype") if p else None,
         "kind": None, "status": "ok", "reasons": [], "notes": [],
         "sources": {"mtgjson_version": W["snapshot"].get("mtgjson_version"),
@@ -224,38 +251,24 @@ def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SE
         if simulate and has_random(tree):
             sim, sim_se = mc.simulate(tree, V, kidx, n, seed)
 
-        # DECISIONS 87/97: a sealed price that fails the sanity rules is not used (kept, with the reason)
+        # DECISIONS 87/97: a sealed price that fails the sanity rules is not used (kept, with the reason);
+        # DECISIONS 107: one that fails only `illiquid` is used, with a warning
         raw_pp = {m: (sealed_prices.get(p, m) if sealed_prices else None) for m in MARKETS}
-        not_used = price_sanity.check({m: (x or {}).get("value") for m, x in raw_pp.items()},
+        not_used, warned = price_sanity.split(price_sanity.check({m: (x or {}).get("value") for m, x in raw_pp.items()},
                                       {m: float(exact[STRIDE * i]) for i, m in enumerate(MARKETS)},
                                       W["snapshot"].get("ecb_usd_per_eur"),
-                                      {m: {k: x[k] for k in ("low", "avg") if k in x} for m, x in raw_pp.items() if x})
+                                      {m: {k: x[k] for k in ("low", "avg") if k in x} for m, x in raw_pp.items() if x}))
 
         for i, m in enumerate(MARKETS):
             v = price_vec[m]
             src = res.sources[m]
             value = float(exact[STRIDE * i])
-            unpriced = np.array([s != "own" for s in src])
+            unpriced = np.isin(src, UNPRICED)
             conv = np.array([s == "converted" for s in src])
-            missing = np.array([s == "missing" for s in src])
-            filled_value = float((ec_key * v)[unpriced].sum())
-            share = filled_value / value if value > 0 else 0.0
             contrib_key = ec_key * v
-            mk = {
-                "currency": CURRENCY[m], "price_basis": PRICE_BASIS[m],
-                "shown": share <= HIDE_SHARE, "reasons": [],
-                "value": value,
-                "sellable_by": {f"{t:g}": float(exact[STRIDE * i + 1 + j]) for j, t in enumerate(THRESHOLDS)},
-                "coverage": {"priced": int((~unpriced).sum()), "converted": int(conv.sum()),
-                             "missing": int(missing.sum()), "total": len(keys),
-                             "expected_unpriced_copies": float(ec_key[unpriced].sum()),
-                             "value_share_unpriced": share,
-                             "face_fallbacks": None},
-            }
-            if not mk["shown"]:
-                mk["reasons"].append({"code": "too_many_unpriced",
-                                      "message": f"not available: too many cards without a price "
-                                                 f"({share:.1%} of the value is estimated from the other market)"})
+            mk = {"currency": CURRENCY[m], "price_basis": PRICE_BASIS[m], **visibility(src, ec_key, contrib_key, value),
+                  "value": value,
+                  "sellable_by": {f"{t:g}": float(exact[STRIDE * i + 1 + j]) for j, t in enumerate(THRESHOLDS)}}
             # pack price and share of products worth more
             pp = raw_pp[m]
             if pp and m in not_used:
@@ -263,6 +276,8 @@ def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SE
                 pp = None
             if pp:
                 pp = dict(pp)
+                if m in warned:
+                    pp["warning"] = warned[m]
                 if sim is not None:
                     pp["share_worth_more"] = float((sim[STRIDE * i] >= pp["value"]).mean())
                     pp["share_worth_more_by"] = {f"{t:g}": float((sim[STRIDE * i + 1 + j] >= pp["value"]).mean())
@@ -274,22 +289,8 @@ def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SE
                 pp["return"] = (value - pp["value"]) / pp["value"]
             mk["pack_price"] = pp
             if sim is not None:
-                refs = [r for r in REFS if r <= max(50.0, 20 * value)]
-                st = mc.summarize(sim[STRIDE * i], value, refs, se=sim_se[STRIDE * i])
-                st["seed"] = seed
-                st["sellable_by"] = {}
-                st["zero_share_by"] = {}
-                for j, t in enumerate(THRESHOLDS):
-                    sj = mc.summarize(sim[STRIDE * i + 1 + j], float(exact[STRIDE * i + 1 + j]), refs, hist=False,
-                                      se=sim_se[STRIDE * i + 1 + j])
-                    st["sellable_by"][f"{t:g}"] = {k2: sj[k2] for k2 in ("mean", "stderr", "z", "median", "p10", "p90")}
-                    st["zero_share_by"][f"{t:g}"] = float((sim[STRIDE * i + 1 + j] == 0).mean())
-                zs = [("full", st["z"])] + [(f"sellable@{t}", st["sellable_by"][t]["z"]) for t in st["sellable_by"]]
-                bad = [(lab, z) for lab, z in zs if not abs(z) <= Z_MAX]
-                if bad:
-                    raise Quarantine("z_check", f"{m}: simulated mean disagrees with the exact value "
-                                                f"({', '.join(f'{lab} z={z:.2f}' for lab, z in bad)})")
-                mk["mc"] = st
+                mrows = slice(STRIDE * i, STRIDE * (i + 1))
+                mk["mc"] = mc_stats(m, sim[mrows], sim_se[mrows], exact[mrows], seed)
             # where the value is
             slots = defaultdict(lambda: [0.0, 0.0] + [0.0] * len(THRESHOLDS))
             for (part, slot, k, e), c in zip(rows, col_row):
@@ -324,6 +325,10 @@ def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SE
             mk["unpriced_top"] = [{"key": _key(keys[j]), "name": W["cards"][keys[j][0]].get("name"),
                                    "number": W["cards"][keys[j][0]].get("number"), "expected_copies": r6(ec_key[j]),
                                    "converted_price": r6(v[j]) if conv[j] else None} for j in up[:TOP_N]]
+            found, flag = spikes.notes(W, m, keys, ec_key, value, SPIKE_NOTE_SHARE)   # DECISIONS 113
+            doc["notes"] += found
+            if flag and mk["shown"]:
+                doc.setdefault("to_check", []).extend(flag)
             doc["markets"][m] = mk
         if not any(doc["markets"][m]["shown"] for m in MARKETS):
             doc["status"] = "quarantined"
@@ -341,3 +346,31 @@ def evaluate(W: dict, uuid: str, sealed_prices, n: int = mc.N, seed: int = mc.SE
                                                                   f"({type(e).__name__}: {e})"})
         doc["markets"] = {}
         return Result(pid, doc)
+
+
+def mc_stats(m: str, sim: np.ndarray, se: np.ndarray, exact: np.ndarray, seed: int) -> dict:
+    """One market's `mc` from its STRIDE simulated rows (full value, then sellable at each threshold, same draws);
+    a simulated mean > Z_MAX standard errors from the exact value quarantines the product (DECISIONS 9)."""
+    value = float(exact[0])
+    refs = [r for r in REFS if r <= max(50.0, 20 * value)]
+    st = mc.summarize(sim[0], value, refs, se=se[0])
+    st["seed"] = seed
+    st["sellable_by"] = {}
+    st["zero_share_by"] = {}
+    for j, t in enumerate(THRESHOLDS):
+        sj = mc.summarize(sim[1 + j], float(exact[1 + j]), refs, hist=False, se=se[1 + j])
+        st["sellable_by"][f"{t:g}"] = {k: sj[k] for k in ("mean", "stderr", "z", "median", "p10", "p90")}
+        st["zero_share_by"][f"{t:g}"] = float((sim[1 + j] == 0).mean())
+    above = [j for j, t in enumerate(THRESHOLDS) if t > 0]   # DECISIONS 119: "0" is the top-level hist and tails
+    st["sellable_hist_range"], hists = mc.sellable_hists([sim[1 + j] for j in above], refs)
+    for j, h in zip(above, hists):
+        st["sellable_by"][f"{THRESHOLDS[j]:g}"].update(h)
+    bad = [(lab, z) for lab, z in [("full", st["z"])] + [(f"sellable@{t}", x["z"]) for t, x in st["sellable_by"].items()]
+           if not abs(z) <= Z_MAX]
+    if bad:
+        raise Quarantine("z_check", f"{m}: simulated mean disagrees with the exact value "
+                                    f"({', '.join(f'{lab} z={z:.2f}' for lab, z in bad)})")
+    return st
+
+
+SPIKE_NOTE_SHARE = 0.01   # a replaced or kept-low card price is named when worth >= 1% of the market's value

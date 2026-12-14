@@ -1,0 +1,188 @@
+---
+// The methodology sections on other products, lists, sources, reproduction, assumptions and limitations.
+import { index } from '../lib/products';
+import { count, pct, times } from '../lib/format';
+import { groupCodes, th } from '../lib/rules';
+import { REPO, CHK_ID, P, history, item, sheets, order, markets, both, choices, seed, fx, sellable } from '../lib/methodology';
+const hide = pct(th('HIDE_SHARE'), 0);
+const lists = { toCheck: Object.values(groupCodes('to_check')), warning: Object.values(groupCodes('warning')), held: Object.values(groupCodes('quarantine')) };
+---
+    <h2 id="products">Other products: boxes, bundles, decks</h2>
+    <p>
+      The product pages (<a href="/products/">all products</a>) use the same method as CHK, applied to MTGJSON's description of each sealed
+      product (<code>pipeline/products/</code>; data in <code>/data/products/</code>). A product is a tree of parts:
+    </p>
+    <ul>
+      <li><strong>Packs</strong>: sheets and weighted configurations, as above. A sheet drawn more than once with unequal
+        card weights uses the linear average (error at most 0.02%); the simulation draws without repeats.</li>
+      <li><strong>Boxes and bundles</strong>: each part is valued on its own and the values are added (36 packs = 36 × one
+        pack). Cards included as such count at their price.</li>
+      <li><strong>Decks</strong>: every card MTGJSON lists counts, including the display commander. Tokens count at their own price like
+        any card; a token with no price anywhere counts 0 and is not counted as unpriced. Dice and other non-card items
+        count 0, and the page says so.</li>
+      <li><strong>Random choices</strong> (e.g. one of several decks) use their stated chances; without them, equal chances,
+        flagged as an assumption.</li>
+      <li><strong>Fixed contents</strong> (a deck with no booster, a Secret Lair) are worth the same every time: no chart
+        or chances.</li>
+    </ul>
+    <p>
+      Average value, sellable value and the top cards are exact. Typical value, ranges, chances and the chart come from
+      {count(th('montecarlo.N'))} simulated copies (fixed seed). Sealed prices come from the same sources as the CHK booster's.
+    </p>
+    <h3 id="typical-booster">The home page figure: the typical booster pack</h3>
+    <p>
+      The <a href="/">home page</a> answers "is opening packs worth it today?" with one number per market: the
+      <strong>median return of every priced booster pack</strong>. A pack counts when it is a booster pack of any kind
+      (play, draft, set, collector, older boosters), it passed the automatic checks, the market is shown for it, and the
+      market has a sealed price for it: exactly the packs whose return their own pages show. Its return is (average
+      value − sealed price) ÷ sealed price at the bulk threshold picked at the top (at 0, counting every card). Half of these packs return more than
+      the median, half less; with an even count it is the mean of the two middle returns. "Worth more" counts the packs
+      with a return above zero. Boxes, bundles and decks are left out: they are not what most readers mean by opening
+      packs, and their prices behave differently. Each market counts its own packs, so the two
+      figures cover different packs.
+    </p>
+    <h3 id="hidden-markets">When a market isn't shown</h3>
+    <p>
+      Missing prices are filled as for CHK (<a href="#prices">prices</a>). A market is not shown for a product when any
+      of three things holds:
+    </p>
+    <ul>
+      <li>more than {hide} of its value comes from cards with no price there, estimated with the other market's
+        converted price;</li>
+      <li>more than {hide} of the cards the product is expected to hold have no price in either market;</li>
+      <li>its value is 0.</li>
+    </ul>
+    <p>
+      The second test exists because a card with no price anywhere counts 0, so it never raises the first share: without
+      it a product with many unpriced cards would look complete. A token with no price counts 0 and is left out of both
+      shares. A hidden market shows "not available", the share, and the cards that matter most; the other market is
+      unaffected.
+    </p>
+    <h3 id="price-sanity">Sealed prices that are not used</h3>
+    <p>
+      A market's sealed price that is clearly not a real price is kept, struck through with the reason, but not used:
+      no return counted, no chance of beating it, no place in the home page's best returns, the rank lines or the median.
+      The cards' value is unchanged. Lists show an amber badge naming the reason (⚠ Price not used: {[...new Set(Object.values(groupCodes('not_used')).map((c: any) => c.label))].join(', ')}),
+      the price and the return it would give both struck through; the list of all products ranks such a product by that
+      struck return, so you can judge it yourself; the product page has
+      an amber box at the top with the full reason. The list of all products can hide these products. Four rules,
+      checked per market in this order:
+    </p>
+    <ol>
+      <li><strong>Under {th('MIN_PRICE')}.</strong> The price is under {th('MIN_PRICE')} (EUR on Cardmarket, USD on
+        TCGplayer), below any real price for a sealed product.</li>
+      <li><strong>Far below the cards' value.</strong> The cards inside are worth at least {times(th('MAX_VALUE_PER_PRICE'))}
+        the price. A product that cheap would be bought and opened, so the price is stale or mislisted. The other
+        direction, a price far above the cards, is the normal collector premium of old sealed product: it is not dropped,
+        only flagged for checking (<a href="#to-check">below</a>).</li>
+      <li><strong>The markets disagree.</strong> Both prices passed rules 1 and 2, but Cardmarket's price converted at the
+        day's ECB rate and TCGplayer's are more than {times(th('MAX_MARKET_RATIO'))} apart. We can't tell which is right,
+        so neither is used. Prices that failed 1 or 2 are not cross-checked.</li>
+      <li><strong>Cheaper than its parts.</strong> The product holds other sealed products (a display of 6 Duel Decks, a
+        set of 5 Intro Packs), each with a price on that market that passed the rules above, and its own price is under
+        {' '}{pct(th('MIN_PARTS_SHARE'), 0)} of what those parts cost together and under what its cards are worth. Anyone could buy it and sell the
+        parts for more than it costs, so the price is most likely that of one part, or stale.</li>
+    </ol>
+    <p>
+      <strong>No liquid market (a warning, the price is still used).</strong> A price is only worth trusting if you could
+      buy the product at about that price today. When the market shows no cheapest current offer, or the cheapest offer is
+      more than {times(th('MAX_LOW_PER_PRICE'))} the price, the product page and lists show "{lists.warning[0].label}" next to the price
+      and the return. A cheapest offer far <em>below</em> the price is not a warning: you can buy at or under the price.
+    </p>
+    <h3 id="to-check">Products to check</h3>
+    <p>
+      Some figures are not wrong by a rule but look odd enough that a person should look. The product page then has a grey
+      "To check" box naming the reason. Nothing changes: the numbers are the same with or without the box. The reasons:
+    </p>
+    <ul>
+      {lists.toCheck.map((c: any) => <li><strong>{c.label}.</strong> {c.why}</li>)}
+    </ul>
+    <h3 id="quarantine">Products held back</h3>
+    <p>
+      Each product is checked before it's published: every part must be supported, the exact value and the simulation
+      must agree within {th('Z_MAX')} standard errors, priced cards must carry at least {pct(1 - th('HIDE_SHARE'), 0)} of the value, and every part MTGJSON
+      lists must be found. A product that fails shows the reason and no numbers: never a wrong number. The reasons:
+      {' '}{lists.held.map((c: any) => c.label).join('; ')}.
+    </p>
+
+    <h2 id="rankings">Lists and rankings</h2>
+    <p>
+      The <a href="/products/">list of all products</a> shows one type at a time (booster packs; boxes and cases;
+      bundles; decks; collections such as box sets and Secret Lair drops), or all of them, on the market and at the bulk
+      threshold picked at the top, by return, value, sealed price, name or release date; it always states its order.
+      Each product page says where the product stands by return among its type, in the same order.
+    </p>
+    <p>
+      <strong>Types.</strong> They follow MTGJSON's product categories, with one correction: a "deck box" whose name has
+      the word Case or Display (a sealed display of theme decks, a case of starter kits) is listed with boxes and cases,
+      not with decks. The other deck boxes (sets of decks, World Championship deck boxes) stay with decks.
+    </p>
+    <p>
+      <strong>What qualifies.</strong> A product is ranked on a market when it passed the automatic checks, its figures
+      are shown on that market, the market has its own sealed price for it (never one converted from the other market:
+      a product without one is left out rather than guessed), and both that price and the value of its cards are at least
+      1 (EUR on Cardmarket, USD on TCGplayer), because below that a few cents swing the return wildly: a sealed price of
+      0.02, which some old or giveaway products show, would rank first with a return of thousands of percent. The value
+      in this rule counts every card, whatever the bulk threshold, so the same products are ranked at every threshold;
+      only their order changes. The home page's typical booster pack counts every priced pack, so it can count a few
+      more packs than the ranking. The list states how many products are not ranked, and why; they follow, A–Z.
+    </p>
+    <p>
+      <strong>Ties.</strong> Products are ranked on the figure as shown: the return to 0.1 point, the value and price to
+      the cent. Equal figures share a rank and the next rank is skipped (1, 2, 2, 4); tied products are listed A–Z. A
+      product page in the lower half says how far it is from the bottom ("16th worst"), counted the same way.
+    </p>
+    <p>
+      <strong>Chance worth more.</strong> For products with a random part (a booster pack, or boosters inside a box,
+      bundle or kit), the share of the {count(th('montecarlo.N'))} simulated copies whose cards, counting every card, are worth at least the
+      sealed price: how often opening one beats buying it, as opposed to the return, which is about the average copy. A
+      product with fixed contents (most decks, Secret Lair drops) holds the same cards every time, so it reads "fixed":
+      its value simply is or isn't above the price.
+    </p>
+
+    <h2 id="sources">Sources and versions</h2>
+    <ul>
+      <li>Data built {index.built ?? P.sources.prices_date} from MTGJSON version <code>{P.sources.mtgjson_version}</code>:
+        <code>AllPrintings</code> (cards, booster definitions and sealed products) and <code>AllPricesToday</code> (card
+        prices, dated {P.sources.prices_date}).</li>
+      <li>Cardmarket's public price guide{P.sources.guide_date ? `, dated ${P.sources.guide_date}` : ''}, for sealed prices
+        on Cardmarket and the <a href="#price-check">price-reliability</a> check; TCGplayer sealed prices from
+        <a href="https://tcgcsv.com/">tcgcsv.com</a>.</li>
+      <li>European Central Bank euro reference rates{fx ? ` (1 EUR = ${fx.usd_per_eur.toFixed(4)} USD on ${fx.date})` : ''},
+        only to fill missing or replaced prices and to compare the two markets.</li>
+      <li>Rebuilt by a scheduled GitHub Actions job once a day. No ads, no affiliate links, no sponsorship.</li>
+    </ul>
+
+    <h2 id="reproduce">Reproduce the numbers</h2>
+    <ul>
+      <li>The <a href={`/p/${CHK_ID}/`}>CHK booster page</a> and <a href={`/data/products/${CHK_ID}.json`}>its data
+        file</a>: every figure on this page, per market (format: <code>docs/product-schema.md</code>).</li>
+      <li><a href="/data/sets/chk.json">sets/chk.json</a>: the cards of each sheet, as keys into the card table in
+        <code>/data/cards/</code> (name, rarity and the price used in each market).
+        <a href={`/data/history/${CHK_ID}.jsonl`}>History file</a>: one line of summary figures per day.</li>
+      <li>Source code: <a href={REPO}>github.com/giannicasellaoriginal/mtg-ev</a>. With Python 3.12, run
+        <code>pip install -r pipeline/requirements.txt</code>, then <code>python pipeline/build_products.py {CHK_ID}</code>.
+        On the same data the output is identical, including the simulation (fixed seed).</li>
+    </ul>
+
+    <h2 id="assumptions">Assumptions</h2>
+    <ul>
+      <li>Card value is Cardmarket's Price Trend or TCGplayer's Near Mint Market Price. What a seller receives, or a buylist
+        pays, is usually lower.</li>
+      <li>No marketplace fees, payment fees or shipping are deducted. A realistic fee model may be added later.</li>
+      <li>The bulk thresholds are a judgement of what's worth selling singly, the same number in each market's own currency.</li>
+      <li>Missing prices: converted from the other market, otherwise 0 (see <a href="#prices">prices</a>).</li>
+    </ul>
+
+    <h2 id="limitations">Limitations</h2>
+    <ul>
+      <li><strong>Uniform sampling, not real print sheets.</strong> Cards are drawn uniformly from each rarity sheet. Real
+        2004 packs came from physical print sheets with collation patterns and possible over- and under-printing, which this
+        model ignores. That affects which commons appear together, not each card's average frequency.</li>
+      <li>Foil rates come from MTGJSON's booster weights, which are estimates.</li>
+      <li>Prices are a daily snapshot. Thinly traded cards, especially old foils, can have noisy or stale prices (see
+        <a href="#price-check">price reliability</a>). Example: the foil Sensei's Divining Top had a Cardmarket Price Trend
+        of €78.80 while its 1-day average was €105.45, and TCGplayer showed no sales of it in the previous 3 months.</li>
+      <li>Simulated figures carry a little sampling noise; the exact averages don't.</li>
+      <li>The figures describe the cards' value, not the price of a sealed pack.</li>
+    </ul>

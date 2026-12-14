@@ -1,7 +1,7 @@
 # Product data contract (schema 3, v0.5)
 
 The interface between the engine (`pipeline/`), the verifier (`pipeline/verify/`) and the site (`site/`). Change it
-only with the PM's agreement, and record the change in DECISIONS.md.
+only with the PM's agreement, and record the change in `pipeline/DECISIONS.md`.
 
 ## Ids
 - **Product id**: `<set code lowercase>-<slug>`, from the MTGJSON `sealedProduct` name with the set name removed,
@@ -11,14 +11,30 @@ only with the PM's agreement, and record the change in DECISIONS.md.
 ## Files (under `data/out/`)
 | File | Content | Target size |
 |---|---|---|
-| `index.json` | one row per product: id, name, set, category, kind, status, per market {value, sellable_1/_2/_5 (sellable value at bulk threshold 1, 2, 5; DECISIONS 99), median, pack_price, return, share_worth_more} | ≤ 1 KB per product |
+| `index.json` | one row per product: id, name, set, category, kind, status, per market {value, sellable_1/_2/_5 (sellable value at bulk threshold 1, 2, 5; DECISIONS 99), median, pack_price, return, share_worth_more, share_worth_more_1/_2/_5 (119)} | ≤ 1 KB per product |
 | `products/<id>.json` | everything one product page shows (below) | ≤ 30 KB |
 | `cards/<xx>.json` | the ONE card table (v0.7 prep, DECISIONS 79), 256 files by the first two characters of the card key `<uuid>:<finish>`: name, number, set, rarity, price per market, `converted` flags | ~0.1 MB each |
 | `sets/<set>.json` | the sheets (key, weight) and decks (slot, key, count) of this set's products; keys point into `cards/` | per set |
 | `history/<id>.jsonl` | one line per price date: per market {value, sellable_by{1,2,5}, foil, median, p10, p90, pack_price, priced, converted, total} + usd_per_eur | ≤ 400 B per line |
 | `status.json` | build date, counts, quarantined products with reasons | small |
+| `rules.json` | the rules the site explains, from the pipeline's constants (below) | small |
 
-`chk.json` stays as it is until the site's CHK page moves to the template (v0.5 step 4); after that it's removed.
+The CHK-only `chk.json` and its histories are retired (DECISIONS 110): the methodology's worked example reads
+`products/chk-booster-pack.json`, `sets/chk.json`, `cards/` and `history/chk-booster-pack.jsonl`. That history's lines
+before 2026-12-10 carry `"source": "backfill"` (or `"daily"` for 2026-12-09) and `pack_price: null`: they were
+converted once from the retired pipeline's history.
+
+## `rules.json`
+Written by every build from the module constants (`pipeline/products/rules.py`); the site reads thresholds and labels
+here and never restates them.
+```
+schema: 3
+thresholds: {"<module>.<CONSTANT>": value}   e.g. "price_sanity.MAX_VALUE_PER_PRICE": 10.0, "product.HIDE_SHARE": 0.1,
+            "product.THRESHOLDS": [0, 1, 2, 5] (bulk), "montecarlo.N": 100000 (names as in measure.py --set)
+codes: {group: {code: {label, why?}}}   groups: not_used, warning, to_check (label + why, one sentence each),
+       hidden_market, quarantine, skipped, notes (label only)
+markets: {market: {name, currency, symbol, measure, price_basis}}
+```
 
 ## `products/<id>.json`
 ```
@@ -30,9 +46,11 @@ markets.<cardmarket|tcgplayer>:
   currency, price_basis, value (exact expected value, full prices),
   sellable_by {"0","1","2","5"}: exact value excluding bulk at each threshold ("0" = nothing is bulk = value; default, DECISIONS 76),
   mc: {n, seed, mean, stderr, z, median, p10, p90, hist {edges, shares}, tails {ref: P(value > ref)},
-       zero_share_by {"0","1","2","5"}}         # packs and composites with random parts only
+       sellable_by {"0","1","2","5": {mean, stderr, z, median, p10, p90, hist_shares*, tails*}},
+       zero_share_by {"0","1","2","5"}, sellable_hist_range [lo, hi]*}   # packs and composites with random parts only
+       # * thresholds 1, 2, 5 only (DECISIONS 119); "0" = the top-level hist and tails
   pack_price: {value, measure, low, date, source, source_url, share_worth_more (P(value >= price)), share_worth_more_by {"0","1","2","5"}: same with the sellable value at each threshold} | null
-  coverage: {priced, converted, missing, total, value_share_unpriced}
+  coverage: {priced, converted, missing, total, value_share_unpriced, missing_card_share}
   slots: [{sheet or part, expected_cards, avg_value, contribution}]   # "where the value is"
   top: [{key, contribution, share, expected_copies}] (top 10), foil_value, top10_share
 ```
@@ -47,7 +65,7 @@ markets.<cardmarket|tcgplayer>:
 
 ## Additions accepted in v0.5 (from the engine)
 - Per market: `shown` (false when DECISIONS 70 hides it), `reasons`, `unpriced_top` (largest unpriced cards),
-  `expected_cards`. Per product: `notes` (e.g. "assumed equal chances", "tokens count 0").
+  `expected_cards`. Per product: `notes` (e.g. "assumed equal chances").
 - `sets/<set>.json` rows also carry sheet and deck membership.
 - History line target raised to ≤ 600 B (it's about 470 B).
 - Product ids strip the set's name from the MTGJSON product name, so a few ids are clumsy (e.g.
@@ -119,3 +137,57 @@ parts sum to the product's, odds in [0, 1] and summing to 1.
 - **New `pack_price_not_used` code `illiquid`** (both markets; replaces `no_offers`): the price's `low` (cheapest
   current offer) is null, or more than 3× the price (`price_sanity.MAX_LOW_PER_PRICE`). The index row shows it as
   `markets.<m>.price_not_used: "illiquid"`. No new fields.
+
+## Changes in v0.8 (Ada): illiquid is a warning; the "to check" flag (DECISIONS 107, 108)
+No schema bump (additive, like 87/97/104).
+- **`markets.<m>.pack_price.warning`** (optional): `{code, message}` when the price is used but doubtful. Only code
+  today: `illiquid` (the cheapest current offer is missing or > 3× the price; no longer a `pack_price_not_used`
+  code). The price is used as normal: `return`, `share_worth_more*`, history, rankings. The message does not start
+  with "not used". A warned price counts as used for `markets_disagree` and `price_below_parts` (either may then drop
+  it, and then the warning goes: the not-used code replaces it).
+- **`index.json`** market rows: `price_warning: "illiquid"` when the above applies (absent otherwise; never together
+  with `price_not_used`). Row top level: `to_check: ["price_above_parts"]` (codes, each once) only when non-empty.
+- **`to_check`** (product document, top level, optional, absent when empty): `[{code, market, price, contents_price,
+  ratio, message}]`, one entry per market. Code `price_above_parts`: the used sealed price is more than 2×
+  (`price_sanity.MAX_PARTS_RATIO`) `contents_price` = Σ count × part's used price + max(0, product value − Σ count ×
+  part's value). `ratio` = price / contents_price (2 decimals), `contents_price` rounded to cents. No price changes.
+- **`status.json`**: `counts.price_warnings`, `counts_by_reason.price_warnings {code: n}`, `price_warnings: [{id,
+  market, code, value}]`; `counts.to_check`, `to_check: [{id, name, set, codes}]` (kept in `status_all.json`).
+
+## Changes in v0.8 (Ada): unused price, groups, card labels (DECISIONS 117, 118)
+- **`index.json`** market rows: `unused_price` and `unused_return` ((value - price) / price, as `return`) next to
+  `price_not_used`; the product document already holds the price in `pack_price_not_used.value`. Row top level:
+  `groups: ["main" | "secret_lair"]` (possibly empty); product `set.type` (MTGJSON set type) added for it.
+  `rules.json`: `groups: {group: {label}}`.
+- **`cards/<xx>.json`** rows: `finish_label` (string; foil/etched keys only) and `frame` (string), both omitted if absent.
+
+## Changes in v0.8 data round (Ada): Quinn's audit (DECISIONS 112–114)
+- **`markets.<m>.coverage.missing_card_share`** (112): share of the expected cards with no price in either market.
+  A market is also hidden (`shown: false`, reason `too_many_unpriced`) when it is > 0.10 or the value is 0.
+- **Card price far from its own market** (113, replaces 109's Cardmarket-only spike): product note code
+  `card_price_replaced` (was `card_price_spike`); card rows `spike: {<market>: {was, low, ref, dir: "above" | "below",
+  used: <other market> | "low" | "ref", price}}` (was Cardmarket only, `{trend, low, avg30, avg1, avg7, used, price}`);
+  `status.json` `counts.card_price_spikes` (both markets), `counts_by_reason.card_price_spikes` keyed
+  `<market>_<above|below>`. A price far below its signals is never replaced (`dir` is always `above`): product note
+  `card_price_kept_low` `{code, card, message}`; `to_check` entry `card_price_low` `{code, market, value, added,
+  message}` when those cards at their lowest other signal would add ≥ 10% (`spikes.LOW_FLAG_SHARE`) to the value.
+- **New `to_check` codes** (114; same list, index row and status as 108): `price_far_above_value` `{code, market,
+  price, value, ratio, message}` (used price > 5× the cards' value); `markets_apart` `{code, market: null, ratio,
+  message}` (both used prices 2–10× apart). Order: 108's, then 114's price checks.
+- **Tokens** (115): `markets.<m>.coverage.unpriced_tokens` = card entries that are tokens with no price in either
+  market (valued 0, not counted in `missing` or the unpriced shares). The product note code `tokens` is gone.
+
+## Changes in v0.8 (Ada): distributions at every bulk threshold (DECISIONS 119)
+No schema bump (additive). From the same simulated draws as the full value (so draw by draw sellable ≤ full, and
+threshold 5 ≤ 2 ≤ 1):
+- **`mc.sellable_by.<1|2|5>`** add `hist_shares` (50 shares, 4 decimals) and `tails` {ref: P(sellable > ref)} (same
+  refs as the top-level `tails`, 4 decimals). The median, p10, p90 were already there. `"0"` is unchanged (no hist:
+  the top-level `hist` and `tails` are threshold 0, identical to before).
+- **`mc.sellable_hist_range`** `[lo, hi]`: one log scale for the three thresholds; bin k runs from edge k to edge k + 1,
+  edge k = lo × (hi / lo)^(k / 50); lo = the smallest non-zero sellable draw (at least 0.01), hi = the largest. Draws
+  worth 0 are not in `hist_shares` (they sum to 1 − `zero_share_by.<t>`); draws under lo (never) or over hi (never)
+  would count in the first or last bin. Edges are not listed, to keep the file small.
+- `pack_price.share_worth_more_by` was already per threshold; **`index.json`** market rows add `share_worth_more_1`,
+  `_2`, `_5` next to `share_worth_more` (null when it is).
+- **`rules.json`** thresholds add `spikes.SUPPORT_RATIO` (1.5), `spikes.MIN_GAP` (0.25):
+  DECISIONS 113's refinement (a Cardmarket price backed by recent sales, or a change under 0.25, is not replaced).

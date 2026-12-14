@@ -7,15 +7,16 @@
 import Base from '../../layouts/Base.astro';
 import Info from '../../components/Info.astro';
 import { MARKET_LABEL } from '../../lib/products';
-import { CUR, MARKETS, SHORT, rows, sets } from '../../lib/sets';
-import { STEP, TYPES, TYPE_TAB, byReturn, rowHtml, sayReturn, typeCount } from '../../lib/plist';
+import { BK, CUR, MARKETS, SHORT, fig, rows, sets } from '../../lib/sets';
+import { BADGE } from '../../lib/badge';
+import { QUICK, STEP, TYPES, TYPE_TAB, byReturn, quickCount, rowHtml, sayReturn, typeCount } from '../../lib/plist';
 
 const setNames = new Map([...sets().values()].map((s) => [s.code, s.name]));
 const T = 'packs';
 const views = MARKETS.map((k) => {
   const { ranked, rest, total } = byReturn(T, k);
   const list = ranked.concat(rest).slice(0, STEP);
-  return { k, html: list.map((r) => rowHtml(r, k, setNames)).join(''), say: sayReturn(T, MARKET_LABEL[k], CUR[k], ranked.length, rest.length, list.length), total };
+  return { k, html: list.map((r) => rowHtml(r, k, setNames)).join(''), say: sayReturn(T, MARKET_LABEL[k], CUR[k], ranked.length, rest.length, list.length, ranked.filter((r) => fig(r, k)!.nu).length), total };
 });
 const SORTS = [['return', 'Return'], ['value', 'Value'], ['price', 'Price'], ['name', 'Name'], ['newest', 'Newest']];
 ---
@@ -35,6 +36,9 @@ const SORTS = [['return', 'Return'], ['value', 'Value'], ['price', 'Price'], ['n
   <input type="checkbox" id="fold" class="fold" />
   <label for="fold" class="foldb">Sort and filter</label>
   <div class="pctl">
+    <p class="mklinks" id="chips">Show: {QUICK.map(([q, label]) => (
+      <a href={`/products/?${q === 'to_check' ? 'tocheck=1' : `group=${q}`}`} data-q={q} data-l={label}>{label} <span>{quickCount(q, T).toLocaleString('en-US')}</span></a>
+    ))}</p>
     <p class="mklinks" id="sorts">Sort: {SORTS.map(([s, label]) => (
       <a href={s === 'return' ? '/products/' : `/products/?sort=${s}`} data-s={s} aria-current={s === 'return' ? 'page' : undefined}>{label}</a>
     ))} <a id="rev" href="/products/?rev=1">Reverse order</a></p>
@@ -44,24 +48,25 @@ const SORTS = [['return', 'Return'], ['value', 'Value'], ['price', 'Price'], ['n
   <p id="say" class="say">{views.map((v) => <span class={SHORT[v.k]}>{v.say}</span>)}</p>
   <p class="note nojs">Without JavaScript this list counts every card (bulk threshold 0) whatever the setting at the top.</p>
   <div class="scroll">
-    <table id="pt" class="plist pl">
+    <table id="pt" class="plist pl" data-bk={JSON.stringify(BK)} data-badge={JSON.stringify(BADGE)}>
       <thead><tr>
         <th>Product</th>
         <th>Set</th>
         <th>Sealed<Info id="t-sealed" label="sealed price" more="pack-price">
           What one sealed copy sells for on the chosen market, from that market's own price data (never converted).
-          "–" = no sealed price there. ⚠ = a price we don't use (no liquid market, or clearly not a real price): tap it
-          for why. "Hide products without a usable sealed price" hides both.
+          "No price" = no sealed price there. "⚠ Price not used" = a price we don't use (clearly not a real price): it and
+          its return are struck through, tap the badge for why. "Hide products without a usable sealed price" hides both.
         </Info></th>
         <th>Value<Info id="t-value" label="value" more="average-value">
           What the cards inside are worth on average at the chosen market's prices, cards under the bulk threshold picked at
           the top counting 0.
-          "n/a" = not shown on that market (too many unpriced cards); "held back" = it failed a check.
+          "Not shown" = not shown on that market (too many unpriced cards) or held back by a check: tap the badge for why.
         </Info></th>
         <th>Return<Info id="t-ret" label="return" more="rankings">
           (Value − sealed price) ÷ sealed price, at the bulk threshold picked at the top. The bar shows the value against
           the price: the tick marks the price, the bar ends at twice the price. Ranked by return only with a sealed price
-          and a value (counting every card) of at least 1 EUR or USD; the others follow, A–Z.
+          and a value (counting every card) of at least 1 EUR or USD; the others follow, A–Z. A struck-through return is
+          the one a sealed price we don't use would give: those products are ranked by it, but don't trust it.
         </Info></th>
       </tr></thead>
       {views.map((v, i) => <tbody id={i === 0 ? 'pb' : undefined} class={`st ${SHORT[v.k]}`} set:html={v.html} />)}
@@ -82,6 +87,8 @@ const SORTS = [['return', 'Return'], ['value', 'Value'], ['price', 'Price'], ['n
 .pctl .mklinks{margin:0;border:0;padding:0}
 .mklinks a[aria-current]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent);font-weight:600}
 .mklinks #rev{border-style:dashed}
+#chips a span{color:var(--faint);font-variant-numeric:tabular-nums;margin-left:.15rem}
+#chips a[aria-current] span{color:var(--accent)}
 .usable{display:inline-flex;align-items:center;gap:.4rem;font-size:var(--t-sm);color:var(--muted);cursor:pointer;min-height:24px}
 .usable input{width:1rem;height:1rem;margin:0;accent-color:var(--accent)}
 #pq{flex:1 1 14rem;max-width:22rem;font:inherit;font-size:var(--t-sm);padding:.45rem .6rem;border:1px solid var(--line);border-radius:var(--r);background:var(--bg);color:var(--fg)}

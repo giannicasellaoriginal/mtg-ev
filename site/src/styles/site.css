@@ -1,14 +1,14 @@
 /* ---- Design tokens (v0.4, direction "clean data"): neutral greys, one accent, numbers as heroes ---- */
 :root{color-scheme:light dark;
   --bg:#fbfbfa;--surface:#f2f2ef;--raised:#fff;--fg:#15171a;--muted:#5c626c;--faint:#80868f;--line:#e3e3df;--line2:#cbccc6;
-  --accent:#2a4fc4;--accent-soft:#e7ecfa;--accent2:#3d4148;--warn:#c2410c;--nu:#7a4100;--nu-bg:#fdf1d3;--nu-line:#b07a12;
+  --accent:#2a4fc4;--accent-soft:#e7ecfa;--accent2:#3d4148;--nu:#7a4100;--nu-bg:#fdf1d3;--nu-line:#b07a12;
   --plot:#fff;--grid:#e8e8e4;--grid2:#cbccc6;
   --t-xs:.75rem;--t-sm:.875rem;--t-md:1.125rem;--t-lg:1.375rem;--t-xl:1.75rem;--t-2xl:clamp(2rem,4.5vw,2.75rem);--t-hero:clamp(3.25rem,9vw,5rem);
   --s1:.25rem;--s2:.5rem;--s3:.75rem;--s4:1rem;--s5:1.5rem;--s6:2rem;--s7:3rem;--s8:4.5rem;
   --w:960px;--r:6px}
 @media (prefers-color-scheme:dark){:root{
   --bg:#101114;--surface:#191b1f;--raised:#1f2227;--fg:#ecedef;--muted:#a3a9b2;--faint:#7c838d;--line:#26292f;--line2:#3a3e46;
-  --accent:#93abff;--accent-soft:#1c2442;--accent2:#c9ccd2;--warn:#fb923c;--nu:#f6c35b;--nu-bg:#2e2410;--nu-line:#a87a1c;
+  --accent:#93abff;--accent-soft:#1c2442;--accent2:#c9ccd2;--nu:#f6c35b;--nu-bg:#2e2410;--nu-line:#a87a1c;
   --plot:#16181c;--grid:#2a2d33;--grid2:#41454e}}
 *{box-sizing:border-box}
 body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--fg);background:var(--bg);-webkit-font-smoothing:antialiased}
@@ -26,6 +26,8 @@ h4{font-size:1rem;font-weight:650;margin:var(--s6) 0 var(--s3)}
 .built{color:var(--faint);font-size:var(--t-xs)}
 .kicker{font-size:var(--t-xs);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin:0 0 var(--s2)}
 /* ---- Header ---- */
+.skip{position:absolute;left:var(--s2);top:-4rem;z-index:3;padding:var(--s2) var(--s4);background:var(--raised);border:1px solid var(--accent);border-radius:var(--r)}
+.skip:focus{top:var(--s2)}
 header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2) var(--s5);min-height:4rem;border-bottom:1px solid var(--line)}
 header a{color:inherit;text-decoration:none}
 .brand{font-weight:700;font-size:1.0625rem;letter-spacing:-.02em;display:inline-flex;align-items:center;gap:.5rem}
@@ -64,17 +66,25 @@ header{position:relative}
 :is(.info,.nub) .tip{position:absolute;left:0;right:0;z-index:2;max-width:34rem;margin-top:.4rem;padding:.75rem .9rem;background:var(--raised);color:var(--fg);border:1px solid var(--line2);border-radius:8px;box-shadow:0 8px 24px -6px rgb(0 0 0/.18);font-size:var(--t-sm);font-weight:400;line-height:1.5;letter-spacing:0;text-transform:none;text-align:left;white-space:normal}
 @media (prefers-color-scheme:dark){:is(.info,.nub) .tip{box-shadow:0 8px 28px -6px rgb(0 0 0/.6)}}
 .tip .more{display:block;margin-top:.5rem;font-weight:500}
-/* ---- Sealed price not used (lib/nu.ts, DECISIONS 105): one warning colour (amber, AA in light and dark), always
-   "⚠ words", a native <details> whose summary is the badge and whose tip says why ---- */
+/* ---- The badge for no number (lib/badge.ts, DECISIONS 105, 117): amber "⚠ words" for a price not used, grey (.g) for
+   no price or not shown; a native <details> whose summary is the badge and whose tip says why ---- */
 .nub{display:inline-block;vertical-align:baseline}
 .nub summary{display:inline-flex;align-items:center;min-height:24px;list-style:none;cursor:pointer;padding:.05rem .45rem;border:1px solid var(--nu-line);border-radius:var(--r);background:var(--nu-bg);color:var(--nu);font-size:var(--t-xs);font-weight:600;line-height:1.3;white-space:nowrap}
 .nub summary::-webkit-details-marker{display:none}
 .nub summary span{margin-left:.3rem;font-weight:400}
 .nub summary:focus-visible{outline:2px solid var(--nu);outline-offset:1px}
 .nub[open] summary,.nub summary:hover{border-color:var(--nu)}
+.nub.g summary{border-color:var(--line2);background:var(--surface);color:var(--muted)}
+.nub.g[open] summary,.nub.g summary:hover{border-color:var(--muted)}
+.nub.g summary:focus-visible{outline-color:var(--muted)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.plist s{color:var(--muted)}
+.plist td>[style]:has(s)::after{opacity:.4}
 .nubox{margin:var(--s4) 0;padding:var(--s3) var(--s4);border:2px solid var(--nu-line);border-radius:var(--r);background:var(--nu-bg);font-size:var(--t-sm);max-width:60rem}
 .nubox strong:first-child{color:var(--nu)}
 .nubox p{margin:0}
+.tcbox{margin:var(--s4) 0;padding:var(--s3) var(--s4);border:2px solid var(--line2);border-radius:var(--r);background:var(--surface);font-size:var(--t-sm);max-width:60rem}
+.tcbox p{margin:0 0 var(--s2)}.tcbox ul{margin:0;padding-left:var(--s5)}
 /* ---- Footer ---- */
 footer{margin-top:var(--s8);padding-top:var(--s5);padding-bottom:var(--s7);border-top:1px solid var(--line);color:var(--faint);font-size:var(--t-xs);line-height:1.6}
 footer p{margin:.5rem 0;max-width:80ch}
@@ -94,7 +104,6 @@ caption{text-align:left;font-weight:600;padding:.25rem 0}
 /* ---- Misc ---- */
 .muted{color:var(--muted);font-size:.85em;font-weight:400}
 .nw{white-space:nowrap}
-.warn{color:var(--warn);font-weight:600}
 .btn{display:inline-block;margin-top:.5rem;padding:.25rem .6rem;border:1px solid var(--accent);border-radius:var(--r);text-decoration:none}
 .panel h3[id]{scroll-margin-top:1rem}
 /* ---- Mobile ---- */
@@ -130,7 +139,7 @@ abbr.na{cursor:help;border-bottom:1px dotted var(--faint)}
 .srch li a{display:block;padding:.35rem .75rem;color:inherit;text-decoration:none}
 .srch li a:hover,.srch li a:focus{background:var(--accent-soft)}
 header .srch{flex:1 1 12rem;max-width:20rem}
-/* ---- v0.7 lists: set pages, /sets/, "Also in this set" (DECISIONS 83) ---- */
+/* ---- v0.7 lists: set pages, "Also in this set" (DECISIONS 83) ---- */
 nav.crumb a{color:var(--muted)}
 .hl{font-size:var(--t-md);color:var(--muted);max-width:60ch;margin:0 0 var(--s4)}
 .hl strong{color:var(--fg);font-weight:600;font-variant-numeric:tabular-nums}

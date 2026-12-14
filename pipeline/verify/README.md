@@ -1,7 +1,7 @@
 # pipeline/verify: independent reference and golden values (v0.5 prep)
 
-An independent reference for the all-products engine. It shares no code with `pipeline/ev.py` or
-`pipeline/build_data.py`. Snapshot: MTGJSON 5.3.0+20261210, card prices of 2026-12-10, Cardmarket guide of 2026-12-09,
+An independent reference for the all-products engine; it shares no code with the engine.
+Snapshot: MTGJSON 5.3.0+20261210, card prices of 2026-12-10, Cardmarket guide of 2026-12-09,
 tcgcsv fetched 2026-12-10.
 
 | file | what |

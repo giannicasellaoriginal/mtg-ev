@@ -19,9 +19,9 @@ const amt = (v: number, cur: string) => money(v, cur, v >= 100 ? 0 : 2);
 const per = MARKETS.flatMap((k) => BK.map((t) => ({ k, t, cls: vc(k, t), ...packReturns(k, t) })));
 const tiles = GROUPS.map((g) => ({
   g: g.key, title: TYPE_TITLE[g.key], n: typeCount(g.key), noun: GROUP_NOUN[g.key],
-  best: MARKETS.flatMap((k) => perT(k, (t) => byReturn(g.key, k, t).ranked.slice(0, 3).map((r) => { const f = fig(r, k, t)!; return `${r.id} ${f.value} ${f.ret}`; }).join()).map(({ cls, t }) => {
-    const { ranked } = byReturn(g.key, k, t);
-    return { k, cls, n: ranked.length, es: ranked.slice(0, 3).map((r) => ({ r, ...fig(r, k, t)! })) };
+  best: MARKETS.flatMap((k) => perT(k, (t) => byReturn(g.key, k, t).used.slice(0, 3).map((r) => { const f = fig(r, k, t)!; return `${r.id} ${f.value} ${f.ret}`; }).join()).map(({ cls, t }) => {
+    const { used } = byReturn(g.key, k, t);
+    return { k, cls, n: used.length, es: used.slice(0, 3).map((r) => ({ r, ...fig(r, k, t)! })) };
   })),
 }));
 ---
