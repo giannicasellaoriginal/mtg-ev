@@ -116,8 +116,7 @@ only with colour. Existing colours only.
 - Accessibility: the pill and "≥" are text (screen readers say "at least"), not only an icon.
 
 **U3.6 Release day**
-- The product becomes normal: market prices, rankings, charts. **Open (user):** keep one line "Before release we
-  counted at least €25.21" on its page?
+- The product becomes normal: market prices, rankings, charts. No "before release" line is kept (user, 14 Dec).
 
 **U3.7 Methodology**
 - A short section: what "upcoming" means, the cheapest-printing rule, new cards at 0, no pre-order prices, and why
