@@ -25,9 +25,9 @@ const reason = (m.reasons ?? []).map((r: any) => r.message.replace(/^not availab
     <div class="deal">
       <div class="kicker"><Fragment set:html={badge('hid', m.reasons?.[0]?.code ?? '')} /></div>
       <div class="deal-say">Not available on {label}: {undated ? undatedLabel : reason}.
-        <Info id={id('hidden')} label="not available" more={undated ? 'prices' : 'hidden-markets'}>
+        <Info id={id('hidden')} label="not available" more="not-shown">
           {undated ? `A price without a date could be old, so ${label}'s prices are left out until its file states one. ${other}'s are unaffected.` : <>When cards with no {label} price carry more than {pct(th('HIDE_SHARE'), 0)} of the value (estimated with their {other} price,
-          converted), the {label} figures would mostly be guesses, so they're not shown. The {other} panel uses its own
+          converted), or more than that share of the cards has no price on either market, the {label} figures would mostly be guesses, so they're not shown. The {other} panel uses its own
           prices and is unaffected.</>}
         </Info></div>
     </div>
@@ -37,7 +37,7 @@ const reason = (m.reasons ?? []).map((r: any) => r.message.replace(/^not availab
         Prices from {prettyDate(priceDates(p.sources)[k]!)} ·
         {cov.missing + cov.converted === 0 ? 'every card priced' : `${(cov.missing + cov.converted).toLocaleString('en-US')} of ${cov.total.toLocaleString('en-US')} cards without a ${label} price`}
         <Info id={id('asof')} label="prices" more="prices">
-          Each card is valued at its {m.price_basis}, and never below its cheapest listing. Updated once a day.
+          Each card is valued at its {m.price_basis}, and never below its cheapest listing. Rebuilt at least once a day.
           {cov.converted > 0 && ` ${cov.converted} cards have no ${label} price, so they use their ${other} price converted at ${fxText}.`}
           {cov.missing > 0 && ` ${cov.missing} cards have no price anywhere and count as worth nothing${unpriced.length ? '; the ones that matter most are listed at the bottom' : ''}.`}
           {cov.value_share_unpriced > 0 && <span class="bk bk-0"> Cards without a {label} price carry about {pct(cov.value_share_unpriced)} of the value.</span>}
@@ -64,7 +64,7 @@ const reason = (m.reasons ?? []).map((r: any) => r.message.replace(/^not availab
           })}
           <div class="note deal-note">
             {pp.measure} on {label}, <span class="nw">{prettyDate(pp.date)}.
-            <Info id={id('pack')} label="sealed price" more="pack-price">
+            <Info id={id('pack')} label="sealed price" more="prices">
               What one sealed {noun.one} sells for: {label}'s {pp.measure} on {prettyDate(pp.date)}
               {pp.low != null && <>(lowest offer {money(pp.low, c)})</>}, from the <a href={pp.source_url} rel="noopener noreferrer">{pp.source}</a>.
               Sealed prices can rest on few sales, and unopened product often carries a collector's premium. The return
@@ -74,14 +74,14 @@ const reason = (m.reasons ?? []).map((r: any) => r.message.replace(/^not availab
         </div>
       ) : nu ? (
         <div class="note"><Fragment set:html={badge('nu', nu.code)} /> Sealed price <Fragment set:html={struck(money(nu.value, c))} />{urets.map((v) => <span class={v.cls}>, return <Fragment set:html={struck(fmtRet(uretAt(Number(v.key))!))} /></span>)} not used (the warning at the top says why): that return is what the price would give, not a result we stand behind. The value of the cards is.
-          <Info id={id('pack')} label="sealed price not used" more="price-sanity">
+          <Info id={id('pack')} label="sealed price not used" more="not-shown">
             A sealed price is not used when it is not a price you could buy at: under {th('MIN_PRICE')}, the cards inside worth {times(th('MAX_VALUE_PER_PRICE'))} the price or
-            more, with no current listing on its market, far from the other market's ({times(th('MAX_MARKET_RATIO'))} or more), or under {pct(th('MIN_PARTS_SHARE'), 0)} of what its sealed parts cost.
+            more, with no current listing on its market, more than {times(th('MAX_MARKET_RATIO'))} apart from the other market's, or under both its cards' value and {pct(th('MIN_PARTS_SHARE'), 0)} of what its sealed parts cost.
             We keep it here so you can see what was ignored.
           </Info></div>
       ) : (
         <div class="note"><Fragment set:html={badge('none')} /> No sealed price on {label} today, so the return isn't shown; the value of the cards is.
-          <Info id={id('pack')} label="sealed price" more="pack-price">
+          <Info id={id('pack')} label="sealed price" more="prices">
             The sealed price comes from {label}'s own price data. When it has none for this product, the page shows only
             what the cards inside are worth.
           </Info></div>

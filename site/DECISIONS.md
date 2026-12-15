@@ -7,7 +7,7 @@ and its long form goes to the history file. Never two versions of a rule.
 ## Basics
 - Astro static site; system fonts; SVG favicon only; light/dark; Fan Content Policy text verbatim; no ads, affiliate
   links, logins, Wizards logos or card images (13, 17, 18, 37).
-- **Trust:** every number has an ⓘ linking to its methodology section; every list states its order (26, 60, 83).
+- **Trust:** every number has an ⓘ that explains it and links to its methodology section; every list states its order (26, 60, 83).
 - **Speed:** Lighthouse mobile ≥ 90 (95 preferred), A11y/BP/SEO 100, CLS ≤ 0.02, no third-party requests; JS only
   where it helps the reader, deferred, numbers render without it. `check.mjs`: correctness checks, and a page type
   fails when its largest page is > 2× its baseline (92, 103).
@@ -37,8 +37,8 @@ and its long form goes to the history file. Never two versions of a rule.
   ≥ 1) uses the full value, so only the order changes with the threshold (86, 101).
 - **Every value figure follows the threshold (128):** also foil value, top-10 weight (the same 10 cards, those under it add 0), slot cards and
   average, history chart; "–" when the data lacks the figure, never the one of 0. Fixed on purpose: card and sealed prices, the inputs of a
-  hidden market, the methodology's worked example. An amount of threshold has its currency (€0 / $0).
-- **Collector's note (129):** product pages with `pack_era` show rules.json's sentence above the bulk reminder, linking to `/methodology/#pack-era`.
+  hidden market. An amount of threshold has its currency (€0 / $0).
+- **Collector's note (129):** product pages with `pack_era` show rules.json's sentence above the bulk reminder, linking to `/methodology/#not-shown`.
 - **One badge for "no number" (117):** `lib/badge.ts`, the same in `products.js` (templates and rules.json labels as
   `data-badge`): grey "No price"; amber "⚠ Price not used: <reason>" with the unused price and its return struck
   through (`<s>`, "not used" for screen readers); grey "Not shown: <reason>" (market hidden, or product held back). Each
@@ -57,7 +57,10 @@ and its long form goes to the history file. Never two versions of a rule.
   A null date is never replaced by another: the market reads "Not shown" with the label of `price_date_unknown`.
 - **Card tags (118):** at most two pills after a card name (`CardTags.astro`): finish (`finish_label`, else FOIL / ETCHED), then `frame`; full words in the title.
 - **Rules (116):** every threshold, market name and code label is read from `rules.json` (`lib/rules.ts`: data dir, else
-  `data/out/`; the build fails if missing); methodology and tips build their numbers from it; `products.js` gets them as `data-*`.
+  `data/out/`; the build fails if missing); methodology and tips build their numbers from it (old data without the old-pack dates: the page leaves the year out); `products.js` gets them as `data-*`.
+- **Methodology (130, user):** `/methodology/` is for a player: six sections, at most 900 words, no example figures, no repo talk; the
+  ⓘ links use only its ids (`check.mjs` fails a link without one). Formulas and edge cases: `docs/methodology.md`, linked at its end. A
+  detail that only a tip needs stays in the tip.
 - **Upcoming products (121):** own page `/upcoming/` (the `/products/` list code and products.js, `data-src|base|def`; data `/data/upcoming.json`);
   never on `/products/`, set pages (one line "N upcoming products in this set →"), tiles or rank lines. Sealed = official price; value and return
   are floors: "≥" (sr "at least") plus the grey Estimate pill, per bulk threshold; ranked among upcoming only. Grey tag "Upcoming" / "Just

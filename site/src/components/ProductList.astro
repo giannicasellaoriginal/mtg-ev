@@ -40,14 +40,14 @@ const views = MARKETS.map((k) => {
   <h1>{up ? 'Upcoming products' : 'All products'}</h1>
   {up ? (
     <p class="lead">{list0.length.toLocaleString('en-US')} products not on sale yet, or just released. Sealed is the official price;
-      value and return are at least that much, because new cards count 0. <a href="/methodology/#upcoming">How they are valued</a>.</p>
+      value and return are at least that much, because new cards count 0. <a href="/methodology/#not-shown">How they are valued</a>.</p>
   ) : (
     <p class="lead">{list0.length.toLocaleString('en-US')} sealed products from {setNames.size} sets.</p>
   )}
   <nav id="tabs" class="tabs" aria-label="Products to show">{[QUICK.map(([q]) => q), TYPES.filter((t) => !QUICK.some(([q]) => q === t))].map((ts, g) => (
     <div class="tabg srow" role="group" aria-labelledby={`tabg${g}`}><span class="ctl-l" id={`tabg${g}`}>{g ? 'Type' : 'Quick'}</span>{ts.map((t) => (
       <><a href={t === T ? BASE : `${BASE}?type=${t}`} data-t={t} data-title={TITLE[t]} aria-current={t === T ? 'page' : undefined}>{TYPE_TAB[t]} <span>{MARKETS.map((k) => <i class={SHORT[k]}>{kept(k).filter((r) => inType(r, t)).length.toLocaleString('en-US')}</i>)}</span></a>
-      {t === 'to_check' && <Info id="tabtc" label="to check" more="to-check">
+      {t === 'to_check' && <Info id="tabtc" label="to check" more="not-shown">
         Products whose figures look odd enough that a person should look; the figures are unchanged. Each product page names
         the reason: {Object.values(groupCodes('to_check')).map((c) => c.label).join('; ')}.
       </Info>}</>
@@ -66,18 +66,18 @@ const views = MARKETS.map((k) => {
       <thead><tr>
         <th>Product</th>
         <th>Set</th>
-        <th>Sealed<Info id="t-sealed" label="sealed price" more="pack-price">
+        <th>Sealed<Info id="t-sealed" label="sealed price" more={up ? 'not-shown' : 'prices'}>
           {up ? <>The official price from the Secret Lair store (US page for TCGplayer, EU page for Cardmarket): there is no sealed market price
           yet. "No price" = no official price read for that market.</> : <>What one sealed copy sells for on the chosen market, from that market's own price data (never converted).
           "No price" = no sealed price there.</>} "⚠ Price not used" = a price we don't use (clearly not a real price): it and
           its return are struck through, tap the badge for why. "Hide products without a usable sealed price" hides both.
         </Info></th>
-        <th>Value<Info id="t-value" label="value" more="average-value">
+        <th>Value<Info id="t-value" label="value" more={up ? 'not-shown' : 'maths'}>
           {up ? 'At least what the cards inside are worth: each card at the cheapest price of any existing printing on the chosen market, new cards 0,' : "What the cards inside are worth on average at the chosen market's prices,"} cards under the bulk threshold picked at
           the top counting 0.
           "Not shown" = not shown on that market (too many unpriced cards) or held back by a check: tap the badge for why.
         </Info></th>
-        <th>Return<Info id="t-ret" label="return" more="rankings">
+        <th>Return<Info id="t-ret" label="return" more="maths">
           {up ? <>(Value − official price) ÷ official price, at the bulk threshold picked at the top: at least this much, because the value is a floor.
           Ranked among upcoming products only, under the same rule (price and value of at least 1 EUR or USD); the others follow, A–Z.</> : <>(Value − sealed price) ÷ sealed price, at the bulk threshold picked at the top. The bar shows the value against
           the price: the tick marks the price, the bar ends at twice the price. Ranked by return only with a sealed price

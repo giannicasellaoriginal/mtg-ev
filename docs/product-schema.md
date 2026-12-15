@@ -20,8 +20,7 @@ only with the PM's agreement, and record the change in `pipeline/DECISIONS.md`.
 | `sources_log.jsonl` | data branch only: one line per `--all` build, its source times (DECISIONS 120) | small |
 | `rules.json` | the rules the site explains, from the pipeline's constants (below) | small |
 
-The CHK-only `chk.json` and its histories are retired (DECISIONS 110): the methodology's worked example reads
-`products/chk-booster-pack.json`, `sets/chk.json`, `cards/` and `history/chk-booster-pack.jsonl`. That history's lines
+The CHK-only `chk.json` and its histories are retired (DECISIONS 110). The lines of `history/chk-booster-pack.jsonl`
 before 2026-12-10 carry `"source": "backfill"` (or `"daily"` for 2026-12-09) and `pack_price: null`: they were
 converted once from the retired pipeline's history.
 
@@ -61,10 +60,10 @@ pack_era: "readable_wrapper" | "mapped_boxes"   # single booster packs by the se
 ## Rules
 - Exact value is analytic. The Monte Carlo gives distributions and must agree within 4 standard errors, or the
   product is quarantined.
-- **Quarantine** (never a wrong number): unsupported model feature, failed invariant, a z-check failure, priced
-  value share < 90%, or a contents reference that can't be resolved. The page then says "not available yet: <reason>".
+- **Quarantine** (never a wrong number): unsupported model feature, failed invariant, a z-check failure, both
+  markets hidden (DECISIONS 70, 112), or a contents reference that can't be resolved. The page then says "not available yet: <reason>".
 - Missing price → other market converted (ECB), else 0, as for CHK (DECISIONS 52).
-- Every number on a page must be traceable to these files; the methodology explains every field.
+- Every number on a page must be traceable to these files; `docs/methodology.md` explains how they are made.
 
 ## Additions accepted in v0.5 (from the engine)
 - Per market: `shown` (false when DECISIONS 70 hides it), `reasons`, `unpriced_top` (largest unpriced cards),

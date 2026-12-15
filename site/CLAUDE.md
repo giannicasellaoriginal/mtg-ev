@@ -12,17 +12,17 @@ Never change a number or an explanation for looks; if data is missing, ask the P
 | `src/pages/products/index.astro` + `public/products.js` | the `/products/` list (static first view; JS re-renders from `/data/list.json`) |
 | `src/pages/p/[id].astro` + `components/ProductPanel.astro` | product page; one panel per market (value, chances, top cards, slots) |
 | `src/pages/s/[code].astro`, `s/sld/[n].astro`, `components/SetPage.astro` | set pages |
-| `src/pages/methodology.astro`, `status.astro` | methodology (CHK worked example) and status |
+| `src/pages/methodology.astro`, `status.astro` | the short methodology (its six ids are the ⓘ targets; the detail is `docs/methodology.md`) and status |
 | `src/pages/data/*` | the public JSON/text endpoints |
 | `src/lib/` | data loading (`products.ts`, `datadir.js`), `rules.ts` (thresholds and labels from `rules.json`), lists (`plist.ts`, `sets.ts`), the one "no number" badge (`badge.ts`, `cells.ts`), formatting |
 | `src/styles/` | `site.css` (tokens, layout, setting rules), `panel.css`, `home.css`, `prose.css` |
 | `scripts/` | `fetch-data.mjs` (prebuild), `check.mjs` + `test-price-not-used.mjs` (fixture: struck price, ranking) (`npm run check`) |
 
 ## Work loop
-- `cd site && npm run build && npm run check` (~25 s on the sample, the default for test builds).
+- Quick check: `bash scripts/check_all.sh site` (sample build + `npm run check`, ~30 s), once before the push.
 - Read built pages as text from `site/dist/` (grep, or the preview browser's page text); screenshots only for looks.
 - Preview for the user: push the branch; Cloudflare serves `https://<branch>.mtg-ev.pages.dev`.
-- Full data (`MTGEV_SAMPLE=0`) and Lighthouse: once per round, before the merge, not per change.
+- Every product: GitHub's "Site check" on push, not on the PC (root CLAUDE.md § Testing).
 
 ## Area rules
 - One component per job; a page composes components, it does not duplicate their markup.

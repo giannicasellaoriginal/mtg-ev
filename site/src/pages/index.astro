@@ -52,7 +52,7 @@ const tiles = [
     <div class={cls}>{median == null ? <>{pd[k] ? `No booster pack has a sealed price on ${MARKET_LABEL[k]} today.` : `No ${MARKET_LABEL[k]} figures today: ${undatedLabel}.`}</> : <>
       Today the typical booster pack returns <a href={typeHref('packs', k)}><strong>{fmtRet(median)}</strong></a> on {MARKET_LABEL[k]}{t ? ` with cards under ${money(t, CUR[k], 0)} counting 0` : ''}:
       its cards are worth {100 + Math.sign(median) * Math.round(Math.abs(median) * 100)}% of the sealed price.
-      <strong>{pos}</strong> of {plural(n, 'priced pack')} are worth <span class="nw">more.<Info id={`hmed-${cls}`} label="typical booster pack" more="typical-booster">
+      <strong>{pos}</strong> of {plural(n, 'priced pack')} are worth <span class="nw">more.<Info id={`hmed-${cls}`} label="typical booster pack" more="maths">
         Median return of every booster pack (play, draft, set, collector, older ones) that passed the checks and has a
         sealed price on the chosen market, prices from {prettyDate(pd[k]!)}. Return = (value of the cards − sealed
         price) ÷ sealed price, where {sayBulk(t, CUR[k])}. Half the packs return more than this, half less.
@@ -79,7 +79,7 @@ const tiles = [
     </section>
   ))}</div>
   <div class="note">Best 3 by return among products with a sealed price and a value of at least 1 EUR or USD on the chosen
-    market, at the chosen bulk threshold.<Info id="hbest" label="best returns" more="rankings">
+    market, at the chosen bulk threshold.<Info id="hbest" label="best returns" more="maths">
       Return = (value of the cards − sealed price) ÷ sealed price, cards under the bulk threshold counting 0. A product
       counts when it passed its checks, its value is shown on the market and it has a sealed price there of at least 1,
       with cards worth at least 1 counting every card (a few cents' price is not a real deal). Ties are listed A–Z.
@@ -93,7 +93,7 @@ const tiles = [
       booster odds (MTGJSON) and today's price of every card.</li>
     <li>We compare that with what a sealed one costs on the same market: the return is the difference as a share of
       the price. Each market uses its own prices.</li>
-    <li>Figures are estimates, rebuilt once a day from prices of {datesText(pd)}.
+    <li>Figures are estimates, rebuilt at least once a day, now from prices of {datesText(pd)}.
       <a href="/methodology/">Methodology</a> · <a href="/status/">pipeline status</a>.</li>
   </ul>
 </Base>

@@ -43,14 +43,14 @@ const title = `${s.name}${paged ? ` (${page} of ${pages})` : ''} – every produ
 <Base title={title} description={`${n === 1 ? 'The sealed product' : `The ${n} sealed products`} of ${s.name} (${s.code}): the value of the cards inside vs the sealed price, on Cardmarket (EUR) and TCGplayer (USD).`} path={href} files={files}>
   <nav class="crumb" aria-label="Breadcrumb"><a href="/products/">Products</a> › {s.name}</nav>
   <h1>{s.name}</h1>
-  <p class="lead">{s.code}{date && ` · released ${date}`} · {n} product{n === 1 ? '' : 's'}. What the cards inside each product are worth, what a sealed one costs, and the return. <a href="/methodology/#products">How products are valued</a>.</p>
+  <p class="lead">{s.code}{date && ` · released ${date}`} · {n} product{n === 1 ? '' : 's'}. What the cards inside each product are worth, what a sealed one costs, and the return. <a href="/methodology/#maths">How products are valued</a>.</p>
   {s.up > 0 && <p class="note"><a href={`/upcoming/?q=${encodeURIComponent(s.code)}`}>{plural(s.up, 'upcoming product')} in this set →</a></p>}
   {!paged && (
     <div class="hl">{heads.map(({ k, cls, h, html }) => (
       <span class={cls}>{h && html
         ? <>Headline pack, <a href={`/p/${h.id}/`}>{h.short}</a>: <Fragment set:html={html} /></>
         : hasPack ? `No booster pack of this set has a sealed price on ${MARKET_LABEL[k]}.` : 'This set has no booster pack.'}</span>
-    ))} <Info id="hlpack" label="headline pack" more="products">
+    ))} <Info id="hlpack" label="headline pack" more="maths">
       The pack this set is summed up by: its play booster, else its draft booster, else its set
       booster, else its plain booster, else another booster (collector boosters are left out), the first with a sealed
       price on the chosen market.
@@ -62,11 +62,11 @@ const title = `${s.name}${paged ? ` (${page} of ${pages})` : ''} – every produ
     {' '}<BulkNote /> To sort by return or value, use <a href={`/products/?type=all&q=${encodeURIComponent(s.code)}`}>this set in the list of all products</a>.</p>
   <div class="scroll">
     <table class="plist">
-      <thead><tr><th>Product</th><th>Sealed <Info id="ss" label="sealed price" more="pack-price">
-        What one sealed product sells for on that market. "No price" when the market has none for it; "⚠ Price not used" when it is not a price you could buy at (the price and its return are struck through; tap the badge for why, <a href="/methodology/#price-sanity">all rules</a>).
-      </Info></th><th>Value <Info id="sv" label="value" more="average-value">
+      <thead><tr><th>Product</th><th>Sealed <Info id="ss" label="sealed price" more="prices">
+        What one sealed product sells for on that market. "No price" when the market has none for it; "⚠ Price not used" when it is not a price you could buy at (the price and its return are struck through; tap the badge for why).
+      </Info></th><th>Value <Info id="sv" label="value" more="maths">
         What the cards inside are worth on average, at the chosen market's prices, cards under the bulk threshold counting 0.
-      </Info></th><th>Return <Info id="sr2" label="return" more="pack-price">
+      </Info></th><th>Return <Info id="sr2" label="return" more="maths">
         (Value at the bulk threshold − sealed price) ÷ sealed price: −30% means the cards are worth 70% of what you pay, on average. The bar
         shows the value against the price; the tick marks the price, the bar ends at twice the price.
       </Info></th></tr></thead>
@@ -81,8 +81,8 @@ const title = `${s.name}${paged ? ` (${page} of ${pages})` : ''} – every produ
   {(hidden || held.length > 0) && (
     <div class="note">
       {hidden && <>Not shown: that market isn't shown for the product; the product page says why. </>}
-      <Info id="sstates" label="not shown and held back" more="hidden-markets">
-        A market is hidden when cards with no price there carry more than {pct(th('HIDE_SHARE'), 0)} of the value, or when its price file states no date. A product is held back when it
+      <Info id="sstates" label="not shown and held back" more="not-shown">
+        A market is hidden when cards with no price there carry more than {pct(th('HIDE_SHARE'), 0)} of the value, when more than that share of its cards has no price on either market, or when its price file states no date. A product is held back when it
         fails an automatic check. Both are shown rather than guessed.
       </Info>
     </div>

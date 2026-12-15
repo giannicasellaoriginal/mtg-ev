@@ -4,6 +4,13 @@
 cd "$(dirname "$0")/.." || exit 1
 export PATH="/c/Program Files/nodejs:/c/Program Files/GitHub CLI:$PATH"
 SITE=https://mtg-ev.pages.dev
+# A run already going would push its data to main first and make ours fail: wait for it (at most 20 min).
+for i in $(seq 1 40); do
+  [ "$(gh run list --workflow daily.yml -L 5 --json status -q '[.[] | select(.status != "completed")] | length')" = 0 ] && break
+  [ "$i" = 40 ] && { echo "another daily run is still going (or GitHub is unreachable); try later"; exit 1; }
+  [ "$i" = 1 ] && echo "another daily run is going; waiting for it..."
+  sleep 30
+done
 gh workflow run daily.yml --ref main || exit 1
 sleep 8
 id=$(gh run list --workflow daily.yml -L 1 --json databaseId -q '.[0].databaseId')
