@@ -12,6 +12,7 @@ import ProductRow from './ProductRow.astro';
 import { DATA_DIR } from '../lib/datadir.js';
 import { money, pct, plural, prettyDate } from '../lib/format';
 import { th } from '../lib/rules';
+import { DATA_FILES } from '../lib/links.js';
 import { safeStem } from '../lib/safename.js';
 import { CUR, GROUPS, MARKETS, SHORT, fig, fmtRet, headline, perT, setOrder, sldHref, type Row, type SetInfo } from '../lib/sets';
 import { MARKET_LABEL } from '../lib/products';
@@ -35,7 +36,7 @@ const heads = MARKETS.flatMap((k) => {
   };
   return perT(k, line).map(({ cls, t }) => ({ k, cls, h, html: line(t) }));
 });
-const setFile = existsSync(resolve(DATA_DIR, `sets/${safeStem(code)}.json`)) ? `/data/sets/${safeStem(code)}.json` : null;
+const setFile = existsSync(resolve(DATA_DIR, `sets/${safeStem(code)}.json`)) ? `${DATA_FILES}/sets/${safeStem(code)}.json` : null;
 const files: [string, string][] = [['index.json', '/data/index.json'], ...(setFile ? [[`${code} sheets and decks`, setFile] as [string, string]] : [])];
 const date = s.released ? prettyDate(s.released) : '';
 const title = `${s.name}${paged ? ` (${page} of ${pages})` : ''} – every product, value vs price – mtg-ev`;

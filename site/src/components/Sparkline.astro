@@ -38,6 +38,9 @@ const linePath = (get: (p: any) => number | undefined) => {
   }
   return d;
 };
+// The dots of a line as one path of zero-length strokes with round ends: an element per day made every page grow daily.
+const dots = (get: (p: any) => number | undefined) =>
+  points.filter((p) => get(p) != null).map((p) => `M${x(p.date).toFixed(0)} ${y(get(p)!).toFixed(0)}h0`).join('');
 
 // Vertical lines: a labelled line on the 1st of each month, a faint line every Monday.
 const DAY = 86_400_000;
@@ -57,8 +60,6 @@ const first = points[0], last = points[points.length - 1];
 const wid = (s: string) => s.length * 8;
 const edgeL = L + wid(dayName(first.date)) + 8, edgeR = W - R - wid(dayName(last.date)) - 8;
 const xLabels = months.map((d) => ({ d, s: monthName(d) })).filter(({ d, s }) => x(d) - wid(s) / 2 > edgeL && x(d) + wid(s) / 2 < edgeR);
-// The dates of a line that have a value: each gets a dot (the last one larger) with its date and value as the title.
-const withVal = (get: (p: any) => number | undefined) => points.filter((p) => get(p) != null).map((p) => ({ p, v: get(p)! }));
 const val = (p: any, v: { key: string }) => (p.by[v.key] != null ? money(p.by[v.key], currency) : '–');
 const bfPts = points.filter((p) => p.bf);
 const bfEnd = bfPts.length ? x(bfPts[bfPts.length - 1].date) : 0;
@@ -90,7 +91,8 @@ const desc = `EV on ${points.length} days from ${first.date} to ${last.date}` +
   {variants.map((v) => (
     <g class={v.cls}>
       <path class="full" d={linePath((p) => p.by[v.key])} />
-      <g class="full-pt">{withVal((p) => p.by[v.key]).map(({ p, v: n }) => <circle cx={x(p.date).toFixed(0)} cy={y(n).toFixed(0)} r={p === last ? 3 : 1.6}><title>{dayName(p.date)}: {money(n, currency)}</title></circle>)}</g>
+      <path class="full dots" d={dots((p) => p.by[v.key])} />
+      {last.by[v.key] != null && <circle class="full-pt" cx={x(last.date).toFixed(0)} cy={y(last.by[v.key]).toFixed(0)} r="3" />}
     </g>
   ))}
 </svg>

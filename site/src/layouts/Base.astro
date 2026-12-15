@@ -43,7 +43,7 @@ const navCurrent = (p: string) => (path === p || (p === '/products/' && /^\/(pro
   <footer>
     <p>
       No ads, no affiliate links, no sponsorship. Reproduce the numbers:
-      {files.map(([label, href]) => <><a href={href}>{label}</a> · </>)}
+      {files.map(([label, href]) => <><a href={href} rel={href.startsWith('/') ? undefined : 'noopener noreferrer'}>{label}</a> · </>)}
       <a href="https://github.com/giannicasellaoriginal/mtg-ev">source code</a>
       (<a href="https://github.com/giannicasellaoriginal/mtg-ev/tree/main/pipeline">pipeline</a>).
       <a href="/status/">Pipeline status</a>.

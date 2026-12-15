@@ -88,7 +88,7 @@ pack_era: "readable_wrapper" | "mapped_boxes"   # single booster packs by the se
   own s / sqrt(n); `mc.z` uses it.
 
 ## File names (v0.7 prep)
-Names Windows reserves (`con`, `prn`, `aux`, `nul`, `com1-9`, `lpt1-9`, any case, any extension) get a `_` after the stem: `sets/con_.json` (Conflux). Applies to `products/`, `sets/`, `history/` and the published `/data/` URLs; page routes and ids inside the JSON are unchanged. `pipeline/safe_name.py` and `site/src/lib/safename.js` implement it. Dropped from card rows because nothing reads them: `scryfall_id`, `cm_guide`.
+Names Windows reserves (`con`, `prn`, `aux`, `nul`, `com1-9`, `lpt1-9`, any case, any extension) get a `_` after the stem: `sets/con_.json` (Conflux). Applies to `products/`, `sets/`, `history/`; page routes and ids inside the JSON are unchanged. `pipeline/safe_name.py` and `site/src/lib/safename.js` implement it. Dropped from card rows because nothing reads them: `scryfall_id`, `cm_guide`.
 
 ## Changes in v0.7 R3b: `composition` (DECISIONS 85)
 `products/<id>.json` gets a compact `composition`, generated from the compiled tree only (never written per product;

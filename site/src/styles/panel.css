@@ -42,6 +42,7 @@ svg.hist,svg.spark{width:100%;max-width:720px;height:auto;display:block;margin:v
 .spark .bf{fill:var(--fg);opacity:.04}
 .spark path{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .spark .full{stroke:var(--accent)}
+.spark .dots{stroke-width:3.2}
 .spark .full-pt{fill:var(--accent)}
 /* Chart legends */
 .slegend{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s5);font-size:var(--t-sm);color:var(--muted);margin:0 0 var(--s2)}

@@ -2,6 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { DATA_DIR, OUT_DIR } from '../src/lib/datadir.js';
+import { DATA_FILES } from '../src/lib/links.js';
 import { BULK, DIST, RANK_GROUPS, checkFigures, checkPanelFigures, checkSetOrder, fail, text } from './check-lib.mjs';
 
 // The /products/ tabs: the quick tabs of list.json, the five types, all (DECISIONS 117).
@@ -82,17 +83,17 @@ export function checkPage(S, r, html, type, canon) {
     for (const x of rl) if (!/href="\/products\/\?type=(packs|boxes|bundles|decks|collections)(&amp;mkt=usd)?"/.test(x[4])) fail(r, 'rank line without a link to its type on /products/');
     // Composition (DECISIONS 88): a product whose data file has `composition` renders the block (with its methodology
     // link); a product without it shows no block (the contents list instead), so nothing is ever written by hand.
-    const df = html.match(/href="(\/data\/products\/[^"]+\.json)"/);
-    let comp = null;
-    try { comp = df ? JSON.parse(readFileSync(join(DIST, ...decodeURI(df[1]).split('/').filter(Boolean)), 'utf8')).composition : null; } catch { fail(r, `product data file ${df?.[1]} unreadable`); }
+    const df = html.split(`href="${DATA_FILES}/products/`)[1]?.split('"')[0];
+    if (!df && !listedPage) fail(r, 'no link to its product data file');
+    let pd = null;
+    try { pd = df ? JSON.parse(readFileSync(join(DATA_DIR, 'products', decodeURI(df)), 'utf8')) : null; } catch { fail(r, `product data file ${df} unreadable`); }
+    const comp = pd?.composition;
     const hasComp = comp && (comp.items?.length || comp.parts?.length);
     const block = /<section class="comp"/.test(html);
     if (hasComp && !block) fail(r, '`composition` in the data file but no composition block');
     if (!hasComp && block) fail(r, 'composition block without `composition` in the data file');
     if (block) { S.nComp++; if (!/<section class="comp"[^>]*>\s*<h2(?:(?!<\/h2>)[\s\S])*href="\/methodology\/#maths"/.test(html)) fail(r, 'composition block without its methodology link (#maths)'); }
     // Sealed price not used (DECISIONS 105): an amber box per such market at the top, before the market panels.
-    let pd = null;
-    try { pd = df ? JSON.parse(readFileSync(join(DIST, ...decodeURI(df[1]).split('/').filter(Boolean)), 'utf8')) : null; } catch {}
     if (pd && pd.status === 'ok' && !upbox) checkPanelFigures(r, html, pd.markets ?? {});
     if (!!pd?.pack_era !== /href="\/methodology\/#not-shown">Collector's note/.test(html)) fail(r, "collector's note without `pack_era`, or the other way round");
     if (pd && pd.status === 'ok') for (const [k, m] of Object.entries(pd.markets ?? {})) {

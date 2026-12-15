@@ -14,6 +14,8 @@ and its long form goes to the history file. Never two versions of a rule.
 - **Data:** `npm run build` fetches branch `data` into `data/full/` (falls back to the pilots); previews and test
   builds use a ~220-product sample (`MTGEV_SAMPLE=1`), main uses every product (83, 96). A preview of branch X
   uses `data-X` when it exists: X's own pipeline on that sample (`preview-data.yml`), with its own /status/.
+- **Site size (user):** product, card, set and history files are not copied into the site: pages link them on GitHub's
+  `data` branch (`lib/links.js`), old `/data/` addresses redirect. The value-over-time dots have no hover text.
 
 ## Structure
 - Nav `Products · Upcoming · Methodology`, status in the footer. Landing `/` with type tiles (best 3 returns each); one

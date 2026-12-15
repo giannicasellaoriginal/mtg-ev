@@ -17,7 +17,7 @@ export const MAX_EXT_JS = 16 * KB; // per file (sanity: products.js is ~11 KB)
 export const MAX_LIST = 1 * MiB; // /data/list.json
 export const FONT_BUDGET = 35 * 1024; // one woff2, bytes
 export const MAX_FILES = 18000, WARN_FILES = 16000; // Cloudflare Pages free plan: 20,000
-export const MAX_DIST = 700 * 1e6, WARN_DIST = 600 * 1e6;   // own guard; Cloudflare caps files (20,000) and file size, not the total
+export const MAX_DIST = 650 * 1e6, WARN_DIST = 600 * 1e6;   // own guard; Cloudflare caps files (20,000) and file size, not the total
 export const MAX_DATA_FILE = 2 * MiB; // any file under /data/
 export const MAX_INDEX = 4 * MiB; // /data/index.json: ≤ 1 KB per product (docs/product-schema.md); 2.05 MiB on 2026-12-11
 export const MAX_SEARCH = 400 * KB; // /data/search.txt
