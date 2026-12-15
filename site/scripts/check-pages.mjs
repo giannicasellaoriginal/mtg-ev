@@ -1,10 +1,13 @@
 // Per page type checks of check.mjs (home, /products/, product, set pages) and the badge and row checks every page gets.
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { DATA_DIR, OUT_DIR } from '../src/lib/datadir.js';
 import { BULK, DIST, RANK_GROUPS, checkFigures, checkPanelFigures, checkSetOrder, fail, text } from './check-lib.mjs';
 
 // The /products/ tabs: the quick tabs of list.json, the five types, all (DECISIONS 117).
 const QUICK_N = (() => { try { return JSON.parse(readFileSync(join(DIST, 'data', 'list.json'), 'utf8')).quick.length; } catch { return 0; } })();
+// The last year of the old-pack note on /methodology/ (absent in data older than the rule).
+const THROUGH = JSON.parse(readFileSync([DATA_DIR, OUT_DIR].map((d) => resolve(d, 'rules.json')).find(existsSync), 'utf8')).thresholds['pack_eras.MAPPED_THROUGH']?.slice(0, 4);
 const N_TABS = QUICK_N + RANK_GROUPS.length + 1;
 
 // `S`: the facts collected over the pass (check.mjs); `canon`: the page's canonical path.
@@ -20,7 +23,7 @@ export function checkPage(S, r, html, type, canon) {
     // tile per product type links to its list.
     for (const q of ['type=packs"', 'type=packs&amp;mkt=usd"']) if (!html.includes(`href="/products/?${q}`)) fail(r, `headline numbers do not link to the packs list (/products/?${q.replace(/"$/, '')})`);
     for (const g of RANK_GROUPS) if (!html.includes(`href="/products/?type=${g}"`)) fail(r, `no link to the ${g} list`);
-    if (!/href="\/methodology\/#typical-booster"/.test(html)) fail(r, 'headline has no methodology link (#typical-booster)');
+    if (!/What is “typical booster pack”/.test(html)) fail(r, 'headline has no ⓘ');
     // Tiles' best 3 per market (checked against list.json below): never a product whose sealed price is not used (105).
     for (const [, c, ol] of html.matchAll(/<div class="([eu])\d?">\s*<ol class="best">([\s\S]*?)<\/ol>/g))
       for (const [, id] of ol.matchAll(/href="\/p\/([^"]+)\/"/g)) S.homeBest.push([c, id]);
@@ -45,7 +48,6 @@ export function checkPage(S, r, html, type, canon) {
     if (type === 'products' && (!/<input id="usable"[^>]*\schecked/.test(html) || /class="nub\b|<s[ >]/.test(rows))) fail(r, 'the first view lists a product without a usable sealed price, or the checkbox is not ticked');
     const more = html.match(/<button id="more"[^>]*>([^<]*)</);
     if (!more || !/\shidden/.test(more[0]) || /Show (0|-\d+) more/.test(more[1])) fail(r, '"Show N more" button: must start hidden and never say 0');
-    if (!/href="\/methodology\/#rankings"/.test(html)) fail(r, 'no link to /methodology/#rankings');
     // Upcoming products live on /upcoming/ only: its rows all carry the stage tag, /products/ has none.
     for (const [, id, tag] of html.matchAll(/<td><a href="(\/p\/[^"]+\/)">[^<]*<\/a>( <span class="tag g">)?/g)) {
       S.productsLinked.add(id);
@@ -87,12 +89,12 @@ export function checkPage(S, r, html, type, canon) {
     const block = /<section class="comp"/.test(html);
     if (hasComp && !block) fail(r, '`composition` in the data file but no composition block');
     if (!hasComp && block) fail(r, 'composition block without `composition` in the data file');
-    if (block) { S.nComp++; if (!/href="\/methodology\/#composition"/.test(html)) fail(r, 'composition block without its methodology link (#composition)'); }
+    if (block) { S.nComp++; if (!/<section class="comp"[^>]*>\s*<h2(?:(?!<\/h2>)[\s\S])*href="\/methodology\/#maths"/.test(html)) fail(r, 'composition block without its methodology link (#maths)'); }
     // Sealed price not used (DECISIONS 105): an amber box per such market at the top, before the market panels.
     let pd = null;
     try { pd = df ? JSON.parse(readFileSync(join(DIST, ...decodeURI(df[1]).split('/').filter(Boolean)), 'utf8')) : null; } catch {}
     if (pd && pd.status === 'ok' && !upbox) checkPanelFigures(r, html, pd.markets ?? {});
-    if (!!pd?.pack_era !== /href="\/methodology\/#pack-era"/.test(html)) fail(r, "collector's note without `pack_era`, or the other way round");
+    if (!!pd?.pack_era !== /href="\/methodology\/#not-shown">Collector's note/.test(html)) fail(r, "collector's note without `pack_era`, or the other way round");
     if (pd && pd.status === 'ok') for (const [k, m] of Object.entries(pd.markets ?? {})) {
       const want = m && m.shown !== false && !(m.pack_price?.value > 0) && m.pack_price_not_used?.value > 0;
       const at = html.indexOf(`<div class="nubox mk mk-${k}"`);
@@ -125,16 +127,17 @@ export function checkPage(S, r, html, type, canon) {
     for (const [, id] of soon.matchAll(/href="\/p\/([^"]+)\/"/g)) S.soonIds.push(id);
   }
   const nav = html.match(/<nav>([\s\S]*?)<\/nav>/)?.[1] ?? '';
+  if (r === '/methodology/' && THROUGH && !html.includes(`released up to ${THROUGH}`)) fail(r, 'the old-pack note has no year, rules.json has one');
   if ([...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1]).join(' ') !== '/products/ /upcoming/ /methodology/') fail(r, 'header nav is not Products, Upcoming, Methodology');
   if (!/<footer[\s\S]*href="\/status\/"/.test(html)) fail(r, 'no link to /status/ in the footer');
   if (type === 'home' && !/<header[\s\S]*?<\/header>/.test(html)) fail(r, 'no <header>');
-  // Every badge for no number (DECISIONS 105, 117): amber "⚠ Price not used: label" with a link to #price-sanity; grey
+  // Every badge for no number (DECISIONS 105, 117): amber "⚠ Price not used: label" with a link to #not-shown; grey
   // (class g) "No price" or "Not shown: reason"; each with its ⓘ, one tip and a methodology link.
   for (const [b] of html.matchAll(/<details class="[^"]*\bnub\b[\s\S]*?<\/details>/g)) {
     const amber = !/^<details class="[^"]*\bg\b/.test(b);
     if (amber) S.nBadges++;
     const ok = /<span aria-hidden=true> ⓘ<\/span><\/summary><div class=tip role=note>\S[^<]*[\s\S]*href="\/methodology\/#[\w-]+"/.test(b)
-      && (amber ? /<summary>⚠ Price not used: [A-Za-z]/.test(b) && b.includes('href="/methodology/#price-sanity"') && /role=note>Sealed price not used\. \S/.test(b)
+      && (amber ? /<summary>⚠ Price not used: [A-Za-z]/.test(b) && b.includes('href="/methodology/#not-shown"') && /role=note>Sealed price not used\. \S/.test(b)
         : /<summary>(No price|Not shown: \S[^<]*)<span/.test(b));
     if (!ok) { fail(r, 'badge without its words, ⓘ, reason or methodology link: ' + b.slice(0, 160)); break; }
   }

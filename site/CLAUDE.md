@@ -12,7 +12,7 @@ Never change a number or an explanation for looks; if data is missing, ask the P
 | `src/pages/products/index.astro` + `public/products.js` | the `/products/` list (static first view; JS re-renders from `/data/list.json`) |
 | `src/pages/p/[id].astro` + `components/ProductPanel.astro` | product page; one panel per market (value, chances, top cards, slots) |
 | `src/pages/s/[code].astro`, `s/sld/[n].astro`, `components/SetPage.astro` | set pages |
-| `src/pages/methodology.astro`, `status.astro` | methodology (CHK worked example) and status |
+| `src/pages/methodology.astro`, `status.astro` | the short methodology (its six ids are the ⓘ targets; the detail is `docs/methodology.md`) and status |
 | `src/pages/data/*` | the public JSON/text endpoints |
 | `src/lib/` | data loading (`products.ts`, `datadir.js`), `rules.ts` (thresholds and labels from `rules.json`), lists (`plist.ts`, `sets.ts`), the one "no number" badge (`badge.ts`, `cells.ts`), formatting |
 | `src/styles/` | `site.css` (tokens, layout, setting rules), `panel.css`, `home.css`, `prose.css` |

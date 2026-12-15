@@ -9,7 +9,7 @@ export const MiB = 1024 * 1024;
 // twice its baseline below (uncompressed bytes, measured on full data at the v0.8 build, 2026-12-11). Re-measure and
 // update a baseline when a page grows on purpose.
 export const BASELINE = {
-  home: 53 * KB, products: 62 * KB, upcoming: 62 * KB, methodology: 58 * KB, status: 39 * KB, notfound: 16 * KB,
+  home: 53 * KB, products: 62 * KB, upcoming: 62 * KB, methodology: 27 * KB, status: 39 * KB, notfound: 16 * KB,
   product: 125 * KB, set: 41 * KB, sld: 144 * KB, other: 16 * KB,
 };
 // External scripts (DECISIONS 92, 103): any same-origin file, deferred, with an empty body.
@@ -66,7 +66,7 @@ export const checkSetting = (r, h) => {
   if (bk.map((x) => (x.match(/id="([^"]+)"/) || [])[1]).join() !== BULK.map((t) => `bulk-${t}`).join()) fail(r, 'header: bulk radios are not 0, 1, 2, 5');
   if (mk.filter((x) => /\schecked/.test(x)).length !== 1 || bk.filter((x) => /\schecked/.test(x)).length !== 1) fail(r, 'header: expected exactly one checked radio per switch');
   if (!/<input[^>]*id="mk-cardmarket"[^>]*checked/.test(head) || !/<input[^>]*id="bulk-0"[^>]*checked/.test(head)) fail(r, 'header: defaults are not Cardmarket and 0');
-  if (!/href="\/methodology\/#sellable-value"/.test(head)) fail(r, 'header: bulk threshold without its ⓘ to #sellable-value');
+  if (!/href="\/methodology\/#maths"/.test(head)) fail(r, 'header: bulk threshold without its ⓘ to #maths');
   if (!/<script>[^<]*localStorage[^<]*<\/script>/.test(head)) fail(r, 'header: no stored-setting script');
   if ((h.match(/name="(market|bulk)"/g) || []).length !== 6) fail(r, 'market or bulk radios outside the header');
   const css = [...h.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');

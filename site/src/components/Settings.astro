@@ -20,7 +20,7 @@ d.addEventListener('change',e=>{if(/^(market|bulk)$/.test(e.target.name))L.setIt
   <fieldset class="bulkpick" aria-labelledby="mkpick-n">
     <legend><span id="mkpick-n">Market</span> <Info id="mkpick" label="market" more="prices">
       Which marketplace's prices every figure on the site uses: Cardmarket (mostly Europe, euros) or TCGplayer (mostly
-      North America, dollars). Each uses its own prices; nothing is converted, except a card with no price in one market.
+      North America, dollars). Each uses its own prices; only a card with no price on one market, or a TCGplayer price far above its listings, may take the other market's, converted.
       Your choice is remembered in this browser only.
     </Info></legend>
     {MK.map(([k, label, sym]) => (
@@ -31,7 +31,7 @@ d.addEventListener('change',e=>{if(/^(market|bulk)$/.test(e.target.name))L.setIt
     ))}
   </fieldset>
   <fieldset class="bulkpick" aria-labelledby="bulkpick-n">
-    <legend><span id="bulkpick-n">Bulk</span> <Info id="bulkpick" label="bulk threshold" more="sellable-value">
+    <legend><span id="bulkpick-n">Bulk</span> <Info id="bulkpick" label="bulk threshold" more="maths">
       Cards cheaper than this are "bulk": hard to sell one by one, so values and returns count them as worth nothing.
       {MK.map(([k, , sym]) => <span class={`mk mk-${k}`}>{sym}0</span>)} means nothing is bulk: every card counts. The amount is in the chosen market's currency. It applies to every
       value, return and list on the site, and is remembered in this browser only.

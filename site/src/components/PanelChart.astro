@@ -17,7 +17,7 @@ const sfx = v.key === '0' ? '' : `-${v.key}`;
   <Histogram mc={chart} currency={c} label={label} noun={noun} desc={desc} />
   <div class="slegend">
     <span><i class="sw-bar" aria-hidden="true"></i>Share of {noun.many} worth that much
-      <Info id={id(`bars${sfx}`)} label="the chart" more="histogram">
+      <Info id={id(`bars${sfx}`)} label="the chart" more="simulation">
         Each bar is the share of {mc.n.toLocaleString('en-US')} simulated {noun.many} worth that much{v.key === '0' ? '' : `, counting only cards worth at least ${v.bulkTxt}`}. The scale grows
         by multiples so both ends fit.{zero && ` The ${chance(v.none)} of ${noun.many} with nothing sellable are not drawn.`}
       </Info></span>

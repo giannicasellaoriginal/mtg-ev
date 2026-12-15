@@ -3,9 +3,9 @@
 // and the few UI words below; public/products.js gets BADGE as data-badge and fills the same templates.
 import { codeOf, groupCodes } from './rules';
 const M = '/methodology/#';
-export const NU_HREF = M + 'price-sanity';
+export const NOT_SHOWN = M + 'not-shown';
 export const nuOf = (code: string) => codeOf(code, 'not_used');
-const more = (id: string, text: string) => `<a class=more href="${M}${id}">${text} →</a>`;
+const more = (text: string) => `<a class=more href="${NOT_SHOWN}">${text} →</a>`;
 // kind: s = fixed summary, or pre + the code's label (without its parenthesis); t = tip ({why} = the code's why, else label).
 export const BADGE = {
   tpl: '<details class="nub{g}{c}" name=info><summary>{s}<span aria-hidden=true> ⓘ</span></summary><div class=tip role=note>{t}</div></details>',
@@ -15,10 +15,10 @@ export const BADGE = {
   stages: { upcoming: 'Upcoming', just_released: 'Just released' } as Record<string, string>,
   est: '<span class=sr>at least </span><span aria-hidden=true>≥ </span>{x}<span class=est>{w}</span>',
   kinds: {
-    none: { s: 'No price', g: ' g', t: `No sealed price on this market today, so no return is shown. ${more('pack-price', 'How sealed prices work')}` },
-    nu: { pre: '⚠ Price not used: ', g: '', dflt: 'not a real price', t: `Sealed price not used. {why} ${more('price-sanity', 'Which prices are not used')}` },
-    hid: { pre: 'Not shown: ', g: ' g', dflt: 'not enough reliable prices', t: `Not shown on this market: {why}. ${more('hidden-markets', "When a market isn't shown")}` },
-    held: { pre: 'Not shown: ', g: ' g', dflt: 'failed an automatic check', t: `Held back by an automatic check: {why}. ${more('quarantine', 'Products held back')}` },
+    none: { s: 'No price', g: ' g', t: `No sealed price on this market today, so no return is shown. ${more('When a number is missing')}` },
+    nu: { pre: '⚠ Price not used: ', g: '', dflt: 'not a real price', t: `Sealed price not used. {why} ${more('When a price is not used')}` },
+    hid: { pre: 'Not shown: ', g: ' g', dflt: 'not enough reliable prices', t: `Not shown on this market: {why}. ${more("When a market isn't shown")}` },
+    held: { pre: 'Not shown: ', g: ' g', dflt: 'failed an automatic check', t: `Held back by an automatic check: {why}. ${more('Products held back')}` },
   } as Record<string, { s?: string; pre?: string; g: string; dflt?: string; t: string }>,
   codes: { nu: groupCodes('not_used'), hid: groupCodes('hidden_market'), held: groupCodes('quarantine') } as Record<string, Record<string, { label: string; why: string }>>,
 };

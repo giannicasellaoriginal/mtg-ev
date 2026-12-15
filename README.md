@@ -7,6 +7,7 @@ Live at https://mtg-ev.pages.dev/.
 - `pipeline/`: Python. `build_products.py` values the products (engine in `pipeline/products/`); the independent
   check lives in `pipeline/verify/`. Inputs: MTGJSON, Cardmarket price guide, tcgcsv, ECB rates.
 - `site/`: Astro. Reads the pipeline output at build time.
+- `docs/methodology.md`: how a number is made, in full (the short version: https://mtg-ev.pages.dev/methodology/).
 - `CLAUDE.md`: where to start and the work rules; `pipeline/DECISIONS.md` and `site/DECISIONS.md`: rulings in force;
   `docs/decisions-history.md`: their full record; `PLAN.md`: the plan.
 

@@ -1129,6 +1129,10 @@ Not kept up to date: where this file and a current DECISIONS file disagree, the 
     booster boxes, so the note would be false. Real counts: 13 readable wrapper (a 14th pack has no contents), 110 mapped boxes.
     Undated prices (120, edited): the run-date fallback of `history_line` went; an undated file means an unused market.
 
+130. **Short methodology (user: no human would read the old page).** About 6,500 words in 27 sections, with CHK as a
+    worked example, became six sections of at most 900 words; the maths and edge cases moved to `docs/methodology.md`,
+    what other docs already said was deleted. Ids went from 35 to 6, so badges and tips must explain their own case.
+
 ## Items 95–111 as written (newest first), moved from DECISIONS.md on 2026-12-11
 
 111. **Shop links (user, 2026-12-11: to check prices while browsing):** names link to the chosen market, in a new

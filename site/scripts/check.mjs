@@ -83,6 +83,9 @@ for (const [abs, rel] of S.htmlFiles) {
     else { let s = S.pending.get(target); if (!s) S.pending.set(target, (s = new Map())); if (!s.has(f)) s.set(f, r); }
   }
 
+  // Methodology links kept in attributes (the badge templates products.js fills) must land on an id too.
+  for (const [, f] of html.matchAll(/\/methodology\/#([\w-]+)/g)) { let s = S.pending.get('/methodology/'); if (!s) S.pending.set('/methodology/', (s = new Map())); if (!s.has(f)) s.set(f, r); }
+
   // A block element inside <p> makes the parser close the <p> early: tips and layout silently break.
   for (const [para] of html.matchAll(/<p\b[^>]*>[\s\S]*?<\/p>/g))
     if (/<(details|div|ul|ol|table|section|fieldset|figure|h[1-6]|p)\b/.test(para.slice(2)))

@@ -38,15 +38,15 @@ of every ruling's reasons: open it only to learn why a rule exists. A brief name
 4. **Short comments.** A comment says what and why in ≤ 2 lines, citing "DECISIONS N" for a ruling. No dates, quotes,
    measurements or stories in code: those go to `docs/decisions-history.md`.
 5. **Size limits.** A file over 400 lines or a function over 60: split it by job before adding to it (known
-   offenders: `build_products.py`, `ProductPanel.astro`, `methodology.astro`).
+   offenders: `build_products.py`, `ProductPanel.astro`).
 6. **Fixed docs.** No new `.md` files without the PM. Rulings: one bullet each in the area's `DECISIONS.md`, edited in
    place; long form in the history file. Trust first: never publish a number we cannot explain.
 7. **Tests per rule.** Each data rule has its test file; fix a test's cause, never loosen it to pass without saying why.
 8. **Measure, decide, build.** A new or changed rule starts as a proposal with no code: per rule ≤ 10 lines with
    counts on the full data, 2-3 real examples and the options. The user decides in chat; then it is implemented with
    the decided numbers. An implementer never picks a threshold or a direction on its own.
-9. **Methodology follows every fix.** A change to what the site shows or how a number is made updates `/methodology/`
-   in the same change.
+9. **Methodology follows every fix.** A change to how a number is made updates `docs/methodology.md` in the same
+   change, and `/methodology/` only when what that page says is no longer true.
 
 ## Git and reports
 - Agents work on the branch the brief names, in this folder; never push `main` (the PM reviews and merges).

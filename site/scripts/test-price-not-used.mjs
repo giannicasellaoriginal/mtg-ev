@@ -58,9 +58,9 @@ else {
   const SR = '<span class=sr> (not used)</span>';
   need(prod.includes(`<s>€5.00${SR}</s>`) && prod.includes('but the cards inside are worth 10 times the price or more'), 'product page: struck price and reason missing');
   need(prod.includes(`return <s>${RET}${SR}</s>`), 'product page: struck return missing');
-  need(prod.includes('/methodology/#price-sanity'), 'product page: link to #price-sanity missing');
+  need(prod.includes('/methodology/#not-shown'), 'product page: link to #not-shown missing');
   need(!prod.includes('No sealed price on Cardmarket'), 'product page still says "No sealed price"');
-  need(read('methodology/index.html').includes('id="price-sanity"'), 'methodology: #price-sanity missing');
+  need(read('methodology/index.html').includes('id="not-shown"'), 'methodology: #not-shown missing');
   const stat = read('status/index.html');
   need(stat.includes('Sealed prices not used (1)') && stat.includes('Not a real price'), 'status: not-used list missing');
   need(/<div class="nubox mk mk-cardmarket"[^>]*>\s*<p><strong>⚠ Not a real price on Cardmarket: sealed price not used\.<\/strong>/.test(prod), 'product page: amber warning box missing');
@@ -78,7 +78,7 @@ else {
   // Undated TCGplayer: its reason instead of a date, "Not shown" and no dollar figure in its rows.
   const WHY = 'this market states no date', plain = (f) => read(f).replace(/<(script|style)\b[\s\S]*?<\/\1>/g, '');
   for (const f of ['index.html', 's/2x2/index.html', `p/${ID}/index.html`, 'products/index.html', 'status/index.html', 'methodology/index.html']) {
-    need(plain(f).includes(WHY), `${f}: the reason of the undated market is missing`);
+    if (!f.startsWith('methodology')) need(plain(f).includes(WHY), `${f}: the reason of the undated market is missing`);
     need(!/Invalid Date|undefined|NaN|\bnull\b/.test(plain(f)), `${f}: a made-up or broken date`);
   }
   need(!/TCGplayer \d{1,2} \w{3} 20/.test(plain('index.html') + prod), 'a date shown for the undated market');

@@ -1,4 +1,4 @@
-// Number and text formatting shared by the product pages (schema 3), lists and the methodology.
+// Number and text formatting shared by the product pages (schema 3), lists and the methodology page.
 
 export function money(v: number, currency: string, digits = 2): string {
   return new Intl.NumberFormat('en-US', {
@@ -12,8 +12,6 @@ export function money(v: number, currency: string, digits = 2): string {
 export function pct(v: number, digits = 1): string {
   return `${(v * 100).toFixed(digits)}%`;
 }
-
-export const signedPct = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(v * 100).toFixed(1)}%`;
 
 // "1 in N packs": N as a whole number below 100, otherwise to 3 significant figures (1 in 89, 1 in 6,160).
 export const oneIn = (e: number) => {

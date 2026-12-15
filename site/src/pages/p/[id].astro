@@ -14,8 +14,8 @@ import UpcomingPanel from '../../components/UpcomingPanel.astro';
 import UpcomingVerdict from '../../components/UpcomingVerdict.astro';
 import ProductPanel from '../../components/ProductPanel.astro';
 import ProductRow from '../../components/ProductRow.astro';
-import { money, pct, prettyDate } from '../../lib/format';
-import { codeOf, th } from '../../lib/rules';
+import { money, prettyDate } from '../../lib/format';
+import { codeOf } from '../../lib/rules';
 import { compositionHtml } from '../../lib/composition';
 import { DATA_DIR } from '../../lib/datadir.js';
 import { safeStem } from '../../lib/safename.js';
@@ -24,7 +24,7 @@ import {
 } from '../../lib/products';
 import { CUR, SHORT, SLD, fig, perT, rows, setHref, sets } from '../../lib/sets';
 import { GROUP_NOUN, TYPE_TITLE, groupKey, ordinal, standing, typeHref, whyNot } from '../../lib/plist';
-import { NU_HREF, nuOf, stageTag } from '../../lib/badge';
+import { NOT_SHOWN, nuOf, stageTag } from '../../lib/badge';
 
 export function getStaticPaths() {
   return index.products.map((r: any) => ({ params: { id: r.id } }));
@@ -117,25 +117,25 @@ const desc = up
     <div class={`nubox mk mk-${b.k}`} role="note">
       <p><strong>⚠ {b.label} on {b.mkt}: sealed price not used.</strong> {b.mkt} lists <s>{b.price}</s> ({b.measure},
         {b.date}), but {b.msg}. So it does not count as a return: lists show the return it would give struck through, and the
-        product is left out of the home tiles and rank lines. The value of the cards below is unchanged. <a href={NU_HREF}>Which prices are not used →</a></p>
+        product is left out of the home tiles and rank lines. The value of the cards below is unchanged. <a href={NOT_SHOWN}>When a price is not used →</a></p>
     </div>
   ))}
   {toCheck.length > 0 && (
     <div class="tcbox" role="note">
       <p><strong>To check</strong>: the figures are unchanged; a person should look at this product.
-        <a href="/methodology/#to-check">What this means →</a></p>
+        <a href="/methodology/#not-shown">What this means →</a></p>
       <ul>{toCheck.map((c) => <li><strong>{c.label}.</strong> {c.why}</li>)}</ul>
     </div>
   )}
-  {p.pack_era && <p class="note">{codeOf(p.pack_era, 'pack_era').label} <a href="/methodology/#pack-era">Collector's note →</a></p>}
+  {p.pack_era && <p class="note">{codeOf(p.pack_era, 'pack_era').label} <a href="/methodology/#not-shown">Collector's note →</a></p>}
   {listed ? null : quarantined ? (
     <section class="quar" aria-labelledby="q-h">
       <h2 id="q-h">Not available yet</h2>
       <div class="note">This product's figures failed an automatic check, so none are shown: a missing number is
         better than a wrong one.
-        <Info id="quar" label="not available yet" more="quarantine">
+        <Info id="quar" label="not available yet" more="not-shown">
           Every product is checked automatically before it's published: the model must support all its parts, the exact
-          value and the simulation must agree, and at least {pct(1 - th('HIDE_SHARE'), 0)} of the value must come from priced cards. A product that
+          value and the simulation must agree, and at least one market must have prices for enough of the cards. A product that
           fails any check is held back until it's fixed.
         </Info></div>
       <ul class="reasons">{reasons.map((r: string) => <li>{r.charAt(0).toUpperCase() + r.slice(1)}</li>)}</ul>
@@ -152,13 +152,13 @@ const desc = up
     {type}. {quarantined
       ? 'Its figures are held back today, for the reason above.'
       : up ? "The cards we can count inside, at today's Cardmarket and TCGplayer prices of their existing printings. Tap ⓘ next to any number for what it means."
-      : "What the cards inside are worth, and what a sealed one costs, at today's Cardmarket and TCGplayer prices. Tap ⓘ next to any number for what it means."} <a href="/methodology/#products">How products are valued</a>.
+      : "What the cards inside are worth, and what a sealed one costs, at today's Cardmarket and TCGplayer prices. Tap ⓘ next to any number for what it means."} <a href="/methodology/#maths">How products are valued</a>.
   </p>
   <div class="built">
     Prices from {datesText(priceDates(p.sources))} · MTGJSON {p.sources.mtgjson_version}
     <Info id="built" label="data built">
       The date of the card prices and the version of the MTGJSON data the figures were built from. The data is rebuilt
-      automatically once a day.
+      automatically at least once a day.
     </Info>
   </div>
   {up ? null : quarantined
@@ -175,7 +175,7 @@ const desc = up
     <div class="about">
       {comp && (
         <section class="comp" aria-labelledby="comp-h">
-          <h2 class="h-sm" aria-labelledby="comp-h"><span id="comp-h">{compHead}</span> <Info id="comp" label={compHead.toLowerCase()} more="composition">
+          <h2 class="h-sm" aria-labelledby="comp-h"><span id="comp-h">{compHead}</span> <Info id="comp" label={compHead.toLowerCase()} more="maths">
             Built from MTGJSON's booster configurations: each pack layout and how often it occurs. A slot is a group
             of cards that is always there; where cards trade places (a foil replacing a common), each mix is listed with
             its odds. Every part is valued on its own; non-card items count as 0.
@@ -185,7 +185,7 @@ const desc = up
       )}
       {inside.length > 0 && (
         <div>
-          <h2 class="h-sm" aria-labelledby="inside-h"><span id="inside-h">What's inside</span> <Info id="inside" label="what's inside" more="products">
+          <h2 class="h-sm" aria-labelledby="inside-h"><span id="inside-h">What's inside</span> <Info id="inside" label="what's inside" more="maths">
             The parts this product is valued from, as MTGJSON lists them. Each part is valued on its own and the values
             are added up; non-card items (dice, boxes, inserts) count as 0.
           </Info></h2>
@@ -194,8 +194,8 @@ const desc = up
       )}
       {notes.length > 0 && (
         <div>
-          <h2 class="h-sm" aria-labelledby="caveats-h"><span id="caveats-h">Caveats</span> <Info id="caveats" label="caveats" more="products">
-            Simplifications and choices the model makes for this product, each explained in the methodology. Read them
+          <h2 class="h-sm" aria-labelledby="caveats-h"><span id="caveats-h">Caveats</span> <Info id="caveats" label="caveats" more="maths">
+            Simplifications and choices the model makes for this product, so read them
             before relying on a figure.
           </Info></h2>
           <ul class="inside">{notes.map((n: string) => <li>{n}.</li>)}</ul>

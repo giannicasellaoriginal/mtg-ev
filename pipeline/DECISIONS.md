@@ -96,7 +96,7 @@ and its long form goes to the history file. Never two versions of a rule.
 - **`rules.json`** (next to `index.json`): every threshold the site explains and every published code's label, written
   from the module constants (`products/rules.py`); the site reads it and never restates them (116).
 - Card table rows carry shop ids `mcm` (Cardmarket) and `tcg` (TCGplayer: the product priced, 120) for links (111).
-- Methodology's worked example = the engine's CHK booster pack files; no second pipeline (110).
+- One engine for every product: no second, CHK-only pipeline (110).
 - **Daily job** `daily.yml`, 12:30 UTC: tests, pilots, `--all`, publish `data`, commit main; `--all` failing never
   blocks main (78, 91).
 - **Hourly probe (120):** `probe.yml` makes one HEAD of the guide and one GET of tcgcsv `last-updated.txt`; either

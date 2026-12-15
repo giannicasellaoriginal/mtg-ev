@@ -1,66 +1,100 @@
 ---
-// Methodology: one section per figure on the product pages (each with a fixed id that their ⓘ tips link to), then
-// data sources, pack structure, reproducibility, assumptions and limitations. The worked example is the CHK booster
-// pack (lib/methodology.ts), so every number here equals /p/chk-booster-pack/.
+// Methodology: how a number is made and where the prices come from, for a reader. The detail is docs/methodology.md on
+// GitHub. Each section's id is a target of the ⓘ tips (DECISIONS 130).
 import Base from '../layouts/Base.astro';
-import MethodFigures from '../components/MethodFigures.astro';
-import MethodMarkets from '../components/MethodMarkets.astro';
-import MethodProducts from '../components/MethodProducts.astro';
 import '../styles/prose.css';
-import { CHK_ID, REPO, amt } from '../lib/methodology';
+import { count } from '../lib/format';
+import { BULK_CHOICES, th } from '../lib/rules';
 
-const toc = [
-  ['pack-price', 'Booster price and what opening one returns'],
-  ['average-value', 'Average pack value'],
-  ['sellable-value', 'Sellable value and the bulk threshold'],
-  ['simulation', 'How packs are simulated'],
-  ['typical-pack', 'Typical pack'],
-  ['range', 'Most packs (range)'],
-  ['histogram', 'The pack value chart'],
-  ['nothing-sellable', 'Packs with nothing sellable'],
-  ['chances', 'Chance a pack is worth more than…'],
-  ['chase-weight', 'Top-10 chase weight'],
-  ['foil-value', 'Foil value'],
-  ['changes', 'Recent changes'],
-  ['where-value', 'Where the value is'],
-  ['price-check', 'Price reliability'],
-  ['top-cards', 'Top cards: odds and value added'],
-  ['history', 'Pack value over time'],
-  ['prices', 'Which prices are used'],
-  ['markets-differ', 'Why the two markets differ'],
-  ['pack-structure', 'Pack structure'],
-  ['composition', "What's in a pack: slots and odds"],
-  ['products', 'Other products: boxes, bundles, decks'],
-  ['rankings', 'Lists and rankings'],
-  ['upcoming', 'How we value upcoming products'],
-  ['sources', 'Sources and versions'],
-  ['reproduce', 'Reproduce the numbers'],
-  ['assumptions', 'Assumptions'],
-  ['limitations', 'Limitations'],
-];
+const DETAIL = 'https://github.com/giannicasellaoriginal/mtg-ev/blob/main/docs/methodology.md';
+const bulk = `${BULK_CHOICES.slice(0, -1).join(', ')} or ${BULK_CHOICES[BULK_CHOICES.length - 1]}`;
+const through: string = (() => { try { return th('pack_eras.MAPPED_THROUGH').slice(0, 4); } catch { return ''; } })(); // absent in older data: no year
 ---
 <Base
   title="Methodology – mtg-ev"
-  description="How every figure on mtg-ev is calculated: formulas, today's worked numbers, sources, assumptions and limitations."
+  description="How mtg-ev values sealed Magic products: where the prices come from, the maths, and what the numbers leave out."
   path="/methodology/"
 >
   <div class="prose">
     <h1>Methodology</h1>
-    <p class="lead">
-      How every number on the product pages is calculated, worked through with today's figures for one product, the
-      <a href={`/p/${CHK_ID}/`}>Champions of Kamigawa (CHK) booster pack</a>: every number below is the one on its page. The example is fixed: it counts every card (bulk threshold {amt(0)}) unless it names another threshold, and does not follow
-      the Market and Bulk settings at the top of the page.
-      Everything can be re-derived from public data; the pipeline is open source at <a href={REPO}>github.com/giannicasellaoriginal/mtg-ev</a>
-      (maths in <code>pipeline/products/</code>, current decisions in <code>pipeline/DECISIONS.md</code> and <code>site/DECISIONS.md</code>, full record in
-      <code>docs/decisions-history.md</code>). The pack's numbers are in <a href={`/data/products/${CHK_ID}.json`}>its data file</a>,
-      its cards in <a href="/data/sets/chk.json">sets/chk.json</a> and their prices in the card table (<code>/data/cards/</code>).
-    </p>
-    <nav class="toc" aria-label="On this page">
-      <ol>{toc.map(([i, t]) => <li><a href={`#${i}`}>{t}</a></li>)}</ol>
-    </nav>
 
-    <MethodFigures />
-    <MethodMarkets />
-    <MethodProducts />
+    <h2 id="in-short">In short</h2>
+    <p>We add up what the cards inside a sealed Magic product are worth on average, and compare that with what the sealed
+      product costs. We do it separately for Cardmarket (euros) and TCGplayer (US dollars). When we are unsure, we prefer a
+      number that is too low to one that is too high, or we show none.</p>
+
+    <h2 id="prices">Where the prices come from</h2>
+    <table class="words">
+      <thead><tr><td></td><th scope="col">Cardmarket</th><th scope="col">TCGplayer</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Card</th><td>Price Trend or 30-day average sale, whichever is lower</td><td>Market Price</td></tr>
+        <tr><th scope="row">Sealed product</th><td>Price Trend</td><td>Market Price</td></tr>
+        <tr><th scope="row">Never below</th><td>Cheapest current listing</td><td>Cheapest current listing</td></tr>
+        <tr><th scope="row">Source</th><td>Its public price guide</td><td><a href="https://tcgcsv.com/">tcgcsv.com</a>, a free copy of its prices</td></tr>
+      </tbody>
+    </table>
+    <p>Price Trend and Market Price are the markets' own figures, based on sales.</p>
+    <p><strong>Too high.</strong> One odd sale can push a card's price up. On Cardmarket, the 30-day average limits that.
+      TCGplayer gives no such average, so when a card's price is far above its listings, we use Cardmarket's price converted
+      to dollars, or TCGplayer's cheapest listing. If Cardmarket's price is just as high, nothing changes.</p>
+    <p><strong>Too low.</strong> No price goes under the cheapest listing: you couldn't buy for less. One exception: we ignore
+      a Cardmarket card listing far above recent sales, as it is not a real offer.</p>
+    <p><strong>Missing.</strong> A card with no price on one market takes the other market's price, converted at the European
+      Central Bank rate. With no price on either, it counts as 0. A sealed price is never borrowed from the other market.</p>
+    <p><strong>Updates.</strong> We look for new prices every hour. Each market usually has new ones once a day, and every
+      product page shows their date.</p>
+
+    <h2 id="maths">The maths</h2>
+    <p><strong>Average value</strong> = each card's price × the average number of copies inside, all added up.</p>
+    <p>The card lists and pack odds come from MTGJSON, a free Magic database. A box is the sum of its packs. Dice and other
+      extras count as 0.</p>
+    <p><strong>Return</strong> = (average value − sealed price) ÷ sealed price.</p>
+    <p>A return of 0% means the cards are worth exactly what you pay. Below zero, they are worth less.</p>
+    <p><strong>Bulk threshold</strong> = the lowest card price you want to count.</p>
+    <p>Cheap cards ("bulk") are hard to sell one by one. Choose {bulk} euros or dollars at the top of the page: cards under
+      that price count as 0, in every value and return.</p>
+
+    <h2 id="simulation">Simulated packs</h2>
+    <p>The average is calculated exactly, but no single pack is average. To show the spread, we simulate opening
+      {' '}{count(th('montecarlo.N'))} copies of every product with random contents.</p>
+    <ul>
+      <li><strong>Typical pack:</strong> half the packs are worth less, half more.</li>
+      <li><strong>Most packs:</strong> the range that holds the middle 8 out of 10.</li>
+      <li><strong>Chances:</strong> how many of the simulated packs are worth more than an amount, or at least the sealed
+        price.</li>
+    </ul>
+    <p>The typical pack is usually worth less than the average, because a few packs with an expensive card pull the average
+      up. A product with fixed contents has no spread, so it has no chart or chances.</p>
+
+    <h2 id="not-shown">When we don't show or trust a number</h2>
+    <ul>
+      <li><strong>No price:</strong> the market has no price for the sealed product. We show the value of the cards, but no
+        return.</li>
+      <li><strong>Price not used:</strong> the sealed price is crossed out because it is probably not a real offer. For
+        example, nobody is selling, or the cards inside are worth many times more. The badge says why.</li>
+      <li><strong>Not shown:</strong> too many of the cards have no price on that market.</li>
+      <li><strong>Held back:</strong> the product failed an automatic check, so we show only the reason.</li>
+      <li><strong>To check:</strong> something looks odd, such as a sealed price far above its cards. The numbers stay the
+        same, but a person should look.</li>
+      <li><strong>Old packs:</strong> collectors report that loose packs from {through ? `sets released up to ${through}` : 'old sets'} may
+        have been searched, or left over from a box where the good packs were already found. Our numbers assume an untouched
+        pack.</li>
+      <li><strong>Upcoming products:</strong> we use the official store price, not pre-order prices. Each card counts at its
+        cheapest released version, or 0 if there is none, so value and return are marked "≥" (at least).</li>
+    </ul>
+
+    <h2 id="limits">What the numbers leave out</h2>
+    <ul>
+      <li><strong>Selling costs:</strong> fees, shipping and the cut a shop takes. You would usually receive less than the
+        value shown.</li>
+      <li><strong>Condition:</strong> worn or damaged cards are worth less than the prices used here.</li>
+      <li><strong>Real pack odds:</strong> MTGJSON's odds may differ from the real ones, and we don't model how cards were
+        printed and packed together.</li>
+      <li><strong>Price changes:</strong> prices are a daily snapshot. Cards and products that rarely sell can have
+        unreliable prices.</li>
+      <li><strong>Market differences:</strong> the two markets measure prices differently, so part of the gap between them
+        comes from the method.</li>
+    </ul>
+    <p><a href={DETAIL}>Full details, formulas and how to reproduce a number, on GitHub</a>.</p>
   </div>
 </Base>
