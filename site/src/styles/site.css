@@ -178,7 +178,7 @@ nav.crumb a{color:var(--muted)}
   .plist td>[style]::after{width:2.5rem;background-size:1px 100%,calc(var(--v)*1.25rem) 100%,auto;background-position:1.25rem 0,0 0,0 0}
   .plist,.plist :is(thead,tbody){display:block}
   .plist{margin-bottom:var(--s3)}
-  .plist .nub summary{white-space:normal}
+  .nub summary{white-space:normal}
   .plist tr{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:var(--s3);padding:.5rem 0;border-bottom:1px solid var(--line)}
   .plist thead tr{border-bottom-color:var(--line2)}
   .plist tr::before{content:"";order:2;flex-basis:100%}
