@@ -8,5 +8,5 @@ document.addEventListener('keydown',(e)=>{if(e.key==='Escape')close(null)});
 const q=document.getElementById('sq'),u=document.getElementById('sr');if(q){let d,m=[];q.hidden=0;document.getElementById('az').hidden=1;
 q.addEventListener('input',async()=>{d=d||fetch('/data/search.txt').then(r=>r.text()).then(t=>t.trim().split('\n').map(l=>l.split('\t')));
 const w=q.value.toLowerCase().split(' ').filter(Boolean);m=w[0]?(await d).filter(x=>w.every(k=>x[1].toLowerCase().includes(k))):[];
-u.replaceChildren(...m.slice(0,8).map(x=>{const l=document.createElement('li'),a=document.createElement('a');a.href=x[0];a.textContent=x[1];l.append(a);return l}));u.hidden=!m[0]});
+u.replaceChildren(...m.slice(0,8).map(x=>{const l=document.createElement('li'),a=document.createElement('a');a.href=x[0];a.textContent=x[1];l.append(a);return l}));if(w[0]&&!m[0]){const l=document.createElement('li');l.textContent='No matching sets or products';u.replaceChildren(l)}u.hidden=!w[0]});
 q.form.addEventListener('submit',(e)=>{const p=m.filter(x=>x[0].startsWith('/p/'));if(p.length==1){e.preventDefault();location=p[0][0]}})}})();`;

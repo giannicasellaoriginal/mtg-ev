@@ -42,13 +42,14 @@ export const perT = (k: string, sig: (t: number) => string) => {
 };
 // A list cell whose figure depends on market and threshold, as compact HTML: one bare string when every variant reads
 // the same and has no digits ("–", "n/a"); else per market one <i class=e> when its four thresholds read the same,
-// or one <i class=e0> … <i class=e5> each. `attr`: extra attributes per variant (the return bar's style). A badge
+// or one <i class=e0> … <i class=e5> each. `only`: the markets to render. `attr`: extra attributes per variant (the return bar's style). A badge
 // (lib/badge.ts, starts with <details) is not phrasing content: it takes the variant's class instead of the <i>.
-export function vary(f: (k: string, t: number) => string, attr: (k: string, t: number) => string = () => ''): string {
-  const all = MARKETS.flatMap((k) => BK.map((t) => f(k, t) + attr(k, t)));
+export function vary(f: (k: string, t: number) => string, attr: (k: string, t: number) => string = () => '', only: readonly string[] = MARKETS): string {
+  const ks = MARKETS.filter((k) => only.includes(k));
+  const all = ks.flatMap((k) => BK.map((t) => f(k, t) + attr(k, t)));
   if (all.every((x) => x === all[0]) && !/\d/.test(all[0])) return all[0];
   const wrap = (cls: string, x: string, a: string) => (x.startsWith('<details class="') ? x.replace('<details class="', `<details class="${cls} `) : `<i class=${cls}${a}>${x}</i>`);
-  return MARKETS.map((k) => {
+  return ks.map((k) => {
     const xs = BK.map((t) => f(k, t)), as = BK.map((t) => attr(k, t));
     if (xs.every((x, i) => x === xs[0] && as[i] === as[0])) return wrap(SHORT[k], xs[0], as[0]);
     return BK.map((t, i) => wrap(vc(k, t), xs[i], as[i])).join('');
@@ -152,7 +153,7 @@ export function sets(): Map<string, SetInfo> {
   }
   for (const r of listRows(true)) if (_sets.has(r.set)) _sets.get(r.set)!.up++;
   for (const s of _sets.values()) {
-    s.rows.sort(setOrder);
+    s.rows.sort(setOrder());
     const pre = s.rows.length > 1 ? commonPrefix(s.rows.map((r) => r.name)) : '';
     if (pre.length > s.name.length + 1 || !s.rows.every((r) => r.short !== r.name))
       if (pre) for (const r of s.rows) r.short = r.name.slice(pre.length);
@@ -160,10 +161,10 @@ export function sets(): Map<string, SetInfo> {
   return _sets;
 }
 
-// Set page order: group, then Cardmarket sealed price (cheapest first), unpriced last, then name A-Z.
-export const setOrder = (a: Row, b: Row) => {
+// Set page order: group, then the market's sealed price (cheapest first), unpriced last, then name A-Z.
+export const setOrder = (k = 'cardmarket') => (a: Row, b: Row) => {
   if (a.group !== b.group) return a.group - b.group;
-  const pa = fig(a, 'cardmarket')?.price ?? Infinity, pb = fig(b, 'cardmarket')?.price ?? Infinity;
+  const pa = fig(a, k)?.price ?? Infinity, pb = fig(b, k)?.price ?? Infinity;
   return pa !== pb ? pa - pb : a.name.localeCompare(b.name);
 };
 

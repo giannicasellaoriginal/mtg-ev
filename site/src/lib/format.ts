@@ -32,9 +32,9 @@ export const prettyDate = (d: string) =>
 export const shortDate = (d: string) =>
   new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
-// Customary one-letter rarity: C, U, R, M (S for special).
-export const rarityLetter = (r: string) =>
-  ({ common: 'C', uncommon: 'U', rare: 'R', mythic: 'M', special: 'S', bonus: 'B' } as Record<string, string>)[r] ?? r;
+// Customary one-letter rarity: C, U, R, M (S special, B bonus, T token); "–" when the card has none.
+export const rarityLetter = (r?: string) =>
+  r ? ({ common: 'C', uncommon: 'U', rare: 'R', mythic: 'M', special: 'S', bonus: 'B', token: 'T' } as Record<string, string>)[r] ?? r : '–';
 
 // "1 product", "2 products": a count with its noun in the right number (plural defaults to noun + "s").
 export const plural = (n: number, one: string, many = one + 's') => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;

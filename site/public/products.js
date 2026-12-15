@@ -32,7 +32,7 @@
   const mktNow = () => ($('mk-tcgplayer')?.checked ? 'usd' : 'eur');
   const bkNow = () => +(document.querySelector('[name=bulk]:checked')?.value || 0);
   // Old links: ?group=main (first of a list) and ?tocheck=1 open the matching tab.
-  const type = P.get('type') || P.get('group')?.split(',')[0] || (P.get('tocheck') === '1' ? 'to_check' : '');
+  const type = P.get('type') || P.get('group')?.split(',')[0] || (P.get('tocheck') === '1' ? 'to_check' : P.get('q') ? 'all' : '');
   const st = {
     type: TITLE[type] ? type : TB.def, sort: SORT[P.get('sort')] ? P.get('sort') : 'return',
     rev: P.get('rev') === '1', mkt: mktNow(), t: bkNow(), q: (P.get('q') || '').trim().slice(0, 80), u: P.get('usable') === '1',
@@ -129,7 +129,7 @@
     const what = { return: 'ranked by return', value: 'with a value there', price: 'with a sealed price there', newest: 'with a release date' }[st.sort];
     const why = { return: st.u ? `not ranked (price or value under ${one})` : `not ranked (no sealed price there, or price or value under ${one})`, value: 'without one (not shown there, or held back)', price: 'without one', newest: 'without one' }[st.sort];
     const hid = off ? ` Hidden: ${num(off)} without a usable sealed price on ${label}.` : '';
-    say.textContent = !all.length ? (st.q ? `No ${T.toLowerCase()} match “${st.q}”. Try All, or fewer words.` : `No ${T.toLowerCase()} shown.`) + hid
+    say.textContent = !all.length ? (st.q ? `Nothing in ${T.toLowerCase()} matches “${st.q}”. Try ${st.type === 'all' ? '' : 'All, or '}fewer words.` : `No ${T.toLowerCase()} shown.`) + hid
       : `${T} on ${label}${st.q ? ` matching “${st.q}”` : ''}, ${SORT[st.sort][+st.rev]}, ${bulk}` + (what ? `: ${num(a)} ${what}` + (sk ? ` (${num(sk)} of them by the return of a sealed price not used, struck through)` : '') + (b ? `, then ${num(b)} ${why}, A–Z` : '') : '')
         + `. Showing ${num(shown)} of ${num(all.length)}.` + hid;
     more.hidden = shown >= all.length;
@@ -174,5 +174,7 @@
   let t;
   pq.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { st.q = pq.value.trim().slice(0, 80); n = STEP; go(); }, 150); });
   more.hidden = !(+more.dataset.left > 0);
-  if (st.type !== TB.def || st.sort !== 'return' || st.rev || st.q || st.t || st.u) go();
+  // Settings.astro hides the static first view (html.vp) while the URL's view is applied.
+  const shown = () => document.documentElement.classList.remove('vp');
+  if (st.type !== TB.def || st.sort !== 'return' || st.rev || st.q || st.t || st.u) go().finally(shown); else shown();
 })();

@@ -73,6 +73,11 @@ export const cardUrl = (r: any, k: string) => {
     : (r.mcm ? `https://www.cardmarket.com/en/Magic/Products?idProduct=${r.mcm}`
       : `https://www.cardmarket.com/en/Magic/Products/Search?searchString=${q}`);
 };
+// The exact printing on Scryfall (DECISIONS 111): set code and collector number of the card row.
+export const scryfallUrl = (r: any) =>
+  r?.set && r.number ? `https://scryfall.com/card/${String(r.set).toLowerCase()}/${encodeURIComponent(fixText(String(r.number)))}` : null;
+// Names that appear more than once in a table: their rows show the collector number too.
+export const dupNames = (names: string[]) => new Set(names.filter((n, i) => names.indexOf(n) !== i));
 export const finishOf = (key: string) => key.split(':').pop();
 export const perOf = (noun: { one: string; many: string }) => (e: number) =>
   e < 0.9995 ? `${oneIn(e)} ${noun.many}`
@@ -127,9 +132,14 @@ export const topRecon = (m: any, variants: Variant[]) => {
     return { ...v, inTop, other: v.sellable - inTop };
   });
   return {
-    topSum: sumBy(top, (x) => x.contribution),
     recon,
     otherKeys: recon.filter((r) => Math.abs(r.other) >= 0.005).map((r) => r.key),
   };
 };
 export const bkCls = (keys: string[]) => `bk ${keys.map((x) => `bk-${x}`).join(' ')}`;
+// One cell's HTML per bulk variant, variants that read the same sharing one class list (smaller pages).
+export const perBulk = <V extends { key: string }>(variants: V[], f: (v: V) => string) => {
+  const by = new Map<string, string[]>();
+  for (const v of variants) { const h = f(v); by.set(h, [...(by.get(h) ?? []), v.key]); }
+  return [...by].map(([html, keys]) => ({ html, cls: bkCls(keys) }));
+};

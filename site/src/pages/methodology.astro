@@ -48,7 +48,8 @@ const toc = [
     <h1>Methodology</h1>
     <p class="lead">
       How every number on the product pages is calculated, worked through with today's figures for one product, the
-      <a href={`/p/${CHK_ID}/`}>Champions of Kamigawa (CHK) booster pack</a>: every number below is the one on its page.
+      <a href={`/p/${CHK_ID}/`}>Champions of Kamigawa (CHK) booster pack</a>: every number below is the one on its page. The example is fixed: it does not follow the Market and Bulk
+      settings at the top of the page.
       Everything can be re-derived from public data; the pipeline is open source at <a href={REPO}>github.com/giannicasellaoriginal/mtg-ev</a>
       (maths in <code>pipeline/products/</code>, current decisions in <code>pipeline/DECISIONS.md</code> and <code>site/DECISIONS.md</code>, full record in
       <code>docs/decisions-history.md</code>). The pack's numbers are in <a href={`/data/products/${CHK_ID}.json`}>its data file</a>,

@@ -45,6 +45,8 @@ of every ruling's reasons: open it only to learn why a rule exists. A brief name
 8. **Measure, decide, build.** A new or changed rule starts as a proposal with no code: per rule ≤ 10 lines with
    counts on the full data, 2-3 real examples and the options. The user decides in chat; then it is implemented with
    the decided numbers. An implementer never picks a threshold or a direction on its own.
+9. **Methodology follows every fix.** A change to what the site shows or how a number is made updates `/methodology/`
+   in the same change.
 
 ## Git and reports
 - Agents work on the branch the brief names, in this folder; never push `main` (the PM reviews and merges).

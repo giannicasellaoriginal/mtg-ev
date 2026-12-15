@@ -9,7 +9,7 @@ import Info from './Info.astro';
 import { BULK_CHOICES, BULK_DEFAULT } from '../lib/products';
 
 const MK = [['cardmarket', 'Cardmarket', '€'], ['tcgplayer', 'TCGplayer', '$']];
-const js = String.raw`(()=>{const d=document;d.documentElement.classList.add('js');try{const L=localStorage,s=JSON.parse(L.getItem('mtgev')||'{}'),q=location.pathname=='/products/'&&new URLSearchParams(location.search).get('mkt'),m=q=='usd'?'tcgplayer':q=='eur'?'cardmarket':s.m;
+const js = String.raw`(()=>{const d=document;d.documentElement.classList.add('js');if(/^\/(products|upcoming)\/$/.test(location.pathname)&&/[?&](type|sort|rev|mkt|q|usable|group|tocheck)=/.test(location.search))d.documentElement.classList.add('vp');try{const L=localStorage,s=JSON.parse(L.getItem('mtgev')||'{}'),q=location.pathname=='/products/'&&new URLSearchParams(location.search).get('mkt'),m=q=='usd'?'tcgplayer':q=='eur'?'cardmarket':s.m;
 for(const i of['mk-'+m,'bulk-'+s.b]){const x=d.getElementById(i);if(x)x.checked=true}
 d.addEventListener('change',e=>{if(/^(market|bulk)$/.test(e.target.name))L.setItem('mtgev',JSON.stringify({m:d.querySelector('[name=market]:checked').value,b:d.querySelector('[name=bulk]:checked').value}))})}catch(e){}})()`;
 ---
