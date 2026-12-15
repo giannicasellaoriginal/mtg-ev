@@ -10,6 +10,8 @@ export function money(v: number, currency: string, digits = 2): string {
   })).format(v);
 }
 
+// The exchange rate in words, from a file's `fx`; '' without one.
+export const fxText = (fx: any) => (fx?.usd_per_eur ? `1 EUR = ${fx.usd_per_eur.toFixed(4)} USD (European Central Bank, ${fx.date})` : '');
 // A return as a whole percentage with its sign.
 export const fmtRet = (v: number) => `${v < 0 ? '−' : '+'}${Math.abs(Math.round(v * 100))}%`;
 // Bar length: value ÷ sealed price, clamped to 0..2 (the bar is 200% wide, the price tick sits at 100%).

@@ -338,23 +338,44 @@ def test_toy_monte_carlo():
 
 
 def test_pooled_copies_keep_the_z_check_exact():
-    """DECISIONS 77: a box of 36 packs takes its packs from one pool; its mean is exactly 36 x the pool's mean."""
+    """DECISIONS 77: a box of 16 packs takes its packs from one pool; its mean is exactly 16 x the pool's mean."""
     T = mc_toy()
     T["sealed"]["B"] = {"uuid": "B", "name": "Toy Booster Box", "setCode": "TOY", "category": "booster_box",
-                        "contents": {"pack": [{"set": "toy", "code": "x", "count": 36}]}}
+                        "contents": {"pack": [{"set": "toy", "code": "x", "count": 16}]}}
     tree, _ = M.compile_product(T, "B")
-    assert tree.items[0][0] == 36
+    assert tree.items[0][0] == 16 < mc.COPIES_ALONE
     pack = P.evaluate(T, "K", None, n=40_000).doc["markets"]["cardmarket"]["mc"]
     box = P.evaluate(T, "B", None, n=40_000).doc["markets"]["cardmarket"]["mc"]
-    assert box["mean"] == pytest.approx(36 * pack["mean"], rel=1e-12)
-    assert box["stderr"] == pytest.approx(36 * pack["stderr"], rel=1e-9)
+    assert box["mean"] == pytest.approx(16 * pack["mean"], rel=1e-12)
+    assert box["stderr"] == pytest.approx(16 * pack["stderr"], rel=1e-9)
     assert box["z"] == pytest.approx(pack["z"], rel=1e-9)
-    # the spread is that of 36 independent packs: sd(box) = 6 sd(pack) (within sampling error)
+    # the spread is that of 16 independent packs: sd(box) = 4 sd(pack) (within sampling error)
     kidx = {k: i for i, k in enumerate([("a", "normal"), ("b", "normal"), ("a", "foil"), ("c", "etched")])}
     V = np.array([[1.0, 3.0, 4.0, 10.0]])
     xs, _ = mc.simulate(M.compile_product(T, "K")[0], V, kidx, n=40_000)
     xb, _ = mc.simulate(tree, V, kidx, n=40_000)
-    assert xb[0].std() == pytest.approx(6 * xs[0].std(), rel=0.02)
+    assert xb[0].std() == pytest.approx(4 * xs[0].std(), rel=0.02)
+
+
+def test_many_copies_are_simulated_one_by_one():
+    """DECISIONS 131: from COPIES_ALONE copies on, no pool: the products are independent, so the simulator's standard
+    error is the rows' own s / sqrt(n), and shares of different seeds differ by no more than sampling."""
+    T = mc_toy()
+    T["sealed"]["B"] = {"uuid": "B", "name": "Toy Booster Box", "setCode": "TOY", "category": "booster_box",
+                        "contents": {"pack": [{"set": "toy", "code": "x", "count": 36}]}}
+    T["sealed"]["C"] = {"uuid": "C", "name": "Toy Booster Box Case", "setCode": "TOY", "category": "booster_case",
+                        "contents": {"sealed": [{"set": "toy", "uuid": "B", "count": 6, "name": "Toy Booster Box"}]}}
+    tree, _ = M.compile_product(T, "C")
+    assert mc.most_copies(tree) == 216
+    kidx = {k: i for i, k in enumerate([("a", "normal"), ("b", "normal"), ("a", "foil"), ("c", "etched")])}
+    V = np.array([[1.0, 3.0, 4.0, 10.0]])
+    runs = [mc.simulate(tree, V, kidx, seed=s) for s in range(6)]
+    for x, se in runs:
+        assert x.shape[1] == mc.N_ALONE
+        assert se[0] == pytest.approx(x[0].std(ddof=1) / mc.N_ALONE ** 0.5, rel=0.02)
+    cut = np.median(runs[0][0][0])
+    shares = [(x[0] > cut).mean() for x, _ in runs]
+    assert np.std(shares, ddof=1) < 3 * 0.5 / mc.N_ALONE ** 0.5
 
 
 # --- quarantine triggers -------------------------------------------------------------------------------------------

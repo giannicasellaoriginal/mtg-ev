@@ -1,5 +1,5 @@
 // Figures a product-page market panel derives from one market's data (schema 3, docs/product-schema.md).
-import { money, oneIn } from './format';
+import { fxText, money, oneIn } from './format';
 import { BULK_CHOICES, MARKET_LABEL } from './products';
 
 // One threshold's simulated distribution (DECISIONS 119): 0 is the full value's (mc itself), others mc.sellable_by.<t>.
@@ -34,7 +34,6 @@ export const panelBase = (p: any, k: string) => {
   const m = p.markets[k];
   const c = m.currency;
   const otherK = Object.keys(p.markets).find((x) => x !== k);
-  const fx = p.sources?.fx;
   const variants = bulkVariants(m, c);
   const pp = m.pack_price && m.pack_price.value > 0 ? m.pack_price : null;
   return {
@@ -42,7 +41,7 @@ export const panelBase = (p: any, k: string) => {
     label: MARKET_LABEL[k] ?? k,
     id: (s: string) => `${k}-${s}`,
     other: otherK ? MARKET_LABEL[otherK] : 'the other market',
-    fxText: fx ? `1 EUR = ${fx.usd_per_eur.toFixed(4)} USD (European Central Bank, ${fx.date})` : '',
+    fxText: fxText(p.sources?.fx),
     cov: m.coverage ?? {},
     mc: m.mc && m.mc.n ? m.mc : null,
   };

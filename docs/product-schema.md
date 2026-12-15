@@ -30,7 +30,7 @@ here and never restates them.
 ```
 schema: 3
 thresholds: {"<module>.<CONSTANT>": value}   e.g. "price_sanity.MAX_VALUE_PER_PRICE": 10.0, "product.HIDE_SHARE": 0.1,
-            "product.THRESHOLDS": [0, 1, 2, 5] (bulk), "montecarlo.N": 100000 (names as in measure.py --set)
+            "product.THRESHOLDS": [0, 1, 2, 5] (bulk), "montecarlo.N": 100000, "montecarlo.N_ALONE": 20000 (names as in measure.py --set)
 codes: {group: {code: {label, why?}}}   groups: not_used, to_check (label + why, one sentence each),
        hidden_market (too_many_unpriced, price_date_unknown), quarantine, skipped, notes, pack_era (label only;
        pack_era's label is the collector's note sentence, 129)
@@ -84,7 +84,7 @@ pack_era: "readable_wrapper" | "mapped_boxes"   # single booster packs by the se
 - Card rows are leaner: no `finish` (it's in the key), `converted` is the list of markets whose
   price was converted and appears only when there is one, and null fields are left out.
 - New quarantine code `cardcount_mismatch`; new note `list_in_token_slot` (Set Boosters).
-- `mc.stderr` is the standard error of the simulated mean as the simulator built it (pooled copies), not the rows'
+- `mc.stderr` is the standard error of the simulated mean as the simulator built it (pooled copies, if any), not the rows'
   own s / sqrt(n); `mc.z` uses it.
 
 ## File names (v0.7 prep)

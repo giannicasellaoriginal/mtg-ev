@@ -19,7 +19,7 @@ CONSTANTS = ((S, ("MIN_PRICE", "MAX_VALUE_PER_PRICE", "MAX_MARKET_RATIO", "MIN_P
              (spikes, ("AWAY_FROM_LOW", "AWAY_FROM_REF", "MIN_GAP")),
              (CP, ("PLACEHOLDER_SALES",)),
              (pack_eras, ("READABLE_BEFORE", "MAPPED_THROUGH")),
-             (mc, ("N", "SEED")))
+             (mc, ("N", "COPIES_ALONE", "N_ALONE", "SEED")))
 
 
 def thresholds() -> dict:

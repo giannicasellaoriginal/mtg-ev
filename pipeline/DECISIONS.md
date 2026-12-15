@@ -37,6 +37,8 @@ and its long form goes to the history file. Never two versions of a rule.
   products without cards are out of scope (74, 77). Exact expected value, draws without duplicates by exact
   successive-draw inclusion probabilities (80). Monte Carlo 100,000 draws; a product whose simulated mean is > 4
   standard errors from the exact value fails (8, 9, 77).
+- **Products with many packs (131, user):** 24 or more copies of one random part: 20,000 products, every copy simulated
+  (no shared pool), so a chance is within about ±0.7 points (95%), like any independent sample.
 - **Decks** count every listed card incl. the display commander and the `tokens` board; non-cards count 0. Tokens
   are cards like any other, valued at their price; a token with no price anywhere counts 0 and is not unpriced
   (source `token`; it raises neither hidden-market share). Unweighted `variable` contents: equal chances, flagged
