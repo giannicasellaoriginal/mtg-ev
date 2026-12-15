@@ -52,11 +52,11 @@ const tiles = [
     <div class={cls}>{median == null ? <>No booster pack has a sealed price on {MARKET_LABEL[k]} today.</> : <>
       Today the typical booster pack returns <a href={typeHref('packs', k)}><strong>{fmtRet(median)}</strong></a> on {MARKET_LABEL[k]}{t ? ` with cards under ${money(t, CUR[k], 0)} counting 0` : ''}:
       its cards are worth {100 + Math.sign(median) * Math.round(Math.abs(median) * 100)}% of the sealed price.
-      <strong>{pos}</strong> of {plural(n, 'priced pack')} are worth more.<Info id={`hmed-${cls}`} label="typical booster pack" more="typical-booster">
+      <strong>{pos}</strong> of {plural(n, 'priced pack')} are worth <span class="nw">more.<Info id={`hmed-${cls}`} label="typical booster pack" more="typical-booster">
         Median return of every booster pack (play, draft, set, collector, older ones) that passed the checks and has a
         sealed price on the chosen market, prices from {prettyDate(pd[k])}. Return = (value of the cards − sealed
         price) ÷ sealed price, where {sayBulk(t, CUR[k])}. Half the packs return more than this, half less.
-      </Info></>}</div>
+      </Info></span></>}</div>
   ))}</div>
 
   <h2 class="tiles-h">Best returns today, by product type</h2>

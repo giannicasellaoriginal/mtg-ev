@@ -50,5 +50,6 @@ and its long form goes to the history file. Never two versions of a rule.
   are floors: "≥" (sr "at least") plus the grey Estimate pill, per bulk threshold; ranked among upcoming only. Grey tag "Upcoming" / "Just
   released" (`stage`) by the name. Home "Coming soon" (6 rows). Product page: banner, `UpcomingVerdict` / `UpcomingPanel`, "See on Secret
   Lair store" (EU on Cardmarket, US on TCGplayer), no chart, chances, rank or market link; listed-only products: banner and "Contents not published yet".
-- **Shop links (111):** a "See on <market> ↗" button under the product title (the title is plain text) and card names
-  link to the chosen market, new tab: by id (`pack_price.source_url`, card `mcm` / `tcg`), else a name search on that market.
+- **Shop links (111):** a "See on <market> ↗" button under the product title (the title is plain text). A card name links to its exact
+  Scryfall printing (`/card/<set>/<number>` from the card row), then a small ↗ links to the chosen market, new tab, `rel="noopener noreferrer"`:
+  by id (`pack_price.source_url`, card `mcm` / `tcg`), else a name search on that market.

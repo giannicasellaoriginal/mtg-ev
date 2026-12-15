@@ -64,7 +64,7 @@ const reason = (m.reasons ?? []).map((r: any) => r.message.replace(/^not availab
             {pp.measure} on {label}, <span class="nw">{prettyDate(pp.date)}.
             <Info id={id('pack')} label="sealed price" more="pack-price">
               What one sealed {noun.one} sells for: {label}'s {pp.measure} on {prettyDate(pp.date)}
-              {pp.low != null && <>(lowest offer {money(pp.low, c)})</>}, from the <a href={pp.source_url} rel="noopener">{pp.source}</a>.
+              {pp.low != null && <>(lowest offer {money(pp.low, c)})</>}, from the <a href={pp.source_url} rel="noopener noreferrer">{pp.source}</a>.
               Sealed prices can rest on few sales, and unopened product often carries a collector's premium. The return
               is (value of the cards − sealed price) ÷ sealed price, using the sellable value when a bulk threshold above 0 is picked at the top.{mc && ` How often a ${noun.one} beats its price is the share of the simulated ${noun.many} (the same simulation as the chart below) whose cards, at that threshold, are worth at least the sealed price.`}
             </Info></span>

@@ -4,7 +4,7 @@
 import Base from '../layouts/Base.astro';
 import '../styles/prose.css';
 import { prettyDate } from '../lib/format';
-import { datesText, priceDates, statusAll as s } from '../lib/products';
+import { datesText, index, priceDates, statusAll as s } from '../lib/products';
 import { nuOf } from '../lib/badge';
 import { codeOf, markets } from '../lib/rules';
 
@@ -26,6 +26,7 @@ const rows: [string, number, Record<string, number> | undefined][] = s ? [
 ] : [];
 // Sealed prices not used (DECISIONS 87/90): absent until the data branch has them; the reason is the code's line from rules.json.
 const notUsed: any[] = s?.prices_not_used ?? [];
+const names = new Map(index.products.map((r: any) => [r.id, r.name]));
 const quarantined = [...(s?.quarantined ?? [])].sort((a: any, b: any) => a.set.localeCompare(b.set) || a.name.localeCompare(b.name));
 // Source file times per market (status `sources`; none in older runs): "Cardmarket price guide 12 Dec 2026, 02:44 UTC".
 const at = (v?: string) => { const d = v && new Date(v); return d && !isNaN(+d) ? `${prettyDate(d.toISOString().slice(0, 10))}, ${d.toISOString().slice(11, 16)} UTC` : null; };
@@ -96,7 +97,7 @@ const mem = s?.peak_memory_mb ?? {};
           <tbody>
             {notUsed.map((u: any) => (
               <tr>
-                <td class="l"><a href={`/p/${u.id}/`}>{u.id}</a></td>
+                <td class="l">{names.has(u.id) ? <a href={`/p/${u.id}/`}>{names.get(u.id)}</a> : u.id}</td>
                 <td class="l">{markets[u.market]?.name ?? u.market}</td>
                 <td>{(markets[u.market]?.symbol ?? '') + Number(u.value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                 <td class="l">{nuOf(u.code).label}</td>

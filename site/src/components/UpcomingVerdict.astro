@@ -20,7 +20,7 @@ const bar = (x: number, y: number) => `width:${((x / Math.max(off.value, y)) * 1
   <h2 id={`${k}-h`}>{label} <span class="muted">({c})</span></h2>
   <div class="deal">
     <p class="kicker">Before a sealed market price exists</p>
-    {off && <p class="deal-say">Official price <strong>{money(off.value, c)}</strong> (<a href={off.source_url} rel="noopener">{host}</a>, {prettyDate(off.date)}).</p>}
+    {off && <p class="deal-say">Official price <strong>{money(off.value, c)}</strong> (<a href={off.source_url} rel="noopener noreferrer">{host}</a>, {prettyDate(off.date)}).</p>}
     {deals.map((d) => (
       <div class={d.cls}>
         <p class="deal-say">
