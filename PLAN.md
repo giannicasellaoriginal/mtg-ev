@@ -33,7 +33,7 @@ CLAUDE.md rule 9. History clean-up on `data` (7,814 stale Cardmarket entries).
 
 ## Next (start here): fixes from the antigravity report (14 Dec) and the user's notes (15 Dec)
 **Status 15 Dec ~02:30 (usage limit hit):** round B was running on branch `fixes-b` (Builder subagent; may be
-unfinished); R6 measurement was running (Ada; scratch outputs in the old session's scratchpad, may be lost: re-measure).
+unfinished); R6 measured (below), waiting for the user.
 Sources: `antigravityreport.md`, `humannotes.md` (repo root, untracked; delete both when this plan is done).
 **Every fix updates `/methodology/`** (CLAUDE.md work rule 9); the PM checks it on every diff.
 ### Research results (15 Dec): decisions for the user
@@ -56,9 +56,14 @@ Sources: `antigravityreport.md`, `humannotes.md` (repo root, untracked; delete b
   case 1 "readable wrapper" before 1995-04-01 (13 packs), case 2 "mapped boxes" from then to 2013-12-31 (~130 packs).
   Dates and both sentences in rules.json; no flag, no number changes → C3.
 
-- **R6 (measuring, from the user via the archived session): Cardmarket card price capped at the 7-day average sale**,
-  then the floor (125/126) wins. Example: Rot Hulk SLD #851 foil trend €121.44 vs avg7 €85.71, cheapest €69.94.
-  TCGplayer and sealed unchanged. Ada measures (rule 8) → user decides → C5.
+- **R6 measured (15 Dec), user decides → C5.** Rule: CM card price = max(min(trend, avg7), cheapest listing) (126 kept;
+  113 runs after). Cards: 74,030 of 156,037 CM card prices capped (47%); median drop €0.05 / 10.9%, max €7,763 / 97.6%;
+  4,555 drop ≥ €1. Examples: Rot Hulk SLD 851 foil €121.44 → €85.71; Sauron LTR 744z foil €15,512.75 → €7,749.79; Mox
+  Sapphire LEA €20,089.89 → €12,378.57. Products: 3,882 of 3,917 CM values change, median −4.5%, max −36.4%, max +5.2%.
+  Home best returns: boxes and bundles each swap one product. Typical booster median −28.9% → −32.9%. Risks: no sale
+  counts in the guide (avg7 = avg1 on 2,764 capped cards, maybe one sale); 61 prices rise via rule 113 interplay
+  (breaks "never raise on a guess"). Options: (1) cap by avg7, (2) by min(avg7, avg30), (3) only when avg7 and avg30
+  are both under trend, (4) any cap + take the lower of the cap and 113's price (no rises), (5) no change.
 
 ### Round B: branch `fixes-b`, layout (after A merges). Builder (Opus for design)
 - B1 Phone: compact header (today 5 rows, ~256 px) and lists without horizontal scroll: rows as two-line cards with
