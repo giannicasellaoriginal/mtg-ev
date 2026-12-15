@@ -42,13 +42,14 @@ and its long form goes to the history file. Never two versions of a rule.
   (source `token`; it raises neither hidden-market share). Unweighted `variable` contents: equal chances, flagged
   (71, 73, 115).
 - **Figures per bulk threshold (128, user):** "every value number follows the bulk threshold": per market `foil_by`,
-  `cards_by`, `top10_share_by`, index `median_<t>`, per slot `cards_by` (expected cards priced ≥ t, same boundary as
+  per slot `cards_by` (expected cards priced ≥ t, same boundary as
   `sellable_by`); 0 = the figure today.
 - **Distributions per bulk threshold (119):** the same simulated draws give the sellable value's median, p10–p90,
   histogram (one log scale for thresholds 1, 2, 5; draws worth 0 apart), chance worth more than each reference and
   share worth more than the price at every threshold; threshold 0 is the full value's, unchanged.
 - **Held back (quarantine):** a product failing a check is published with its reason and no numbers (74, 77).
-- **Collector's note (129, user):** a single booster pack (category `booster_pack`) gets `pack_era` by its set's
+- **Collector's note (129, user):** a single booster pack (category `booster_pack`, not
+  subtype `promotional`: never sold in boxes) gets `pack_era` by its set's
   release date: before 1995-04-01 "readable_wrapper", through 2013-12-31 "mapped_boxes", later none; collectors'
   reports, not Wizards (`products/pack_eras.py`, text in `rules.json`). Nothing numeric, no "to check".
 - **Composition text** is generated from the data only (85, 88).

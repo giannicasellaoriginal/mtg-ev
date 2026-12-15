@@ -57,8 +57,6 @@ def index_row(res: P.Result) -> dict:
                  # DECISIONS 99: every bulk threshold, so lists can follow the reader's setting (0 = "value")
                  **{f"sellable_{t}": r(x["sellable_by"].get(t)) if x["shown"] else None for t in ("1", "2", "5")},
                  "median": r((x.get("mc") or {}).get("median")) if x["shown"] else None,
-                 **{f"median_{t}": r(((x.get("mc") or {}).get("sellable_by", {}).get(t) or {}).get("median"))
-                    if x["shown"] else None for t in ("1", "2", "5")},                               # DECISIONS 128
                  "pack_price": pp.get("value"), "return": r(pp.get("return")) if x["shown"] else None,
                  "share_worth_more": r(pp.get("share_worth_more")) if x["shown"] else None,
                  **{f"share_worth_more_{t}": r((pp.get("share_worth_more_by") or {}).get(t)) if x["shown"] else None

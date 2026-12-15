@@ -11,7 +11,7 @@ only with the PM's agreement, and record the change in `pipeline/DECISIONS.md`.
 ## Files (under `data/out/`)
 | File | Content | Target size |
 |---|---|---|
-| `index.json` | one row per product: id, name, set, category, kind, status, per market {value, sellable_1/_2/_5 (sellable value at bulk threshold 1, 2, 5; DECISIONS 99), median, median_1/_2/_5 (128), pack_price, return, share_worth_more, share_worth_more_1/_2/_5 (119)} | ≤ 1 KB per product |
+| `index.json` | one row per product: id, name, set, category, kind, status, per market {value, sellable_1/_2/_5 (sellable value at bulk threshold 1, 2, 5; DECISIONS 99), median, pack_price, return, share_worth_more, share_worth_more_1/_2/_5 (119)} | ≤ 1 KB per product |
 | `products/<id>.json` | everything one product page shows (below) | ≤ 30 KB |
 | `cards/<xx>.json` | the ONE card table (v0.7 prep, DECISIONS 79), 256 files by the first two characters of the card key `<uuid>:<finish>`: name, number, set, rarity, price per market, `converted` flags | ~0.1 MB each |
 | `sets/<set>.json` | the sheets (key, weight) and decks (slot, key, count) of this set's products; keys point into `cards/` | per set |
@@ -55,7 +55,7 @@ markets.<cardmarket|tcgplayer>:
   coverage: {priced, converted, missing, total, value_share_unpriced, missing_card_share}
   slots: [{sheet or part, expected_cards, avg_value, contribution}]   # "where the value is"
   top: [{key, contribution, share, expected_copies}] (top 10), foil_value, top10_share
-pack_era: "readable_wrapper" | "mapped_boxes"   # single booster packs by the set's release date; omitted otherwise (129)
+pack_era: "readable_wrapper" | "mapped_boxes"   # single booster packs by the set's release date, not subtype promotional; omitted otherwise (129)
 ```
 
 ## Rules
@@ -269,12 +269,9 @@ No schema bump (additive, except where said).
   `counts_by_reason.card_price_spikes` (`tcgplayer_above` only) keep their shapes, never with `cardmarket`;
   `rules.json` thresholds lose `spikes.SUPPORT_RATIO`; the note's text names TCGplayer's cheapest and median listing.
 - **Figures per threshold** (128), keyed like `sellable_by` (`"0"` = today's figure): `markets.<m>.foil_by` {t: value of
-  the foil and etched cards counting only prices >= t; `"0"` = `foil_value`}; `markets.<m>.cards_by` {t: expected cards
-  priced >= t; `"0"` = `expected_cards`}; each slot (`slots[]`, incl. the merged "N other slots") adds `cards_by` (the
-  slot's `sellable_by[t] / cards_by[t]` = the average card at t). A card priced exactly t counts, below t does not.
-  `markets.<m>.top10_share_by` {t: the 10 largest contributions at t / `sellable_by[t]`; `"0"` = `top10_share`}: `top`
-  is chosen at threshold 0, so at t > 0 it can lack cards. `index.json` market rows add `median_1`, `_2`, `_5` (the
-  median of the sellable value at t, from `mc.sellable_by`; null as `median` is).
+  the foil and etched cards counting only prices >= t; `"0"` = `foil_value`}; each slot (`slots[]`, incl. the merged "N other slots") adds `cards_by` {t: expected cards
+  priced >= t; `"0"` = `expected_cards`} (the slot's `sellable_by[t] / cards_by[t]` = the average card at t). A card priced exactly t counts, below t does not.
+  The top-10 share at t needs no field: the `top` cards priced >= t / `sellable_by[t]`.
 - **Undated prices** (120): a market whose price file states no date has `shown: false`, reason code
   `price_date_unknown` (label in `rules.json` `codes.hidden_market`), no sealed price, no history entry, and
   `sources.prices_dates.<market>` null; the other market uses none of its prices. Both undated: the load fails.

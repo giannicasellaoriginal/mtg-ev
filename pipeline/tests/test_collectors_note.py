@@ -10,11 +10,12 @@ from products import rules
 
 def test_eras_by_release_date_and_category():
     pack = "booster_pack"
-    assert E.era(pack, "1993-08-05") == "readable_wrapper" and E.era(pack, "1995-03-31") == "readable_wrapper"
-    assert E.era(pack, "1995-04-01") == "mapped_boxes" and E.era(pack, "2013-12-31") == "mapped_boxes"
-    assert E.era(pack, "2014-01-01") is None and E.era(pack, None) is None
+    assert E.era(pack, "draft", "1993-08-05") == "readable_wrapper" and E.era(pack, "draft", "1995-03-31") == "readable_wrapper"
+    assert E.era(pack, "draft", "1995-04-01") == "mapped_boxes" and E.era(pack, "draft", "2013-12-31") == "mapped_boxes"
+    assert E.era(pack, "draft", "2014-01-01") is None and E.era(pack, "draft", None) is None
     for other in ("booster_box", "bundle", "booster_case", "deck", None):
-        assert E.era(other, "1993-08-05") is None
+        assert E.era(other, None, "1993-08-05") is None
+    assert E.era(pack, "promotional", "2000-02-05") is None            # promo lands never came in booster boxes
 
 
 def test_rules_json_publishes_dates_and_both_sentences():

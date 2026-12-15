@@ -1,5 +1,5 @@
-"""DECISIONS 128: every value figure follows the bulk threshold: per market `foil_by` (foil and etched value) and
-`cards_by` (expected cards priced at least t), and per slot `cards_by`, keyed like `sellable_by`; 0 is today's figure."""
+"""DECISIONS 128: every value figure follows the bulk threshold: per market `foil_by` (foil and etched value),
+per slot `cards_by` (expected cards priced at least t), keyed like `sellable_by`; 0 is today's figure."""
 
 from __future__ import annotations
 
@@ -7,8 +7,6 @@ import json
 from pathlib import Path
 
 import pytest
-
-import build_output as O
 
 from products import product as P
 from products import world as Wd
@@ -32,12 +30,16 @@ def toy_doc():
     return P.evaluate(W, "S", None, simulate=False).doc["markets"]["cardmarket"]
 
 
+def cards(mk):
+    """Expected cards at each threshold, summed over the slots."""
+    return {t: round(sum(s["cards_by"][t] for s in mk["slots"]), 4) for t in KEYS}
+
+
 def test_boundary_a_price_equal_to_the_threshold_counts():
     mk = toy_doc()
-    assert mk["cards_by"] == {"0": 15.0, "1": 12.0, "2": 9.0, "5": 5.0}      # 0.99 drops at 1; 2.0 counts at 2
+    assert cards(mk) == {"0": 15.0, "1": 12.0, "2": 9.0, "5": 5.0}      # 0.99 drops at 1; 2.0 counts at 2
     assert mk["foil_by"] == {"0": 33.0, "1": 33.0, "2": 33.0, "5": 25.0}
     assert mk["sellable_by"]["1"] == 3.0 + 8.0 + 25.0                        # same rule as sellable_by
-    assert sum(s["cards_by"]["2"] for s in mk["slots"]) == 9.0
 
 
 @pytest.fixture(scope="module", params=["CHK-draft-pack", "MKM-play-box", "MKC-deep-clue-sea"])
@@ -50,23 +52,11 @@ def doc(request):
 
 def test_threshold_0_is_todays_figure_and_the_rest_never_grow(doc):
     for mk in doc["markets"].values():
-        assert list(mk["foil_by"]) == KEYS and list(mk["cards_by"]) == KEYS
+        assert list(mk["foil_by"]) == KEYS
         assert mk["foil_by"]["0"] == pytest.approx(mk["foil_value"], abs=1e-5)
-        assert mk["cards_by"]["0"] == pytest.approx(doc["expected_cards"], abs=1e-5)
+        assert cards(mk)["0"] == pytest.approx(doc["expected_cards"], abs=1e-3)
         for a, b in zip(KEYS, KEYS[1:]):
-            assert mk["foil_by"][b] <= mk["foil_by"][a] + 1e-9 and mk["cards_by"][b] <= mk["cards_by"][a] + 1e-9
+            assert mk["foil_by"][b] <= mk["foil_by"][a] + 1e-9 and cards(mk)[b] <= cards(mk)[a] + 1e-9
         for t in KEYS:
-            assert sum(s["cards_by"][t] for s in mk["slots"]) == pytest.approx(mk["cards_by"][t], abs=1e-4)
             assert mk["foil_by"][t] <= mk["sellable_by"][t] + 1e-5
         assert all(s["cards_by"]["0"] == pytest.approx(s["expected_cards"], abs=1e-5) for s in mk["slots"])
-
-
-def test_top10_share_and_index_median_follow_the_threshold(doc):
-    for mk in doc["markets"].values():
-        assert list(mk["top10_share_by"]) == KEYS and mk["top10_share_by"]["0"] == pytest.approx(mk["top10_share"], abs=1e-5)
-        assert all(0 <= x <= 1 + 1e-9 for x in mk["top10_share_by"].values())
-    row = O.index_row(type("R", (), {"doc": doc})())["markets"]
-    for m, mk in row.items():
-        assert mk["shown"] is doc["markets"][m]["shown"]
-        if mk["shown"]:
-            assert all(f"median_{t}" in mk for t in ("1", "2", "5"))

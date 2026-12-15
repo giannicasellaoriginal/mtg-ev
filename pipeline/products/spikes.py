@@ -13,6 +13,7 @@ A detection whose gap to its replacement is under MIN_GAP (USD) is ignored.
 
 `apply` changes W["prices"] in place and records W["spikes"]["tcgplayer"]["<uuid>:<finish>"].
 """
+
 from __future__ import annotations
 
 from . import card_prices

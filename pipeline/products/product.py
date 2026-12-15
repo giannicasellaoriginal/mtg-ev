@@ -178,7 +178,7 @@ def _value(W: dict, uuid: str, sealed_prices, n: int, seed: int, simulate: bool,
     }
     if coming:
         doc["upcoming"] = {"release": coming[0], "stage": coming[1]}
-    if e := pack_eras.era(doc["category"], doc["set"]["released"]):
+    if e := pack_eras.era(doc["category"], doc["subtype"], doc["set"]["released"]):
         doc["pack_era"] = e                     # collector's note (129), omitted otherwise
     try:
         tree, notes = compile_product(W, uuid)
@@ -314,11 +314,7 @@ def _value(W: dict, uuid: str, sealed_prices, n: int, seed: int, simulate: bool,
             fin = np.array([k[1] != "normal" for k in keys])
             mk["foil_value"] = r6(contrib_key[fin].sum())
             mk["foil_by"] = {f"{t:g}": r6((ec_key * V[STRIDE * i + 1 + j])[fin].sum()) for j, t in enumerate(THRESHOLDS)}
-            mk["cards_by"] = {k2: r6(sum(x["cards_by"][k2] for x in sl)) for k2 in sl[0]["cards_by"]} if sl else {}
             mk["top10_share"] = r6(contrib_key[order[:TOP_N]].sum() / value if value else 0)
-            mk["top10_share_by"] = {f"{t:g}": r6(np.sort(ec_key * V[STRIDE * i + 1 + j])[-TOP_N:].sum() / sb
-                                                 if (sb := exact[STRIDE * i + 1 + j]) else 0)
-                                    for j, t in enumerate(THRESHOLDS)}      # the `top` list is chosen at threshold 0 (128)
             # the largest unpriced entries by estimated value (the full list: sets/<set>.json, price null/converted)
             est = ec_key * v
             up = sorted(np.flatnonzero(unpriced), key=lambda j: (-est[j], -ec_key[j]))
