@@ -6,6 +6,7 @@
 // HTML); amounts of 100 or more have no cents (DECISIONS 83).
 // No number is a badge (lib/badge.ts, lib/cells.ts): No price, ⚠ Price not used (struck price and return), Not shown
 // (market hidden, or held back = failed a check, listed below).
+import { esc } from '../lib/listrow';
 import { MARKETS, SHORT, fig, vary, type Row } from '../lib/sets';
 import { badge } from '../lib/badge';
 import { priceCell, retBar, retCell, valueCell } from '../lib/cells';
@@ -13,7 +14,6 @@ import { priceCell, retBar, retCell, valueCell } from '../lib/cells';
 interface Props { r: Row; k?: string } // k: render that market only (set pages order each market on its own)
 const { r, k } = Astro.props;
 const ks = k ? [k] : MARKETS;
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 let html = `<tr><td><a href="/p/${r.id}/">${esc(r.short)}</a>`;
 if (r.status !== 'ok') html += `<td colspan=3 class=na>${badge('held', r.held)}</tr>`;
 else if (k && !fig(r, k)) html += `<td colspan=3 class=na>${badge('hid', r.hid[k] ?? '')}</tr>`;

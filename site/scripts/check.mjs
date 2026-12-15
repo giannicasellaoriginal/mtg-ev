@@ -9,6 +9,7 @@
 import { opendirSync, readFileSync, statSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { BASELINE, DIST, KB, LEGAL, MAX_INDEX, MAX_DATA_FILE, R, T0, TIP_NO_LINK_OK, checkSetting, fail, idsOf, text, typeOf } from './check-lib.mjs';
+import { SITE } from '../src/lib/links.js';
 import { checkPage } from './check-pages.mjs';
 import { checkGlobal } from './check-global.mjs';
 
@@ -83,7 +84,7 @@ for (const [abs, rel] of S.htmlFiles) {
     else { let s = S.pending.get(target); if (!s) S.pending.set(target, (s = new Map())); if (!s.has(f)) s.set(f, r); }
   }
 
-  // Methodology links kept in attributes (the badge templates products.js fills) must land on an id too.
+  // Methodology links anywhere in the page must land on an id too.
   for (const [, f] of html.matchAll(/\/methodology\/#([\w-]+)/g)) { let s = S.pending.get('/methodology/'); if (!s) S.pending.set('/methodology/', (s = new Map())); if (!s.has(f)) s.set(f, r); }
 
   // A block element inside <p> makes the parser close the <p> early: tips and layout silently break.
@@ -100,16 +101,16 @@ for (const [abs, rel] of S.htmlFiles) {
     }
 
   // JavaScript (DECISIONS 92, 103): inline scripts are free; an external script must be a same-origin file that
-  // exists, deferred, with an empty body; no inline event handlers / javascript: URLs.
+  // exists, deferred (or a module, which is), with an empty body; no inline event handlers / javascript: URLs.
   const scripts = html.includes('<script') ? [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)] : [];
   for (const s of scripts) {
     const src = (s[1].match(/\ssrc="([^"]*)"/) || [])[1];
     if (src === undefined) continue;
     if (!/^\/[^/]/.test(src)) fail(r, `<script src="${src}"> is not a same-origin path`);
-    else if (!/\sdefer\b/.test(s[1]) || s[2].trim()) fail(r, `<script src="${src}"> must be deferred and empty`);
+    else if (!/\sdefer\b|\stype="module"/.test(s[1]) || s[2].trim()) fail(r, `<script src="${src}"> must be deferred and empty`);
     else if (!S.known.has(src)) fail(r, `<script src="${src}">: no such file`);
   }
-  if (r === '/products/' && !scripts.some((s) => s[1].includes('src="/products.js"'))) fail(r, 'missing <script defer src="/products.js">');
+  if ((type === 'products' || type === 'upcoming') && !scripts.some((s) => /\ssrc="\/_astro\/[^"]+\.js"/.test(s[1]))) fail(r, "missing the list's script file (src/scripts/list.ts)");
   if (/\son[a-z]+="/i.test(scripts.length ? html.replace(/<script[\s\S]*?<\/script>/g, '') : html)) fail(r, 'inline event handler attribute (counts as JS)');
   if (/href="javascript:/i.test(html)) fail(r, 'javascript: URL');
 
@@ -117,7 +118,7 @@ for (const [abs, rel] of S.htmlFiles) {
   for (const [, v] of html.matchAll(/\s(?:src|srcset|poster|data)="([^"]+)"/g)) if (/(^|\s|,)(https?:)?\/\//.test(v)) fail(r, `external resource ${v}`);
   for (const [tag] of html.matchAll(/<link\b[^>]*>/g)) {
     const href = (tag.match(/href="([^"]+)"/) || [])[1] || '';
-    if (/^(https?:)?\/\//.test(href) && !(/rel="canonical"/.test(tag) && href.startsWith('https://mtg-ev.pages.dev/'))) fail(r, `external <link> ${href}`);
+    if (/^(https?:)?\/\//.test(href) && !(/rel="canonical"/.test(tag) && href.startsWith(`${SITE}/`))) fail(r, `external <link> ${href}`);
     if (/rel="[^"]*stylesheet/.test(tag)) fail(r, `render-blocking stylesheet <link> ${href} (styles must be inlined)`);
   }
   for (const [, css] of html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)) {
@@ -139,7 +140,7 @@ for (const [abs, rel] of S.htmlFiles) {
   if (r !== '/methodology/' && !/href="\/methodology\/(#[^"]*)?"/.test(html)) fail(r, 'no link to /methodology/');
 
   checkSetting(r, html);
-  const canon = (html.match(/<link rel="canonical" href="https:\/\/mtg-ev\.pages\.dev([^"]*)"/) || [])[1];
+  const canon = html.split(`<link rel="canonical" href="${SITE}`)[1]?.split('"')[0];
   if (canon && !S.known.has(canon)) fail(r, `rel=canonical to ${canon}: no such page`);
   checkPage(S, r, html, type, canon);
 }

@@ -1,12 +1,12 @@
 ---
 // A card name in a table (DECISIONS 111): links to its exact Scryfall printing (set and number), then a small ↗ link to the
 // chosen market. `dup`: the name appears more than once in the table, so the collector number follows it ("Mountain #262").
-import { MARKET_LABEL, fixText } from '../lib/products';
+import { MARKET_LABEL } from '../lib/products';
 import { cardUrl, scryfallUrl } from '../lib/panel';
 
 interface Props { name: string; row: any; k: string; dup?: boolean }
 const { name, row, k, dup = false } = Astro.props;
-const label = dup && row?.number ? `${name} #${fixText(String(row.number))}` : name;
+const label = dup && row?.number ? `${name} #${row.number}` : name;
 const scry = scryfallUrl(row), mkt = cardUrl(row, k);
 ---
 {scry ? <a href={scry} target="_blank" rel="noopener noreferrer" title="See this printing on Scryfall">{label}</a> : label}{mkt && <>{' '}<a class="ext" href={mkt} target="_blank" rel="noopener noreferrer" title={`See on ${MARKET_LABEL[k]}`} aria-label={`See ${name} on ${MARKET_LABEL[k]}`}>↗</a></>}

@@ -18,6 +18,7 @@ import { money, prettyDate } from '../../lib/format';
 import { codeOf } from '../../lib/rules';
 import { compositionHtml } from '../../lib/composition';
 import { DATA_DIR } from '../../lib/datadir.js';
+import { DATA_FILES } from '../../lib/links.js';
 import { safeStem } from '../../lib/safename.js';
 import {
   MARKET_LABEL, STORE_LABEL, cardRow, datesText, historyOf, index, insideList, nounOf, priceDates, product, typeLabel,
@@ -58,9 +59,9 @@ const shopHref: Record<string, string> = {
 };
 const setFile = `sets/${safeStem(p.set.code.toLowerCase())}.json`;
 const files: [string, string][] = listed ? [] : [
-  [`${id}.json`, `/data/products/${safeStem(id)}.json`],
-  ['daily history', `/data/history/${safeStem(id)}.jsonl`],
-  ...(existsSync(resolve(DATA_DIR, setFile)) ? [[`${p.set.code.toLowerCase()} sheets and decks`, `/data/${setFile}`] as [string, string]] : []),
+  [`${id}.json`, `${DATA_FILES}/products/${safeStem(id)}.json`],
+  ['daily history', `${DATA_FILES}/history/${safeStem(id)}.jsonl`],
+  ...(existsSync(resolve(DATA_DIR, setFile)) ? [[`${p.set.code.toLowerCase()} sheets and decks`, `${DATA_FILES}/${setFile}`] as [string, string]] : []),
 ];
 // v0.7 (F5, <= 3 KB): breadcrumb, up to 8 other products of the set (same group first, then set-page order), link.
 const st = sets().get(row.set)!; // none for an upcoming product of a set with no released product: its pages link /upcoming/

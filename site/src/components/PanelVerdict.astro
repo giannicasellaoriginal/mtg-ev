@@ -2,11 +2,10 @@
 // A market's verdict on a product page, shown first (schema 3, docs/product-schema.md): the return, sealed price vs
 // the value of the cards, or why the market is not shown. ProductPanel shows the figures behind it.
 import Info from './Info.astro';
-import { money, oneIn, pct, prettyDate, times } from '../lib/format';
+import { fmtRet, money, oneIn, pct, prettyDate, times } from '../lib/format';
 import { th } from '../lib/rules';
 import { dealsOf, panelBase } from '../lib/panel';
 import { badge, struck } from '../lib/badge';
-import { fmtRet } from '../lib/sets';
 import { UNDATED, priceDates, undatedLabel } from '../lib/products';
 
 interface Props { p: any; k: string; noun: { one: string; many: string }; uretAt: (t: number) => number | null | undefined }

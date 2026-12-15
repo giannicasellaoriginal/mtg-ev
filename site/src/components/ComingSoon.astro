@@ -2,10 +2,10 @@
 // Home: the next upcoming products (DECISIONS 121), soonest first, linking to /upcoming/. Each: name, stage tag, release date,
 // "≥ value" and, with an official price, "≥ return", all with the Estimate pill (lib/badge.ts); no contents says so.
 import { codeOf } from '../lib/rules';
-import { plural, shortDate } from '../lib/format';
+import { fmtRet, plural, shortDate } from '../lib/format';
 import { estimate, stageTag } from '../lib/badge';
-import { amt } from '../lib/cells';
-import { CUR, fig, fmtRet, listRows, vary } from '../lib/sets';
+import { amt } from '../lib/listrow';
+import { CUR, fig, listRows, vary } from '../lib/sets';
 import { byRelease } from '../lib/plist';
 
 const MAX = 6;

@@ -1,6 +1,6 @@
 // Figures a product-page market panel derives from one market's data (schema 3, docs/product-schema.md).
 import { money, oneIn } from './format';
-import { BULK_CHOICES, MARKET_LABEL, fixText } from './products';
+import { BULK_CHOICES, MARKET_LABEL } from './products';
 
 // One threshold's simulated distribution (DECISIONS 119): 0 is the full value's (mc itself), others mc.sellable_by.<t>.
 const distOf = (mc: any, t: number) => (mc?.n ? (t === 0 ? mc : mc.sellable_by?.[t]) : null);
@@ -62,7 +62,7 @@ export const dealsOf = (variants: Variant[], pp: any) => pp ? variants.map((v) =
 // DECISIONS 111: a card links to its market (its product page by id, else a search for the name)
 export const cardUrl = (r: any, k: string) => {
   if (!r) return null;
-  const q = encodeURIComponent(fixText(String(r.name)));
+  const q = encodeURIComponent(r.name);
   return k === 'tcgplayer'
     ? (r.tcg ? `https://www.tcgplayer.com/product/${r.tcg}` : `https://www.tcgplayer.com/search/magic/product?q=${q}`)
     : (r.mcm ? `https://www.cardmarket.com/en/Magic/Products?idProduct=${r.mcm}`
@@ -70,7 +70,7 @@ export const cardUrl = (r: any, k: string) => {
 };
 // The exact printing on Scryfall (DECISIONS 111): set code and collector number of the card row.
 export const scryfallUrl = (r: any) =>
-  r?.set && r.number ? `https://scryfall.com/card/${String(r.set).toLowerCase()}/${encodeURIComponent(fixText(String(r.number)))}` : null;
+  r?.set && r.number ? `https://scryfall.com/card/${String(r.set).toLowerCase()}/${encodeURIComponent(r.number)}` : null;
 // Names that appear more than once in a table: their rows show the collector number too.
 export const dupNames = (names: string[]) => new Set(names.filter((n, i) => names.indexOf(n) !== i));
 export const finishOf = (key: string) => key.split(':').pop();

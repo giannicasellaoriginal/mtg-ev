@@ -1,13 +1,19 @@
 // Number and text formatting shared by the product pages (schema 3), lists and the methodology page.
 
+const formats: Record<string, Intl.NumberFormat> = {}; // making one is slow; a list formats hundreds of amounts
 export function money(v: number, currency: string, digits = 2): string {
-  return new Intl.NumberFormat('en-US', {
+  return (formats[currency + digits] ??= new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency,
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
-  }).format(v);
+  })).format(v);
 }
+
+// A return as a whole percentage with its sign.
+export const fmtRet = (v: number) => `${v < 0 ? '−' : '+'}${Math.abs(Math.round(v * 100))}%`;
+// Bar length: value ÷ sealed price, clamped to 0..2 (the bar is 200% wide, the price tick sits at 100%).
+export const ratio = (ret: number) => Math.max(0, Math.min(2, 1 + ret)).toFixed(2).replace(/^0\./, '.');
 
 export function pct(v: number, digits = 1): string {
   return `${(v * 100).toFixed(digits)}%`;
@@ -26,7 +32,7 @@ export const chance = (p: number) => (p > 0 && p < 0.005 ? '<1%' : p < 1 && p > 
 export const prettyDate = (d: string) =>
   new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
-// "16 Dec": a release date in lists (public/products.js has the same line).
+// "16 Dec": a release date in lists.
 export const shortDate = (d: string) =>
   new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 

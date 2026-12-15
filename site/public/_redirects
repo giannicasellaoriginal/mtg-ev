@@ -53,3 +53,8 @@
 /s/:code/return-eur/ /s/:code/ 301
 /s/:code/return-usd/ /s/:code/ 301
 /s/:code/name/ /s/:code/ 301
+# The data files live on GitHub's data branch (src/lib/links.js DATA_FILES); their old addresses lead there.
+/data/products/* https://raw.githubusercontent.com/giannicasellaoriginal/mtg-ev/data/products/:splat 301
+/data/cards/* https://raw.githubusercontent.com/giannicasellaoriginal/mtg-ev/data/cards/:splat 301
+/data/sets/* https://raw.githubusercontent.com/giannicasellaoriginal/mtg-ev/data/sets/:splat 301
+/data/history/* https://raw.githubusercontent.com/giannicasellaoriginal/mtg-ev/data/history/:splat 301

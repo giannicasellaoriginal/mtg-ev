@@ -31,7 +31,29 @@ Round A of the fixes: search (?q= opens All, no-match line, no flash), set pages
 names, Scryfall card links + market ↗ (DECISIONS 111), noreferrer, /status/ names, release date, methodology notes;
 CLAUDE.md rule 9. History clean-up on `data` (7,814 stale Cardmarket entries).
 
-## Next (start here): fixes from the antigravity report (14 Dec) and the user's notes (15 Dec)
+## Next (start here): code health, from the antigravity code review (15 Dec), checked against the code
+**Built on branch `code-health` (15 Dec), waiting for the user's OK to merge.** No published number changed.
+H1 queued daily runs take the branch's tip; H2 data files linked on GitHub, chart dots in one path without hover (672 → 546 MB,
+13,357 → 4,530 files, guard 650 MB); H4 text repair removed, addresses in `lib/links.js`; H3 list rules written once in
+`lib/listrow.ts` (old and new lists compared in 2,913 views: 0 differences).
+After the merge: start two daily runs back to back, both must pass (H1 can only be tested on `main`); after a few days,
+measure how much the site grows per day.
+### Only when its trigger comes
+- **Third price source:** first a rule 8 proposal (which source, currency, how a missing price converts, "markets disagree"
+  with three). Then a market table in the pipeline and market-keyed site rows. Mind the page size: a market adds a panel ×
+  4 thresholds to every page.
+- **Next rule comparing products:** apply such rules before files are written (`build_rules.py` rewrites them today, two
+  rules). Done: output identical byte for byte.
+- **Second official-price store:** source label and market per row in `official_prices.csv`, not "Secret Lair store" in code.
+- **First outside contributor:** Linux/macOS paths in the two scripts; data branch and project names as settings.
+### Rejected (reason)
+- `index.json` so lists skip the product files: reading them all takes ~1 s of a 130 s build.
+- Merging `verify/` helpers with the engine's: the duplication is Quinn's independence.
+- Rule registry, typed world, packaging: large rewrites of code that makes numbers, no fault found. `test_rules.py` works.
+- Loosening `check*.mjs`: those text checks are the trust gate. Merging Upcoming and Product panels: they say different things.
+- Valuing "just released" products twice: no product is in that state today.
+
+## Fixes from the antigravity report (14 Dec) and the user's notes (15 Dec)
 **Status 15 Dec (evening):** merged and live: `fixes-b` (30-day roof, phone layout, figures per threshold, unusable prices
 hidden at first) and `methodology` (page cut to 6 sections, detail in `docs/methodology.md`; testing process, CLAUDE.md § Testing).
 The order of struck returns in the list will be solved "in another way" (user).
@@ -94,11 +116,9 @@ Dropped (user): odd products leading lists, struck returns ranking (old D8, D10 
 ## Known issues
 - `rules.json`: the `price_below_parts` "why" leaves out that the price must also be under the cards' value (pipeline text).
 - TCGplayer: the "cards without a price" count and its tip also include cards whose too-high price was replaced (113).
-- `daily.yml` checks out the commit it was started on: a run queued behind another one fails at "push to main" (15 Dec);
-  `refresh_live.sh` now waits, the scheduled runs can still collide.
 - Simulated chances of large cases (Quinn, `verify/QUESTIONS.md` Q-sim-pool): bro-collector-booster-box-case on TCGplayer says
   1.74% "worth more than the price", Quinn's own runs 2.1-2.3%; the average value agrees. Cause to confirm (pooled draws?).
 - Search dropdown does not match set codes ("MKM" finds no products there; /products/?q= does).
 - Preview data rebuilds on push need two repo secrets the user adds: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`
   ("Cloudflare Pages: Edit"). Until then, after `preview-data.yml` finishes, push an empty commit to the branch to rebuild the preview.
-- Full site is 571 MB; own guard raised to 700 MB (warn 600) in `check.mjs`; Cloudflare caps 20,000 files (13,303).
+- Cloudflare caps the site at 20,000 files (4,530) and our own guard at 650 MB (546).

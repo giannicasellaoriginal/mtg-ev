@@ -35,7 +35,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45   # whole job 4.6 min on a 4-core runner (2026-12-10); --all ~6-8 min on 2 cores (DECISIONS 78)
     steps:
+      # The branch's tip when the job starts: the commit a queued run was started on lacks the data commit of the run before.
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref }}
 
       - uses: actions/setup-python@v6
         with:
@@ -126,7 +129,7 @@ jobs:
           cd "$ALL"
           git add -A
           tree=$(git write-tree)
-          commit=$(git commit-tree "$tree" -m "Data $(date -u +%F) from ${GITHUB_SHA::7} [CF-Pages-Skip]")
+          commit=$(git commit-tree "$tree" -m "Data $(date -u +%F) from $(git rev-parse --short=7 HEAD) [CF-Pages-Skip]")
           git push --force origin "$commit:refs/heads/data"
           echo "sha=$commit" >> "$GITHUB_OUTPUT"
           git count-objects -vH | grep size-pack

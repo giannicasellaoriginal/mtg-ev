@@ -10,10 +10,11 @@ import Info from '../components/Info.astro';
 import Search from '../components/Search.astro';
 import '../styles/home.css';
 import { groupLabels } from '../lib/rules';
-import { money, plural, prettyDate } from '../lib/format';
+import { fmtRet, money, plural, prettyDate } from '../lib/format';
 import { MARKET_LABEL, datesText, index, priceDates, undatedLabel } from '../lib/products';
-import { BK, CUR, GROUPS, MARKETS, SHORT, fig, fmtRet, listRows, packReturns, perT, sets, vc } from '../lib/sets';
-import { GROUP_NOUN, TYPE_TITLE, byReturn, sayBulk, typeCount, typeHref } from '../lib/plist';
+import { BK, CUR, GROUPS, MARKETS, SHORT, fig, listRows, packReturns, perT, sets, vc } from '../lib/sets';
+import { sayBulk } from '../lib/listrow';
+import { GROUP_NOUN, TYPE_TITLE, byReturn, typeCount, typeHref } from '../lib/plist';
 
 const pd = priceDates(index);
 const nProducts = listRows(false).length;

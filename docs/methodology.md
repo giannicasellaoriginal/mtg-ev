@@ -82,8 +82,8 @@ card prices were not applied to them.
   card.
 
 ## Reproduce a number
-1. From the published files: a product page links its data file (`/data/products/<id>.json`) and its set's sheets
-   (`/data/sets/<set>.json`); card prices are in `/data/cards/`. Multiply and add as above.
+1. From the published files: a product page links its data file (`products/<id>.json` on the repository's `data` branch)
+   and its set's sheets (`sets/<set>.json`); card prices are in `cards/` there. Multiply and add as above.
 2. From the source, with Python 3.12:
 
    ```

@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { DATA_DIR } from './datadir.js';
 import { index, typeLabel } from './products';
+import { retAt, type Fig } from './listrow';
 import { BULK_CHOICES, markets } from './rules';
 import { safeStem } from './safename.js';
 
@@ -121,7 +122,7 @@ export function rows(): Row[] {
 // value and return. Above 0: the sellable value, and return = (sellable value − sealed price) ÷ sealed price (76).
 // `value0`: the value counting every card (the lists' ranking rule uses it at every threshold, DECISIONS 101).
 // A price not used (117): `nu` its code, `up` the price and `uret` the return it would give (`unused_*`, else null).
-export const fig = (r: Row, k: string, t = 0) => {
+export const fig = (r: Row, k: string, t = 0): Fig | null => {
   const m = r.markets[k];
   if (!m || m.shown === false || r.status !== 'ok') return null;
   // An upcoming product (DECISIONS 121, 122): its official price stands for the sealed price, its return is a floor.
@@ -133,8 +134,7 @@ export const fig = (r: Row, k: string, t = 0) => {
   const up = nu && m.unused_price > 0 ? (m.unused_price as number) : null;
   return {
     value, value0: m.value as number, price,
-    ret: ret0 == null ? null : t ? (value - price!) / price! : ret0,
-    nu, up, uret: up == null || m.unused_return == null ? null : t ? (value - up) / up : (m.unused_return as number),
+    ret: retAt(t, value, price, ret0), nu, up, uret: retAt(t, value, up, m.unused_return ?? null),
   };
 };
 
@@ -175,10 +175,6 @@ export const headline = (s: SetInfo, k: string) =>
   s.rows
     .filter((r) => r.category === 'booster_pack' && r.subtype !== 'collector' && fig(r, k)?.ret != null)
     .sort((a, b) => (PACK_RANK[a.subtype ?? ''] ?? 4) - (PACK_RANK[b.subtype ?? ''] ?? 4) || a.name.localeCompare(b.name))[0] ?? null;
-
-export const fmtRet = (v: number) => `${v < 0 ? '−' : '+'}${Math.abs(Math.round(v * 100))}%`;
-// Bar length: value ÷ sealed price, clamped to 0..2 (the bar is 200% wide, the price tick sits at 100%).
-export const ratio = (ret: number) => Math.max(0, Math.min(2, 1 + ret)).toFixed(2).replace(/^0\./, '.');
 
 // ---- Home headline (v0.7 R2, DECISIONS 84): every priced booster pack in one market. ------------------------------
 // A pack counts when it is a booster pack (any kind, collector included), passes its checks, its market is shown and
