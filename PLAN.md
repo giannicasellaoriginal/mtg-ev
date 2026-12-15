@@ -32,9 +32,8 @@ names, Scryfall card links + market ↗ (DECISIONS 111), noreferrer, /status/ na
 CLAUDE.md rule 9. History clean-up on `data` (7,814 stale Cardmarket entries).
 
 ## Next (start here): fixes from the antigravity report (14 Dec) and the user's notes (15 Dec)
-**Status 15 Dec (evening):** `fixes-b` is merged and live (30-day roof, phone layout, figures per threshold, unusable prices hidden
-at first). On `methodology`, waiting for the user's look: the methodology page cut to 6 sections (detail in
-`docs/methodology.md`) and the new testing process (CLAUDE.md § Testing).
+**Status 15 Dec (evening):** merged and live: `fixes-b` (30-day roof, phone layout, figures per threshold, unusable prices
+hidden at first) and `methodology` (page cut to 6 sections, detail in `docs/methodology.md`; testing process, CLAUDE.md § Testing).
 The order of struck returns in the list will be solved "in another way" (user).
 Sources: `antigravityreport.md`, `humannotes.md` (repo root, untracked; delete both when this plan is done).
 ### Research results (15 Dec): decisions for the user
