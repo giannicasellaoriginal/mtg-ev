@@ -1,5 +1,5 @@
 ---
-// One product as a list row: name · value · sealed price · return with its bar (value against price). The same row on
+// One product as a list row: name · sealed price · value · return with its bar (value against price). The same row on
 // set pages and in "Also in this set". Every market and bulk threshold is in the row (lib/sets.ts vary(): <i class=e>
 // for a Cardmarket figure the same at every threshold, <i class=e0> … <i class=u5> otherwise), shown by the site-wide
 // setting (DECISIONS 100). Written as one compact string (optional </td> left out, unquoted one-word attributes, valid
@@ -10,15 +10,16 @@ import { MARKETS, SHORT, vary, type Row } from '../lib/sets';
 import { badge } from '../lib/badge';
 import { priceCell, retBar, retCell, valueCell } from '../lib/cells';
 
-interface Props { r: Row }
-const { r } = Astro.props;
+interface Props { r: Row; k?: string } // k: render that market only (set pages order each market on its own)
+const { r, k } = Astro.props;
+const ks = k ? [k] : MARKETS;
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 let html = `<tr><td><a href="/p/${r.id}/">${esc(r.short)}</a>`;
 if (r.status !== 'ok') html += `<td colspan=3 class=na>${badge('held', r.held)}</tr>`;
 else {
-  html += '<td>' + vary((k, t) => valueCell(r, k, t));
-  html += '<td>' + MARKETS.map((k) => priceCell(r, k, SHORT[k])).join('');
-  html += '<td>' + vary((k, t) => retCell(r, k, t), (k, t) => retBar(r, k, t));
+  html += '<td>' + ks.map((m) => priceCell(r, m, SHORT[m])).join('');
+  html += '<td>' + vary((m, t) => valueCell(r, m, t), undefined, ks);
+  html += '<td>' + vary((m, t) => retCell(r, m, t), (m, t) => retBar(r, m, t), ks);
   html += '</tr>';
 }
 ---

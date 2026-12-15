@@ -1,6 +1,6 @@
 ---
 // A set page (v0.7 R1, DECISIONS 83): every product of the set, grouped by type (packs, boxes & cases, bundles, decks,
-// collections), within a group by Cardmarket sealed price. Secret Lair (990 products) is one A-Z list in pages of 250.
+// collections), within a group by the chosen market's sealed price (one tbody per market, shown by `.e` / `.u`). Secret Lair (990 products) is one A-Z list in pages of 250.
 // Every figure follows the site-wide setting (market and bulk threshold, DECISIONS 100): all variants are in the HTML.
 // The sort variants of v0.7 are gone (v0.8: /products/ sorts; old URLs redirect here).
 import { existsSync } from 'node:fs';
@@ -13,7 +13,7 @@ import { DATA_DIR } from '../lib/datadir.js';
 import { money, pct, plural, prettyDate } from '../lib/format';
 import { th } from '../lib/rules';
 import { safeStem } from '../lib/safename.js';
-import { CUR, GROUPS, MARKETS, fig, fmtRet, headline, perT, sldHref, type Row, type SetInfo } from '../lib/sets';
+import { CUR, GROUPS, MARKETS, SHORT, fig, fmtRet, headline, perT, setOrder, sldHref, type Row, type SetInfo } from '../lib/sets';
 import { MARKET_LABEL } from '../lib/products';
 
 interface Props { s: SetInfo; list: Row[]; page?: number; pages?: number }
@@ -58,24 +58,24 @@ const title = `${s.name}${paged ? ` (${page} of ${pages})` : ''} – every produ
   )}
   <p class="note">{paged
     ? <>Order: A–Z by name, {n} products in pages of 250. Page {[...Array(pages)].map((_, i) => <>{' '}{i + 1 === page ? <strong aria-current="page">{i + 1}</strong> : <a href={sldHref(i + 1)}>{i + 1}</a>}</>)}.</>
-    : <>Order: by type, then by Cardmarket sealed price, cheapest first; products with no Cardmarket price last.</>}
+    : MARKETS.map((k) => <span class={SHORT[k]}>Order: by type, then by {MARKET_LABEL[k]} sealed price, cheapest first; products with no {MARKET_LABEL[k]} price last.</span>)}
     {' '}<BulkNote /> To sort by return or value, use <a href={`/products/?type=all&q=${encodeURIComponent(s.code)}`}>this set in the list of all products</a>.</p>
   <div class="scroll">
     <table class="plist">
-      <thead><tr><th>Product</th><th>Value <Info id="sv" label="value" more="average-value">
-        What the cards inside are worth on average, at the chosen market's prices, cards under the bulk threshold counting 0.
-      </Info></th><th>Sealed <Info id="ss" label="sealed price" more="pack-price">
+      <thead><tr><th>Product</th><th>Sealed <Info id="ss" label="sealed price" more="pack-price">
         What one sealed product sells for on that market. "No price" when the market has none for it; "⚠ Price not used" when it is not a price you could buy at (the price and its return are struck through; tap the badge for why, <a href="/methodology/#price-sanity">all rules</a>).
+      </Info></th><th>Value <Info id="sv" label="value" more="average-value">
+        What the cards inside are worth on average, at the chosen market's prices, cards under the bulk threshold counting 0.
       </Info></th><th>Return <Info id="sr2" label="return" more="pack-price">
         (Value at the bulk threshold − sealed price) ÷ sealed price: −30% means the cards are worth 70% of what you pay, on average. The bar
         shows the value against the price; the tick marks the price, the bar ends at twice the price.
       </Info></th></tr></thead>
-      {groups.map((g) => (
-        <tbody>
+      {(paged ? [null] : MARKETS).flatMap((k) => groups.map((g) => (
+        <tbody class={k ? SHORT[k] : undefined}>
           {g.label && <tr class="sub"><th colspan="4" scope="colgroup">{g.label} <span class="muted">{g.rows.length}</span></th></tr>}
-          {g.rows.map((r) => <ProductRow r={r} />)}
+          {(k ? [...g.rows].sort(setOrder(k)) : g.rows).map((r) => <ProductRow r={r} k={k ?? undefined} />)}
         </tbody>
-      ))}
+      )))}
     </table>
   </div>
   {(hidden || held.length > 0) && (
