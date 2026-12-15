@@ -31,7 +31,42 @@ Round A of the fixes: search (?q= opens All, no-match line, no flash), set pages
 names, Scryfall card links + market ↗ (DECISIONS 111), noreferrer, /status/ names, release date, methodology notes;
 CLAUDE.md rule 9. History clean-up on `data` (7,814 stale Cardmarket entries).
 
-## Next (start here): fixes from the antigravity report (14 Dec) and the user's notes (15 Dec)
+## Next (start here): code health, from the antigravity code review (15 Dec), checked against the code
+**Approved by the user 15 Dec, in work on branch `code-health`.** One commit per step, in the order H1, H2, H4, H3. No published
+number changes. After the merge: test H1 on `main`.
+- **H1 Daily run collisions (S).** `daily.yml` checks out the commit it was queued on, so a queued run conflicts on
+  `data/out/` at "push to main" (run 49562261093, 15 Dec). Check out the branch's tip instead.
+  Done: two runs started back to back both pass.
+- **H2 Site size (M, before ~24 Dec).** 411 MB (11 Dec) → 672 MB (15 Dec); `check.mjs` fails at 700 and blocks merges.
+  Without any new feature it grows ~3 MB a day (estimate: chart points ~2, history files ~1).
+  (a) Stop copying `products/`, `cards/`, `sets/`, `history/` of the data branch into the site: −121 MB, −8,800 of 13,357
+  files. Only download links on product and set pages use them: they go to the `data` branch on GitHub, old URLs redirect;
+  `docs/methodology.md` § check it yourself follows.
+  (b) Value-over-time dots: one path per line, not one element per day (they are ~70 bytes per day, threshold and market).
+  User: (a) yes, (b) without any hover value.
+  Done: full site < 570 MB, guard lowered to 650; daily growth re-measured (PM, after a few daily runs).
+- **H3 One list renderer (M-L).** `public/products.js` repeats by hand the rows, badges, money format and ranking of
+  `plist.ts`, `cells.ts`, `badge.ts`, `format.ts`: 12 of the 13 commits to `plist.ts` had to change both. Shared functions in
+  `src/lib/` working on a `list.json` row, used by the build and by a script compiled by Astro.
+  Done: `products.js` gone, same rows with and without JS on both markets and all four thresholds, script ≤ 16 KB.
+- **H4 Small clean-ups (S, with H3).** Delete `fixText` (the pipeline already repairs the text: 0 damaged in 4,112 product
+  files and the card table). Site address and repository address in one file (now in 6 site files, plus `robots.txt`).
+### Only when its trigger comes
+- **Third price source:** first a rule 8 proposal (which source, currency, how a missing price converts, "markets disagree"
+  with three). Then a market table in the pipeline and market-keyed site rows. Needs H2 (a market adds a panel × 4
+  thresholds to every page) and H3.
+- **Next rule comparing products:** apply such rules before files are written (`build_rules.py` rewrites them today, two
+  rules). Done: output identical byte for byte.
+- **Second official-price store:** source label and market per row in `official_prices.csv`, not "Secret Lair store" in code.
+- **First outside contributor:** Linux/macOS paths in the two scripts; data branch and project names as settings.
+### Rejected (reason)
+- `index.json` so lists skip the product files: reading them all takes ~1 s of a 130 s build.
+- Merging `verify/` helpers with the engine's: the duplication is Quinn's independence.
+- Rule registry, typed world, packaging: large rewrites of code that makes numbers, no fault found. `test_rules.py` works.
+- Loosening `check*.mjs`: those text checks are the trust gate. Merging Upcoming and Product panels: they say different things.
+- Valuing "just released" products twice: no product is in that state today.
+
+## Fixes from the antigravity report (14 Dec) and the user's notes (15 Dec)
 **Status 15 Dec (evening):** merged and live: `fixes-b` (30-day roof, phone layout, figures per threshold, unusable prices
 hidden at first) and `methodology` (page cut to 6 sections, detail in `docs/methodology.md`; testing process, CLAUDE.md § Testing).
 The order of struck returns in the list will be solved "in another way" (user).
@@ -94,11 +129,9 @@ Dropped (user): odd products leading lists, struck returns ranking (old D8, D10 
 ## Known issues
 - `rules.json`: the `price_below_parts` "why" leaves out that the price must also be under the cards' value (pipeline text).
 - TCGplayer: the "cards without a price" count and its tip also include cards whose too-high price was replaced (113).
-- `daily.yml` checks out the commit it was started on: a run queued behind another one fails at "push to main" (15 Dec);
-  `refresh_live.sh` now waits, the scheduled runs can still collide.
 - Simulated chances of large cases (Quinn, `verify/QUESTIONS.md` Q-sim-pool): bro-collector-booster-box-case on TCGplayer says
   1.74% "worth more than the price", Quinn's own runs 2.1-2.3%; the average value agrees. Cause to confirm (pooled draws?).
 - Search dropdown does not match set codes ("MKM" finds no products there; /products/?q= does).
 - Preview data rebuilds on push need two repo secrets the user adds: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`
   ("Cloudflare Pages: Edit"). Until then, after `preview-data.yml` finishes, push an empty commit to the branch to rebuild the preview.
-- Full site is 571 MB; own guard raised to 700 MB (warn 600) in `check.mjs`; Cloudflare caps 20,000 files (13,303).
+- Cloudflare caps the site at 20,000 files (13,357 today). Total size: H2.
