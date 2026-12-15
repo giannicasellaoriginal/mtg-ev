@@ -1,10 +1,14 @@
 ---
-// Search box for products and sets. Place once per page (the script in Base.astro wires it up; ids are fixed).
-// With JS: type to search /data/search.txt (fetched on the first keystroke), up to 8 results, Enter opens the product only when exactly one matches, else /products/?q=<text>.
+// Search box for products and sets. Place once per page (the script in lib/pagejs.ts wires it up; ids are fixed).
+// With JS: type to search /data/search.txt (fetched on the first keystroke), up to 8 results with type and set, Enter opens the product only when exactly one matches, else /products/?q=<text>.
+// `list`: the page's list path (/products/, /upcoming/): there the box filters that list instead (public/products.js; URL ?q=).
 // Without JS: the box stays hidden and a plain link to the list of all products shows instead.
+interface Props { list?: string }
+const { list } = Astro.props;
+const label = list ? 'Filter by name or set' : 'Search products and sets';
 ---
-<form class="srch" role="search" action="/products/">
+<form class="srch" role="search" action={list ?? '/products/'} data-list={list ? '1' : undefined}>
   <a id="az" href="/products/">All products</a>
-  <input id="sq" type="search" name="q" hidden autocomplete="off" placeholder="Search products and sets" aria-label="Search products and sets" />
+  <input id="sq" type="search" name="q" hidden autocomplete="off" placeholder={label} aria-label={label} />
   <ul id="sr" hidden></ul>
 </form>

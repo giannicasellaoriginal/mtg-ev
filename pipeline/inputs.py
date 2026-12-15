@@ -1,6 +1,6 @@
 """The build's inputs: MTGJSON (contents), ECB rate, Cardmarket guide and tcgcsv files (card and sealed prices,
 DECISIONS 120), downloaded or from pipeline/cache, loaded into the world `W`, the sealed prices and the guide, card
-price outliers replaced (DECISIONS 113). W["snapshot"] holds each market's price date and every source's own time.
+TCGplayer price outliers replaced (DECISIONS 113). W["snapshot"] holds each market's price date and every source's own time.
 
 The loaded inputs (before the outlier rule, so its constants can still be changed) are saved once as a pickle, keyed
 on the size and mtime of every input file and of the loader code; an offline run reuses it while the key matches.
@@ -53,6 +53,20 @@ def input_key() -> list:
     return [(str(p.relative_to(ROOT)), p.stat().st_size, p.stat().st_mtime_ns) for p in files]
 
 
+def _markets(W: dict, guide: tuple, updated: str | None, offline: bool):
+    """Card prices of each market whose file states its date; -> (sealed prices, tcgcsv rows). DECISIONS 120: an
+    undated market is not used (no card or sealed price, none converted into the other market); none dated: fail."""
+    cm_date, tcg_date = guide[0].get("date"), (updated or "")[:10]
+    if not (cm_date or tcg_date):
+        raise RuntimeError("no price file states its date (Cardmarket guide createdAt, tcgcsv last-updated): "
+                           "nothing to publish")
+    sp = SealedPrices(W, guide if cm_date else None, CACHE, offline, updated if tcg_date else None)
+    tcg_rows = sp.card_rows() if tcg_date else {}
+    W["prices"] = card_prices.build(W["cards"], guide[1] if cm_date else {}, tcg_rows)
+    W["price_floor"] = card_prices.floors(W["cards"], guide[1] if cm_date else {}, tcg_rows)   # DECISIONS 125
+    return sp, tcg_rows
+
+
 def _load_files(offline: bool, quiet: bool):
     ap = fetch(f"{MTGJSON}/AllPrintings.json.xz", "AllPrintings.json.xz", offline)
     W = Wd.make_world(Wd.load_index(ap, CACHE), load_fx(offline, quiet))
@@ -63,10 +77,7 @@ def _load_files(offline: bool, quiet: bool):
         updated = fetch(TCGCSV_UPDATED, "tcgcsv_last_updated.txt", offline).read_text().strip()
     except Exception as e:  # noqa: BLE001 - the TCGplayer date is then unknown
         print(f"WARNING: tcgcsv last-updated unavailable ({e})")
-    sp = SealedPrices(W, guide, CACHE, offline, updated)
-    tcg_rows = sp.card_rows()
-    W["prices"] = card_prices.build(W["cards"], guide[1], tcg_rows)
-    W["price_floor"] = card_prices.floors(W["cards"], guide[1], tcg_rows)   # DECISIONS 125
+    sp, tcg_rows = _markets(W, guide, updated, offline)
     snap = W["snapshot"]
     snap["prices_dates"] = {"cardmarket": guide[0]["date"], "tcgplayer": (updated or "")[:10] or None}
     snap["sources"] = {"cardmarket": {"url": cm_guide.GUIDE_URL, **sources.headers(gp),
@@ -108,6 +119,5 @@ def load_live(offline: bool, quiet: bool = False):
         _save(input_key(), loaded)       # after any download, so the key names the files just read
     W, sp, guide, tcg_rows = loaded
     sp.offline = offline                 # the saved copy may come from a run that was online
-    spikes.apply(W, {"cardmarket": spikes.cm_signals(W, guide[1]),   # DECISIONS 113, before valuing
-                     "tcgplayer": spikes.tcg_signals(W, tcg_rows)})
+    spikes.apply(W, spikes.signals(W, tcg_rows))      # DECISIONS 113, before valuing
     return W, sp, time.perf_counter() - t0

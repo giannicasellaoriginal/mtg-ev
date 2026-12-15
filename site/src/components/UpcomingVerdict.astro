@@ -4,7 +4,7 @@
 // be; never a plain return. Bars are outlined, not filled. Numbers and dates come from the data.
 import { money, prettyDate } from '../lib/format';
 import { fmtRet } from '../lib/sets';
-import { BADGE } from '../lib/badge';
+import { BADGE, badge } from '../lib/badge';
 import { MARKET_LABEL } from '../lib/products';
 import { bulkVariants } from '../lib/panel';
 
@@ -18,7 +18,7 @@ const bar = (x: number, y: number) => `width:${((x / Math.max(off.value, y)) * 1
 ---
 <section class={`panel mk mk-${k}`} aria-labelledby={`${k}-h`}>
   <h2 id={`${k}-h`}>{label} <span class="muted">({c})</span></h2>
-  <div class="deal">
+  {m.shown === false ? <div class="deal" set:html={badge('hid', m.reasons?.[0]?.code ?? '')} /> : <div class="deal">
     <p class="kicker">Before a sealed market price exists</p>
     {off && <p class="deal-say">Official price <strong>{money(off.value, c)}</strong> (<a href={off.source_url} rel="noopener noreferrer">{host}</a>, {prettyDate(off.date)}).</p>}
     {deals.map((d) => (
@@ -37,5 +37,5 @@ const bar = (x: number, y: number) => `width:${((x / Math.max(off.value, y)) * 1
         )}
       </div>
     ))}
-  </div>
+  </div>}
 </section>

@@ -2,7 +2,7 @@
 import { fileURLToPath } from 'node:url';
 
 export const T0 = Date.now();
-export const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
+export const DIST = process.env.MTGEV_DIST ?? fileURLToPath(new URL('../dist/', import.meta.url)); // the fixture test checks its own build
 export const KB = 1000;
 export const MiB = 1024 * 1024;
 // ---- Size guard (DECISIONS 92, 103): no per-type budgets; a page type fails only when its largest page is more than
@@ -88,3 +88,30 @@ export const checkFigures = (r, h, { panels = false, perT = true } = {}) => {
   if (perT) for (const t of BULK) if (!new RegExp(panels ? `class="[^"]*\\bbk-${t}\\b` : `class="?[eu]${t}[\\s">]`).test(h)) fail(r, `no figures for bulk threshold ${t}`);
 };
 
+// A product panel's figures follow the bulk threshold (DECISIONS 128): foil value, top-10 chase weight and the slots'
+// Cards and Avg card, read as the page shows them at each threshold, against the product file.
+const atBulk = (h, t) => text(h.replace(/<(span|div) class="bk((?: bk-\d)+)">([\s\S]*?)<\/\1>/g, (_, tag, cls, x) => (cls.split(' ').includes(`bk-${t}`) ? x : ''))).trim();
+const usd = (v, cur) => new Intl.NumberFormat('en-US', { style: 'currency', currency: cur }).format(v);
+export const checkPanelFigures = (r, h, markets) => {
+  for (const [k, m] of Object.entries(markets)) {
+    if (!m?.shown) continue;
+    const panel = h.slice(h.lastIndexOf(`<section class="panel mk mk-${k}"`)).split('</section>')[0];
+    const dd = (label) => panel.slice(panel.indexOf(`<dt>${label}`)).match(/<dd>([\s\S]*?)<\/dd>/)?.[1].replace(/<br>[\s\S]*/, '') ?? '';
+    const slots = panel.match(/<table class="slots">[\s\S]*?<tbody>([\s\S]*?)<\/tbody>/)?.[1] ?? '';
+    const cols = (t) => [...slots.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map(([, x]) => [...x.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].slice(1, 3).map((c) => atBulk(c[1], t)).join(' ')).join('|');
+    for (const t of BULK) {
+      const foil = m.foil_by?.[t] ?? (t === '0' ? m.foil_value : null), value = m.sellable_by[t];
+      const top = m.top.filter((x) => x.price >= Number(t) - 1e-9).reduce((a, x) => a + x.contribution, 0);
+      if (atBulk(dd('Foil value'), t) !== (foil == null ? '–' : usd(foil, m.currency))) fail(r, `${k}: foil value at bulk ${t} reads "${atBulk(dd('Foil value'), t)}"`);
+      if (atBulk(dd('Top-10 chase weight'), t) !== (value > 0 ? `${((top / value) * 100).toFixed(1)}%` : '–')) fail(r, `${k}: top-10 weight at bulk ${t} reads "${atBulk(dd('Top-10 chase weight'), t)}"`);
+      if (t !== '0' && m.slots.every((s) => s.cards_by) && m.slots.some((s) => Math.abs(s.cards_by[t] - s.cards_by[0]) > 0.1) && cols(t) === cols('0')) fail(r, `${k}: the slots' cards at bulk ${t} are those of 0`);
+    }
+  }
+};
+// Set pages: within a type group, priced products first, then a price not used, no price, not shown (DECISIONS 83).
+export const checkSetOrder = (r, h) => {
+  for (const g of h.split(/<tbody|<tr class="sub"/).slice(1)) {
+    const kinds = [...g.matchAll(/<tr><td>[\s\S]*?<\/tr>/g)].map(([x]) => (x.includes('<summary>Not shown') ? 3 : x.includes('⚠ Price not used') ? 1 : x.includes('<summary>No price') ? 2 : 0));
+    if (kinds.some((x, i) => i && x < kinds[i - 1])) fail(r, 'products without a number are mixed with priced ones');
+  }
+};

@@ -2,6 +2,8 @@
 // Product page template: one page per product in data/out/index.json (schema 3). States: quarantined (reason, no
 // numbers), hidden market (reason, unpriced cards), composite (what's inside), fixed contents (no chart or chances),
 // engine notes as caveats.
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import Base from '../../layouts/Base.astro';
 import '../../styles/panel.css';
 import BulkNote from '../../components/BulkNote.astro';
@@ -15,6 +17,7 @@ import ProductRow from '../../components/ProductRow.astro';
 import { money, pct, prettyDate } from '../../lib/format';
 import { codeOf, th } from '../../lib/rules';
 import { compositionHtml } from '../../lib/composition';
+import { DATA_DIR } from '../../lib/datadir.js';
 import { safeStem } from '../../lib/safename.js';
 import {
   MARKET_LABEL, STORE_LABEL, cardRow, datesText, historyOf, index, insideList, nounOf, priceDates, product, typeLabel,
@@ -53,10 +56,11 @@ const shopHref: Record<string, string> = {
   cardmarket: p.markets?.cardmarket?.pack_price?.source_url ?? `https://www.cardmarket.com/en/Magic/Products/Search?searchString=${q}`,
   tcgplayer: p.markets?.tcgplayer?.pack_price?.source_url ?? `https://www.tcgplayer.com/search/magic/product?q=${q}`,
 };
+const setFile = `sets/${safeStem(p.set.code.toLowerCase())}.json`;
 const files: [string, string][] = listed ? [] : [
   [`${id}.json`, `/data/products/${safeStem(id)}.json`],
   ['daily history', `/data/history/${safeStem(id)}.jsonl`],
-  [`${p.set.code.toLowerCase()} sheets and decks`, `/data/sets/${safeStem(p.set.code.toLowerCase())}.json`],
+  ...(existsSync(resolve(DATA_DIR, setFile)) ? [[`${p.set.code.toLowerCase()} sheets and decks`, `/data/${setFile}`] as [string, string]] : []),
 ];
 // v0.7 (F5, <= 3 KB): breadcrumb, up to 8 other products of the set (same group first, then set-page order), link.
 const st = sets().get(row.set)!; // none for an upcoming product of a set with no released product: its pages link /upcoming/
@@ -123,6 +127,7 @@ const desc = up
       <ul>{toCheck.map((c) => <li><strong>{c.label}.</strong> {c.why}</li>)}</ul>
     </div>
   )}
+  {p.pack_era && <p class="note">{codeOf(p.pack_era, 'pack_era').label} <a href="/methodology/#pack-era">Collector's note →</a></p>}
   {listed ? null : quarantined ? (
     <section class="quar" aria-labelledby="q-h">
       <h2 id="q-h">Not available yet</h2>
@@ -138,7 +143,7 @@ const desc = up
   ) : (<>
     <p class="note"><BulkNote /></p>
     <div class="panels">
-      {marketKeys.map((k) => up ? <UpcomingVerdict p={p} k={k} /> : <PanelVerdict p={p} k={k} noun={noun} uret={fig(self, k)?.uret} />)}
+      {marketKeys.map((k) => up ? <UpcomingVerdict p={p} k={k} /> : <PanelVerdict p={p} k={k} noun={noun} uretAt={(t) => fig(self, k, t)?.uret} />)}
     </div>
   </>)}
 

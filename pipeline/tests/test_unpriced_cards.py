@@ -17,7 +17,7 @@ def deck_world(n_unpriced: int, n_priced: int = 10) -> dict:
             "boosters": {}, "decks": {"TOY/D": {"mainBoard": board}}, "deck_dupes": set(), "sets": {"TOY": {}},
             "sealed": {"S": {"uuid": "S", "name": "Toy Deck", "setCode": "TOY", "contents": {"deck": [
                 {"set": "toy", "name": "D"}]}}},
-            "snapshot": {"ecb_usd_per_eur": 1.0855}}
+            "snapshot": {"ecb_usd_per_eur": 1.0855, "prices_today_date": "2026-12-01"}}
 
 
 def doc(n_unpriced: int, n_priced: int = 10) -> dict:

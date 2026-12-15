@@ -19,7 +19,7 @@ def world(token_prices: dict | None = None, n_tokens: int = 28, card: bool = Tru
             "boosters": {}, "decks": {"TOY/D": board}, "deck_dupes": set(), "sets": {"TOY": {}},
             "sealed": {"S": {"uuid": "S", "name": "Toy", "setCode": "TOY",
                              "contents": {"deck": [{"set": "toy", "name": "D"}]}}},
-            "snapshot": {"ecb_usd_per_eur": 1.0855}}
+            "snapshot": {"ecb_usd_per_eur": 1.0855, "prices_today_date": "2026-12-01"}}
 
 
 def doc(W: dict) -> dict:

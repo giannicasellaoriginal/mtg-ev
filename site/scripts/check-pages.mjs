@@ -1,7 +1,7 @@
 // Per page type checks of check.mjs (home, /products/, product, set pages) and the badge and row checks every page gets.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { BULK, DIST, RANK_GROUPS, checkFigures, fail, text } from './check-lib.mjs';
+import { BULK, DIST, RANK_GROUPS, checkFigures, checkPanelFigures, checkSetOrder, fail, text } from './check-lib.mjs';
 
 // The /products/ tabs: the quick tabs of list.json, the five types, all (DECISIONS 117).
 const QUICK_N = (() => { try { return JSON.parse(readFileSync(join(DIST, 'data', 'list.json'), 'utf8')).quick.length; } catch { return 0; } })();
@@ -15,7 +15,7 @@ export function checkPage(S, r, html, type, canon) {
     // chart it summarises and explains itself (ⓘ to the methodology).
     checkFigures(r, html);
     if (!/typical booster pack returns/.test(text(html))) fail(r, 'headline does not name "booster pack"');
-    for (const c of ['e', 'u']) for (const t of BULK) if (!new RegExp(`<div class="${c}${t}">[^<]*Today the typical booster pack returns`).test(html)) fail(r, `no typical-booster line for ${c}${t}`);
+    for (const c of ['e', 'u']) for (const t of BULK) if (!new RegExp(`<div class="${c}${t}">[^<]*(Today the typical booster pack returns|No \\w+ figures today: )`).test(html)) fail(r, `no typical-booster line for ${c}${t}`);
     // v0.8 sketch (DECISIONS 95): the headline numbers link to the booster-pack list they summarise, per market; one
     // tile per product type links to its list.
     for (const q of ['type=packs"', 'type=packs&amp;mkt=usd"']) if (!html.includes(`href="/products/?${q}`)) fail(r, `headline numbers do not link to the packs list (/products/?${q.replace(/"$/, '')})`);
@@ -25,18 +25,24 @@ export function checkPage(S, r, html, type, canon) {
     for (const [, c, ol] of html.matchAll(/<div class="([eu])\d?">\s*<ol class="best">([\s\S]*?)<\/ol>/g))
       for (const [, id] of ol.matchAll(/href="\/p\/([^"]+)\/"/g)) S.homeBest.push([c, id]);
     if (!S.homeBest.length) fail(r, 'no best-3 products in the tiles');
+    // Never an unusable price or return on the home page (DECISIONS 117): no struck figure, no badge.
+    if (/<s[ >]|class="?nub\b|Price not used|No price\b/.test(html.replace(/<(style|script)\b[\s\S]*?<\/\1>/g, ''))) fail(r, 'a struck-through or unusable price on the home page');
+    for (const [, c, body] of html.matchAll(/<div class="([eu])0">([^<]*Today the typical booster pack[\s\S]*?)<\/div>/g)) S.homePacks[c] = Number(text(body).match(/of ([\d,]+) priced packs?/)?.[1].replace(/,/g, ''));
   } else if (type === 'products' || type === 'upcoming') {
-    // /products/ and /upcoming/ (DECISIONS 95, 121): market switch; type tabs (N_TABS, counts, one current); sort links (5 + reverse, one
+    // /products/ and /upcoming/ (DECISIONS 95, 121): market switch; type tabs (N_TABS, counts, one current); sort links (5, one
     // current); the sentence that states type, market and order; static rows that link product pages.
     S.hasProducts = true;
     checkFigures(r, html, { perT: false });
     const tabs = html.match(/<nav id="tabs"[\s\S]*?<\/nav>/)?.[0] ?? '';
-    const nt = (tabs.match(/<a /g) || []).length, ct = (tabs.match(/aria-current="page"/g) || []).length;
-    if (nt !== N_TABS || ct !== 1 || (tabs.match(/<span>[\d,]+<\/span>/g) || []).length !== nt) fail(r, `type tabs: ${nt} tabs, ${ct} current (expected ${N_TABS} with counts, 1 current)`);
-    const so = html.match(/<p class="mklinks" id="sorts">[\s\S]*?<\/p>/)?.[0] ?? '';
-    if ((so.match(/data-s=/g) || []).length !== 5 || (so.match(/aria-current="page"/g) || []).length !== 1 || !/id="rev"/.test(so)) fail(r, 'sort links: expected 5, one current, and a reverse link');
+    const nt = (tabs.match(/<a [^>]*data-t=/g) || []).length, ct = (tabs.match(/aria-current="page"/g) || []).length;
+    if (nt !== N_TABS || ct !== 1 || (tabs.match(/<span><i class="e">[\d,]+<\/i><i class="u">[\d,]+<\/i><\/span>/g) || []).length !== nt) fail(r, `type tabs: ${nt} tabs, ${ct} current (expected ${N_TABS} with counts, 1 current)`);
+    const so = html.match(/<div [^>]*id="sorts"[\s\S]*?<\/div>/)?.[0] ?? '';
+    if ((so.match(/data-s=/g) || []).length !== 5 || (so.match(/aria-current="page"/g) || []).length !== 1 || !/aria-current="page">Return<span>: best first <span aria-hidden=true>⇅<\/span><span class=sr>, reverse the order</.test(so) || !/\?rev=1"/.test(so)) fail(r, 'sort links: expected 5, one current with its direction, linking to the reverse');
     const say = text(html.match(/<p id="say"[\s\S]*?<\/p>/)?.[0] ?? '');
-    for (const m of ['Cardmarket', 'TCGplayer']) if (!new RegExp(`${type === 'upcoming' ? 'Upcoming products' : 'Booster packs'} on ${m}, best return first, every card counts \\(bulk threshold 0\\): [\\d,]+ ranked by return`).test(say)) fail(r, `sentence does not state type, market (${m}), threshold and order`);
+    for (const m of ['Cardmarket', 'TCGplayer']) if (!new RegExp(`No products shown\\. Hidden: [\\d,]+ without a usable sealed price on ${m}|${type === 'upcoming' ? 'Upcoming products' : 'All products'} on ${m}, by return, best first, every card counts \\(bulk threshold [€$]0\\): [\\d,]+ ranked\\b`).test(say)) fail(r, `sentence does not state type, market (${m}), threshold and order`);
+    // /products/ starts with the products without a usable sealed price hidden (DECISIONS 106).
+    const rows = (html.match(/<tbody[\s\S]*?<\/tbody>/g) || []).join('');
+    if (type === 'products' && (!/<input id="usable"[^>]*\schecked/.test(html) || /class="nub\b|<s[ >]/.test(rows))) fail(r, 'the first view lists a product without a usable sealed price, or the checkbox is not ticked');
     const more = html.match(/<button id="more"[^>]*>([^<]*)</);
     if (!more || !/\shidden/.test(more[0]) || /Show (0|-\d+) more/.test(more[1])) fail(r, '"Show N more" button: must start hidden and never say 0');
     if (!/href="\/methodology\/#rankings"/.test(html)) fail(r, 'no link to /methodology/#rankings');
@@ -85,6 +91,8 @@ export function checkPage(S, r, html, type, canon) {
     // Sealed price not used (DECISIONS 105): an amber box per such market at the top, before the market panels.
     let pd = null;
     try { pd = df ? JSON.parse(readFileSync(join(DIST, ...decodeURI(df[1]).split('/').filter(Boolean)), 'utf8')) : null; } catch {}
+    if (pd && pd.status === 'ok' && !upbox) checkPanelFigures(r, html, pd.markets ?? {});
+    if (!!pd?.pack_era !== /href="\/methodology\/#pack-era"/.test(html)) fail(r, "collector's note without `pack_era`, or the other way round");
     if (pd && pd.status === 'ok') for (const [k, m] of Object.entries(pd.markets ?? {})) {
       const want = m && m.shown !== false && !(m.pack_price?.value > 0) && m.pack_price_not_used?.value > 0;
       const at = html.indexOf(`<div class="nubox mk mk-${k}"`);
@@ -100,12 +108,13 @@ export function checkPage(S, r, html, type, canon) {
     if (upn && !/href="\/upcoming\/\?q=[^"]+"/.test(html)) fail(r, 'upcoming line of a set page without its /upcoming/?q= link');
     if (/class="?[eu][0125][\s">]/.test(html)) S.nSetPerT++;
     if (!/Order: /.test(text(html))) fail(r, 'list does not name its order ("Order: …")');
+    if (type === 'set') checkSetOrder(r, html);
     if (canon) fail(r, `set page with rel=canonical to ${canon}`);
   }
   // Upcoming rows (DECISIONS 121, 122): value and return are "–" or "≥ …" with the Estimate pill, never a bar or struck figure.
   if (html.includes('class="tag g"'))
     for (const [row] of html.matchAll(/<tr><td>[\s\S]*?<\/tr>/g)) {
-      if (!row.includes('class="tag g"')) continue;
+      if (!row.includes('class="tag g"') || row.includes('<summary>Not shown')) continue; // a hidden market (120) has no figures
       const cells = row.replace('</tr>', '').split('<td>'), value = cells.at(-2), ret = cells.at(-1);
       const floor = (c) => c.includes('<span class=est>Estimate</span>') && c.includes('aria-hidden=true>≥ ');
       if (!(value === '–' || floor(value)) || !(ret === '' || ret === '–' || floor(ret)) || /<s>|style=--v/.test(row)) { fail(r, `upcoming row without "≥ …" and the Estimate pill on its value and return: ${text(row).trim().slice(0, 80)}`); break; }

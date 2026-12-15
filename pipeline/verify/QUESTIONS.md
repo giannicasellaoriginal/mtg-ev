@@ -1,14 +1,14 @@
 # Modelling questions for the all-products engine
 
 Written by the verifier (Quinn) against MTGJSON 5.3.0+20261210 and prices of 2026-12-10. Each entry gives the data
-example, what `reference.py` does now, and the rule recommended for the engine. Numbers come from `analysis.py`,
-`reference.py` and `montecarlo.py` and can be re-run offline from `fixtures/inputs.json`.
+example, what `reference.py` does now, and the rule recommended for the engine. Numbers come from
+`reference.py` and `montecarlo.py` on `fixtures/inputs.json`.
 
 **Recommended golden rule for the engine:** whenever a rule below says *flag*, the product page shows the flag. A
 product is never valued by a silent guess.
 
 **Rulings (2026-12-10):** the PM decided these questions in DECISIONS 69–73 on `main`; `reference.py` and
-`golden.json` follow them (finish rule 69, FX fill + 10% hide rule 70, displayCommander counted / tokens 0 (71),
+`golden.json` follow them (finish rule 69, FX fill + 10% hide rule 70, displayCommander counted (71), tokens counted (115),
 linear mean (72), variable = chance ÷ weight, else equal chances, flagged (73)). Rule 69 edge case: 4 sheet entries
 globally sit on an "etched"-named sheet but the card has no etched finish (CMR `collector` `etchedRareMythic` ×2, CMR
 `draft` `etchedFoil` ×2); under rule 69 they are priced as etched. Not in the pilot.
@@ -114,8 +114,7 @@ reference's choice is given.
     cards are worth ≈ €9.01 per pack at TCGplayer prices ÷ 1.0855. **The Cardmarket EV of €27.16 is
     understated by about a third.**
   - MH2 draft: 103 unpriced foils, ≈ €0.11 per pack.
-- **Recommend:** (1) never borrow foil for etched or normal for foil (the reference doesn't; `ETCHED_FALLBACK`
-  stays False). (2) Flag any product whose expected unpriced value share is material. Suggested rule: hide the
+- **Recommend:** (1) never borrow foil for etched or normal for foil (the reference doesn't). (2) Flag any product whose expected unpriced value share is material. Suggested rule: hide the
   market's EV when unpriced expected copies exceed 2% of the pack's cards or a TCGplayer-implied unpriced share
   exceeds 5% of EV. MH2 collector on Cardmarket fails both and should show "not enough Cardmarket prices".
   (3) Ask MTGJSON / map Cardmarket etched products ourselves later.
@@ -156,8 +155,7 @@ reference's choice is given.
   3,169 decks have a `displayCommander`. The reference **counts** it as a physical card in the box: +€0.17 / +$0.23.
   **Decide:** keep or drop. I recommend counting it if the box really holds that card (check one product photo per
   era).
-- `tokens`: 195 decks list tokens. The reference doesn't count them (none in the pilot). Products often also list
-  "10 Double-sided tokens" in `other`. **Recommend:** don't count tokens in v1, and flag it.
+- `tokens`: counted like any card (DECISIONS 115).
 - Bundles point to land-pack decks (MKM "Bundle Land Pack", 30 cards, 15 foil). The counts in these decks are real cards,
   so value them.
 
@@ -180,16 +178,13 @@ reference's choice is given.
   `card` promos (most SLD `box_set` entries with only `card` are single-card promos like the Sol Ring) are valid
   but trivial. **Recommend:** value them, but don't feature them. Skip `subtype: mtgo_redemption`.
 
-## Q-spike. Price far from its own market, DECISIONS 113 spot check (Open)
+## Q-113-dearer. TCGplayer outlier whose Cardmarket price is not lower (Decided, DECISIONS 113)
+- The price stands: both markets agree (PM, 15 Dec; the older clause of 113, now in the ruling's text). 6 cards, 24 products.
 
-- 20 random replacements from 103 in a 58-product build (40 CM above, 45 TCG above, 9 + 9 below): 17 real detections,
-  3 weak. All 7 TCG-above are clear (Multani's Decree foil $44.24 vs listings $3.00 / $13.49, CM trend €3.23).
-  CM-above weak: Safe Passage M11 foil trend €1.20 with avg/avg1/avg7 €1.04, avg30 €0.50 (a rise, replaced by €0.39,
-  below the recent sales); Concordia Pegasus RNA (avg7 €0.16 agrees with trend €0.14); Rubblebelt Maaka MM3.
-- Below: 6/6 detections are real, 2 replacements are not plausible: BOT Ultra Magnus foil CM trend €58 (low €275,
-  avg30 €123) raised to €377, above its cheapest offer; BRR Helm of the Host #82z €88 → €587 (low €300). TCG-below
-  (CEI Evil Presence, Red Ward) is one stale listing; CM agrees with the old price.
-- Ids (cards in builds of): con-six-card-booster-pack, hob-collector-booster-pack, 10e-sample-deck-liliana-vess.
-- **Recommend:** (1) a CM price is a spike only if the recent sales avg1/avg7 do not support it (≥ 2 of trend, avg7, avg
-  within 1.5× of it = not a spike); (2) a replacement never exceeds the market's cheapest offer × 1.0 on a "below"
-  case: flag, don't raise (as already planned); (3) ignore when the gap is under €0.25.
+## Q-sim-pool. Simulated shares of large cases (Open, not from the price rules)
+
+- bro-collector-booster-box-case, TCGplayer, 100,000 draws: `share_worth_more` 1.74%; five independent simulations of
+  20,000 cases give 2.1-2.3%, median $2,112-2,114 against the engine's $2,089.77. The exact value agrees.
+- Likely cause: the schema says the engine pools copies, so its draws of a case are not independent and a few
+  jackpot cards weigh on all of them (its own standard error is $200 on $2,627). 1 of the products simulated.
+- **Recommend:** publish shares of such products with the precision the pool supports, or enlarge the pool.

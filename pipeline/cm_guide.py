@@ -2,8 +2,7 @@
 
 Per product it gives `trend` (the Price Trend), `avg1` / `avg7` / `avg30` (average sale price over the last 1 / 7 /
 30 days), `avg`, `low`, and the same with a `-foil` suffix; no sale or listing counts. The engine reads it for card
-prices (products/card_prices.py, DECISIONS 120), sealed prices (products/sealed_prices.py) and card price outliers
-(products/spikes.py, DECISIONS 113).
+prices (products/card_prices.py, DECISIONS 120, 127) and sealed prices (products/sealed_prices.py).
 """
 
 from __future__ import annotations

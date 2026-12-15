@@ -112,24 +112,6 @@ def mean_se(xs):
     return mu, math.sqrt(var / n)
 
 
-def nodupe_sheet_delta(F, key, sheet, k, market, n, seed):
-    """E[sum of k DISTINCT weighted draws] - k * weighted mean, by simulation (Efraimidis-Spirakis keys,
-    = successive weighted sampling without replacement). Measures what the with-replacement mean overstates
-    or understates when a sheet with unequal weights is drawn k > 1 times with no allowDuplicates."""
-    rng = random.Random(seed)
-    sh = F["boosters"][key]["sheets"][sheet]
-    uu = list(sh["cards"])
-    w = [sh["cards"][u] for u in uu]
-    pr = [_price(F, u, _finish(sheet, sh.get("foil"), F["cards"][u].get("finishes", [])), market) for u in uu]
-    lin = k * sum(a * b for a, b in zip(w, pr)) / sum(w)
-    xs = []
-    for _ in range(n):
-        keys = sorted(range(len(uu)), key=lambda i: -math.log(rng.random()) / w[i])[:k]
-        xs.append(sum(pr[i] for i in keys))
-    mu, se = mean_se(xs)
-    return mu - lin, se, lin
-
-
 def main():
     import reference as R
     n = int(sys.argv[1]) if len(sys.argv) > 1 else 100_000

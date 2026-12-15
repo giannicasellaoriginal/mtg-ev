@@ -58,7 +58,7 @@ const title = `${s.name}${paged ? ` (${page} of ${pages})` : ''} – every produ
   )}
   <p class="note">{paged
     ? <>Order: A–Z by name, {n} products in pages of 250. Page {[...Array(pages)].map((_, i) => <>{' '}{i + 1 === page ? <strong aria-current="page">{i + 1}</strong> : <a href={sldHref(i + 1)}>{i + 1}</a>}</>)}.</>
-    : MARKETS.map((k) => <span class={SHORT[k]}>Order: by type, then by {MARKET_LABEL[k]} sealed price, cheapest first; products with no {MARKET_LABEL[k]} price last.</span>)}
+    : MARKETS.map((k) => <span class={SHORT[k]}>Order: by type, then by {MARKET_LABEL[k]} sealed price, cheapest first; then products whose price is not used, with no price, and not shown.</span>)}
     {' '}<BulkNote /> To sort by return or value, use <a href={`/products/?type=all&q=${encodeURIComponent(s.code)}`}>this set in the list of all products</a>.</p>
   <div class="scroll">
     <table class="plist">
@@ -80,9 +80,9 @@ const title = `${s.name}${paged ? ` (${page} of ${pages})` : ''} – every produ
   </div>
   {(hidden || held.length > 0) && (
     <div class="note">
-      {hidden && <>Not shown: that market isn't shown for the product, because too many of its cards have no price there (the product page gives the share and the cards). </>}
+      {hidden && <>Not shown: that market isn't shown for the product; the product page says why. </>}
       <Info id="sstates" label="not shown and held back" more="hidden-markets">
-        A market is hidden when cards with no price there carry more than {pct(th('HIDE_SHARE'), 0)} of the value. A product is held back when it
+        A market is hidden when cards with no price there carry more than {pct(th('HIDE_SHARE'), 0)} of the value, or when its price file states no date. A product is held back when it
         fails an automatic check. Both are shown rather than guessed.
       </Info>
     </div>

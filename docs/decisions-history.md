@@ -1,4 +1,4 @@
-# Decisions history (items 1–126)
+# Decisions history (items 1–129)
 
 The full record, oldest first, as written at the time. Item numbers are stable; code cites them as "DECISIONS N". Current rulings: `pipeline/DECISIONS.md` (data) and `site/DECISIONS.md` (site). Read this file only to learn why a ruling exists.
 Not kept up to date: where this file and a current DECISIONS file disagree, the current one wins.
@@ -1108,6 +1108,26 @@ Not kept up to date: where this file and a current DECISIONS file disagree, the 
       €2,020.56 → €21.36. Growth Spiral foil (M3C #265) €0.72, listing €1,000, avg30 €0.85, avg7 €1: M3C Tricky
       Terrain Collector's Edition €4,416.73 → €425.30. The One Ring (LTR #748z) €4,863.56, listing €1,000,000, both
       averages €4,863.56: LTR Collector Booster Pack €70.86 → €60.67.
+
+127. **Card price roof (user, 15 Dec: "a price may not exceed what the card actually sold for on average").** A
+    Cardmarket card price = max(min(trend, `avg30`), cheapest listing): 30 days, as one odd sale distorts 7 (Vesuvan
+    Doppelganger LEA: avg7 €4,225, avg30 €1,815); it errs low while a card really rises. Rule 113 now runs on
+    TCGplayer only (the roof makes its Cardmarket half unnecessary; TCGplayer publishes no sale averages, so no roof
+    is possible there). `cm_signals`, `SUPPORT_RATIO` and the "backed by recent sales" test went.
+    - **Counts (cached inputs of 14 Dec):** Cardmarket card prices 96 up, 79,477 down; TCGplayer 0 up, 157 down (the
+      replacements follow the roofed Cardmarket price). Cardmarket products 3,883 changed (median −6.5%, min −44.3%),
+      3 rise (SOS Welcome Deck green 11.34 → 12.54; VOW theme boosters red 11.70 → 12.53, vampires 9.46 → 10.07; 113
+      no longer replaces their Cardmarket cards, so the roofed trend stands); typical booster pack
+      Cardmarket −28.9% → −34.2%.
+128. **Figures per bulk threshold (user: "every value number must follow the bulk threshold").** `foil_by` and the
+    slots' `cards_by` give the site what it needs to show the foil value, the average card and the card count
+    at the reader's threshold; the top-10 share needs no data (computed from `top`). Same cheap pattern as 119.
+129. **Collector's note (user).** Old single booster packs: collectors report packs read through the wrapper before
+    1995-04-01, and mapped boxes (opening some packs told which others held the good cards) up to 2013-12-31. The
+    evidence is collectors' reports, not a statement by Wizards, so the text says so; nothing numeric changes.
+    Subtype `promotional` (27 packs: Euro / APAC lands, samplers, demo and game promos) is left out (PM): never sold in
+    booster boxes, so the note would be false. Real counts: 13 readable wrapper (a 14th pack has no contents), 110 mapped boxes.
+    Undated prices (120, edited): the run-date fallback of `history_line` went; an undated file means an unused market.
 
 ## Items 95–111 as written (newest first), moved from DECISIONS.md on 2026-12-11
 

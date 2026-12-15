@@ -7,12 +7,14 @@ import { th } from '../lib/rules';
 import { dealsOf, panelBase } from '../lib/panel';
 import { badge, struck } from '../lib/badge';
 import { fmtRet } from '../lib/sets';
-import { priceDates } from '../lib/products';
+import { UNDATED, priceDates, undatedLabel } from '../lib/products';
 
-interface Props { p: any; k: string; noun: { one: string; many: string }; uret?: number | null }
-const { p, k, noun, uret } = Astro.props; // uret: the return a price not used would give (index `unused_return`)
+interface Props { p: any; k: string; noun: { one: string; many: string }; uretAt: (t: number) => number | null | undefined }
+const { p, k, noun, uretAt } = Astro.props; // uretAt: the return a price not used would give at a bulk threshold (lib/sets.ts fig)
 const { m, c, label, id, other, fxText, cov, mc, variants, pp } = panelBase(p, k);
 const nu = !pp && m.pack_price_not_used?.value > 0 ? m.pack_price_not_used : null; // DECISIONS 87/90
+const urets = nu ? variants.filter((v) => uretAt(Number(v.key)) != null) : [];
+const undated = m.reasons?.[0]?.code === UNDATED;
 const deals = dealsOf(variants, pp);
 const unpriced = m.unpriced_top ?? [];
 const reason = (m.reasons ?? []).map((r: any) => r.message.replace(/^not available:\s*/i, '')).join('; ') || 'not enough reliable prices';
@@ -22,23 +24,23 @@ const reason = (m.reasons ?? []).map((r: any) => r.message.replace(/^not availab
   {!m.shown ? (
     <div class="deal">
       <div class="kicker"><Fragment set:html={badge('hid', m.reasons?.[0]?.code ?? '')} /></div>
-      <div class="deal-say">Not available on {label}: {reason}.
-        <Info id={id('hidden')} label="not available" more="hidden-markets">
-          When cards with no {label} price carry more than {pct(th('HIDE_SHARE'), 0)} of the value (estimated with their {other} price,
+      <div class="deal-say">Not available on {label}: {undated ? undatedLabel : reason}.
+        <Info id={id('hidden')} label="not available" more={undated ? 'prices' : 'hidden-markets'}>
+          {undated ? `A price without a date could be old, so ${label}'s prices are left out until its file states one. ${other}'s are unaffected.` : <>When cards with no {label} price carry more than {pct(th('HIDE_SHARE'), 0)} of the value (estimated with their {other} price,
           converted), the {label} figures would mostly be guesses, so they're not shown. The {other} panel uses its own
-          prices and is unaffected.
+          prices and is unaffected.</>}
         </Info></div>
     </div>
   ) : (
     <>
       <div class="asof">
-        Prices from {prettyDate(priceDates(p.sources)[k])} ·
+        Prices from {prettyDate(priceDates(p.sources)[k]!)} ·
         {cov.missing + cov.converted === 0 ? 'every card priced' : `${(cov.missing + cov.converted).toLocaleString('en-US')} of ${cov.total.toLocaleString('en-US')} cards without a ${label} price`}
         <Info id={id('asof')} label="prices" more="prices">
-          Each card is valued at its {m.price_basis}, updated once a day.
+          Each card is valued at its {m.price_basis}, and never below its cheapest listing. Updated once a day.
           {cov.converted > 0 && ` ${cov.converted} cards have no ${label} price, so they use their ${other} price converted at ${fxText}.`}
           {cov.missing > 0 && ` ${cov.missing} cards have no price anywhere and count as worth nothing${unpriced.length ? '; the ones that matter most are listed at the bottom' : ''}.`}
-          {cov.value_share_unpriced > 0 && ` Cards without a ${label} price carry about ${pct(cov.value_share_unpriced)} of the value.`}
+          {cov.value_share_unpriced > 0 && <span class="bk bk-0"> Cards without a {label} price carry about {pct(cov.value_share_unpriced)} of the value.</span>}
         </Info>
       </div>
 
@@ -53,7 +55,7 @@ const reason = (m.reasons ?? []).map((r: any) => r.message.replace(/^not availab
                   <span class="deal-say">A sealed {noun.one} costs <strong>{money(pp.value, c)}</strong>; {what}
                     <strong>{money(d.sellable, c)}</strong>{mc ? ' on average' : ''}. A difference of <strong>{d.diff < 0 ? '−' : '+'}{money(Math.abs(d.diff), c)}</strong> per {noun.one}.{mc && d.share != null && <>
                     {' '}{d.share >= 0.995 ? <>Almost every {noun.one} holds cards worth more than it costs.</> : d.share > 0.2 ? <><strong>{pct(d.share, 0)}</strong> of {noun.many} hold cards worth more than it costs.</> : d.share > 0 ? <>About <strong>{oneIn(d.share)}</strong> {noun.many} holds cards worth more than it costs.</> : `No simulated ${noun.one} held cards worth more than it costs.`}</>}</span></p>
-                <div class="cmp" role="img" aria-label={`Sealed price ${money(pp.value, c)}, ${d.key === '0' ? 'value' : `sellable value at ${d.bulkTxt}`} of the cards ${money(d.sellable, c)}`}>
+                <div class="cmp" role="img" aria-label={`Sealed price ${money(pp.value, c)}, ${d.key === '0' ? 'value' : `value, cards ≥ ${d.bulkTxt},`} of the cards ${money(d.sellable, c)}`}>
                   <span class="cmp-l">Sealed price</span><span class="cmp-t"><i class="cmp-b cmp-price" style={d.barW(pp.value)}></i></span><span class="cmp-v">{money(pp.value, c)}</span>
                   <span class="cmp-l">Cards inside</span><span class="cmp-t"><i class="cmp-b cmp-ev" style={d.barW(d.sellable)}></i></span><span class="cmp-v">{money(d.sellable, c)}</span>
                 </div>
@@ -66,12 +68,12 @@ const reason = (m.reasons ?? []).map((r: any) => r.message.replace(/^not availab
               What one sealed {noun.one} sells for: {label}'s {pp.measure} on {prettyDate(pp.date)}
               {pp.low != null && <>(lowest offer {money(pp.low, c)})</>}, from the <a href={pp.source_url} rel="noopener noreferrer">{pp.source}</a>.
               Sealed prices can rest on few sales, and unopened product often carries a collector's premium. The return
-              is (value of the cards − sealed price) ÷ sealed price, using the sellable value when a bulk threshold above 0 is picked at the top.{mc && ` How often a ${noun.one} beats its price is the share of the simulated ${noun.many} (the same simulation as the chart below) whose cards, at that threshold, are worth at least the sealed price.`}
+              is (value of the cards − sealed price) ÷ sealed price, counting only cards at or above the bulk threshold picked at the top.{mc && ` How often a ${noun.one} beats its price is the share of the simulated ${noun.many} (the same simulation as the chart below) whose cards, at that threshold, are worth at least the sealed price.`}
             </Info></span>
           </div>
         </div>
       ) : nu ? (
-        <div class="note"><Fragment set:html={badge('nu', nu.code)} /> Sealed price <Fragment set:html={struck(money(nu.value, c))} />{uret != null && <>, return <Fragment set:html={struck(fmtRet(uret))} /></>} not used (the warning at the top says why): that return is what the price would give, not a result we stand behind. The value of the cards is.
+        <div class="note"><Fragment set:html={badge('nu', nu.code)} /> Sealed price <Fragment set:html={struck(money(nu.value, c))} />{urets.map((v) => <span class={v.cls}>, return <Fragment set:html={struck(fmtRet(uretAt(Number(v.key))!))} /></span>)} not used (the warning at the top says why): that return is what the price would give, not a result we stand behind. The value of the cards is.
           <Info id={id('pack')} label="sealed price not used" more="price-sanity">
             A sealed price is not used when it is not a price you could buy at: under {th('MIN_PRICE')}, the cards inside worth {times(th('MAX_VALUE_PER_PRICE'))} the price or
             more, with no current listing on its market, far from the other market's ({times(th('MAX_MARKET_RATIO'))} or more), or under {pct(th('MIN_PARTS_SHARE'), 0)} of what its sealed parts cost.

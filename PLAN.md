@@ -32,6 +32,11 @@ names, Scryfall card links + market ↗ (DECISIONS 111), noreferrer, /status/ na
 CLAUDE.md rule 9. History clean-up on `data` (7,814 stale Cardmarket entries).
 
 ## Next (start here): fixes from the antigravity report (14 Dec) and the user's notes (15 Dec)
+**Status 15 Dec (evening):** round B + the batch below are finished on `fixes-b` (9a2412cfd): reviewed, Quinn and Reader passed,
+full-data check green. Waiting for the user's look at the preview, then: merge `origin/main` in, merge to `main`, run
+`daily.yml` by hand at once (until it ends the methodology describes the roof but live prices lack it), `refresh_live.sh`.
+User (15 Dec): the list's "Hide products without a usable sealed price" box starts ticked (done, pushed untested at the user's
+request: look at `/products/` before merging); the struck-return order itself will be solved "in another way".
 Sources: `antigravityreport.md`, `humannotes.md` (repo root, untracked; delete both when this plan is done).
 **Every fix updates `/methodology/`** (CLAUDE.md work rule 9); the PM checks it on every diff.
 ### Research results (15 Dec): decisions for the user
@@ -43,50 +48,39 @@ Sources: `antigravityreport.md`, `humannotes.md` (repo root, untracked; delete b
   a basics rule; 35 old decks (Urza Enhanced, Tempest Advanced, Clash Packs) have MTGJSON decklists no product uses (a
   mtg-sealed-content PR could add them); most `too_many_unpriced` are price gaps, not contents. Secret Lair: the engine
   already values the bonus card (485 of 991 drops, community weights, not official); without it 215 / 424 drops (CM / TCG)
-  still return > 0, so the fixed cards cause it. User: Secret Lair part dropped. Open: MTGJSON PRs + Land Station
-  rule (user decides → C3).
+  still return > 0, so the fixed cards cause it. User: Secret Lair part dropped. User: skip Land Stations and the 35
+  decks (no MTGJSON PR).
 - **R5 done (can a holder tell what's inside?):** mostly forum evidence, no Wizards statement. Strongest case: loose
   packs ~1993-95 (Alpha–Fallen Empires, Revised) readable through the wrapper with a light; single packs from the
   box-mapping era (~1995 to early 2010s) may come from mapped boxes; sealed boxes are safe; fixed-content products (decks,
   Secret Lair cards) have nothing hidden; 2027 Booster Packs may become weighable (rumour). Options: (A) methodology
   note only, (B) "to check" flag by type = single pack + release date before a cutoff (cutoff to measure), (C) watch
-  2027 packs. User decides → C3.
+  2027 packs. User (15 Dec): (A) as a product-page note only, single booster packs by set release date:
+  case 1 "readable wrapper" before 1995-04-01 (13 packs), case 2 "mapped boxes" from then to 2013-12-31 (~130 packs).
+  Dates and both sentences in rules.json; no flag, no number changes → C3.
 
-- **R6 (measuring, from the user via the archived session): Cardmarket card price capped at the 7-day average sale**,
-  then the floor (125/126) wins. Example: Rot Hulk SLD #851 foil trend €121.44 vs avg7 €85.71, cheapest €69.94.
-  TCGplayer and sealed unchanged. Ada measures (rule 8) → user decides → C5.
+- **R6 decided (user, 15 Dec) -> batch 1.** Measured (7- and 30-day roof, with and without 113): a 30-day roof with 113 on
+  TCGplayer only lets 3 CM / 2 TCG products rise (max +11% / +0.8%); without 113 on TCGplayer 767 rise (max +133%). Typical CM
+  booster -28.9% -> -34.2%; 3,883 CM products change, median -6.5%.
 
-### Round B: branch `fixes-b`, layout (after A merges). Builder (Opus for design)
-- B1 Phone: compact header (today 5 rows, ~256 px) and lists without horizontal scroll: rows as two-line cards with
-  Return visible (= old D2). M-L.
-- B2 `/products/` tidy: one search box (header search drives the list filter), product types apart from quick filters
-  (Main boosters, Secret Lair, To check) with an ⓘ for "To check", shorter status line, sort options that look like
-  controls (= old D6); the header dropdown shows each result's type and set (Reader: "Booster Box" vs "Booster Box
-  Case" look alike). M.
-Sketch on the preview → user feedback → build → Reader at phone size → merge.
-
-### Round C: branch `fixes-c`, data (after A). Ada, then Builder, one after the other
-- C1 Price dates (user, 15 Dec): a price is used only when its source states its date; a value is dated by that date,
-  never the run date. (1) Done 15 Dec: one-off clean-up of `data` history (7,814 stale Cardmarket entries dropped,
-  `data` bd93d80; live with the next main build). (2) Pipeline: a market whose price file has no date (Cardmarket
-  guide without `createdAt`, tcgcsv `last-updated.txt` failing) is not used that day (market not shown, with a reason),
-  and the run-date fallback in `history_line` goes. Edit DECISIONS 120 in place; methodology (rule 9). S-M.
-- C2 Per-threshold data for figures still at bulk 0: foil value and share, top-10 chase weight, slots Cards / Avg card;
-  then Builder shows them (old Next 2 minus the top-cards part done in A7). Measure → decide → build. M.
-- C3 Follow-ups the user picks from R3 (each a rule-8 proposal). M-L.
-- C4 Quinn: update `verify/sample_check.py` to the market files (120) and the floors (124/125/126), re-audit. M.
+### Batch on `fixes-b` (user OK 15 Dec). Done: 1-3, data of 4, 8 (Quinn: 4,020 of 4,044
+products agree, the rest is 113's wording, fixed), 4-7 and the Reader
+1. Card price roof: Cardmarket card price = max(min(trend, avg30), cheapest listing) (126 kept); rule 113 only on TCGplayer.
+2. Undated prices (old C1): a market whose price file has no date is not used that day, with a reason; no run-date fallback.
+3. Collector's note (R5): single booster packs of sets released before 1995-04-01 (readable wrapper) and until 2013-12-31
+   (mapped boxes); dates and sentences in rules.json; note only.
+4. Every value figure follows the bulk threshold (user: no exceptions): foil value, top-10 chase weight, slots Cards / Avg card.
+5. `/products/`: opens on All; first result higher on a phone; the price sort says its direction.
+6. Home: never an unusable or struck-through price (user), with a check in `check.mjs`.
+7. "bulk threshold 0" gets its currency; set pages: order of "Not shown" rows.
+8. Quinn: `verify/sample_check.py` to the market files (120), floors (124-126) and the roof; re-audit.
+Dropped (user): odd products leading lists, struck returns ranking (old D8, D10 first part); the user will raise them if seen.
 
 ### Watch (each daily run)
 - W1 Price floors (124/125/126): after each run, the biggest lifts left for the user; placeholders ≥ 10× sales no
   longer lift (126). No caps or warnings unless the user asks.
 - W2 Upcoming: Star Trek drops on 16 Dec turn "Just released"; Assimilation drops move to the regular list. New Secret
   Lair drops need rows in `pipeline/official_prices.csv` (Claude drafts, user checks).
-
-### Agents and branches
-≤ 3 agents at once; one code writer per area; same folder, no worktrees; a writer commits only its own files. Order:
-A (Builder) with R1, R3 alongside → merge A → B (Builder) and C (Ada) in sequence on their own
-branches (B and C touch different areas, but one checkout: one at a time) → C's site part after B. Delete each branch
-after its merge.
 
 ## C. Carried over from the old plan
 - "Best deal in <set>" line on set pages.
@@ -100,14 +94,11 @@ after its merge.
 - D5. Methodology: 5,761 words, 26 sections, ~34 phone screens. Put a "Can I trust these numbers?" summary and a
   glossary first; developer material (repo file names) last.
 - D7. Reader test (fresh agent, 3 tasks) on the live site.
-- D8. Data rule: the home "Best returns" boxes open with unusual products (Nightmare Bundle Booster, Collector
-  Booster Sample Pack, Starter Collection +178%). B5's field rule may help. Measure → decide → build.
-- D10. Reader 15 Dec: struck "not used" returns lead lists (Alpha Booster Box +12,897%, DECISIONS 117 ranks them);
-  set page puts "Not shown" rows between priced and no-price rows; "bulk threshold 0" has no currency; methodology
-  example uses 1-decimal percents. Small; the first is a ranking rule (measure → decide).
 - D9. Not checked: a product page with a To check box (needs a full build of this branch), Lighthouse speed.
 
 ## Known issues
+- Simulated chances of large cases (Quinn, `verify/QUESTIONS.md` Q-sim-pool): bro-collector-booster-box-case on TCGplayer says
+  1.74% "worth more than the price", Quinn's own runs 2.1-2.3%; the average value agrees. Cause to confirm (pooled draws?).
 - Search dropdown does not match set codes ("MKM" finds no products there; /products/?q= does).
 - Preview data rebuilds on push need two repo secrets the user adds: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`
   ("Cloudflare Pages: Edit"). Until then, after `preview-data.yml` finishes, push an empty commit to the branch to rebuild the preview.

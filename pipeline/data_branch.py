@@ -44,12 +44,12 @@ def seed(all_out: Path, main_out: Path = MAIN_OUT) -> None:
 
 def upcoming_ids() -> list[str]:
     """Product ids of every upcoming product of the world (DECISIONS 121), which main's data may not hold yet."""
-    from inputs import load_live
+    from inputs import CACHE, load_live
     from products import product as P
     from products import upcoming
 
     with contextlib.redirect_stdout(sys.stderr):   # stdout carries the ids only
-        W, _, _ = load_live(offline=True, quiet=True)
+        W, _, _ = load_live(offline=CACHE.is_dir(), quiet=True)   # a cold cache (new branch) downloads, as the build will
     today = upcoming.today_utc()
     return [P.product_id(W, u) for u, p in W["sealed"].items() if upcoming.page_stage(W, p, today)]
 

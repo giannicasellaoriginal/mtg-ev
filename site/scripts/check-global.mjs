@@ -69,6 +69,11 @@ for (const [file, up] of [['list.json', false], ['upcoming.json', true]]) {
   if (!L) continue;
   const pr = new Set(S.productRoutes);
   if (JSON.stringify(L.groups) !== JSON.stringify(RANK_GROUPS)) fail(where, 'groups differ from the five product types');
+  // The typical-booster line counts exactly the packs with a usable price (a return in the market's cell).
+  if (!up) for (const [c, n] of Object.entries(S.homePacks)) {
+    const want = L.rows.filter((x) => x[3] === 0 && !x[6] && typeof x['eu'.indexOf(c) + 4]?.[2] === 'number').length;
+    if (n !== want) fail('/', `typical-booster line counts ${n} packs, ${want} have a usable price`);
+  }
   for (const row of L.rows) {
     const [id, name, set, g, ...m] = row;
     ids.add(`/p/${id}/`);
@@ -106,14 +111,17 @@ else if (S.distBytes > WARN_DIST) R.warns.push(`dist ${(S.distBytes / 1e6).toFix
 for (const [f, size] of S.bigData) fail(f, `data file ${(size / MiB).toFixed(2)} MiB > ${MAX_DATA_FILE / MiB} MiB`);
 if (S.searchSize > MAX_SEARCH) fail('/data/search.txt', `${(S.searchSize / KB).toFixed(0)} KB > ${MAX_SEARCH / KB} KB`);
 
-// Search index: one `path<TAB>name` line per product and set; every product page is in it; every path exists.
+// Search index (lib/search.ts): line 1 `#<TAB>type…`; then `path<TAB>name` per set, `path<TAB>name<TAB>set<TAB>type number`
+// per product; every product page is in it; every path exists.
 if (S.searchSize >= 0) {
   const lines = readFileSync(join(DIST, 'data', 'search.txt'), 'utf8').split('\n');
   if (lines.pop() !== '') fail('/data/search.txt', 'must end with a newline');
+  const types = lines.shift().split('\t');
+  if (types[0] !== '#') fail('/data/search.txt', 'line 1 is not "#<TAB>type…"');
   const inSearch = new Set();
   lines.forEach((l, i) => {
-    const [p, name, ...x] = l.split('\t');
-    if (!p || !name || x.length) { fail('/data/search.txt', `line ${i + 1} is not "path<TAB>name"`); return; }
+    const [p, name, set, ty, ...x] = l.split('\t');
+    if (!p || !name || x.length || (set != null && !(set && +ty > 0 && types[+ty]))) { fail('/data/search.txt', `line ${i + 2} is not "path<TAB>name[<TAB>set<TAB>type]"`); return; }
     inSearch.add(p);
     const base = p.split('#')[0];
     if (!S.known.has(base)) fail('/data/search.txt', `line ${i + 1}: ${p} is not a page`);

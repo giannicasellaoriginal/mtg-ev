@@ -3,17 +3,17 @@
 import { count, money, oneIn, pct, signedPct, times } from '../lib/format';
 import { th } from '../lib/rules';
 import { BULK_DEFAULT } from '../lib/products';
-import { CHK_ID, P, history, item, sheets, keysOf, sheetLabel, order, markets, f4, both, choices, n, seed, refValues, commonExact, commonExpr, k0, m0, top0, top0Sheet, sellable, atOrAbove, valueSplit, changeOf, nBackfill, packRows, spikes, packReturn } from '../lib/methodology';
+import { CHK_ID, P, amt, history, item, sheets, keysOf, sheetLabel, order, markets, f4, both, choices, n, seed, refValues, commonExact, commonExpr, k0, m0, top0, top0Sheet, sellable, atOrAbove, valueSplit, changeOf, nBackfill, packRows, spikes, packReturn } from '../lib/methodology';
 ---
     <h2 id="pack-price">Booster price and what opening one returns</h2>
     <p><strong>What it is.</strong> What a sealed Champions of Kamigawa booster sells for on each market, compared with the
       average pack value of the cards inside. <em>Difference</em> = pack value − booster price; <em>return</em> =
-      difference ÷ booster price. The pack value is the average pack value (bulk threshold 0, the default) or the
-      <a href="#sellable-value">sellable value</a> at the threshold picked at the top of the page; the figures below are for threshold 0. Today: {markets.map(([k, m]) => { const r = packReturn(m); return r
+      difference ÷ booster price. The pack value is the average pack value (bulk threshold {amt(0)}, the default) or the
+      <a href="#sellable-value">sellable value</a> at the threshold picked at the top of the page; the figures on this page are a fixed example at {amt(0)} unless they name another threshold. Today: {markets.map(([k, m]) => { const r = packReturn(m); return r
         ? `${m.label} ${money(r.price, m.currency)} (${r.measure}, ${r.date}) against ${money(m.value, m.currency)}, a return of ${signedPct(r.ret)}`
         : `${m.label} no booster price today`; }).join('; ')}.</p>
     <p><strong>Where the price comes from.</strong> Cardmarket: the <em>Price Trend</em> of the sealed booster in
-      Cardmarket's daily public price guide, the same file used for the <a href="#price-check">price check</a>.
+      Cardmarket's daily public price guide, the same file as the <a href="#prices">card prices</a>.
       TCGplayer: the <em>Market Price</em> from <a href="https://tcgcsv.com/">tcgcsv.com</a>, a free daily copy of
       TCGplayer's catalogue. Both are fetched once a day with the card prices; if either fails, that market shows no
       booster price that day rather than an old one. The price is never below the market's cheapest current listing,
@@ -60,27 +60,28 @@ import { CHK_ID, P, history, item, sheets, keysOf, sheetLabel, order, markets, f
       pack.</p>
 
     <h2 id="sellable-value">Sellable value and the bulk threshold</h2>
-    <p><strong>What it is.</strong> The average pack value counting only cards worth at least the bulk threshold. Cheaper
+    <p><strong>What it is.</strong> The average pack value counting only cards worth at least the bulk threshold (on product
+      pages: "Average value, cards ≥ {money(choices[1], m0.currency, 0)}"). Cheaper
       cards ("bulk") rarely sell one at a time, so this is closer to what you could realistically get. Readers pick the
-      threshold in the setting at the top of every page: {choices.join(', ')} in each market's own currency (2 means €2 on Cardmarket
-      and $2 on TCGplayer; it's not an exchange-rate equivalence). Default: {money(BULK_DEFAULT, m0.currency, 0)}.
-      At 0 nothing is bulk, so the sellable value is the full average pack value.</p>
+      threshold in the setting at the top of every page (on a phone, behind the button at the top right): {choices.map(amt).join(', ')}, the same number in
+      each market's own currency (not an exchange-rate equivalence). Default: {money(BULK_DEFAULT, m0.currency, 0)}.
+      At {amt(0)} nothing is bulk, so the sellable value is the full average pack value.</p>
     <p><strong>One setting for the whole site.</strong> The market and the bulk threshold picked at the top apply to every
-      value and return on every page: product pages, the home page's typical booster pack and best returns, the list of
+      value, share of value and return on every page: product pages (also the foil value, the top-10 chase weight, the slots' cards and their average), the home page's typical booster pack and best returns, the list of
       all products (its order too) and set pages. Every variant is built into each page, so nothing is fetched when you
       change it. Your choice is remembered in this browser only (its local storage: no cookie, nothing is sent
-      anywhere); without JavaScript the defaults show (Cardmarket, threshold 0) and the switch still works on the page.</p>
+      anywhere); without JavaScript the defaults show (Cardmarket, {money(BULK_DEFAULT, 'EUR', 0)}) and the switch still works on the page.</p>
     <p><strong>It also drives the booster headline.</strong> The return of opening a booster, its sentence, the two
       comparison bars and "about 1 in N packs holds cards worth more than it costs" all follow the threshold picked.
       Return = (sellable value at the threshold − booster price) ÷ booster price. The 1 in N is the share of the same
-      {count(th('montecarlo.N'))} simulated packs whose sellable value at that threshold is at least the booster price. At 0 that is the
-      average pack value and all cards; at 2 a pack only counts cards worth at least 2 each, so the return is lower and
+      {count(th('montecarlo.N'))} simulated packs whose sellable value at that threshold is at least the booster price. At {amt(0)} that is the
+      average pack value and all cards; at {amt(2)} a pack only counts cards worth at least that much each, so the return is lower and
       such packs are rarer.</p>
     <p><strong>How it's calculated.</strong> The same formula, with a card's value set to 0 when its price is strictly below
       the threshold (a card exactly at it keeps its price). Every threshold is computed in full each day.</p>
     <div class="scroll">
       <table>
-        <thead><tr><th>Market</th><th>Average pack value</th>{choices.map((t) => <th>Sellable, threshold {t}</th>)}</tr></thead>
+        <thead><tr><th>Market</th><th>Average pack value</th>{choices.map((t) => <th>Sellable, threshold {amt(t)}</th>)}</tr></thead>
         <tbody>
           {markets.map(([, m]) => (
             <tr><td>{m.label}</td><td>{money(m.value, m.currency)}</td>{choices.map((t) => {
@@ -94,7 +95,7 @@ import { CHK_ID, P, history, item, sheets, keysOf, sheetLabel, order, markets, f
     <p>Cards on each sheet at or above each threshold, from today's data:</p>
     <div class="scroll">
       <table>
-        <thead><tr><th>Market</th><th>Sheet</th>{choices.map((t) => <th>≥ {t}</th>)}</tr></thead>
+        <thead><tr><th>Market</th><th>Sheet</th>{choices.map((t) => <th>≥ {amt(t)}</th>)}</tr></thead>
         <tbody>
           {markets.flatMap(([k, m]) => m.slotList.map((s: any) => (
             <tr><td>{m.label}</td><td>{sheetLabel[s.sheet] ?? s.sheet} ({s.cards})</td>
@@ -121,7 +122,7 @@ import { CHK_ID, P, history, item, sheets, keysOf, sheetLabel, order, markets, f
         <tbody>
           {markets.flatMap(([, m]) => [
             ['All cards', m.value, m.mc],
-            ...choices.filter((t) => t > 0 && m.mc.sellable_by?.[`${t}`]).map((t) => [`Sellable, threshold ${t}`, sellable(m, t), m.mc.sellable_by[`${t}`]]),
+            ...choices.filter((t) => t > 0 && m.mc.sellable_by?.[`${t}`]).map((t) => [`Sellable, threshold ${money(t, m.currency, 0)}`, sellable(m, t), m.mc.sellable_by[`${t}`]]),
           ].map(([label, evv, s]: any) => (
             <tr><td>{m.label}</td><td>{label}</td><td>{money(evv, m.currency, 4)}</td><td>{money(s.mean, m.currency, 4)}</td>
               <td>{money(s.stderr, m.currency, 4)}</td><td>{s.z.toFixed(2)}</td></tr>
@@ -157,7 +158,7 @@ import { CHK_ID, P, history, item, sheets, keysOf, sheetLabel, order, markets, f
     <p><strong>How it's calculated.</strong> The share of simulated packs whose sellable value is exactly 0.</p>
     <div class="scroll">
       <table>
-        <thead><tr><th>Market</th>{choices.map((t) => <th>Threshold {t}</th>)}</tr></thead>
+        <thead><tr><th>Market</th>{choices.map((t) => <th>Threshold {amt(t)}</th>)}</tr></thead>
         <tbody>
           {markets.map(([, m]) => (
             <tr><td>{m.label}</td>{choices.map((t) => {
@@ -180,7 +181,8 @@ import { CHK_ID, P, history, item, sheets, keysOf, sheetLabel, order, markets, f
       figure means the value rests on rare hits ("chase cards") that most packs don't contain, and that a price change on one
       of them moves the average noticeably. Today: {both((_, m) => pct(m.top10_share))}.</p>
     <p><strong>How it's calculated.</strong> The sum of the 10 largest card contributions (see <a href="#top-cards">top
-      cards</a>) ÷ the average pack value. A card and its foil are separate entries.</p>
+      cards</a>) ÷ the average pack value. A card and its foil are separate entries. On the product page the same 10 cards
+      are kept at every bulk threshold: those under it add 0, and the sum is divided by the sellable value at that threshold.</p>
 
     <h2 id="foil-value">Foil value</h2>
     <p><strong>What it is.</strong> The part of the average pack value from foil cards. Today:
@@ -206,25 +208,16 @@ import { CHK_ID, P, history, item, sheets, keysOf, sheetLabel, order, markets, f
       value</a> table ÷ the total; foils are the three foil sheets together.</p>
 
     <h2 id="price-check">Price reliability</h2>
-    <p><strong>What it is.</strong> A card price that is far from what the same market shows for that card is not used
-      as it is. Cardmarket's Price Trend and TCGplayer's Market Price follow recent sales, so one odd sale of a thinly
-      traded card can put the price far above anything on offer, and a stale listing can leave it far below.</p>
-    <p><strong>How it's checked.</strong> Each card is compared with its own market's other prices, same day, per finish.
-      Cardmarket: the cheapest current offer and the 30-day average sale, from its daily public price guide
-      (<code>price_guide_1.json</code>{P.sources.guide_date ? `, today's dated ${P.sources.guide_date}` : ''}).
-      TCGplayer: the cheapest listing and the median listing, from <a href="https://tcgcsv.com/">tcgcsv.com</a> (it has
-      no sale average per card). We found no free, permitted source of sales counts for any market. The same rule runs
-      on both markets: a price is far from its market when it is more than {times(th('AWAY_FROM_LOW'))} away from the
-      cheapest offer <em>and</em> more than {times(th('AWAY_FROM_REF'))} away from the reference (the 30-day average sale,
-      or the median listing), in either direction.</p>
-    <ul>
-      <li><strong>Far above.</strong> The price is replaced by the other market's price for the card, converted at the
-        day's ECB rate and listed as converted like a missing price, when that moves it toward the signals and is not
-        itself far from its own market. Otherwise, the lower of the two signals.</li>
-      <li><strong>Far below.</strong> Never raised: the price is kept, and the product is flagged for checking (see
-        <a href="#to-check">products to check</a>).</li>
-    </ul>
-    <p>Cards whose price row is from another day than the price get no verdict. Product pages name each replaced card
+    <p><strong>What it is.</strong> One odd sale of a thinly traded card can put its price far above anything on offer.
+      On Cardmarket the <a href="#card-roof">30-day average sale</a> limits every card price. TCGplayer publishes no sale
+      averages, so there a price far above the market's own listings is replaced.</p>
+    <p><strong>How it's checked (TCGplayer only).</strong> Each Market Price is compared with the cheapest and the median
+      listing of the same card and finish on the same day. It is too high when it is more than
+      {' '}{times(th('AWAY_FROM_LOW'))} the cheapest listing <em>and</em> more than {times(th('AWAY_FROM_REF'))} the median listing.
+      It is then replaced by Cardmarket's price for the card, converted at the day's ECB rate. If Cardmarket has none, or
+      it is under the cheapest listing, the cheapest listing is used. If Cardmarket's is not lower, both markets agree and the
+      price stands. A change under {money(th('MIN_GAP'), 'USD')} is ignored, and this check never raises a price.</p>
+    <p>Product pages name each replaced card
       worth at least {pct(th('SPIKE_NOTE_SHARE'), 0)} of the value. Today, {spikes === 0 ? 'no card of the CHK booster' : `${spikes} of the ${packRows.length} card entries of the CHK booster`} {spikes === 1 ? 'is' : spikes === 0 ? 'is' : 'are'} replaced.</p>
 
     <h2 id="top-cards">Top cards: odds and value added</h2>
@@ -255,8 +248,8 @@ import { CHK_ID, P, history, item, sheets, keysOf, sheetLabel, order, markets, f
       One point per price date. The daily build adds a point each day from each market's own price file.{nBackfill > 0 && (<>
       {' '}For the CHK booster, the first {nBackfill} points (shaded) were reconstructed once from MTGJSON's file of the last 90
       days, with the same calculation and each day's own prices, by the first, CHK-only version of the pipeline; they
-      have no booster price, and the sale-spike check (see <a href="#price-check">price reliability</a>), which needs
-      that day's Cardmarket price guide, was not applied to them.</>)} A card with no price in one market on a day takes the other market's
+      have no booster price, and today's rules on card prices (the 30-day limit, the floor and the <a href="#price-check">reliability
+      check</a>) were not applied to them.</>)} The chart draws the value at the bulk threshold picked at the top. A card with no price in one market on a day takes the other market's
       price that day, converted at that day's European Central Bank rate (the latest published, for weekends and
       holidays). Each day's figures are in <a href={`/data/history/${CHK_ID}.jsonl`}>its history file</a> ({history.length}
       {history.length === 1 ? 'day' : 'days'} so far for the CHK booster).

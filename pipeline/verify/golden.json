@@ -16,10 +16,6 @@
   "tcgcsv_fetched_utc": "2026-12-10T15:45:05Z"
  },
  "rules": {
-  "FACE_FALLBACK": true,
-  "ETCHED_FALLBACK": false,
-  "INCLUDE_DISPLAY_COMMANDER": true,
-  "INCLUDE_DECK_TOKENS": false,
   "CROSS_MARKET_FILL": true,
   "SUCCESSIVE": true,
   "HIDE_SHARE": 0.1,
@@ -27,7 +23,7 @@
   "missing_price": "this market's price, else the other market's x ECB rounded to the cent, else 0",
   "unpriced": "count of reachable (card, finish) with no price in this market",
   "unpriced_value_share": "value of this market's unpriced cards at the other market's converted price / EV",
-  "shown": "unpriced_value_share <= HIDE_SHARE",
+  "shown": "value > 0, unpriced_value_share and share of cards priced nowhere <= HIDE_SHARE",
   "finish": "etched if sheet name contains 'etched' or card finishes have etched but not foil; else foil/normal",
   "sheet_draws": "k draws from a sheet without allowDuplicates = successive weighted draws without replacement (exact inclusion probabilities); allowDuplicates, equal weights, fixed: k*w/W"
  },

@@ -46,16 +46,24 @@ body:has(#bulk-2:checked) .bk:not(.bk-2),body:has(#bulk-2:checked) :is(.e0,.e1,.
 body:has(#bulk-5:checked) .bk:not(.bk-5),body:has(#bulk-5:checked) :is(.e0,.e1,.e2,.u0,.u1,.u2){display:none}
 [hidden]{display:none!important}
 header{position:relative}
-.prefs{flex:1 0 100%;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:var(--s2) var(--s5);padding:0 0 var(--s3)}
+.setting{flex:1 0 100%}
+.setbtn{display:none}
+.prefs{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:var(--s2) var(--s5);padding:0 0 var(--s3)}
 .bulkpick{display:flex;flex-wrap:wrap;align-items:center;border:0;padding:0;margin:0}
-.bulkpick legend{float:left;margin-right:var(--s2);font-size:var(--t-xs);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.bulkpick legend{float:left;margin-right:var(--s2)}
+.bulkpick legend,.ctl-l{font-size:var(--t-xs);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
 .bulkpick input{position:absolute;opacity:0;width:1px;height:1px}
-.bulkpick label{cursor:pointer;padding:.25rem .6rem;background:var(--surface);border:1px solid var(--line);color:var(--muted);font-size:var(--t-sm);font-weight:500;font-variant-numeric:tabular-nums;transition:color .15s,background .15s}
-.bulkpick label:hover{color:var(--fg)}
+/* Segmented controls: the setting's radios, and the sort links of /products/ (.seg). */
+.bulkpick label,.seg a{cursor:pointer;padding:.25rem .6rem;background:var(--surface);border:1px solid var(--line);color:var(--muted);font-size:var(--t-sm);font-weight:500;font-variant-numeric:tabular-nums;text-decoration:none;transition:color .15s,background .15s}
+.bulkpick label:hover,.seg a:hover{color:var(--fg)}
+.seg{display:inline-flex;flex-wrap:wrap}
+.seg a+a{border-left:0}
+.seg a:first-child{border-radius:var(--r) 0 0 var(--r)}
+.seg a:last-child{border-radius:0 var(--r) var(--r) 0}
 .bulkpick label+input+label{border-left:0}
 .bulkpick input:first-of-type+label{border-radius:var(--r) 0 0 var(--r)}
 .bulkpick label:last-of-type{border-radius:0 var(--r) var(--r) 0}
-.bulkpick input:checked+label{background:var(--accent-soft);color:var(--accent);font-weight:600;box-shadow:inset 0 0 0 1px var(--accent);position:relative}
+.bulkpick input:checked+label,.seg a[aria-current]{background:var(--accent-soft);color:var(--accent);font-weight:600;box-shadow:inset 0 0 0 1px var(--accent);position:relative}
 .bulkpick input:focus-visible+label{outline:2px solid var(--accent);outline-offset:2px}
 /* ---- Info tips (native <details>) ---- */
 .info{display:inline-block;vertical-align:baseline}
@@ -112,11 +120,20 @@ caption{text-align:left;font-weight:600;padding:.25rem 0}
 /* ---- Mobile ---- */
 @media (max-width:600px){
   main,header,footer{padding:0 1rem}
-  header{min-height:0;padding-top:var(--s3)}
-  header nav{gap:var(--s4);width:100%}
+  /* Two rows: brand and nav; search and the setting's button, whose panel drops over the page. */
+  header{min-height:0;gap:0 var(--s3);padding-bottom:var(--s2)}
+  header nav{gap:var(--s3)}
   header nav a{padding:.6rem 0 calc(.6rem - 2px)}
+  header .srch{max-width:none}
+  .srch input{max-width:none;font-size:1rem;padding:.35rem .6rem} /* 16px: phones zoom the page on a smaller one */
+  .setting{flex:0 0 auto;margin-left:auto}
+  .setbtn{display:block}
+  .setbtn summary{list-style:none;cursor:pointer;padding:.45rem .6rem;border:1px solid var(--line2);border-radius:var(--r);background:var(--surface);font-size:var(--t-sm);font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .setbtn summary::-webkit-details-marker{display:none}
+  .setbtn[open] summary{border-color:var(--accent);color:var(--accent)}
+  .setbtn:not([open])+.prefs{display:none}
+  .prefs{position:absolute;z-index:3;top:100%;left:0;right:0;justify-content:flex-start;gap:var(--s3) var(--s4);padding:var(--s3) 1rem;background:var(--raised);border-bottom:1px solid var(--line2);box-shadow:0 8px 24px -6px rgb(0 0 0/.18)}
   h1{margin-top:var(--s6)}
-  .prefs{justify-content:flex-start;gap:var(--s2) var(--s4)}
   h3{margin-top:var(--s6)}
 }
 /* ---- Product pages and index (v0.5) ---- */
@@ -140,6 +157,7 @@ abbr.na{cursor:help;border-bottom:1px dotted var(--faint)}
 .srch input{width:100%;max-width:22rem;font:inherit;padding:.45rem .6rem;border:1px solid var(--line);border-radius:var(--r);background:var(--bg);color:var(--fg)}
 .srch ul{position:absolute;z-index:2;left:0;margin:.2rem 0 0;padding:.25rem 0;list-style:none;min-width:min(22rem,100%);max-width:100%;background:var(--bg);border:1px solid var(--line);border-radius:var(--r)}
 .srch li a{display:block;padding:.35rem .75rem;color:inherit;text-decoration:none}
+.srch li small{display:block;color:var(--muted);font-size:var(--t-xs)}
 .srch li:not(:has(a)){padding:.35rem .75rem;color:var(--muted)}
 .srch li a:hover,.srch li a:focus{background:var(--accent-soft)}
 header .srch{flex:1 1 12rem;max-width:20rem}
@@ -147,15 +165,31 @@ header .srch{flex:1 1 12rem;max-width:20rem}
 nav.crumb a{color:var(--muted)}
 .hl{font-size:var(--t-md);color:var(--muted);max-width:60ch;margin:0 0 var(--s4)}
 .hl strong{color:var(--fg);font-weight:600;font-variant-numeric:tabular-nums}
-.mklinks{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3);margin:var(--s5) 0 var(--s3);padding:var(--s3) 0;border-block:1px solid var(--line);font-size:var(--t-sm);color:var(--faint)}
-.mklinks a,.mklinks strong{padding:.4rem .85rem;border:1px solid var(--line);border-radius:var(--r);text-decoration:none}
-.mklinks strong{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
-.mklinks+.mklinks{margin-top:calc(-1 * var(--s3) - 1px);border-top:0}
 .plist i{font-style:normal}
 .plist td:last-child:not(.na){font-weight:600}
 .plist td>[style]::after{content:"";display:inline-block;width:4rem;height:.5rem;margin-left:.6rem;vertical-align:.05em;border-radius:1px;
   background:linear-gradient(var(--fg),var(--fg)) 2rem 0/1px 100% no-repeat,linear-gradient(var(--accent),var(--accent)) 0 0/calc(var(--v)*2rem) 100% no-repeat,var(--surface)}
 .plist td:nth-child(n+2){white-space:nowrap}
 .sib{margin-top:var(--s7)}
-@media (max-width:600px){.plist td>[style]::after{width:2.5rem;background-size:1px 100%,calc(var(--v)*1.25rem) 100%,auto;background-position:1.25rem 0,0 0,0 0}}
+/* Phone: each list row is two lines, name and return, then (after the ::before break) the other cells, labelled; the
+   header row keeps the same shape, so its ⓘ stay. Cells are told apart by position: .pl (/products/) has a Set column. */
+@media (max-width:600px){
+  .plist td>[style]::after{width:2.5rem;background-size:1px 100%,calc(var(--v)*1.25rem) 100%,auto;background-position:1.25rem 0,0 0,0 0}
+  .plist,.plist :is(thead,tbody){display:block}
+  .plist{margin-bottom:var(--s3)}
+  .nub summary{white-space:normal}
+  .plist tr{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:var(--s3);padding:.5rem 0;border-bottom:1px solid var(--line)}
+  .plist thead tr{border-bottom-color:var(--line2)}
+  .plist tr::before{content:"";order:2;flex-basis:100%}
+  .plist :is(th,td){order:3;padding:0;border:0}
+  .plist td:nth-child(n+2){text-align:left;white-space:normal;color:var(--muted)}
+  .plist :is(th,td):first-child{order:0;flex:1 1 0;min-width:60%}
+  .plist :is(th,td):last-child:not(:first-child,.na){order:1;white-space:nowrap}
+  .plist td:last-child:not(.na){color:var(--fg)}
+  .plist thead th:last-child{padding-right:.2rem}
+  .plist .sub{padding:var(--s5) 0 .4rem}
+  .plist .sub th{padding:0}
+  :is(.plist:not(.pl) td:nth-child(2),.pl td:nth-child(3):not(:has(.nub:not(.g)))):not(.na)::before{content:"Sealed "}
+  :is(.plist:not(.pl) td:nth-child(3),.pl td:nth-child(4))::before{content:"Value "}
+}
 .rkl{margin:var(--s3) 0}
