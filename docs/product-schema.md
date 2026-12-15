@@ -254,7 +254,7 @@ stages are valued, listed and read for official prices the same way.
   list.json's exact shape `{built, groups, quick, sets, rows}`, rows `[id, name, set, group index, cardmarket,
   tcgplayer, held back or 0, quick bits, release, stage]` for the rows with `upcoming` only (list.json then drops
   them). A market cell is list.json's `[value, price, return, value at 1, at 2, at 5]` with price = `official_price`
-  and return = `official_return` (null when none), so products.js computes returns at a threshold unchanged; a listed
+  and return = `official_return` (null when none), so the list's script computes returns at a threshold unchanged; a listed
   row has cells 0.
 - **Official price source:** `pipeline/official_prices.csv`, one row per product: `uuid` (MTGJSON sealed uuid),
   `us_url`, `eu_url` (either may be empty), `added_by`, `added_on`. The US page gives TCGplayer's official price (USD),

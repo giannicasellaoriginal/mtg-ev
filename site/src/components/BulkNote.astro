@@ -1,8 +1,8 @@
 ---
 // The reminder of the bulk threshold in force (DECISIONS 100): one span per market and threshold, shown by the
-// site-wide setting's .mk-<k> / .bk-<t> classes, with the words of lib/plist.ts sayBulk; links to the header picker.
+// site-wide setting's .mk-<k> / .bk-<t> classes, with the words of lib/listrow.ts sayBulk; links to the header picker.
 import { BK, CUR, MARKETS } from '../lib/sets';
-import { sayBulk } from '../lib/plist';
+import { sayBulk } from '../lib/listrow';
 
 const say = (t: number, k: string) => { const s = sayBulk(t, CUR[k]); return s.charAt(0).toUpperCase() + s.slice(1); };
 ---

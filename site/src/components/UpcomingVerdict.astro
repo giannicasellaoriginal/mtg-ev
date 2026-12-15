@@ -2,16 +2,14 @@
 // A market's verdict on an upcoming product (DECISIONS 121, 122), where PanelVerdict stands for released ones: the cards
 // we can count are "at least" a value (Estimate pill), per bulk threshold; with an official price, the least the return can
 // be; never a plain return. Bars are outlined, not filled. Numbers and dates come from the data.
-import { money, prettyDate } from '../lib/format';
-import { fmtRet } from '../lib/sets';
-import { BADGE, badge } from '../lib/badge';
+import { fmtRet, money, prettyDate } from '../lib/format';
+import { badge, estPill } from '../lib/badge';
 import { MARKET_LABEL } from '../lib/products';
 import { bulkVariants } from '../lib/panel';
 
 interface Props { p: any; k: string }
 const { p, k } = Astro.props;
 const m = p.markets[k], c = m.currency, label = MARKET_LABEL[k] ?? k, off = m.official_price;
-const pill = `<span class=est>${BADGE.estWord}</span>`;
 const host = off ? new URL(off.source_url).hostname : '';
 const deals = bulkVariants(m, c).map((v) => ({ ...v, ret: off ? off.return_by?.[v.key] ?? (v.key === '0' ? off.return : null) : null }));
 const bar = (x: number, y: number) => `width:${((x / Math.max(off.value, y)) * 100).toFixed(1)}%`;
@@ -24,7 +22,7 @@ const bar = (x: number, y: number) => `width:${((x / Math.max(off.value, y)) * 1
     {deals.map((d) => (
       <div class={d.cls}>
         <p class="deal-say">
-          {d.key === '0' ? 'Cards inside' : `Cards inside, counting only those worth at least ${d.bulkTxt}`}: at least <strong>{money(d.sellable, c)}</strong><Fragment set:html={pill} />.
+          {d.key === '0' ? 'Cards inside' : `Cards inside, counting only those worth at least ${d.bulkTxt}`}: at least <strong>{money(d.sellable, c)}</strong><Fragment set:html={estPill} />.
           {off ? (d.ret == null ? null : d.ret < 0
             ? <> With the cards we can count, it is worth less than its price.</>
             : <> <strong>At least {fmtRet(d.ret)}</strong>.</>) : <> No official price yet.</>}

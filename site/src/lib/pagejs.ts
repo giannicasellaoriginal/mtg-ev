@@ -1,7 +1,7 @@
 // The one inline script of every page. Kept as a raw string so Astro does not touch the backslashes.
 // 1. Closes an open ⓘ tip, or the phone's open setting (Settings.astro), on a click or tap outside it, or on Esc (without JS, click it again).
 // 2. Search (components/Search.astro): if the box is on the page, shows it and hides the A-Z link. On a list page
-//    (form data-list) public/products.js filters the list with it. Elsewhere it fetches /data/search.txt (lib/search.ts) on
+//    (form data-list) scripts/list.ts filters the list with it. Elsewhere it fetches /data/search.txt (lib/search.ts) on
 //    the first keystroke; up to 8 results with type and set; Enter opens the product when exactly one matches, else the list /products/?q=.
 export const pageJs = String.raw`(()=>{const close=(t)=>{for(const d of document.querySelectorAll('details.info[open],.setbtn[open]'))if(!t||!(d.className=='setbtn'?d.parentNode:d).contains(t))d.open=false};
 document.addEventListener('click',(e)=>close(e.target));

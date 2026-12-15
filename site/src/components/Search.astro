@@ -1,7 +1,7 @@
 ---
 // Search box for products and sets. Place once per page (the script in lib/pagejs.ts wires it up; ids are fixed).
 // With JS: type to search /data/search.txt (fetched on the first keystroke), up to 8 results with type and set, Enter opens the product only when exactly one matches, else /products/?q=<text>.
-// `list`: the page's list path (/products/, /upcoming/): there the box filters that list instead (public/products.js; URL ?q=).
+// `list`: the page's list path (/products/, /upcoming/): there the box filters that list instead (scripts/list.ts; URL ?q=).
 // Without JS: the box stays hidden and a plain link to the list of all products shows instead.
 interface Props { list?: string }
 const { list } = Astro.props;

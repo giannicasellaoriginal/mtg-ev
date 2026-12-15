@@ -84,7 +84,7 @@ for (const [abs, rel] of S.htmlFiles) {
     else { let s = S.pending.get(target); if (!s) S.pending.set(target, (s = new Map())); if (!s.has(f)) s.set(f, r); }
   }
 
-  // Methodology links kept in attributes (the badge templates products.js fills) must land on an id too.
+  // Methodology links anywhere in the page must land on an id too.
   for (const [, f] of html.matchAll(/\/methodology\/#([\w-]+)/g)) { let s = S.pending.get('/methodology/'); if (!s) S.pending.set('/methodology/', (s = new Map())); if (!s.has(f)) s.set(f, r); }
 
   // A block element inside <p> makes the parser close the <p> early: tips and layout silently break.
@@ -101,16 +101,16 @@ for (const [abs, rel] of S.htmlFiles) {
     }
 
   // JavaScript (DECISIONS 92, 103): inline scripts are free; an external script must be a same-origin file that
-  // exists, deferred, with an empty body; no inline event handlers / javascript: URLs.
+  // exists, deferred (or a module, which is), with an empty body; no inline event handlers / javascript: URLs.
   const scripts = html.includes('<script') ? [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)] : [];
   for (const s of scripts) {
     const src = (s[1].match(/\ssrc="([^"]*)"/) || [])[1];
     if (src === undefined) continue;
     if (!/^\/[^/]/.test(src)) fail(r, `<script src="${src}"> is not a same-origin path`);
-    else if (!/\sdefer\b/.test(s[1]) || s[2].trim()) fail(r, `<script src="${src}"> must be deferred and empty`);
+    else if (!/\sdefer\b|\stype="module"/.test(s[1]) || s[2].trim()) fail(r, `<script src="${src}"> must be deferred and empty`);
     else if (!S.known.has(src)) fail(r, `<script src="${src}">: no such file`);
   }
-  if (r === '/products/' && !scripts.some((s) => s[1].includes('src="/products.js"'))) fail(r, 'missing <script defer src="/products.js">');
+  if ((type === 'products' || type === 'upcoming') && !scripts.some((s) => /\ssrc="\/_astro\/[^"]+\.js"/.test(s[1]))) fail(r, "missing the list's script file (src/scripts/list.ts)");
   if (/\son[a-z]+="/i.test(scripts.length ? html.replace(/<script[\s\S]*?<\/script>/g, '') : html)) fail(r, 'inline event handler attribute (counts as JS)');
   if (/href="javascript:/i.test(html)) fail(r, 'javascript: URL');
 

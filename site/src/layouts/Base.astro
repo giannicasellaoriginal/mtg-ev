@@ -10,9 +10,8 @@ import { pageJs } from '../lib/pagejs';
 // (/products/, /upcoming/), so the header search filters it (components/Search.astro).
 // `files`: the data files this page is built from, linked in the footer (default: the product index).
 // `canonical`: the default page of a variant (sort or market), as a path.
-// `script`: one deferred same-origin script file (v0.8 sketch, DECISIONS 95: /products.js on /products/).
-interface Props { title: string; description: string; path: string; files?: [string, string][]; canonical?: string; search?: boolean; list?: boolean; script?: string }
-const { title, description, path, files = [["index.json", "/data/index.json"]], canonical, search = true, list = false, script } = Astro.props;
+interface Props { title: string; description: string; path: string; files?: [string, string][]; canonical?: string; search?: boolean; list?: boolean }
+const { title, description, path, files = [["index.json", "/data/index.json"]], canonical, search = true, list = false } = Astro.props;
 const navCurrent = (p: string) => (path === p || (p === '/products/' && /^\/(products|s|p)\//.test(path)) ? 'page' : undefined);
 ---
 <!doctype html>
@@ -23,7 +22,6 @@ const navCurrent = (p: string) => (path === p || (p === '/products/' && /^\/(pro
   <title>{title}</title>
   <meta name="description" content={description} />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-  {script && <script is:inline defer src={script}></script>}
   {canonical && <link rel="canonical" href={SITE + canonical} />}
 </head>
 <body>

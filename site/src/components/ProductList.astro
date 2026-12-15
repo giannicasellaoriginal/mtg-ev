@@ -1,16 +1,17 @@
 ---
-// The list page of /products/ (released products) and of /upcoming/ (`up`, DECISIONS 121): one component, one products.js.
+// The list page of /products/ (released products) and of /upcoming/ (`up`, DECISIONS 121): one component, one script.
 // /products/ (v0.8, DECISIONS 93, 95, 100): the one list of every product. Tabs (quick filters; All, then types) with counts, sort and order,
 // filter (the header search box), "Hide products without a usable sealed price" (DECISIONS 106); market and bulk threshold come from the site-wide setting in the
 // header. One sentence states what is shown and in what order. Rendered here: all products by return in both markets
-// at bulk threshold 0, first 100 rows; public/products.js takes over on the first change, or at once when the setting
+// at bulk threshold 0, first 100 rows; scripts/list.ts takes over on the first change, or at once when the setting
 // or the URL asks for another view (the static rows are then hidden, keeping their space: no layout shift).
 import Base from '../layouts/Base.astro';
 import Info from './Info.astro';
 import { MARKET_LABEL } from '../lib/products';
 import { BK, CUR, MARKETS, SHORT, fig, listRows } from '../lib/sets';
-import { BADGE } from '../lib/badge';
-import { QUICK, SAY, STEP, TYPES, TYPE_TAB, TYPE_TITLE, byReturn, inType, rowHtml, sayBulk, sayReturn, usable } from '../lib/plist';
+import { CODES } from '../lib/badge';
+import { SORTS, STEP, sayBulk, sortOn } from '../lib/listrow';
+import { MK, QUICK, TYPES, TYPE_TAB, TYPE_TITLE, byReturn, inType, rowHtml, sayReturn, usable } from '../lib/plist';
 import { groupCodes } from '../lib/rules';
 
 interface Props { up?: boolean }
@@ -18,7 +19,7 @@ const { up = false } = Astro.props;
 const list0 = listRows(up);
 const setNames = new Map(list0.map((r) => [r.set, r.setName]));
 const BASE = up ? '/upcoming/' : '/products/';
-const T = 'all'; // the tab of the first view (public/products.js has the same default)
+const T = 'all'; // the tab of the first view (scripts/list.ts has the same default)
 const HIDE = !up; // the checkbox starts ticked on /products/ (DECISIONS 106); upcoming products have no market price yet
 const kept = (k: string) => (HIDE ? list0.filter((r) => usable(r, k)) : list0);
 const TITLE = { ...TYPE_TITLE, ...(up ? { all: 'Upcoming products' } : {}) };
@@ -34,7 +35,6 @@ const views = MARKETS.map((k) => {
   description={up ? 'Magic: The Gathering sealed products not on sale yet, or just released: at least what the cards inside are worth, against the official price, on Cardmarket and TCGplayer.' : 'Every Magic: The Gathering sealed product we value: booster packs, boxes, bundles, decks and collections, by return, value of the cards, sealed price, name or release, on Cardmarket and TCGplayer.'}
   path={BASE}
   files={[[up ? 'upcoming.json' : 'list.json', up ? '/data/upcoming.json' : '/data/list.json'], ['index.json', '/data/index.json']]}
-  script="/products.js"
   list
 >
   <h1>{up ? 'Upcoming products' : 'All products'}</h1>
@@ -54,15 +54,15 @@ const views = MARKETS.map((k) => {
     ))}</div>
   ))}</nav>
   <div class="pctl srow">
-    <div class="tabg" id="sorts" role="group" aria-labelledby="sorts-l"><span class="ctl-l" id="sorts-l">Sort</span><span class="seg">{Object.entries(SAY.sort).map(([s, [label, dir]]) => (
-      <a href={s === 'return' ? `${BASE}?rev=1` : `${BASE}?sort=${s}`} data-s={s} aria-current={s === 'return' ? 'page' : undefined}>{label}<span set:html={s === 'return' ? SAY.on.replace('{d}', dir) : ''} /></a>
+    <div class="tabg" id="sorts" role="group" aria-labelledby="sorts-l"><span class="ctl-l" id="sorts-l">Sort</span><span class="seg">{Object.entries(SORTS).map(([s, { label }]) => (
+      <a href={s === 'return' ? `${BASE}?rev=1` : `${BASE}?sort=${s}`} data-s={s} aria-current={s === 'return' ? 'page' : undefined}>{label}<span set:html={s === 'return' ? sortOn(s) : ''} /></a>
     ))}</span></div>
     <label class="usable"><input id="usable" type="checkbox" checked={HIDE} /> Hide products without a usable sealed price</label>
   </div>
   <p id="say" class="say">{views.map((v) => <span class={SHORT[v.k]} set:html={v.say} />)}</p>
   <p class="note nojs">Without JavaScript, in this list {MARKETS.map((k) => <span class={SHORT[k]}>{sayBulk(0, CUR[k])}</span>)}, whatever the setting at the top.</p>
   <div class="scroll">
-    <table id="pt" class="plist pl" data-bk={JSON.stringify(BK)} data-badge={JSON.stringify(BADGE)} data-say={JSON.stringify(SAY)} data-src={up ? '/data/upcoming.json' : '/data/list.json'} data-base={BASE}>
+    <table id="pt" class="plist pl" data-bk={JSON.stringify(BK)} data-codes={JSON.stringify(CODES)} data-mkt={JSON.stringify(Object.fromEntries(MARKETS.map((k) => [MK[k], [MARKET_LABEL[k], CUR[k]]])))} data-src={up ? '/data/upcoming.json' : '/data/list.json'} data-base={BASE}>
       <thead><tr>
         <th>Product</th>
         <th>Set</th>
@@ -91,6 +91,7 @@ const views = MARKETS.map((k) => {
   <button id="more" class="btn more" type="button" hidden data-left={JSON.stringify(views.map((v) => v.total - STEP))}>{views[0].total > STEP ? `Show ${Math.min(STEP, views[0].total - STEP)} more` : ""}</button>
   <p class="note">Figures from the daily data; each product's page explains its numbers. <a href="/methodology/">How we value products</a>.</p>
 </Base>
+<script src="../scripts/list.ts"></script>
 
 <style is:global>
 /* Tabs in two labelled rows (quick filters, product types), then the sort control: one row each, the label in a column. */
@@ -111,10 +112,10 @@ const views = MARKETS.map((k) => {
 .pl abbr{text-decoration:none}
 .pl td:first-child{white-space:normal}
 .pl tbody[aria-busy]{opacity:.5}
-/* Bulk threshold above 0 with JS: the static rows (threshold 0) wait, invisible but in place, for products.js. */
+/* Bulk threshold above 0 with JS: the static rows (threshold 0) wait, invisible but in place, for the script. */
 html.js body:has(#bulk-0:not(:checked)) :is(#pt tbody.st,#say span){visibility:hidden}
 .nojs{display:none}
-/* URL with view params: hide the static first view until products.js has applied them (Settings.astro sets html.vp). */
+/* URL with view params: hide the static first view until scripts/list.ts has applied them (Settings.astro sets html.vp). */
 html.vp :is(#tabs,.pctl,#say,.scroll,#more){visibility:hidden}
 html:not(.js) body:has(#bulk-0:not(:checked)) .nojs{display:block}
 html:not(.js) :is(.usable,#say a){display:none}

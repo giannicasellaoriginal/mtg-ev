@@ -10,11 +10,11 @@ import BulkNote from './BulkNote.astro';
 import Info from './Info.astro';
 import ProductRow from './ProductRow.astro';
 import { DATA_DIR } from '../lib/datadir.js';
-import { money, pct, plural, prettyDate } from '../lib/format';
+import { fmtRet, money, pct, plural, prettyDate } from '../lib/format';
 import { th } from '../lib/rules';
 import { DATA_FILES } from '../lib/links.js';
 import { safeStem } from '../lib/safename.js';
-import { CUR, GROUPS, MARKETS, SHORT, fig, fmtRet, headline, perT, setOrder, sldHref, type Row, type SetInfo } from '../lib/sets';
+import { CUR, GROUPS, MARKETS, SHORT, fig, headline, perT, setOrder, sldHref, type Row, type SetInfo } from '../lib/sets';
 import { MARKET_LABEL } from '../lib/products';
 
 interface Props { s: SetInfo; list: Row[]; page?: number; pages?: number }

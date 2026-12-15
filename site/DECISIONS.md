@@ -19,7 +19,7 @@ and its long form goes to the history file. Never two versions of a rule.
 
 ## Structure
 - Nav `Products · Upcoming · Methodology`, status in the footer. Landing `/` with type tiles (best 3 returns each); one
-  `/products/` list (opens on All; tabs, sort, filter; URL holds the view; first view static, `public/products.js`
+  `/products/` list (opens on All; tabs, sort, filter; URL holds the view; first view static, `scripts/list.ts`
   fetches `/data/list.json` on change); product pages `/p/<id>/`; plain set pages `/s/<set>/`; methodology; status.
   `/sets/` and `/rank/` are removed, with 301 redirects (93, 95, 100).
 - **One search box:** the header's (home: in the page). It suggests products and sets, each with its type and set; on `/products/` and
@@ -41,8 +41,8 @@ and its long form goes to the history file. Never two versions of a rule.
   average, history chart; "–" when the data lacks the figure, never the one of 0. Fixed on purpose: card and sealed prices, the inputs of a
   hidden market. An amount of threshold has its currency (€0 / $0).
 - **Collector's note (129):** product pages with `pack_era` show rules.json's sentence above the bulk reminder, linking to `/methodology/#not-shown`.
-- **One badge for "no number" (117):** `lib/badge.ts`, the same in `products.js` (templates and rules.json labels as
-  `data-badge`): grey "No price"; amber "⚠ Price not used: <reason>" with the unused price and its return struck
+- **One badge for "no number" (117):** `lib/badge.ts`, the same in `scripts/list.ts` (markup in `lib/listrow.ts`, rules.json labels as
+  `data-codes`): grey "No price"; amber "⚠ Price not used: <reason>" with the unused price and its return struck
   through (`<s>`, "not used" for screen readers); grey "Not shown: <reason>" (market hidden, or product held back). Each
   with ⓘ and a methodology link.
 - **Struck returns in lists (117):** the return order ranks a price not used by `unused_return` (price held to the
@@ -59,11 +59,11 @@ and its long form goes to the history file. Never two versions of a rule.
   A null date is never replaced by another: the market reads "Not shown" with the label of `price_date_unknown`.
 - **Card tags (118):** at most two pills after a card name (`CardTags.astro`): finish (`finish_label`, else FOIL / ETCHED), then `frame`; full words in the title.
 - **Rules (116):** every threshold, market name and code label is read from `rules.json` (`lib/rules.ts`: data dir, else
-  `data/out/`; the build fails if missing); methodology and tips build their numbers from it (old data without the old-pack dates: the page leaves the year out); `products.js` gets them as `data-*`.
+  `data/out/`; the build fails if missing); methodology and tips build their numbers from it (old data without the old-pack dates: the page leaves the year out); the list's script gets them as `data-*`.
 - **Methodology (130, user):** `/methodology/` is for a player: six sections, at most 900 words, no example figures, no repo talk; the
   ⓘ links use only its ids (`check.mjs` fails a link without one). Formulas and edge cases: `docs/methodology.md`, linked at its end. A
   detail that only a tip needs stays in the tip.
-- **Upcoming products (121):** own page `/upcoming/` (the `/products/` list code and products.js, `data-src|base|def`; data `/data/upcoming.json`);
+- **Upcoming products (121):** own page `/upcoming/` (the `/products/` list code and script, `data-src|base`; data `/data/upcoming.json`);
   never on `/products/`, set pages (one line "N upcoming products in this set →"), tiles or rank lines. Sealed = official price; value and return
   are floors: "≥" (sr "at least") plus the grey Estimate pill, per bulk threshold; ranked among upcoming only. Grey tag "Upcoming" / "Just
   released" (`stage`) by the name. Home "Coming soon" (6 rows). Product page: banner, `UpcomingVerdict` / `UpcomingPanel`, "See on Secret
