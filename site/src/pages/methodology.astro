@@ -4,9 +4,10 @@
 import Base from '../layouts/Base.astro';
 import '../styles/prose.css';
 import { count } from '../lib/format';
+import { REPO } from '../lib/links.js';
 import { BULK_CHOICES, th } from '../lib/rules';
 
-const DETAIL = 'https://github.com/giannicasellaoriginal/mtg-ev/blob/main/docs/methodology.md';
+const DETAIL = `${REPO}/blob/main/docs/methodology.md`;
 const bulk = `${BULK_CHOICES.slice(0, -1).join(', ')} or ${BULK_CHOICES[BULK_CHOICES.length - 1]}`;
 const through: string = (() => { try { return th('pack_eras.MAPPED_THROUGH').slice(0, 4); } catch { return ''; } })(); // absent in older data: no year
 ---

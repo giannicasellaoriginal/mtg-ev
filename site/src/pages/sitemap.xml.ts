@@ -1,9 +1,8 @@
 // /sitemap.xml (F9, DECISIONS 83; v0.8): home, the products and upcoming lists, set pages incl. Secret Lair's pages, product pages,
 // methodology, status. /products/ views (?type=&sort=&mkt=) are one page, listed once.
+import { SITE } from '../lib/links.js';
 import { index } from '../lib/products';
 import { SLD, SLD_PAGE, setHref, sets, sldHref } from '../lib/sets';
-
-const SITE = 'https://mtg-ev.pages.dev';
 
 export function GET() {
   const paths = ['/', '/products/', '/upcoming/', '/methodology/', '/status/'];

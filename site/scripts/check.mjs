@@ -9,6 +9,7 @@
 import { opendirSync, readFileSync, statSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { BASELINE, DIST, KB, LEGAL, MAX_INDEX, MAX_DATA_FILE, R, T0, TIP_NO_LINK_OK, checkSetting, fail, idsOf, text, typeOf } from './check-lib.mjs';
+import { SITE } from '../src/lib/links.js';
 import { checkPage } from './check-pages.mjs';
 import { checkGlobal } from './check-global.mjs';
 
@@ -117,7 +118,7 @@ for (const [abs, rel] of S.htmlFiles) {
   for (const [, v] of html.matchAll(/\s(?:src|srcset|poster|data)="([^"]+)"/g)) if (/(^|\s|,)(https?:)?\/\//.test(v)) fail(r, `external resource ${v}`);
   for (const [tag] of html.matchAll(/<link\b[^>]*>/g)) {
     const href = (tag.match(/href="([^"]+)"/) || [])[1] || '';
-    if (/^(https?:)?\/\//.test(href) && !(/rel="canonical"/.test(tag) && href.startsWith('https://mtg-ev.pages.dev/'))) fail(r, `external <link> ${href}`);
+    if (/^(https?:)?\/\//.test(href) && !(/rel="canonical"/.test(tag) && href.startsWith(`${SITE}/`))) fail(r, `external <link> ${href}`);
     if (/rel="[^"]*stylesheet/.test(tag)) fail(r, `render-blocking stylesheet <link> ${href} (styles must be inlined)`);
   }
   for (const [, css] of html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)) {
@@ -139,7 +140,7 @@ for (const [abs, rel] of S.htmlFiles) {
   if (r !== '/methodology/' && !/href="\/methodology\/(#[^"]*)?"/.test(html)) fail(r, 'no link to /methodology/');
 
   checkSetting(r, html);
-  const canon = (html.match(/<link rel="canonical" href="https:\/\/mtg-ev\.pages\.dev([^"]*)"/) || [])[1];
+  const canon = html.split(`<link rel="canonical" href="${SITE}`)[1]?.split('"')[0];
   if (canon && !S.known.has(canon)) fail(r, `rel=canonical to ${canon}: no such page`);
   checkPage(S, r, html, type, canon);
 }

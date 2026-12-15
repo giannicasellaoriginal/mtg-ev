@@ -2,6 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { DATA_DIR, OUT_DIR } from '../src/lib/datadir.js';
+import { SITE } from '../src/lib/links.js';
 import { DIST, KB, MAX_DATA_FILE, MAX_DIST, MAX_FILES, MAX_LIST, MAX_SEARCH, MiB, RANK_GROUPS, R, MAX_EXT_JS, FONT_BUDGET, WARN_DIST, WARN_FILES, fail, idsOf } from './check-lib.mjs';
 
 
@@ -33,7 +34,7 @@ if (S.productRoutes.length === 0) fail('/p/', 'no product pages');
 
 // Sitemap: every URL is a page here, and every product page is listed.
 if (S.known.has('/sitemap.xml')) {
-  const locs = [...readFileSync(join(DIST, 'sitemap.xml'), 'utf8').matchAll(/<loc>https:\/\/mtg-ev\.pages\.dev([^<]*)<\/loc>/g)].map((m) => decodeURI(m[1]));
+  const locs = [...readFileSync(join(DIST, 'sitemap.xml'), 'utf8').matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => decodeURI(m[1].replace(SITE, '')));
   const inMap = new Set(locs);
   for (const l of locs) if (!S.known.has(l)) fail('/sitemap.xml', `${l} is not a page`);
   for (const r of S.productRoutes) if (!inMap.has(r)) { fail('/sitemap.xml', `no <url> for ${r}`); break; }

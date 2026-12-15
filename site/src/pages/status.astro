@@ -6,9 +6,10 @@ import '../styles/prose.css';
 import { prettyDate } from '../lib/format';
 import { datesText, index, priceDates, statusAll as s } from '../lib/products';
 import { nuOf } from '../lib/badge';
+import { REPO } from '../lib/links.js';
 import { codeOf, markets } from '../lib/rules';
 
-const DATA = 'https://github.com/giannicasellaoriginal/mtg-ev/tree/data';
+const DATA = `${REPO}/tree/data`;
 // Plain-language names of the reason codes, from rules.json (the products' own messages are shown in the table).
 const reasonName = (code: string) => codeOf(code, 'quarantine', 'skipped', 'hidden_market').label;
 const plain = (m: string) => { const t = m.replace(/^not available( yet)?: /, ''); return t.charAt(0).toUpperCase() + t.slice(1); };

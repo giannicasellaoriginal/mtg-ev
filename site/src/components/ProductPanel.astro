@@ -8,7 +8,7 @@ import Info from './Info.astro';
 import Sparkline from './Sparkline.astro';
 import { chance, money, pct, prettyDate, rarityLetter } from '../lib/format';
 import { th } from '../lib/rules';
-import { UNDATED, fixText, partLabel, slotLabel } from '../lib/products';
+import { UNDATED, partLabel, slotLabel } from '../lib/products';
 import { bkCls, chartOf, chanceThresholds, dupNames, panelBase, perBulk, perOf, slotGroups, topRecon } from '../lib/panel';
 
 interface Props { p: any; k: string; cards: (key: string) => any; history: any[]; noun: { one: string; many: string } }
@@ -274,7 +274,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
               <thead><tr><th>Card</th><th>No.</th><th>Found in</th><th>{other} price, converted</th></tr></thead>
               <tbody>
                 {unpriced.map((u: any) => (
-                  <tr><td>{u.name}<CardTags k={u.key} row={card(u.key)} /></td><td>{fixText(String(u.number ?? ''))}</td><td class="nw">{per(u.expected_copies)}</td><td>{u.converted_price != null ? money(u.converted_price, c) : 'none'}</td></tr>
+                  <tr><td>{u.name}<CardTags k={u.key} row={card(u.key)} /></td><td>{u.number ?? ''}</td><td class="nw">{per(u.expected_copies)}</td><td>{u.converted_price != null ? money(u.converted_price, c) : 'none'}</td></tr>
                 ))}
               </tbody>
             </table>

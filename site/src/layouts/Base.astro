@@ -2,6 +2,7 @@
 import '../styles/site.css';
 import Search from '../components/Search.astro';
 import Settings from '../components/Settings.astro';
+import { REPO, SITE } from '../lib/links.js';
 import { status } from '../lib/products';
 import { pageJs } from '../lib/pagejs';
 
@@ -23,7 +24,7 @@ const navCurrent = (p: string) => (path === p || (p === '/products/' && /^\/(pro
   <meta name="description" content={description} />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   {script && <script is:inline defer src={script}></script>}
-  {canonical && <link rel="canonical" href={`https://mtg-ev.pages.dev${canonical}`} />}
+  {canonical && <link rel="canonical" href={SITE + canonical} />}
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -44,8 +45,8 @@ const navCurrent = (p: string) => (path === p || (p === '/products/' && /^\/(pro
     <p>
       No ads, no affiliate links, no sponsorship. Reproduce the numbers:
       {files.map(([label, href]) => <><a href={href} rel={href.startsWith('/') ? undefined : 'noopener noreferrer'}>{label}</a> · </>)}
-      <a href="https://github.com/giannicasellaoriginal/mtg-ev">source code</a>
-      (<a href="https://github.com/giannicasellaoriginal/mtg-ev/tree/main/pipeline">pipeline</a>).
+      <a href={REPO}>source code</a>
+      (<a href={`${REPO}/tree/main/pipeline`}>pipeline</a>).
       <a href="/status/">Pipeline status</a>.
     </p>
     <p>
