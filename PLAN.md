@@ -32,12 +32,11 @@ names, Scryfall card links + market ↗ (DECISIONS 111), noreferrer, /status/ na
 CLAUDE.md rule 9. History clean-up on `data` (7,814 stale Cardmarket entries).
 
 ## Next (start here): code health, from the antigravity code review (15 Dec), checked against the code
-**Built on branch `code-health` (15 Dec), waiting for the user's OK to merge.** No published number changed.
-H1 queued daily runs take the branch's tip; H2 data files linked on GitHub, chart dots in one path without hover (672 → 546 MB,
+**Merged and live (15 Dec).** No published number changed.
+H1 queued daily runs take the branch's tip (two runs back to back on `main` both passed); H2 data files linked on GitHub, chart dots in one path without hover (672 → 546 MB,
 13,357 → 4,530 files, guard 650 MB); H4 text repair removed, addresses in `lib/links.js`; H3 list rules written once in
 `lib/listrow.ts` (old and new lists compared in 2,913 views: 0 differences).
-After the merge: start two daily runs back to back, both must pass (H1 can only be tested on `main`); after a few days,
-measure how much the site grows per day.
+Left: around 19 Dec, measure how much the site grows per day (546 MB on 15 Dec, "Site check" log).
 ### Only when its trigger comes
 - **Third price source:** first a rule 8 proposal (which source, currency, how a missing price converts, "markets disagree"
   with three). Then a market table in the pipeline and market-keyed site rows. Mind the page size: a market adds a panel ×
