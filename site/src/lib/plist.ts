@@ -39,8 +39,9 @@ export const groupKey = (r: Row) => GROUPS[r.group].key;
 export const inQuick = (r: Row, q: string) => (q === 'to_check' ? r.toCheck : r.groups.includes(q));
 // A tab's rows: a product type, a quick tab or all.
 export const inType = (r: Row, t: string) => t === 'all' || groupKey(r) === t || inQuick(r, t);
-// `up`: count /upcoming/'s rows (DECISIONS 121) instead of /products/'s.
-export const typeCount = (t: string, up = false) => listRows(up).filter((r) => inType(r, t)).length;
+export const typeCount = (t: string) => listRows().filter((r) => inType(r, t)).length;
+// A sealed price in use on the market: what "Hide products without a usable sealed price" keeps (DECISIONS 106).
+export const usable = (r: Row, k: string) => fig(r, k)?.price != null;
 export const typeHref = (t: string, k = 'cardmarket') => `/products/?type=${t}${k === 'cardmarket' ? '' : `&mkt=${MK[k]}`}`;
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
@@ -153,12 +154,14 @@ export const SAY = {
   rest: { return: 'not ranked', value: 'without one', price: 'without one', newest: 'without one' } as Record<string, string>,
   struck: 'by a struck price not used',
   on: ': {d} <span aria-hidden=true>⇅</span><span class=sr>, reverse the order</span>', // after the name of the sort in force
+  hid: ' Hidden: {n} without a usable sealed price on {m}. <a href="?usable=0">Show them</a>',
   bulk: ['every card counts (bulk threshold {m})', 'cards under {m} count as 0'],
 };
 // The bulk threshold in sentences.
 export const sayBulk = (t: number, cur: string) => SAY.bulk[t ? 1 : 0].replace('{m}', money(t, cur, 0));
 // The sentence that states what the list shows, in what order (same as products.js render()).
 const nf = (n: number) => n.toLocaleString('en-US');
-export const sayReturn = (title: string, label: string, cur: string, n: number, rest: number, shown: number, struck = 0) =>
-  `${title} on ${label}, by ${SAY.sort.return[0].toLowerCase()}, ${SAY.sort.return[1]}, ${sayBulk(0, cur)}: ${nf(n)} ${SAY.what.return}` + (struck ? ` (${nf(struck)} ${SAY.struck})` : '') +
-  (rest ? `, then ${nf(rest)} ${SAY.rest.return}, A–Z` : '') + `. Showing ${nf(shown)} of ${nf(n + rest)}.`;
+export const sayReturn = (title: string, label: string, cur: string, n: number, rest: number, shown: number, struck = 0, hidden = 0) =>
+  (n + rest ? `${title} on ${label}, by ${SAY.sort.return[0].toLowerCase()}, ${SAY.sort.return[1]}, ${sayBulk(0, cur)}: ${nf(n)} ${SAY.what.return}` + (struck ? ` (${nf(struck)} ${SAY.struck})` : '') +
+  (rest ? `, then ${nf(rest)} ${SAY.rest.return}, A–Z` : '') + `. Showing ${nf(shown)} of ${nf(n + rest)}.` : 'No products shown.') +
+  (hidden ? SAY.hid.replace('{n}', nf(hidden)).replace('{m}', label) : '');

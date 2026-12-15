@@ -10,7 +10,7 @@ import Info from './Info.astro';
 import { MARKET_LABEL } from '../lib/products';
 import { BK, CUR, MARKETS, SHORT, fig, listRows } from '../lib/sets';
 import { BADGE } from '../lib/badge';
-import { QUICK, SAY, STEP, TYPES, TYPE_TAB, TYPE_TITLE, byReturn, rowHtml, sayBulk, sayReturn, typeCount } from '../lib/plist';
+import { QUICK, SAY, STEP, TYPES, TYPE_TAB, TYPE_TITLE, byReturn, inType, rowHtml, sayBulk, sayReturn, usable } from '../lib/plist';
 import { groupCodes } from '../lib/rules';
 
 interface Props { up?: boolean }
@@ -19,11 +19,14 @@ const list0 = listRows(up);
 const setNames = new Map(list0.map((r) => [r.set, r.setName]));
 const BASE = up ? '/upcoming/' : '/products/';
 const T = 'all'; // the tab of the first view (public/products.js has the same default)
+const HIDE = !up; // the checkbox starts ticked on /products/ (DECISIONS 106); upcoming products have no market price yet
+const kept = (k: string) => (HIDE ? list0.filter((r) => usable(r, k)) : list0);
 const TITLE = { ...TYPE_TITLE, ...(up ? { all: 'Upcoming products' } : {}) };
 const views = MARKETS.map((k) => {
-  const { ranked, rest, total } = byReturn(T, k, 0, up);
+  const all = byReturn(T, k, 0, up), keep = new Set(kept(k));
+  const ranked = all.ranked.filter((r) => keep.has(r)), rest = all.rest.filter((r) => keep.has(r)), total = keep.size;
   const list = ranked.concat(rest).slice(0, STEP);
-  return { k, html: list.map((r) => rowHtml(r, k, setNames)).join(''), say: sayReturn(TITLE[T], MARKET_LABEL[k], CUR[k], ranked.length, rest.length, list.length, ranked.filter((r) => fig(r, k)!.nu).length), total };
+  return { k, html: list.map((r) => rowHtml(r, k, setNames)).join(''), say: sayReturn(TITLE[T], MARKET_LABEL[k], CUR[k], ranked.length, rest.length, list.length, ranked.filter((r) => fig(r, k)!.nu).length, all.total - total), total };
 });
 ---
 <Base
@@ -43,7 +46,7 @@ const views = MARKETS.map((k) => {
   )}
   <nav id="tabs" class="tabs" aria-label="Products to show">{[QUICK.map(([q]) => q), TYPES.filter((t) => !QUICK.some(([q]) => q === t))].map((ts, g) => (
     <div class="tabg srow" role="group" aria-labelledby={`tabg${g}`}><span class="ctl-l" id={`tabg${g}`}>{g ? 'Type' : 'Quick'}</span>{ts.map((t) => (
-      <><a href={t === T ? BASE : `${BASE}?type=${t}`} data-t={t} data-title={TITLE[t]} aria-current={t === T ? 'page' : undefined}>{TYPE_TAB[t]} <span>{typeCount(t, up).toLocaleString('en-US')}</span></a>
+      <><a href={t === T ? BASE : `${BASE}?type=${t}`} data-t={t} data-title={TITLE[t]} aria-current={t === T ? 'page' : undefined}>{TYPE_TAB[t]} <span>{MARKETS.map((k) => <i class={SHORT[k]}>{kept(k).filter((r) => inType(r, t)).length.toLocaleString('en-US')}</i>)}</span></a>
       {t === 'to_check' && <Info id="tabtc" label="to check" more="to-check">
         Products whose figures look odd enough that a person should look; the figures are unchanged. Each product page names
         the reason: {Object.values(groupCodes('to_check')).map((c) => c.label).join('; ')}.
@@ -54,9 +57,9 @@ const views = MARKETS.map((k) => {
     <div class="tabg" id="sorts" role="group" aria-labelledby="sorts-l"><span class="ctl-l" id="sorts-l">Sort</span><span class="seg">{Object.entries(SAY.sort).map(([s, [label, dir]]) => (
       <a href={s === 'return' ? `${BASE}?rev=1` : `${BASE}?sort=${s}`} data-s={s} aria-current={s === 'return' ? 'page' : undefined}>{label}<span set:html={s === 'return' ? SAY.on.replace('{d}', dir) : ''} /></a>
     ))}</span></div>
-    <label class="usable"><input id="usable" type="checkbox" /> Hide products without a usable sealed price</label>
+    <label class="usable"><input id="usable" type="checkbox" checked={HIDE} /> Hide products without a usable sealed price</label>
   </div>
-  <p id="say" class="say">{views.map((v) => <span class={SHORT[v.k]}>{v.say}</span>)}</p>
+  <p id="say" class="say">{views.map((v) => <span class={SHORT[v.k]} set:html={v.say} />)}</p>
   <p class="note nojs">Without JavaScript, in this list {MARKETS.map((k) => <span class={SHORT[k]}>{sayBulk(0, CUR[k])}</span>)}, whatever the setting at the top.</p>
   <div class="scroll">
     <table id="pt" class="plist pl" data-bk={JSON.stringify(BK)} data-badge={JSON.stringify(BADGE)} data-say={JSON.stringify(SAY)} data-src={up ? '/data/upcoming.json' : '/data/list.json'} data-base={BASE}>
@@ -85,7 +88,7 @@ const views = MARKETS.map((k) => {
       {views.map((v, i) => <tbody id={i === 0 ? 'pb' : undefined} class={`st ${SHORT[v.k]}`} set:html={v.html} />)}
     </table>
   </div>
-  <button id="more" class="btn more" type="button" hidden data-left={views[0].total - STEP}>{views[0].total > STEP ? `Show ${Math.min(STEP, views[0].total - STEP)} more` : ""}</button>
+  <button id="more" class="btn more" type="button" hidden data-left={JSON.stringify(views.map((v) => v.total - STEP))}>{views[0].total > STEP ? `Show ${Math.min(STEP, views[0].total - STEP)} more` : ""}</button>
   <p class="note">Figures from the daily data; each product's page explains its numbers. <a href="/methodology/">How we value products</a>.</p>
 </Base>
 
@@ -95,6 +98,7 @@ const views = MARKETS.map((k) => {
 .tabg{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}
 .tabg .ctl-l{min-width:3.5rem}
 .tabs .tabg>a{padding:.4rem .8rem;border:1px solid var(--line);border-radius:var(--r);color:var(--muted);text-decoration:none;font-size:var(--t-sm);font-weight:500}
+.tabs .tabg>a i{font-style:normal}
 .tabs .tabg>a span{color:var(--faint);font-variant-numeric:tabular-nums;margin-left:.15rem}
 .tabs .tabg>a:hover{color:var(--fg)}
 .tabs .tabg>a[aria-current]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
@@ -113,7 +117,7 @@ html.js body:has(#bulk-0:not(:checked)) :is(#pt tbody.st,#say span){visibility:h
 /* URL with view params: hide the static first view until products.js has applied them (Settings.astro sets html.vp). */
 html.vp :is(#tabs,.pctl,#say,.scroll,#more){visibility:hidden}
 html:not(.js) body:has(#bulk-0:not(:checked)) .nojs{display:block}
-html:not(.js) .usable{display:none}
+html:not(.js) :is(.usable,#say a){display:none}
 /* Phone: each group of controls is one row that scrolls sideways to the screen edge, so the list starts on the first screen.
    The right edge fades to hint at more; at the end only the row's empty padding is under the fade. No mask over an open ⓘ. */
 @media (max-width:600px){

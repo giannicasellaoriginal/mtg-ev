@@ -35,11 +35,14 @@ export function checkPage(S, r, html, type, canon) {
     checkFigures(r, html, { perT: false });
     const tabs = html.match(/<nav id="tabs"[\s\S]*?<\/nav>/)?.[0] ?? '';
     const nt = (tabs.match(/<a [^>]*data-t=/g) || []).length, ct = (tabs.match(/aria-current="page"/g) || []).length;
-    if (nt !== N_TABS || ct !== 1 || (tabs.match(/<span>[\d,]+<\/span>/g) || []).length !== nt) fail(r, `type tabs: ${nt} tabs, ${ct} current (expected ${N_TABS} with counts, 1 current)`);
+    if (nt !== N_TABS || ct !== 1 || (tabs.match(/<span><i class="e">[\d,]+<\/i><i class="u">[\d,]+<\/i><\/span>/g) || []).length !== nt) fail(r, `type tabs: ${nt} tabs, ${ct} current (expected ${N_TABS} with counts, 1 current)`);
     const so = html.match(/<div [^>]*id="sorts"[\s\S]*?<\/div>/)?.[0] ?? '';
     if ((so.match(/data-s=/g) || []).length !== 5 || (so.match(/aria-current="page"/g) || []).length !== 1 || !/aria-current="page">Return<span>: best first <span aria-hidden=true>⇅<\/span><span class=sr>, reverse the order</.test(so) || !/\?rev=1"/.test(so)) fail(r, 'sort links: expected 5, one current with its direction, linking to the reverse');
     const say = text(html.match(/<p id="say"[\s\S]*?<\/p>/)?.[0] ?? '');
-    for (const m of ['Cardmarket', 'TCGplayer']) if (!new RegExp(`${type === 'upcoming' ? 'Upcoming products' : 'All products'} on ${m}, by return, best first, every card counts \\(bulk threshold [€$]0\\): [\\d,]+ ranked\\b`).test(say)) fail(r, `sentence does not state type, market (${m}), threshold and order`);
+    for (const m of ['Cardmarket', 'TCGplayer']) if (!new RegExp(`No products shown\\. Hidden: [\\d,]+ without a usable sealed price on ${m}|${type === 'upcoming' ? 'Upcoming products' : 'All products'} on ${m}, by return, best first, every card counts \\(bulk threshold [€$]0\\): [\\d,]+ ranked\\b`).test(say)) fail(r, `sentence does not state type, market (${m}), threshold and order`);
+    // /products/ starts with the products without a usable sealed price hidden (DECISIONS 106).
+    const rows = (html.match(/<tbody[\s\S]*?<\/tbody>/g) || []).join('');
+    if (type === 'products' && (!/<input id="usable"[^>]*\schecked/.test(html) || /class="nub\b|<s[ >]/.test(rows))) fail(r, 'the first view lists a product without a usable sealed price, or the checkbox is not ticked');
     const more = html.match(/<button id="more"[^>]*>([^<]*)</);
     if (!more || !/\shidden/.test(more[0]) || /Show (0|-\d+) more/.test(more[1])) fail(r, '"Show N more" button: must start hidden and never say 0');
     if (!/href="\/methodology\/#rankings"/.test(html)) fail(r, 'no link to /methodology/#rankings');

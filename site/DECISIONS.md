@@ -45,7 +45,8 @@ and its long form goes to the history file. Never two versions of a rule.
   with ⓘ and a methodology link.
 - **Struck returns in lists (117):** the return order ranks a price not used by `unused_return` (price held to the
   usual minimum of 1), so it is not pushed to the bottom; home tiles, rank lines and medians use real returns only, and the home page never shows an unusable price (checked).
-- **"Hide products without a usable sealed price"** checkbox on `/products/`, off by default, `&usable=1` (106).
+- **"Hide products without a usable sealed price"** checkbox, ticked from the start on `/products/` (user), not on
+  `/upcoming/` (no market price yet); `&usable=0` shows all. Tab counts follow it; the sentence says how many are hidden, with "Show them" (106).
 - **To check (108):** grey "To check" box on product pages (each code's label and why from `rules.json`); tab "To check" with its ⓘ on `/products/` (below).
 - **Quick tabs (117):** "Main boosters", "Secret Lair" (rules.json `groups`) and "To check" are the first tabs of `/products/`, in a
   "Quick" row apart from the "Type" row, each

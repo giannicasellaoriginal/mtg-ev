@@ -71,9 +71,9 @@ else {
   const L = JSON.parse(read('data/list.json') || '{"rows":[]}');
   const cell = L.rows.find((x) => x[0] === ID)?.[4];
   need(cell?.[1] === 'price_far_below_value' && cell[6] === 5 && cell[7] === Math.round(UR * 1e4) / 1e4, 'list.json: code, unused price and return missing');
-  // Ranked by the struck return among the packs (first in the static list: +1,000% and more), not in the home tiles.
+  // Hidden from the first view of /products/ (the checkbox starts ticked, DECISIONS 106) and from the home tiles.
   const list = read('products/index.html');
-  need(list.indexOf(`/p/${ID}/`) > 0 && list.indexOf(`/p/${ID}/`) < list.indexOf('/p/jmp-booster-pack/') && list.includes(`<td><span style=--v:2.00><s>${RET}`), '/products/: struck return not ranked first');
+  need(!list.includes(`/p/${ID}/`) && list.includes('/p/jmp-booster-pack/'), '/products/: the first view lists the product whose price is not used');
   need(!(read('index.html').match(/<div class="e\d?">\s*<ol class="best">[\s\S]*?<\/ol>/g) ?? []).some((o) => o.includes(`/p/${ID}/`)), 'home tiles (Cardmarket) list the product whose price is not used');
   // Undated TCGplayer: its reason instead of a date, "Not shown" and no dollar figure in its rows.
   const WHY = 'this market states no date', plain = (f) => read(f).replace(/<(script|style)\b[\s\S]*?<\/\1>/g, '');

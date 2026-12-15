@@ -35,7 +35,8 @@ CLAUDE.md rule 9. History clean-up on `data` (7,814 stale Cardmarket entries).
 **Status 15 Dec (evening):** round B + the batch below are finished on `fixes-b` (9a2412cfd): reviewed, Quinn and Reader passed,
 full-data check green. Waiting for the user's look at the preview, then: merge `origin/main` in, merge to `main`, run
 `daily.yml` by hand at once (until it ends the methodology describes the roof but live prices lack it), `refresh_live.sh`.
-Open question to the user: `/products/` opens on All by return, led by struck returns (112 of 235 ranked on the sample).
+User (15 Dec): the list's "Hide products without a usable sealed price" box starts ticked (done, pushed untested at the user's
+request: look at `/products/` before merging); the struck-return order itself will be solved "in another way".
 Sources: `antigravityreport.md`, `humannotes.md` (repo root, untracked; delete both when this plan is done).
 **Every fix updates `/methodology/`** (CLAUDE.md work rule 9); the PM checks it on every diff.
 ### Research results (15 Dec): decisions for the user

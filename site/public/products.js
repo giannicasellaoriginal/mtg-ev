@@ -4,10 +4,11 @@
 // once when the URL or the setting asks for another view than the static one (all products by return, threshold 0),
 // so a reader who only reads the first view loads nothing. The rules are those of src/lib/plist.ts, which renders the
 // first view without JS. The URL (?type=&sort=&rev=&mkt=&q=&usable=) holds the view; the threshold lives in the setting.
-// usable=1 (DECISIONS 106): hide products without a usable sealed price on the chosen market (none, or not used).
+// usable=1|0 (DECISIONS 106): hide products without a usable sealed price on the chosen market (none, or not used);
+// the checkbox as rendered is the default: ticked on /products/, not on /upcoming/.
 (() => {
   const $ = (id) => document.getElementById(id);
-  const body = $('pb'), say = $('say'), more = $('more'), sq = $('sq');
+  const body = $('pb'), say = $('say'), more = $('more'), sq = $('sq'), us = $('usable');
   if (!body) return;
   // Type tabs (src/lib/plist.ts TYPES): key -> its title in the summary line.
   const TITLE = Object.fromEntries([...document.querySelectorAll('#tabs a[data-t]')].map((a) => [a.dataset.t, a.dataset.title]));
@@ -32,7 +33,7 @@
   const type = P.get('type') || P.get('group')?.split(',')[0] || (P.get('tocheck') === '1' ? 'to_check' : '');
   const st = {
     type: TITLE[type] ? type : 'all', sort: SAY.sort[P.get('sort')] ? P.get('sort') : 'return',
-    rev: P.get('rev') === '1', mkt: mktNow(), t: bkNow(), q: (P.get('q') || '').trim().slice(0, 80), u: P.get('usable') === '1',
+    rev: P.get('rev') === '1', mkt: mktNow(), t: bkNow(), q: (P.get('q') || '').trim().slice(0, 80), u: P.has('usable') ? P.get('usable') === '1' : us.defaultChecked,
   };
   let D = null, loading = null, n = STEP, live = false;
   const C = new Intl.Collator('en'), nf = {};
@@ -54,7 +55,7 @@
     if (s.rev) u.set('rev', '1');
     if (s.mkt !== 'eur') u.set('mkt', s.mkt);
     if (s.q) u.set('q', s.q);
-    if (s.u) u.set('usable', '1');
+    if (s.u !== us.defaultChecked) u.set('usable', +s.u);
     const q = u.toString();
     return TB.base + (q ? '?' + q : '');
   };
@@ -94,6 +95,8 @@
     return h + (v == null ? '<td></tr>' : up ? `<td>${est(ret(v))}</tr>` : `<td><span style=--v:${ratio(v)}>${m[2] != null ? ret(v) : struck(ret(v))}</span></tr>`);
   };
 
+  const left = (x) => { more.hidden = x <= 0; if (x > 0) more.textContent = `Show ${Math.min(STEP, x)} more`; };
+  const left0 = () => left(JSON.parse(more.dataset.left)[st.mkt === 'eur' ? 0 : 1]); // the static first view
   const render = () => {
     const [label, cur] = MKT[st.mkt], bulk = fill(SAY.bulk[+!!st.t], { m: money0(st.t, cur) }), [by, ...dirs] = SAY.sort[st.sort], dirNow = dirs[+st.rev], mi = st.mkt === 'eur' ? 0 : 1, w = words();
     const found = w.length ? D.rows.filter((r) => w.every((x) => hay(r).includes(x))) : D.rows;
@@ -130,12 +133,11 @@
     const T = TITLE[st.type], a = ranked.length, b = rest.length;
     const sk = st.sort === 'return' ? ranked.filter((x) => typeof at(x[1][4 + mi])?.[1] === 'string').length : 0;
     const what = SAY.what[st.sort];
-    const hid = off ? ` Hidden: ${num(off)} without a usable sealed price on ${label}.` : '';
-    say.textContent = !all.length ? (st.q ? `Nothing in ${T.toLowerCase()} matches “${st.q}”. Try ${st.type === 'all' ? '' : 'All, or '}fewer words.` : `No ${T.toLowerCase()} shown.`) + hid
-      : `${T} on ${label}${st.q ? ` matching “${st.q}”` : ''}, by ${by.toLowerCase()}, ${dirNow}, ${bulk}` + (what ? `: ${num(a)} ${what}` + (sk ? ` (${num(sk)} ${SAY.struck})` : '') + (b ? `, then ${num(b)} ${SAY.rest[st.sort]}, A–Z` : '') : '')
+    const hid = off ? fill(SAY.hid, { n: num(off), m: label }) : '', q = esc(st.q);
+    say.innerHTML = !all.length ? (st.q ? `Nothing ${off ? 'shown ' : ''}in ${T.toLowerCase()} matches “${q}”.` + (off ? '' : ` Try ${st.type === 'all' ? '' : 'All, or '}fewer words.`) : 'No products shown.') + hid
+      : `${T} on ${label}${st.q ? ` matching “${q}”` : ''}, by ${by.toLowerCase()}, ${dirNow}, ${bulk}` + (what ? `: ${num(a)} ${what}` + (sk ? ` (${num(sk)} ${SAY.struck})` : '') + (b ? `, then ${num(b)} ${SAY.rest[st.sort]}, A–Z` : '') : '')
         + `. Showing ${num(shown)} of ${num(all.length)}.` + hid;
-    more.hidden = shown >= all.length;
-    if (!more.hidden) more.textContent = `Show ${Math.min(STEP, all.length - shown)} more`;
+    left(all.length - shown);
     history.replaceState(null, '', urlFor(st));
   };
 
@@ -157,7 +159,7 @@
   document.addEventListener('change', (e) => {
     if (e.target.name !== 'market' && e.target.name !== 'bulk') return;
     st.mkt = mktNow(); st.t = bkNow();
-    if (live || st.t) go(); else history.replaceState(null, '', urlFor(st));
+    if (live || st.t) go(); else { left0(); history.replaceState(null, '', urlFor(st)); }
   });
   // `.tip a` is the link of an ⓘ tip among the tabs: a normal link.
   const click = (sel, f) => document.querySelector(sel).addEventListener('click', (e) => {
@@ -168,9 +170,10 @@
   click('#tabs', (a) => { st.type = a.dataset.t; });
   click('#sorts', (a) => { st.rev = a.dataset.s === st.sort && !st.rev; st.sort = a.dataset.s; });
   more.addEventListener('click', () => { n += STEP; go(); });
-  const us = $('usable');
   us.checked = st.u;
-  us.addEventListener('change', () => { st.u = us.checked; n = STEP; go(); });
+  const hide = () => { st.u = us.checked; n = STEP; go(); };
+  us.addEventListener('change', hide);
+  say.addEventListener('click', (e) => { if (e.target.closest('a')) { e.preventDefault(); us.checked = false; hide(); } }); // "Show them"
   // The header search box filters this list (lib/pagejs.ts shows it); Enter applies it at once, without a page load.
   // Text typed before this file had loaded (slow phone) counts; it is not wiped.
   if (sq.value.trim()) st.q = sq.value.trim().slice(0, 80); else sq.value = st.q;
@@ -178,8 +181,8 @@
   const filter = () => { clearTimeout(t); st.q = sq.value.trim().slice(0, 80); n = STEP; go(); };
   sq.addEventListener('input', () => { clearTimeout(t); t = setTimeout(filter, 150); });
   sq.form.addEventListener('submit', (e) => { e.preventDefault(); filter(); });
-  more.hidden = !(+more.dataset.left > 0);
+  left0();
   // Settings.astro hides the static first view (html.vp) while the URL's view is applied.
   const shown = () => document.documentElement.classList.remove('vp');
-  if (st.type !== 'all' || st.sort !== 'return' || st.rev || st.q || st.t || st.u) go().finally(shown); else shown();
+  if (st.type !== 'all' || st.sort !== 'return' || st.rev || st.q || st.t || st.u !== us.defaultChecked) go().finally(shown); else shown();
 })();
