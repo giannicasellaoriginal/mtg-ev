@@ -22,20 +22,66 @@ methodology section. Price rules: no current offer → sealed price not used (12
 the market's cheapest listing, no exceptions (124, 125; `illiquid` warning removed). Product page: average value and
 slot Adds follow the bulk threshold, one "Average value" (no separate sellable value), 10%/90% lines on the chart.
 `check.mjs` split by job. Hotfix on main: the usable-price checkbox.
+`floor-sales` (15 Dec): DECISIONS 126, the Cardmarket card floor ignores a listing ≥ 10× both avg7 and avg30
+(placeholder; `PLACEHOLDER_SALES` in rules.json): 106 of 3,516 lifts dropped, 66 CM / 44 TCG products fall, none rise.
 
-## Next (start here)
-1. **Watch the price floors (DECISIONS 124/125), user = debugger.** Live since 15 Dec. Cardmarket sellers list cards
-   at €1,000+ as placeholders; the floor lifts those cards (e.g. Exocomp €0.40 → €1,000, TRK Welcome Deck Blue
-   €21 → €2,021; 20 card prices lifted > 100×). The user accepted this; report the biggest jumps after each daily run
-   and let the user decide. No caps or warnings unless the user asks.
-2. **Figures still at bulk 0 only** (product page; data has no per-threshold value): foil value and its share,
-   top-10 chase weight, top-cards Adds and Share, slots table Cards and Avg card (shown next to a per-threshold Adds).
-   Ada adds per-threshold data, then Builder. Measure → decide → build.
-3. **Quinn:** `verify/sample_check.py` predates DECISIONS 120 and the floors; update it to the market files and
-   floors, then re-audit.
-4. **Upcoming:** watch the Star Trek drops on release (16 Dec): 10 should turn "Just released"; both Assimilation
-   drops move to the regular list on day one (TCGplayer listings $149.99 / $199.99). New Secret Lair drops need
-   rows in `pipeline/official_prices.csv` (Claude drafts, user checks).
+## Next (start here): fixes from the antigravity report (14 Dec) and the user's notes (15 Dec)
+Sources: `antigravityreport.md`, `humannotes.md` (repo root, untracked; delete both when this plan is done).
+**Every fix updates `/methodology/`** (CLAUDE.md work rule 9); the PM checks it on every diff.
+### Round A: branch `fixes-a`, site only, decided fixes. Builder (Sonnet), one writer
+| # | fix | file(s) | size |
+|---|---|---|---|
+| A1 | Header search Enter / `?q=` without `type` opens the All tab, not Packs | `public/products.js` | S |
+| A2 | Search dropdown says "No matching sets or products" on 0 matches | `lib/pagejs.ts` | S |
+| A3 | No flash of the Packs first view when the URL holds a view: hide the list until products.js applies it | `products/index.astro`, `products.js`, `site.css` | S |
+| A4 | Set page sorts and says "by <market> sealed price" for the chosen market (`.mk-<k>` variants, no JS) (= old D3) | `SetPage.astro`, `lib/sets.ts` | M |
+| A5 | One column order everywhere: Product · (Set) · Sealed · Value · Return (set pages, "Also in") | `SetPage.astro`, `p/[id].astro`, `ProductRow.astro` | S |
+| A6 | Money in tables always 2 decimals (top cards Adds "$9.212", "€9.970") (part of old D4) | `ProductPanel.astro` | S |
+| A7 | Top cards Adds and Share follow the bulk threshold: Adds 0 under it, Share = Adds ÷ value at the threshold, `.bk-<t>` variants (user note 1; data is enough) | `ProductPanel.astro`, `lib/panel.ts` | S |
+| A8 | Card names that repeat in a table show "#number"; a rarity the letter map lacks (token) shows "T"/"–", not blank | `ProductPanel.astro`, `lib/format.ts` | S |
+| A9 | Card names link to the exact Scryfall printing (`/card/<set>/<number>`), the chosen market as a small ↗ icon after it; sealed "See on <market>" button unchanged (user: yes; edit site DECISIONS 111 in place) | `ProductPanel.astro`, `UpcomingPanel.astro`, `lib/panel.ts` | S-M |
+| A10 | External links `rel="noopener noreferrer"` | every `target="_blank"` | S |
+| A11 | `/status/` "Sealed prices not used" shows product names, not ids | `status.astro` | S |
+| A12 | Product page: release date under the name (set's date; user: fine for now) | `p/[id].astro` | S |
+| A13 | `/methodology/`: a line by the worked example saying it is fixed and ignores the Market/Bulk settings | `methodology.astro` | S |
+| A14 | Home ⓘ after "… are worth more." never wraps alone; check live first: "valued ." space and the "Collections 1,544" heading name (source looks right) | `index.astro`, `ProductList.astro` | S |
+Then: `check_all.sh` (+ `MTGEV_SAMPLE=0` once) → push → preview → Reader (3 tasks: search a set, compare a set on
+TCGplayer, read a product's top cards at bulk €1) → PM review → merge → `refresh_live.sh`. ~1 Builder session.
+
+### Read-only, Opus, started 15 Dec (no builds, no branch switch)
+- **R1 (Ada): value mismatch.** OTJ Play Booster Box at bulk $2: top of page $280.70 (13 Dec) vs chart $280.51 (14 Dec).
+  Find why (probably different snapshots: market price dates vs run date, DECISIONS 120). Report cause + fix options. S.
+- **R3 (research): contents we lack** (user note 3). The 70 products skipped `no_card_contents` and 32 held back
+  `too_many_unpriced`: which sources could give their contents (older products). Secret Lair: can a bonus card be known or
+  estimated, and is it why many drops show positive returns? Report only, with counts and examples. M.
+- **R4 (Ada): canonical Cardmarket URLs.** Does any file we read give the product slug? If not, drop the item. S.
+
+### Round B: branch `fixes-b`, layout (after A merges). Builder (Opus for design)
+- B1 Phone: compact header (today 5 rows, ~256 px) and lists without horizontal scroll: rows as two-line cards with
+  Return visible (= old D2). M-L.
+- B2 `/products/` tidy: one search box (header search drives the list filter), product types apart from quick filters
+  (Main boosters, Secret Lair, To check) with an ⓘ for "To check", shorter status line, sort options that look like
+  controls (= old D6). M.
+Sketch on the preview → user feedback → build → Reader at phone size → merge.
+
+### Round C: branch `fixes-c`, data (after A). Ada, then Builder, one after the other
+- C1 Fix R1's cause as decided. S-M.
+- C2 Per-threshold data for figures still at bulk 0: foil value and share, top-10 chase weight, slots Cards / Avg card;
+  then Builder shows them (old Next 2 minus the top-cards part done in A7). Measure → decide → build. M.
+- C3 Follow-ups the user picks from R3 (each a rule-8 proposal). M-L.
+- C4 Quinn: update `verify/sample_check.py` to the market files (120) and the floors (124/125/126), re-audit. M.
+
+### Watch (each daily run)
+- W1 Price floors (124/125/126): after each run, the biggest lifts left for the user; placeholders ≥ 10× sales no
+  longer lift (126). No caps or warnings unless the user asks.
+- W2 Upcoming: Star Trek drops on 16 Dec turn "Just released"; Assimilation drops move to the regular list. New Secret
+  Lair drops need rows in `pipeline/official_prices.csv` (Claude drafts, user checks).
+
+### Agents and branches
+≤ 3 agents at once; one code writer per area; same folder, no worktrees; a writer commits only its own files. Order:
+A (Builder) with R1, R3, R4 alongside → merge A → B (Builder) and C (Ada) in sequence on their own
+branches (B and C touch different areas, but one checkout: one at a time) → C's site part after B. Delete each branch
+after its merge.
 
 ## C. Carried over from the old plan
 - "Best deal in <set>" line on set pages.
@@ -44,15 +90,10 @@ slot Adds follow the bulk threshold, one "Average value" (no separate sellable v
 - After the splits: re-measure file sizes and drop the "known offenders" list in `CLAUDE.md` rule 5.
 
 ## D. Later (from the 2026-12-14 review)
-- D2. Phone product list: Value and Return are off the right edge; rows as two-line cards.
-- D3. Text that ignores the chosen market: set page "by Cardmarket sealed price" with TCGplayer picked; the product
-  intro names both markets.
-- D4. Product page in two levels (summary on top, details folded). Jargon to fix: "sheet with unequal weights",
-  "Rare mythic with showcase", "The list". "€9.970" has 3 decimals.
+- D4 rest. Product page in two levels (summary on top, details folded). Jargon to fix: "sheet with unequal weights",
+  "Rare mythic with showcase", "The list".
 - D5. Methodology: 5,761 words, 26 sections, ~34 phone screens. Put a "Can I trust these numbers?" summary and a
   glossary first; developer material (repo file names) last.
-- D6. Product list tidy: two search boxes on one page, wordy status line, sort options look like links, column
-  order differs from the set page.
 - D7. Reader test (fresh agent, 3 tasks) on the live site.
 - D8. Data rule: the home "Best returns" boxes open with unusual products (Nightmare Bundle Booster, Collector
   Booster Sample Pack, Starter Collection +178%). B5's field rule may help. Measure → decide → build.
