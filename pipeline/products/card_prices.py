@@ -10,6 +10,9 @@ A finish is priced only when the card has it (MTGJSON `finishes`: nonfoil, foil,
 Floor (DECISIONS 125): a price is never below the same row's cheapest current listing (Cardmarket `low` / `low-foil`,
 TCGplayer `lowPrice`), no exceptions: `build` floors own prices, `floors` gives model.Pricer the listings to floor
 another face's or a converted price. A listing with no price of any source makes no price.
+Placeholder (DECISIONS 126): a Cardmarket listing at least PLACEHOLDER_SALES times both the 7-day and the 30-day
+average sale of that finish is ignored by the floor (the trend stands, and a price converted from it is unfloored
+there). Missing sale averages: the floor applies. TCGplayer has no sale fields.
 """
 
 from __future__ import annotations
@@ -17,6 +20,7 @@ from __future__ import annotations
 FINISH = {"normal": "nonfoil", "foil": "foil", "etched": "etched"}   # card key finish -> MTGJSON `finishes` entry
 CM_SUFFIX = {"normal": "", "foil": "-foil", "etched": "-foil"}       # guide field suffix of a finish
 TCG_FIELDS = ("marketPrice", "lowPrice")                              # price, cheapest listing (floor, 125)
+PLACEHOLDER_SALES = 10.0   # a Cardmarket listing >= this many times both recent sale averages: a placeholder (126)
 TCG_IDS = {"normal": ("tcgplayerProductId",), "foil": ("tcgplayerAlternativeFoilProductId", "tcgplayerProductId"),
            "etched": ("tcgplayerEtchedProductId",)}                  # first id the card has
 TCG_SUBTYPE = {"normal": "Normal", "foil": "Foil", "etched": "Foil"}
@@ -52,7 +56,14 @@ def _fields(cards: dict, guide_rows: dict, tcg_rows: dict):
             for market, r, (price, low) in (("cardmarket", cm_row(c, finish, guide_rows), ("trend" + sfx, "low" + sfx)),
                                             ("tcgplayer", tcg_row(c, finish, tcg_rows), TCG_FIELDS)):
                 p, lo = (r or {}).get(price), (r or {}).get(low)
+                if market == "cardmarket" and lo and placeholder(lo, *(r.get(f + sfx) for f in ("avg7", "avg30"))):
+                    lo = None
                 yield uuid, market, finish, (p if p and p > 0 else None), (lo if lo and lo > 0 else None)
+
+
+def placeholder(low: float, *sales) -> bool:
+    """DECISIONS 126: the listing is >= PLACEHOLDER_SALES x every sale average, and all of them are known."""
+    return all(x and x > 0 and low >= PLACEHOLDER_SALES * x for x in sales)
 
 
 def build(cards: dict, guide_rows: dict, tcg_rows: dict) -> dict:
