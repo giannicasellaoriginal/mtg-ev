@@ -178,15 +178,8 @@ reference's choice is given.
   `card` promos (most SLD `box_set` entries with only `card` are single-card promos like the Sol Ring) are valid
   but trivial. **Recommend:** value them, but don't feature them. Skip `subtype: mtgo_redemption`.
 
-## Q-113-dearer. TCGplayer outlier whose Cardmarket price is not lower (Open)
-
-- DECISIONS 113 says: Cardmarket's converted price "if lower and not under the cheapest listing, else the cheapest
-  listing". When Cardmarket's is higher, the engine keeps the outlier; the reference takes the listing, as written.
-  (`decisions-history.md` 113 has an older clause "if the other market sides with our price, it stands".)
-- 6 cards, 24 products, TCGplayer only (inputs of 12 and 13 Dec 2026): BRB Forest #106 $1.96, listing $0.45, median
-  $0.94; ONS Mistform Skyreaver foil $6.17 / $1.50 / $2.35, Cardmarket $15.95. Ids: brb-battle-royale-theme-deck-chargoyf
-  ($41.96 engine, $38.94 as written, +7.8%), brb-battle-royale-multi-player-box-set (+1.2%), tor-booster-pack (+0.007%).
-- **Recommend:** the PM picks one: engine to the text (errs low), or the exception written into 113.
+## Q-113-dearer. TCGplayer outlier whose Cardmarket price is not lower (Decided, DECISIONS 113)
+- The price stands: both markets agree (PM, 15 Dec; the older clause of 113, now in the ruling's text). 6 cards, 24 products.
 
 ## Q-sim-pool. Simulated shares of large cases (Open, not from the price rules)
 

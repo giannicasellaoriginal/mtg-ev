@@ -23,7 +23,7 @@ def test_cardmarket(trend, avg30, avg7, low, price, floor):
 @pytest.mark.parametrize("market, low, mid, cm, want", [
     (10.0, 2.0, 4.0, 3.0, (3.0, True)),               # 5x the listing, 2.5x the median: Cardmarket's price
     (10.0, 2.0, 4.0, 1.5, (2.0, False)),              # Cardmarket under the listing: the listing
-    (10.0, 2.0, 4.0, 12.0, (2.0, False)),             # Cardmarket not lower: the listing
+    (10.0, 2.0, 4.0, 12.0, (10.0, False)),            # Cardmarket not lower: the price stands (113)
     (10.0, 2.0, 4.0, None, (2.0, False)),
     (10.0, 2.0, 5.0, 3.0, (10.0, False)),             # exactly 2x the median: no outlier
     (0.30, 0.09, 0.10, None, (0.30, False)),          # moves less than 0.25

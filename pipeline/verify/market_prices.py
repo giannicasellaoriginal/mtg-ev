@@ -48,7 +48,7 @@ def tcgplayer_price(market, low, mid, cm_usd):
     if market is None:
         return None, False
     if low and mid and market > FAR_LOW * low and market > FAR_MID * mid:
-        use_cm = cm_usd is not None and low <= cm_usd < market
+        use_cm = cm_usd is not None and low <= cm_usd       # not lower: both markets agree, the price stands
         new = cm_usd if use_cm else low
         if market - new >= MIN_MOVE - 1e-9:
             return new, use_cm

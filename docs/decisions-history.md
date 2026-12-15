@@ -1126,7 +1126,7 @@ Not kept up to date: where this file and a current DECISIONS file disagree, the 
     1995-04-01, and mapped boxes (opening some packs told which others held the good cards) up to 2013-12-31. The
     evidence is collectors' reports, not a statement by Wizards, so the text says so; nothing numeric changes.
     Subtype `promotional` (27 packs: Euro / APAC lands, samplers, demo and game promos) is left out (PM): never sold in
-    booster boxes, so the note would be false. Real counts: 14 readable wrapper, 110 mapped boxes.
+    booster boxes, so the note would be false. Real counts: 13 readable wrapper (a 14th pack has no contents), 110 mapped boxes.
     Undated prices (120, edited): the run-date fallback of `history_line` went; an undated file means an unused market.
 
 ## Items 95–111 as written (newest first), moved from DECISIONS.md on 2026-12-11

@@ -60,7 +60,8 @@ Sources: `antigravityreport.md`, `humannotes.md` (repo root, untracked; delete b
   TCGplayer only lets 3 CM / 2 TCG products rise (max +11% / +0.8%); without 113 on TCGplayer 767 rise (max +133%). Typical CM
   booster -28.9% -> -34.2%; 3,883 CM products change, median -6.5%.
 
-### Batch on `fixes-b` (user OK 15 Dec). Ada 1-4, then Builder 4-7, then Quinn 8, then Reader
+### Batch on `fixes-b` (user OK 15 Dec). Done: 1-3, data of 4, 8 (Quinn: 4,020 of 4,044
+products agree, the rest is 113's wording, fixed). Running: Builder 4-7, then Reader
 1. Card price roof: Cardmarket card price = max(min(trend, avg30), cheapest listing) (126 kept); rule 113 only on TCGplayer.
 2. Undated prices (old C1): a market whose price file has no date is not used that day, with a reason; no run-date fallback.
 3. Collector's note (R5): single booster packs of sets released before 1995-04-01 (readable wrapper) and until 2013-12-31
@@ -93,6 +94,8 @@ Dropped (user): odd products leading lists, struck returns ranking (old D8, D10 
 - D9. Not checked: a product page with a To check box (needs a full build of this branch), Lighthouse speed.
 
 ## Known issues
+- Simulated chances of large cases (Quinn, `verify/QUESTIONS.md` Q-sim-pool): bro-collector-booster-box-case on TCGplayer says
+  1.74% "worth more than the price", Quinn's own runs 2.1-2.3%; the average value agrees. Cause to confirm (pooled draws?).
 - Search dropdown does not match set codes ("MKM" finds no products there; /products/?q= does).
 - Preview data rebuilds on push need two repo secrets the user adds: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`
   ("Cloudflare Pages: Edit"). Until then, after `preview-data.yml` finishes, push an empty commit to the branch to rebuild the preview.

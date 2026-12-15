@@ -24,8 +24,8 @@ and its long form goes to the history file. Never two versions of a rule.
   marked `converted`; else 0. Another face's price stands in for a missing face (4, 52–54, 70).
 - **TCGplayer price far from its signals (113, was 109):** a TCGplayer card price > 3× above its cheapest listing
   AND > 2× above the median listing, from the price's own row, and moving it ≥ 0.25 USD: replaced by Cardmarket's
-  (roofed) price converted if lower and not under the cheapest listing, else the cheapest listing (the floor wins,
-  125). Cardmarket has no such rule (the roof, 127). Notes name cards ≥ 1%.
+  (roofed) price converted if not under the cheapest listing, else the cheapest listing (the floor wins, 125); when
+  that converted price is not lower, both markets agree and the price stands. Cardmarket has no such rule (the roof, 127). Notes name cards ≥ 1%.
 - **Hidden market:** a market is not shown when over 10% (`product.HIDE_SHARE`) of its value is estimated from the
   other market, or over 10% of its expected cards have no price in either market, or its value is 0; both hidden =
   held back `too_many_unpriced` (52–54, 70, 112).
