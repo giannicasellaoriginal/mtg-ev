@@ -213,9 +213,9 @@ import { CHK_ID, P, amt, history, item, sheets, keysOf, sheetLabel, order, marke
     <p><strong>How it's checked (TCGplayer only).</strong> Each Market Price is compared with the cheapest and the median
       listing of the same card and finish on the same day. It is too high when it is more than
       {' '}{times(th('AWAY_FROM_LOW'))} the cheapest listing <em>and</em> more than {times(th('AWAY_FROM_REF'))} the median listing.
-      It is then replaced by Cardmarket's price for the card, converted at the day's ECB rate, if that is lower and not
-      under the cheapest listing; without such a price, by the cheapest listing. A change under {money(th('MIN_GAP'), 'USD')} is
-      ignored, and a price is never raised.</p>
+      It is then replaced by Cardmarket's price for the card, converted at the day's ECB rate. If Cardmarket has none, or
+      it is under the cheapest listing, the cheapest listing is used. If Cardmarket's is not lower, both markets agree and the
+      price stands. A change under {money(th('MIN_GAP'), 'USD')} is ignored, and this check never raises a price.</p>
     <p>Product pages name each replaced card
       worth at least {pct(th('SPIKE_NOTE_SHARE'), 0)} of the value. Today, {spikes === 0 ? 'no card of the CHK booster' : `${spikes} of the ${packRows.length} card entries of the CHK booster`} {spikes === 1 ? 'is' : spikes === 0 ? 'is' : 'are'} replaced.</p>
 
