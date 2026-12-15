@@ -47,13 +47,15 @@ const reason = (m.reasons ?? []).map((r: any) => r.message.replace(/^not availab
         <div class="deal">
           <p class="kicker">Opening a sealed {noun.one}</p>
           {deals.map((d: any) => {
-            const what = d.key === '0' ? 'the cards inside are worth' : `the cards inside, counting only those worth at least ${d.bulkTxt}, are worth`;
+            const what = d.key === '0' ? 'The cards inside are worth' : `The cards inside, counting only those worth at least ${d.bulkTxt}, are worth`;
             return (
               <div class={d.cls}>
                 <p class="deal-ret"><span class="big">{d.ret < 0 ? '−' : '+'}{Math.abs(Math.round(d.ret * 100))}%</span>
-                  <span class="deal-say">A sealed {noun.one} costs <strong>{money(pp.value, c)}</strong>; {what}
-                    <strong>{money(d.sellable, c)}</strong>{mc ? ' on average' : ''}. A difference of <strong>{d.diff < 0 ? '−' : '+'}{money(Math.abs(d.diff), c)}</strong> per {noun.one}.{mc && d.share != null && <>
-                    {' '}{d.share >= 0.995 ? <>Almost every {noun.one} holds cards worth more than it costs.</> : d.share > 0.2 ? <><strong>{pct(d.share, 0)}</strong> of {noun.many} hold cards worth more than it costs.</> : d.share > 0 ? <>About <strong>{oneIn(d.share)}</strong> {noun.many} holds cards worth more than it costs.</> : `No simulated ${noun.one} held cards worth more than it costs.`}</>}</span></p>
+                  <span class="deal-say"><span class="ln">A sealed {noun.one} costs <strong>{money(pp.value, c)}</strong>.</span>
+                    <span class="ln">{what}
+                    <strong>{money(d.sellable, c)}</strong>{mc ? ' on average' : ''}.</span>
+                    <span class="ln">Difference: <strong>{d.diff < 0 ? '−' : '+'}{money(Math.abs(d.diff), c)}</strong> per {noun.one}.</span>{mc && d.share != null && <span class="ln">
+                    {d.share >= 0.995 ? <>Almost every {noun.one} holds cards worth more than it costs.</> : d.share > 0.2 ? <><strong>{pct(d.share, 0)}</strong> of {noun.many} hold cards worth more than it costs.</> : d.share > 0 ? <>About <strong>{oneIn(d.share)}</strong> {noun.many} holds cards worth more than it costs.</> : `No simulated ${noun.one} held cards worth more than it costs.`}</span>}</span></p>
                 <div class="cmp" role="img" aria-label={`Sealed price ${money(pp.value, c)}, ${d.key === '0' ? 'value' : `value, cards ≥ ${d.bulkTxt},`} of the cards ${money(d.sellable, c)}`}>
                   <span class="cmp-l">Sealed price</span><span class="cmp-t"><i class="cmp-b cmp-price" style={d.barW(pp.value)}></i></span><span class="cmp-v">{money(pp.value, c)}</span>
                   <span class="cmp-l">Cards inside</span><span class="cmp-t"><i class="cmp-b cmp-ev" style={d.barW(d.sellable)}></i></span><span class="cmp-v">{money(d.sellable, c)}</span>

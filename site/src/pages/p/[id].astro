@@ -122,9 +122,9 @@ const desc = up
 
   {nuBoxes.map((b) => (
     <div class={`nubox mk mk-${b.k}`} role="note">
-      <p><strong>⚠ {b.label} on {b.mkt}: sealed price not used.</strong> {b.mkt} lists <s>{b.price}</s> ({b.measure},
-        {b.date}), but {b.msg}. So it does not count as a return: lists show the return it would give struck through, and the
-        product is left out of the home tiles and rank lines. The value of the cards below is unchanged. <a href={NOT_SHOWN}>When a price is not used →</a></p>
+      <p><span class="ln"><strong>⚠ {b.label} on {b.mkt}: sealed price not used.</strong> {b.mkt} lists <s>{b.price}</s> ({b.measure},
+        {b.date}), but {b.msg}.</span> <span class="ln">So it does not count as a return: lists show the return it would give struck through, and the
+        product is left out of the home tiles and rank lines.</span> <span class="ln">The value of the cards below is unchanged. <a href={NOT_SHOWN}>When a price is not used →</a></span></p>
     </div>
   ))}
   {toCheck.length > 0 && (
@@ -156,10 +156,10 @@ const desc = up
 
   {!listed && (<>
   <p class="lead">
-    {type}. {quarantined
+    <span class="ln">{type}. {quarantined
       ? 'Its figures are held back today, for the reason above.'
-      : up ? "The cards we can count inside, at today's Cardmarket and TCGplayer prices of their existing printings. Tap ⓘ next to any number for what it means."
-      : "What the cards inside are worth, and what a sealed one costs, at today's Cardmarket and TCGplayer prices. Tap ⓘ next to any number for what it means."} <a href="/methodology/#maths">How products are valued</a>.
+      : up ? "The cards we can count inside, at today's Cardmarket and TCGplayer prices of their existing printings."
+      : "What the cards inside are worth, and what a sealed one costs, at today's Cardmarket and TCGplayer prices."}</span> <span class="ln">{quarantined ? '' : 'Tap ⓘ next to any number for what it means. '} <a href="/methodology/#maths">How products are valued</a>.</span>
   </p>
   <div class="built">
     Prices from {datesText(priceDates(p.sources))} · MTGJSON {p.sources.mtgjson_version}

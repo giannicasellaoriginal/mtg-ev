@@ -113,7 +113,7 @@ const views = MARKETS.map((k) => {
 .pl td:first-child{white-space:normal}
 .pl tbody[aria-busy]{opacity:.5}
 /* Bulk threshold above 0 with JS: the static rows (threshold 0) wait, invisible but in place, for the script. */
-html.js body:has(#bulk-0:not(:checked)) :is(#pt tbody.st,#say span){visibility:hidden}
+html.js body:has(#bulk-0:not(:checked)) :is(#pt tbody.st,#say>:is(.e,.u)){visibility:hidden}
 .nojs{display:none}
 /* URL with view params: hide the static first view until scripts/list.ts has applied them (Settings.astro sets html.vp). */
 html.vp :is(#tabs,.pctl,#say,.scroll,#more){visibility:hidden}

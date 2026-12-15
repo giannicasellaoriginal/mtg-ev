@@ -118,5 +118,5 @@ export function sayList(s: Said) {
   if (!total) return (s.q ? `Nothing ${s.hidden ? 'shown ' : ''}in ${s.title.toLowerCase()} matches “${q}”.${s.hidden ? '' : ` Try ${s.all ? '' : 'All, or '}fewer words.`}` : 'No products shown.') + hid;
   return `${s.title} on ${s.label}${s.q ? ` matching “${q}”` : ''}, by ${o.label.toLowerCase()}, ${o.dirs[+s.rev]}, ${sayBulk(s.t, s.cur)}`
     + (o.what ? `: ${num(s.n)} ${o.what}${s.struck ? ` (${num(s.struck)} by a struck price not used)` : ''}${s.rest ? `, then ${num(s.rest)} ${o.rest}, A–Z` : ''}` : '')
-    + `. Showing ${num(s.shown)} of ${num(total)}.${hid}`;
+    + `. <span class=ln>Showing ${num(s.shown)} of ${num(total)}.${hid}</span>`;
 }

@@ -28,6 +28,7 @@ and its long form goes to the history file. Never two versions of a rule.
 - **Report link (132):** the footer's first line opens a GitHub issue with the page filled in.
 - **One search box:** the header's (home: in the page). It suggests products and sets, each with its type and set; the arrow keys
   move through them. On `/products/` and `/upcoming/` it filters the list instead (`?q=`).
+- **One fact per line (user):** a paragraph that states several facts puts each on its own line (`.ln`, site.css), as in the verdict.
 - **Words of the list:** the sentence above it and the sort control
   ("Price: low to high ⇅": the direction in force; choosing it again flips it) have their words in `lib/listrow.ts`.
 - Lists use one row everywhere: name · set · sealed · value · return + value-vs-price bar (83). At ≤ 600 px the same table, by CSS only,

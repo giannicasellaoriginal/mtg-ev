@@ -22,6 +22,9 @@ h2{font-size:var(--t-lg);font-weight:650;margin:0 0 var(--s2)}
 h3{font-size:var(--t-md);font-weight:650;margin:var(--s7) 0 var(--s4)}
 h4{font-size:1rem;font-weight:650;margin:var(--s6) 0 var(--s3)}
 .lead{font-size:var(--t-md);color:var(--muted);max-width:60ch;margin:0 0 var(--s4)}
+/* One fact per line inside a paragraph */
+.ln{display:block}
+.ln+.ln{margin-top:.3em}
 .built,.note{font-size:var(--t-sm);color:var(--muted);margin:0 0 var(--s4)}
 .built{color:var(--faint);font-size:var(--t-xs)}
 .kicker{font-size:var(--t-xs);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin:0 0 var(--s2)}
