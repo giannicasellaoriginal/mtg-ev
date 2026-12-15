@@ -32,29 +32,16 @@ names, Scryfall card links + market ↗ (DECISIONS 111), noreferrer, /status/ na
 CLAUDE.md rule 9. History clean-up on `data` (7,814 stale Cardmarket entries).
 
 ## Next (start here): code health, from the antigravity code review (15 Dec), checked against the code
-**Approved by the user 15 Dec, in work on branch `code-health`.** One commit per step, in the order H1, H2, H4, H3. No published
-number changes. After the merge: test H1 on `main`.
-- **H1 Daily run collisions (S).** `daily.yml` checks out the commit it was queued on, so a queued run conflicts on
-  `data/out/` at "push to main" (run 49562261093, 15 Dec). Check out the branch's tip instead.
-  Done: two runs started back to back both pass.
-- **H2 Site size (M, before ~24 Dec).** 411 MB (11 Dec) → 672 MB (15 Dec); `check.mjs` fails at 700 and blocks merges.
-  Without any new feature it grows ~3 MB a day (estimate: chart points ~2, history files ~1).
-  (a) Stop copying `products/`, `cards/`, `sets/`, `history/` of the data branch into the site: −121 MB, −8,800 of 13,357
-  files. Only download links on product and set pages use them: they go to the `data` branch on GitHub, old URLs redirect;
-  `docs/methodology.md` § check it yourself follows.
-  (b) Value-over-time dots: one path per line, not one element per day (they are ~70 bytes per day, threshold and market).
-  User: (a) yes, (b) without any hover value.
-  Done: full site < 570 MB, guard lowered to 650; daily growth re-measured (PM, after a few daily runs).
-- **H3 One list renderer (M-L).** `public/products.js` repeats by hand the rows, badges, money format and ranking of
-  `plist.ts`, `cells.ts`, `badge.ts`, `format.ts`: 12 of the 13 commits to `plist.ts` had to change both. Shared functions in
-  `src/lib/` working on a `list.json` row, used by the build and by a script compiled by Astro.
-  Done: `products.js` gone, same rows with and without JS on both markets and all four thresholds, script ≤ 16 KB.
-- **H4 Small clean-ups (S, with H3).** Delete `fixText` (the pipeline already repairs the text: 0 damaged in 4,112 product
-  files and the card table). Site address and repository address in one file (now in 6 site files, plus `robots.txt`).
+**Built on branch `code-health` (15 Dec), waiting for the user's OK to merge.** No published number changed.
+H1 queued daily runs take the branch's tip; H2 data files linked on GitHub, chart dots in one path without hover (672 → 546 MB,
+13,357 → 4,530 files, guard 650 MB); H4 text repair removed, addresses in `lib/links.js`; H3 list rules written once in
+`lib/listrow.ts` (old and new lists compared in 2,913 views: 0 differences).
+After the merge: start two daily runs back to back, both must pass (H1 can only be tested on `main`); after a few days,
+measure how much the site grows per day.
 ### Only when its trigger comes
 - **Third price source:** first a rule 8 proposal (which source, currency, how a missing price converts, "markets disagree"
-  with three). Then a market table in the pipeline and market-keyed site rows. Needs H2 (a market adds a panel × 4
-  thresholds to every page) and H3.
+  with three). Then a market table in the pipeline and market-keyed site rows. Mind the page size: a market adds a panel ×
+  4 thresholds to every page.
 - **Next rule comparing products:** apply such rules before files are written (`build_rules.py` rewrites them today, two
   rules). Done: output identical byte for byte.
 - **Second official-price store:** source label and market per row in `official_prices.csv`, not "Secret Lair store" in code.
@@ -134,4 +121,4 @@ Dropped (user): odd products leading lists, struck returns ranking (old D8, D10 
 - Search dropdown does not match set codes ("MKM" finds no products there; /products/?q= does).
 - Preview data rebuilds on push need two repo secrets the user adds: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`
   ("Cloudflare Pages: Edit"). Until then, after `preview-data.yml` finishes, push an empty commit to the branch to rebuild the preview.
-- Cloudflare caps the site at 20,000 files (13,357 today). Total size: H2.
+- Cloudflare caps the site at 20,000 files (4,530) and our own guard at 650 MB (546).
