@@ -152,6 +152,7 @@ export const SAY = {
   what: { return: 'ranked', value: 'with a value', price: 'with a sealed price', newest: 'with a release date' } as Record<string, string>,
   rest: { return: 'not ranked', value: 'without one', price: 'without one', newest: 'without one' } as Record<string, string>,
   struck: 'by a struck price not used',
+  on: ': {d} <span aria-hidden=true>⇅</span><span class=sr>, reverse the order</span>', // after the name of the sort in force
   bulk: ['every card counts (bulk threshold {m})', 'cards under {m} count as 0'],
 };
 // The bulk threshold in sentences.

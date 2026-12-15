@@ -109,9 +109,9 @@
       if (t === st.type) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     }
     for (const a of document.querySelectorAll('#sorts a[data-s]')) {
-      a.href = urlFor({ ...st, sort: a.dataset.s, rev: false });
       const on = a.dataset.s === st.sort;
-      a.lastElementChild.textContent = on ? `: ${dirNow}` : '';
+      a.href = urlFor({ ...st, sort: a.dataset.s, rev: on && !st.rev }); // the sort in force flips its direction
+      a.lastElementChild.innerHTML = on ? fill(SAY.on, { d: dirNow }) : '';
       if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     }
     // Phone: each row of controls scrolls sideways; bring the chosen one into view.
@@ -119,8 +119,6 @@
       const s = a.closest('.srow'), x = a.getBoundingClientRect(), y = s.getBoundingClientRect();
       if (x.left < y.left || x.right > y.right) s.scrollLeft += x.left - y.left - 16;
     }
-    $('rev').href = urlFor({ ...st, rev: !st.rev });
-    if (st.rev) $('rev').setAttribute('aria-current', 'true'); else $('rev').removeAttribute('aria-current');
     const list = ofType;
     const dir = st.rev ? -1 : 1, ranked = [], rest = [];
     for (const r of list) { const k = keyOf(r, mi); (k == null ? rest : ranked).push([k, r]); }
@@ -168,13 +166,14 @@
     e.preventDefault(); f(a); n = STEP; go();
   });
   click('#tabs', (a) => { st.type = a.dataset.t; });
-  click('#sorts', (a) => { if (a.id === 'rev') st.rev = !st.rev; else { st.sort = a.dataset.s; st.rev = false; } });
+  click('#sorts', (a) => { st.rev = a.dataset.s === st.sort && !st.rev; st.sort = a.dataset.s; });
   more.addEventListener('click', () => { n += STEP; go(); });
   const us = $('usable');
   us.checked = st.u;
   us.addEventListener('change', () => { st.u = us.checked; n = STEP; go(); });
   // The header search box filters this list (lib/pagejs.ts shows it); Enter applies it at once, without a page load.
-  sq.value = st.q;
+  // Text typed before this file had loaded (slow phone) counts; it is not wiped.
+  if (sq.value.trim()) st.q = sq.value.trim().slice(0, 80); else sq.value = st.q;
   let t;
   const filter = () => { clearTimeout(t); st.q = sq.value.trim().slice(0, 80); n = STEP; go(); };
   sq.addEventListener('input', () => { clearTimeout(t); t = setTimeout(filter, 150); });

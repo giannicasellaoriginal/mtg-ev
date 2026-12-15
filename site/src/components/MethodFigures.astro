@@ -60,7 +60,8 @@ import { CHK_ID, P, amt, history, item, sheets, keysOf, sheetLabel, order, marke
       pack.</p>
 
     <h2 id="sellable-value">Sellable value and the bulk threshold</h2>
-    <p><strong>What it is.</strong> The average pack value counting only cards worth at least the bulk threshold. Cheaper
+    <p><strong>What it is.</strong> The average pack value counting only cards worth at least the bulk threshold (on product
+      pages: "Average value, cards ≥ {money(choices[1], m0.currency, 0)}"). Cheaper
       cards ("bulk") rarely sell one at a time, so this is closer to what you could realistically get. Readers pick the
       threshold in the setting at the top of every page (on a phone, behind the button at the top right): {choices.map(amt).join(', ')}, the same number in
       each market's own currency (not an exchange-rate equivalence). Default: {money(BULK_DEFAULT, m0.currency, 0)}.

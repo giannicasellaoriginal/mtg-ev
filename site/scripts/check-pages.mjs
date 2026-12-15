@@ -29,7 +29,7 @@ export function checkPage(S, r, html, type, canon) {
     if (/<s[ >]|class="?nub\b|Price not used|No price\b/.test(html.replace(/<(style|script)\b[\s\S]*?<\/\1>/g, ''))) fail(r, 'a struck-through or unusable price on the home page');
     for (const [, c, body] of html.matchAll(/<div class="([eu])0">([^<]*Today the typical booster pack[\s\S]*?)<\/div>/g)) S.homePacks[c] = Number(text(body).match(/of ([\d,]+) priced packs?/)?.[1].replace(/,/g, ''));
   } else if (type === 'products' || type === 'upcoming') {
-    // /products/ and /upcoming/ (DECISIONS 95, 121): market switch; type tabs (N_TABS, counts, one current); sort links (5 + reverse, one
+    // /products/ and /upcoming/ (DECISIONS 95, 121): market switch; type tabs (N_TABS, counts, one current); sort links (5, one
     // current); the sentence that states type, market and order; static rows that link product pages.
     S.hasProducts = true;
     checkFigures(r, html, { perT: false });
@@ -37,7 +37,7 @@ export function checkPage(S, r, html, type, canon) {
     const nt = (tabs.match(/<a [^>]*data-t=/g) || []).length, ct = (tabs.match(/aria-current="page"/g) || []).length;
     if (nt !== N_TABS || ct !== 1 || (tabs.match(/<span>[\d,]+<\/span>/g) || []).length !== nt) fail(r, `type tabs: ${nt} tabs, ${ct} current (expected ${N_TABS} with counts, 1 current)`);
     const so = html.match(/<div [^>]*id="sorts"[\s\S]*?<\/div>/)?.[0] ?? '';
-    if ((so.match(/data-s=/g) || []).length !== 5 || (so.match(/aria-current="page"/g) || []).length !== 1 || !/aria-current="page">Return<span>: best first</.test(so) || !/id="rev"/.test(so)) fail(r, 'sort links: expected 5, one current with its direction, and a reverse link');
+    if ((so.match(/data-s=/g) || []).length !== 5 || (so.match(/aria-current="page"/g) || []).length !== 1 || !/aria-current="page">Return<span>: best first <span aria-hidden=true>⇅<\/span><span class=sr>, reverse the order</.test(so) || !/\?rev=1"/.test(so)) fail(r, 'sort links: expected 5, one current with its direction, linking to the reverse');
     const say = text(html.match(/<p id="say"[\s\S]*?<\/p>/)?.[0] ?? '');
     for (const m of ['Cardmarket', 'TCGplayer']) if (!new RegExp(`${type === 'upcoming' ? 'Upcoming products' : 'All products'} on ${m}, by return, best first, every card counts \\(bulk threshold [€$]0\\): [\\d,]+ ranked\\b`).test(say)) fail(r, `sentence does not state type, market (${m}), threshold and order`);
     const more = html.match(/<button id="more"[^>]*>([^<]*)</);

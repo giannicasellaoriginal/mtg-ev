@@ -53,18 +53,17 @@ header{position:relative}
 .bulkpick legend{float:left;margin-right:var(--s2)}
 .bulkpick legend,.ctl-l{font-size:var(--t-xs);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
 .bulkpick input{position:absolute;opacity:0;width:1px;height:1px}
-/* Segmented controls: the setting's radios, and the link groups of /products/ (.seg; .seg1 a single button). */
-.bulkpick label,.seg a,.seg1{cursor:pointer;padding:.25rem .6rem;background:var(--surface);border:1px solid var(--line);color:var(--muted);font-size:var(--t-sm);font-weight:500;font-variant-numeric:tabular-nums;text-decoration:none;transition:color .15s,background .15s}
-.bulkpick label:hover,.seg a:hover,.seg1:hover{color:var(--fg)}
+/* Segmented controls: the setting's radios, and the sort links of /products/ (.seg). */
+.bulkpick label,.seg a{cursor:pointer;padding:.25rem .6rem;background:var(--surface);border:1px solid var(--line);color:var(--muted);font-size:var(--t-sm);font-weight:500;font-variant-numeric:tabular-nums;text-decoration:none;transition:color .15s,background .15s}
+.bulkpick label:hover,.seg a:hover{color:var(--fg)}
 .seg{display:inline-flex;flex-wrap:wrap}
 .seg a+a{border-left:0}
 .seg a:first-child{border-radius:var(--r) 0 0 var(--r)}
 .seg a:last-child{border-radius:0 var(--r) var(--r) 0}
-.seg1{border-radius:var(--r)}
 .bulkpick label+input+label{border-left:0}
 .bulkpick input:first-of-type+label{border-radius:var(--r) 0 0 var(--r)}
 .bulkpick label:last-of-type{border-radius:0 var(--r) var(--r) 0}
-.bulkpick input:checked+label,:is(.seg a,.seg1)[aria-current]{background:var(--accent-soft);color:var(--accent);font-weight:600;box-shadow:inset 0 0 0 1px var(--accent);position:relative}
+.bulkpick input:checked+label,.seg a[aria-current]{background:var(--accent-soft);color:var(--accent);font-weight:600;box-shadow:inset 0 0 0 1px var(--accent);position:relative}
 .bulkpick input:focus-visible+label{outline:2px solid var(--accent);outline-offset:2px}
 /* ---- Info tips (native <details>) ---- */
 .info{display:inline-block;vertical-align:baseline}

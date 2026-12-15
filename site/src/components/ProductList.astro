@@ -52,8 +52,8 @@ const views = MARKETS.map((k) => {
   ))}</nav>
   <div class="pctl srow">
     <div class="tabg" id="sorts" role="group" aria-labelledby="sorts-l"><span class="ctl-l" id="sorts-l">Sort</span><span class="seg">{Object.entries(SAY.sort).map(([s, [label, dir]]) => (
-      <a href={s === 'return' ? BASE : `${BASE}?sort=${s}`} data-s={s} aria-current={s === 'return' ? 'page' : undefined}>{label}<span>{s === 'return' ? `: ${dir}` : ''}</span></a>
-    ))}</span><a id="rev" class="seg1" href={`${BASE}?rev=1`}>⇅ Reverse</a></div>
+      <a href={s === 'return' ? `${BASE}?rev=1` : `${BASE}?sort=${s}`} data-s={s} aria-current={s === 'return' ? 'page' : undefined}>{label}<span set:html={s === 'return' ? SAY.on.replace('{d}', dir) : ''} /></a>
+    ))}</span></div>
     <label class="usable"><input id="usable" type="checkbox" /> Hide products without a usable sealed price</label>
   </div>
   <p id="say" class="say">{views.map((v) => <span class={SHORT[v.k]}>{v.say}</span>)}</p>
@@ -114,12 +114,14 @@ html.js body:has(#bulk-0:not(:checked)) :is(#pt tbody.st,#say span){visibility:h
 html.vp :is(#tabs,.pctl,#say,.scroll,#more){visibility:hidden}
 html:not(.js) body:has(#bulk-0:not(:checked)) .nojs{display:block}
 html:not(.js) .usable{display:none}
-/* Phone: each group of controls is one row that scrolls sideways to the screen edge, so the list starts on the first screen. */
+/* Phone: each group of controls is one row that scrolls sideways to the screen edge, so the list starts on the first screen.
+   The right edge fades to hint at more; at the end only the row's empty padding is under the fade. No mask over an open ⓘ. */
 @media (max-width:600px){
   main>h1{margin-top:var(--s3);font-size:var(--t-xl)}
   main>.lead{font-size:1rem;margin-bottom:var(--s2)}
   .tabs{gap:var(--s1);margin:0 0 var(--s1)}
-  .srow{flex-wrap:nowrap;gap:.4rem;overflow-x:auto;scrollbar-width:none;margin-inline:-1rem;padding:3px 1rem;white-space:nowrap}
+  .srow{flex-wrap:nowrap;gap:.4rem;overflow-x:auto;scrollbar-width:none;margin-inline:-1rem;padding:3px 2.5rem 3px 1rem;white-space:nowrap;mask-image:linear-gradient(to left,transparent,#000 2.5rem)}
+  .srow:has(.info[open]){mask-image:none}
   .srow>*,.srow .tabg>*{flex-shrink:0}
   .srow .tabg,.srow .seg{flex-wrap:nowrap}
   .tabg .ctl-l{min-width:0}

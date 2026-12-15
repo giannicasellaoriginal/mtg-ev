@@ -22,9 +22,9 @@ and its long form goes to the history file. Never two versions of a rule.
   `/sets/` and `/rank/` are removed, with 301 redirects (93, 95, 100).
 - **One search box:** the header's (home: in the page). It suggests products and sets, each with its type and set; on `/products/` and
   `/upcoming/` it filters the list instead (`?q=`). The sentence above the list and the sort control
-  ("Price: low to high", the direction in force) have their words in `plist.ts` `SAY`.
+  ("Price: low to high ⇅": the direction in force; choosing it again flips it) have their words in `plist.ts` `SAY`.
 - Lists use one row everywhere: name · set · sealed · value · return + value-vs-price bar (83). At ≤ 600 px the same table, by CSS only,
-  is two lines a row: name and return, then set, "Sealed …", "Value …" and badges; never a horizontal scroll. The list's controls are there one row each, scrolling sideways, so the first result is at most ~450 px down.
+  is two lines a row: name and return, then set, "Sealed …", "Value …" and badges; never a horizontal scroll. The list's controls are there one row each, scrolling sideways with a faded edge, so the first result is at most ~450 px down.
 - **Set page order:** per type group: priced products, cheapest first; then price not used, no price, not shown; A–Z (83).
 - A `deck_box` named "Case" or "Display" is listed with Boxes & cases (102).
 

@@ -9,7 +9,8 @@ const distOf = (mc: any, t: number) => (mc?.n ? (t === 0 ? mc : mc.sellable_by?.
 export const bulkVariants = (m: any, c: string) => BULK_CHOICES.filter((t) => m.sellable_by?.[t] != null).map((t) => ({
   key: `${t}`,
   cls: `bk bk-${t}`,
-  bulkTxt: money(t, c),
+  bulkTxt: money(t, c, 0),
+  name: `${m.mc ? 'Average value' : 'Value'}${t ? `, cards ≥ ${money(t, c, 0)}` : ''}`, // what `sellable` is called all over the page
   sellable: m.sellable_by[t],
   bulkShare: m.value ? 1 - m.sellable_by[t] / m.value : 0,
   foil: m.foil_by?.[t] ?? (t === 0 ? m.foil_value : null), // null: data without the threshold's figure (DECISIONS 128)

@@ -86,7 +86,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
       <dl class="stats">
         {variants.map((v) => (
           <div class={v.cls}>
-            <dt>{mc ? 'Average value' : 'Value'}{v.key === '0' ? '' : `, cards ≥ ${v.bulkTxt}`} <Info id={id(`full${sfx(v)}`)} label="average value" more={v.key === '0' ? 'average-value' : 'sellable-value'}>
+            <dt>{v.name} <Info id={id(`full${sfx(v)}`)} label="average value" more={v.key === '0' ? 'average-value' : 'sellable-value'}>
               What the cards in one {noun.one} are worth on average at {label} prices{p.kind === 'composite' ? `: every part listed under "What's inside" added up` : ''}{v.key === '0' ? '' : `, counting only cards worth at least ${v.bulkTxt} (change it at the top of the page). Cheaper cards are hard to sell one by one: they make up ${pct(v.bulkShare, 0)} of the value`}.
               Compare it with what you pay: if the {noun.one} costs more, the difference is what you pay for the fun of opening it.
             </Info></dt>
@@ -157,7 +157,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
         The value at the bulk threshold picked at the top, on each price date, from this product's daily history.
       </Info></h3>
       {points.length >= 2
-        ? <Sparkline points={points} currency={c} noun={noun.one} variants={variants.map((v) => ({ key: v.key, cls: v.cls, label: v.bulkTxt }))} />
+        ? <Sparkline points={points} currency={c} variants={variants} />
         : <p class="note">The chart appears after the second day of data (first day: {points[0] ? prettyDate(points[0].date) : 'not yet'}).</p>}
 
       {mc && chances.length > 0 && (
@@ -207,7 +207,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
             ))}
           </tbody>
           {multiPart && (
-            <tfoot><tr><td colspan="3">{variants.map((v) => <span class={v.cls}>{v.key === '0' ? 'Average value' : `Sellable value, cards ≥ ${money(Number(v.key), c, 0)}`}</span>)}</td><td colspan="2">{variants.map((v) => <span class={v.cls}>{money(v.sellable, c)}</span>)}</td></tr></tfoot>
+            <tfoot><tr><td colspan="3">{variants.map((v) => <span class={v.cls}>{v.name}</span>)}</td><td colspan="2">{variants.map((v) => <span class={v.cls}>{money(v.sellable, c)}</span>)}</td></tr></tfoot>
           )}
         </table>
       </div>
@@ -255,11 +255,11 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
             <tfoot>
               <tr><td colspan="4">{top.length === 1 ? 'This card' : `Top ${top.length} together`}</td><td>{recon.map((r) => <span class={r.cls}>{money(r.inTop, c)}</span>)}</td><td class="shr nw">{recon.map((r) => <span class={r.cls}>{r.share == null ? '–' : pct(r.share)}</span>)}</td></tr>
               {otherKeys.length > 0 && <tr class={bkCls(otherKeys)}><td colspan="4">Other cards{recon.filter((r) => r.key !== '0').map((r) => <span class={r.cls}> worth ≥ {money(Number(r.key), c, 0)}</span>)} <Info id={id('toth')} label="other cards" more="top-cards">
-                Every card outside the top 10 worth at least the bulk threshold, added up (sellable value − the top-10 cards at
+                Every card outside the top 10 worth at least the bulk threshold, added up (the last row's value − the top-10 cards at
                 or above it). Often many cards that each turn up rarely, such as the showcase rares of a sample pack: none is
                 likely enough to make the top 10, but together they add this.{multiPart ? ' "Where the value is" splits the value by part.' : ''}
               </Info></td><td>{recon.map((r) => <span class={r.cls}>+{money(r.other, c)}</span>)}</td><td></td></tr>}
-              <tr><td colspan="4">{variants.map((v) => <span class={v.cls}>{v.key === '0' ? 'Average value' : `Sellable value, cards ≥ ${money(Number(v.key), c, 0)}`}</span>)}</td><td>{variants.map((v) => <span class={v.cls}>{money(v.sellable, c)}</span>)}</td><td></td></tr>
+              <tr><td colspan="4">{variants.map((v) => <span class={v.cls}>{v.name}</span>)}</td><td>{variants.map((v) => <span class={v.cls}>{money(v.sellable, c)}</span>)}</td><td></td></tr>
             </tfoot>
           )}
         </table>

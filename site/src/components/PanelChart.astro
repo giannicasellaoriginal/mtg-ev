@@ -22,7 +22,7 @@ const sfx = v.key === '0' ? '' : `-${v.key}`;
         by multiples so both ends fit.{zero && ` The ${chance(v.none)} of ${noun.many} with nothing sellable are not drawn.`}
       </Info></span>
     <span><svg class="sw" viewBox="0 0 24 8" aria-hidden="true"><line class="sw-med" x1="1" y1="4" x2="23" y2="4" /></svg>Typical {noun.one} <strong>{money(chart.median, c)}</strong></span>
-    <span><svg class="sw" viewBox="0 0 24 8" aria-hidden="true"><line class="sw-exb" x1="1" y1="4" x2="23" y2="4" /></svg>{v.key === '0' ? 'Average' : 'Sellable'} value <strong>{money(chart.mean, c)}</strong></span>
-    {chart.p10 != null && <span><svg class="sw" viewBox="0 0 24 8" aria-hidden="true"><line class="sw-pct" x1="1" y1="4" x2="23" y2="4" /></svg>10% of {noun.many} are worth less than <strong>{money(chart.p10, c)}</strong>, 90% less than <strong>{money(chart.p90, c)}</strong></span>}
+    <span><svg class="sw" viewBox="0 0 24 8" aria-hidden="true"><line class="sw-exb" x1="1" y1="4" x2="23" y2="4" /></svg><span>{v.name} <strong>{money(chart.mean, c)}</strong></span></span>
+    {chart.p10 != null && <span><svg class="sw" viewBox="0 0 24 8" aria-hidden="true"><line class="sw-pct" x1="1" y1="4" x2="23" y2="4" /></svg><span>10% of {noun.many} are worth less than <strong>{money(chart.p10, c)}</strong>, 90% less than <strong>{money(chart.p90, c)}</strong></span></span>}
   </div>
 </div>

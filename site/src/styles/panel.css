@@ -45,9 +45,9 @@ svg.hist,svg.spark{width:100%;max-width:720px;height:auto;display:block;margin:v
 .spark .full-pt{fill:var(--accent)}
 /* Chart legends */
 .slegend{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s5);font-size:var(--t-sm);color:var(--muted);margin:0 0 var(--s2)}
-.slegend span{display:inline-flex;align-items:center;gap:.45rem}
+.slegend>span{display:inline-flex;align-items:center;gap:.45rem}
 .slegend strong{color:var(--fg);font-weight:600;font-variant-numeric:tabular-nums}
-.sw{width:22px;height:8px}
+.sw{flex:none;width:22px;height:8px}
 .sw-full{stroke:var(--accent);stroke-width:2.5}
 .sw-exb{stroke:var(--accent2);stroke-width:2;stroke-dasharray:4 3}
 .sw-pct{stroke:var(--muted);stroke-width:2;stroke-dasharray:2 3}

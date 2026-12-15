@@ -55,7 +55,7 @@ const reason = (m.reasons ?? []).map((r: any) => r.message.replace(/^not availab
                   <span class="deal-say">A sealed {noun.one} costs <strong>{money(pp.value, c)}</strong>; {what}
                     <strong>{money(d.sellable, c)}</strong>{mc ? ' on average' : ''}. A difference of <strong>{d.diff < 0 ? '−' : '+'}{money(Math.abs(d.diff), c)}</strong> per {noun.one}.{mc && d.share != null && <>
                     {' '}{d.share >= 0.995 ? <>Almost every {noun.one} holds cards worth more than it costs.</> : d.share > 0.2 ? <><strong>{pct(d.share, 0)}</strong> of {noun.many} hold cards worth more than it costs.</> : d.share > 0 ? <>About <strong>{oneIn(d.share)}</strong> {noun.many} holds cards worth more than it costs.</> : `No simulated ${noun.one} held cards worth more than it costs.`}</>}</span></p>
-                <div class="cmp" role="img" aria-label={`Sealed price ${money(pp.value, c)}, ${d.key === '0' ? 'value' : `sellable value at ${d.bulkTxt}`} of the cards ${money(d.sellable, c)}`}>
+                <div class="cmp" role="img" aria-label={`Sealed price ${money(pp.value, c)}, ${d.key === '0' ? 'value' : `value, cards ≥ ${d.bulkTxt},`} of the cards ${money(d.sellable, c)}`}>
                   <span class="cmp-l">Sealed price</span><span class="cmp-t"><i class="cmp-b cmp-price" style={d.barW(pp.value)}></i></span><span class="cmp-v">{money(pp.value, c)}</span>
                   <span class="cmp-l">Cards inside</span><span class="cmp-t"><i class="cmp-b cmp-ev" style={d.barW(d.sellable)}></i></span><span class="cmp-v">{money(d.sellable, c)}</span>
                 </div>
@@ -68,7 +68,7 @@ const reason = (m.reasons ?? []).map((r: any) => r.message.replace(/^not availab
               What one sealed {noun.one} sells for: {label}'s {pp.measure} on {prettyDate(pp.date)}
               {pp.low != null && <>(lowest offer {money(pp.low, c)})</>}, from the <a href={pp.source_url} rel="noopener noreferrer">{pp.source}</a>.
               Sealed prices can rest on few sales, and unopened product often carries a collector's premium. The return
-              is (value of the cards − sealed price) ÷ sealed price, using the sellable value when a bulk threshold above 0 is picked at the top.{mc && ` How often a ${noun.one} beats its price is the share of the simulated ${noun.many} (the same simulation as the chart below) whose cards, at that threshold, are worth at least the sealed price.`}
+              is (value of the cards − sealed price) ÷ sealed price, counting only cards at or above the bulk threshold picked at the top.{mc && ` How often a ${noun.one} beats its price is the share of the simulated ${noun.many} (the same simulation as the chart below) whose cards, at that threshold, are worth at least the sealed price.`}
             </Info></span>
           </div>
         </div>

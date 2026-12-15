@@ -8,10 +8,9 @@ import { money } from '../lib/format';
 interface Props {
   points: { date: string; by: Record<string, number>; bf: boolean }[];
   currency: string;
-  variants: { key: string; cls: string; label: string }[];
-  noun?: string;
+  variants: { key: string; cls: string; name: string }[];
 }
-const { points, currency, variants, noun = 'pack' } = Astro.props;
+const { points, currency, variants } = Astro.props;
 const W = 460, H = 194, L = 46, R = 10, T = 22, B = 30;
 const vals = points.flatMap((p) => variants.map((v) => p.by[v.key]).filter((x) => x != null));
 const vMin = Math.min(...vals), vMax = Math.max(...vals);
@@ -60,13 +59,12 @@ const edgeL = L + wid(dayName(first.date)) + 8, edgeR = W - R - wid(dayName(last
 const xLabels = months.map((d) => ({ d, s: monthName(d) })).filter(({ d, s }) => x(d) - wid(s) / 2 > edgeL && x(d) + wid(s) / 2 < edgeR);
 // The dates of a line that have a value: each gets a dot (the last one larger) with its date and value as the title.
 const withVal = (get: (p: any) => number | undefined) => points.filter((p) => get(p) != null).map((p) => ({ p, v: get(p)! }));
-const name = (v: { key: string; label: string }) => (v.key === '0' ? `Average ${noun} value` : `Sellable value (cards from ${v.label})`);
 const val = (p: any, v: { key: string }) => (p.by[v.key] != null ? money(p.by[v.key], currency) : '–');
 const bfPts = points.filter((p) => p.bf);
 const bfEnd = bfPts.length ? x(bfPts[bfPts.length - 1].date) : 0;
 const desc = `EV on ${points.length} days from ${first.date} to ${last.date}` +
   (bfPts.length ? `, of which ${bfPts.length} reconstructed from MTGJSON's 90-day price file` : '') + '. ' +
-  variants.map((v) => `${name(v)} from ${val(first, v)} to ${val(last, v)}`).join('; ') + '.';
+  variants.map((v) => `${v.name} from ${val(first, v)} to ${val(last, v)}`).join('; ') + '.';
 ---
 <svg class="spark" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={desc}>
   <rect class="plot" x={L} y={T} width={W - L - R} height={H - T - B} />
@@ -98,7 +96,7 @@ const desc = `EV on ${points.length} days from ${first.date} to ${last.date}` +
 </svg>
 <div class="slegend">
   {variants.map((v) => (
-    <span class={v.cls}><svg class="sw" viewBox="0 0 24 8" aria-hidden="true"><line class="sw-full" x1="1" y1="4" x2="23" y2="4" /></svg>{name(v)} <strong>{val(last, v)}</strong></span>
+    <span class={v.cls}><svg class="sw" viewBox="0 0 24 8" aria-hidden="true"><line class="sw-full" x1="1" y1="4" x2="23" y2="4" /></svg><span>{v.name} <strong>{val(last, v)}</strong></span></span>
   ))}
   {bfPts.length > 0 && <span><i class="sw-bf" aria-hidden="true"></i>Reconstructed from past prices (to {bfPts[bfPts.length - 1].date})</span>}
   <span class="muted">Values on {last.date}; chart from {first.date}</span>
