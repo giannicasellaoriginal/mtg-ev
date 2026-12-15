@@ -1141,7 +1141,7 @@ Not kept up to date: where this file and a current DECISIONS file disagree, the 
     simulate these independently, 20,000 each (at most 0.35 points in theory); (B) keep the numbers and state their precision.
     Limit 24 copies: below it the pool's worst case is 0.76 points, measured 0.28 at 12 copies. Found by Quinn (Q-sim-pool).
 
-## Items 95–111 as written (newest first), moved from DECISIONS.md on 2026-12-11
+## Items 95–111 as written (newest first), moved from DECISIONS.md on 2026-12-11; 95, 104, 107 and 108 are above
 
 111. **Shop links (user, 2026-12-11: to check prices while browsing):** names link to the chosen market, in a new
     tab. Card names: Cardmarket product (`mcm` = MTGJSON mcmId) or TCGplayer product (`tcg` = tcgplayerProductId, the
@@ -1166,26 +1166,6 @@ Not kept up to date: where this file and a current DECISIONS file disagree, the 
     €9.50 → €0.21; VOW Theme Booster Red €21.70 → €11.37. ~220 card prices ≥ €0.50 on 2026-12-10.
     Code: `pipeline/products/spikes.py`.
 
-108. **"To check" flag for the user (user, 2026-12-11: "add a debugging error on the website for those types of
-    products … it will always be my role to check what does not check out"):** a temporary debug aid, to be removed
-    later. The pipeline flags a product it cannot explain; the price stays used and every figure stays. First check:
-    `price_above_parts`: on a market, the sealed price is more than **2×** what its contents cost bought separately
-    (its sealed parts' prices + the value of the loose cards not inside those parts), e.g. Bloomburrow Bundle €163
-    vs 9 Play Boosters at €6.63 + €11 of loose cards (2.3×). 38 products (40 market flags) on the full run of
-    2026-12-11 (prices of 12-10). A warned (illiquid) price counts as used for the container and its parts. Data:
-    product `to_check: [{code, market, price, contents_price, ratio, message}]`, index row `to_check: [codes]`,
-    status `counts.to_check` + `to_check: [{id, name, set, codes}]` (Ada). The product page shows a
-    grey "To check" box with one line on why; `/products/` has a "Only products to check" filter. The user does the
-    checking; findings come back as fixes or rulings. More checks can be added under the same flag.
-107. **Illiquid prices are shown and used, with the warning (user, 2026-12-11: "I want the user to be able to look
-    into the prices and still see them in the list … I would not like the return figure to be canceled"):** changes
-    104/105 for `illiquid` only: the price stays `pack_price` (return and chance worth more computed) and carries the
-    amber "No liquid market" warning in lists and on the product page; the "hide unusable" filter (106) still hides
-    these rows. The other rules (`price_under_1`, `price_far_below_value`, `markets_disagree`, `price_below_parts`)
-    still drop the price. Many flagged rows are fine (user). A warned price counts as a used price for
-    `markets_disagree` and `price_below_parts` (checked as a container, and as a part's price): either may still
-    drop it, and its code then replaces the warning (Ada). Data: `pack_price.warning {code, message}`, index row
-    `price_warning: "illiquid"`.
 106. **"Hide products without a usable sealed price" (user, 2026-12-11; Builder, v0.8 round 2):** a checkbox on
     `/products/`, off by default, `&usable=1` in the URL. On the chosen market it hides every product whose sealed
     price is not used (105) **and** every product with no sealed price there (incl. held back and market not shown):
@@ -1200,11 +1180,6 @@ Not kept up to date: where this file and a current DECISIONS file disagree, the 
     market (follows the setting). One warning colour (`--nu*`: text 7.2:1 light, 9.4:1 dark on its background),
     always icon + words; returns keep the accent. Landing tiles never show one: the ranking rule excludes a price not
     used, and `check.mjs` fails a tile that lists one. `list.json` carries the rule's code in place of the price.
-104. **Liquid market (user, 2026-12-11: "a rule for a liquid market, when the cheapest listing is comparable with the
-    price trend"):** a sealed price is used only if the market shows a cheapest current offer (`low`) and it is at most
-    **3×** the price (`price_sanity.MAX_LOW_PER_PRICE`, one constant; the 3 is also in the methodology and /status/
-    texts). Code `illiquid`, both markets, after `price_far_below_value`, before `markets_disagree`; replaces
-    `no_offers`. A cheapest offer far *below* the price is not a rule. Evidence and counts: history 104.
 103. **check.mjs after the speed rule (92; Builder, v0.8 build):** the per-type HTML budgets, row budgets, the 1 KB
     inline-JS and one-script rules are gone; inline scripts are free and any same-origin deferred empty `<script src>`
     is allowed. One loose guard: a page type fails when its largest page is > 2× its baseline in `check.mjs`
@@ -1235,6 +1210,3 @@ Not kept up to date: where this file and a current DECISIONS file disagree, the 
 98. **Workflow (PM3, 2026-12-11):** agents on branches in the main checkout, sequentially (worktree setup and junctions
     cost more than they saved); delete each branch after merging; `scripts/refresh_live.sh`; this file split into
     current rulings (here) and `docs/decisions-history.md`.
-95. **v0.8 sketch (Builder, 2026-12-11):** nav `Products · Methodology`, status in the footer; landing page with type
-    tiles (best 3 returns each); one `/products/` list (type tabs, market, sort, filter, URL holds the view), first
-    view rendered at build, `public/products.js` fetches `/data/list.json` only on change. Detail in the history file.

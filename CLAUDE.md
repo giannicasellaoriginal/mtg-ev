@@ -38,7 +38,7 @@ of every ruling's reasons: open it only to learn why a rule exists. A brief name
 4. **Short comments.** A comment says what and why in ≤ 2 lines, citing "DECISIONS N" for a ruling. No dates, quotes,
    measurements or stories in code: those go to `docs/decisions-history.md`.
 5. **Size limits.** A file over 400 lines or a function over 60: split it by job before adding to it (known
-   offenders: `build_products.py`, `ProductPanel.astro`).
+   offenders, functions: `product._value`, `montecarlo.Simulator.run`).
 6. **Fixed docs.** No new `.md` files without the PM. Rulings: one bullet each in the area's `DECISIONS.md`, edited in
    place; long form in the history file. Trust first: never publish a number we cannot explain.
 7. **Tests per rule.** Each data rule has its test file; fix a test's cause, never loosen it to pass without saying why.

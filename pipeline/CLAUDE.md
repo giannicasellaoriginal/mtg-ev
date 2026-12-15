@@ -24,7 +24,7 @@ Read this, then `pipeline/DECISIONS.md` (data rulings). Output format: `docs/pro
 | `products/composition_words.py` | small text helpers and the plain-text rendering of a composition (DECISIONS 85) |
 | `products/composition_packs.py` | one pack's slots, rarity mix and foil odds from the compiled model |
 | `products/sealed_prices.py` | sealed price per market (Cardmarket guide, tcgcsv); fetches the tcgcsv files |
-| `products/price_sanity.py` | sealed-price rules: not used / warning / to check |
+| `products/price_sanity.py` | sealed-price rules: floor, not used, to check |
 | `products/upcoming.py` | upcoming products: release date, cheapest released printing per card (DECISIONS 121) |
 | `products/official_prices.py` | official prices of upcoming products from `official_prices.csv` store pages (122) |
 | `products/rules.py` | `rules.json`: thresholds and the plain-English label of every published code (DECISIONS 116) |
@@ -43,7 +43,7 @@ Read this, then `pipeline/DECISIONS.md` (data rulings). Output format: `docs/pro
 - Measure a candidate rule before building it (writes nothing): `.venv/Scripts/python.exe pipeline/measure.py --set
   price_sanity.MAX_PRICE_PER_VALUE=4` (sealed-price constants: data branch docs, ~5 s; any other constant revalues
   every product twice from the saved world, ~40 s on 3 workers). No one-off counting scripts.
-- Full run (`--all`, ~30 min, ≤ 3 workers on this PC): only when the brief asks; run it in the background, stop it after.
+- Full run (`--all`, ~40 min, ≤ 3 workers on this PC): only when the brief asks; run it in the background, stop it after.
 - Full live data to inspect: `git show origin/data:products/<id>.json` (extract fields with python, never print it whole).
 
 ## Area rules

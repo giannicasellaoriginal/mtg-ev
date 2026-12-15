@@ -44,8 +44,7 @@ and its long form goes to the history file. Never two versions of a rule.
   (source `token`; it raises neither hidden-market share). Unweighted `variable` contents: equal chances, flagged
   (71, 73, 115).
 - **Figures per bulk threshold (128, user):** "every value number follows the bulk threshold": per market `foil_by`,
-  per slot `cards_by` (expected cards priced ≥ t, same boundary as
-  `sellable_by`); 0 = the figure today.
+  per slot `cards_by` (expected cards priced ≥ t, same boundary as `sellable_by`).
 - **Distributions per bulk threshold (119):** the same simulated draws give the sellable value's median, p10–p90,
   histogram (one log scale for thresholds 1, 2, 5; draws worth 0 apart), chance worth more than each reference and
   share worth more than the price at every threshold; threshold 0 is the full value's, unchanged.
@@ -60,11 +59,11 @@ and its long form goes to the history file. Never two versions of a rule.
 - **Source:** Cardmarket guide trend by `mcmId`; TCGplayer Market Price via tcgcsv (61).
 - **Not used** (struck through, reason shown, no return; card value unchanged), in order: `price_under_1`;
   `price_far_below_value` (cards ≥ 10× the price); `no_offer` (no cheapest current offer on the market, 123);
-  `markets_disagree` (markets > 10× apart: neither used; also checked against a `no_offer` or `illiquid` price, which
+  `markets_disagree` (markets > 10× apart: neither used; also checked against a `no_offer` price, which
   it replaces); `price_below_parts` (under half its sealed parts and under its card value) (87, 90, 97).
 - **Floor (124, user):** a market's sealed price is "never lower than the cheapest listing, no exceptions": raised to
   the market's cheapest current offer (`low`) first (`price_sanity.lift`), every rule then judges the raised price;
-  nothing marks the lift in the data. Replaces 107's `illiquid` warning (gone).
+  nothing marks the lift in the data.
 - **To check (108):** a temporary debug flag for the user, figures unchanged. `price_above_parts`: sealed price > 2×
   its contents bought separately. `price_far_above_value`: a used price > 5× the card value; `markets_apart`: both
   used prices 2–10× apart (114). Data: product `to_check`, index `to_check`, status `to_check`. New checks go here.
@@ -75,14 +74,12 @@ and its long form goes to the history file. Never two versions of a rule.
 ## Upcoming products
 - **Upcoming (121):** release date (the product's own, else its set's) after the build date (`products/upcoming.py`);
   **just released (U4):** released on or after `upcoming.JUST_RELEASED_SINCE` (2026-12-15) and neither market has a
-  usable sealed price (`pack_price` after the not-used rules; a warned price counts), judged on its normal valuation.
+  usable sealed price (`pack_price` after the not-used rules), judged on its normal valuation.
   No time limit. Both stay on the upcoming page (`upcoming.stage`) and are valued as below; the first usable price
-  makes it a normal product. The parts rule (97) runs after the move: none in scope today (22 older products lose
-  every price to it).
+  makes it a normal product.
   With card contents: each card at the cheapest released printing of the same card (oracle id) on that market, any
   set and finish, never converted; none → 0 (`new` if no released printing). Printing released = set released and,
   if decks list it, one of them released. No sealed market price, never held back; without contents: index row only.
-  Without contents, listed while on the page.
 - **Official price (122):** `pipeline/official_prices.csv` rows, store page JSON-LD offer read once a day while
   upcoming; USD → TCGplayer, EUR → Cardmarket, else none; return = (value − official) ÷ official at every bulk
   threshold (`return_by`). Each row's pages are the product's store links (`upcoming.store`), read or not (U4).
@@ -113,5 +110,4 @@ and its long form goes to the history file. Never two versions of a rule.
 ## Sources and terms
 - Cardmarket's terms ask for written agreement; the user chose to proceed while the site has no traffic; remove its
   output if Cardmarket objects (46). tcgcsv: the project's User-Agent, ≥ 100 ms between requests, every file once
-  per build (a build per source update, 120) (61, 77).
-  MTGJSON credited (18).
+  per build (61, 77). MTGJSON credited (18).

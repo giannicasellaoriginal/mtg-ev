@@ -136,7 +136,7 @@ def check_parts(items: dict) -> dict:
 
 def check_above_parts(items: dict) -> dict:
     """DECISIONS 108, the "to check" flag (a debug aid; no price changes). items: product id -> {"name", "parts":
-    [(count, part id)], "prices": market -> the price finally used (after every rule, a warned price included) or None,
+    [(count, part id)], "prices": market -> the price finally used (after every rule) or None,
     "values": market -> the cards' value}. -> product id -> [to_check entry] for each market where the price is more
     than MAX_PARTS_RATIO times what its contents cost bought separately: every sealed part at its used price, plus the
     cards not inside those parts at their value (product value - the parts' values, at least 0)."""

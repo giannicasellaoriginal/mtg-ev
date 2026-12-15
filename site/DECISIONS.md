@@ -22,12 +22,12 @@ and its long form goes to the history file. Never two versions of a rule.
   `/products/` list (opens on All; tabs, sort, filter; URL holds the view; first view static, `scripts/list.ts`
   fetches `/data/list.json` on change); product pages `/p/<id>/`; plain set pages `/s/<set>/`; methodology; status.
   `/sets/` and `/rank/` are removed, with 301 redirects (93, 95, 100).
-- **One search box:** the header's (home: in the page). It suggests products and sets, each with its type and set, and the arrow keys move through them; on `/products/` and
-  `/upcoming/` it filters the list instead (`?q=`). The sentence above the list and the sort control
+- **One search box:** the header's (home: in the page). It suggests products and sets, each with its type and set; the arrow keys
+  move through them. On `/products/` and `/upcoming/` it filters the list instead (`?q=`).
+- **Words of the list:** the sentence above it and the sort control
   ("Price: low to high ⇅": the direction in force; choosing it again flips it) have their words in `lib/listrow.ts`.
 - Lists use one row everywhere: name · set · sealed · value · return + value-vs-price bar (83). At ≤ 600 px the same table, by CSS only,
   is two lines a row: name and return, then set, "Sealed …", "Value …" and badges; never a horizontal scroll. The list's controls are there one row each, scrolling sideways with a faded edge, so the first result is at most ~450 px down.
-  The setting's open panel is a row of the header: it pushes the page down, it never covers the title.
 - **Set page order:** per type group: priced products, cheapest first; then price not used, no price, not shown; A–Z (83).
 - A `deck_box` named "Case" or "Display" is listed with Boxes & cases (102).
 
@@ -35,7 +35,7 @@ and its long form goes to the history file. Never two versions of a rule.
 - **Site-wide setting:** market and bulk threshold as header radio buttons; CSS `:has()` shows one market (`.mk-<k>`)
   and one threshold (`.bk-<t>`); every variant is in the HTML. Choice stored in localStorage `mtgev` (nothing sent);
   defaults Cardmarket / 0; `?mkt=` wins on `/products/` (99, 100). At ≤ 600 px the header is two rows and the radios are behind a
-  button that shows the choice (a `<details>`, works without JS).
+  button that shows the choice (a `<details>`, works without JS); its open panel pushes the page down, never covers the title.
 - **Lists at a threshold:** return from index `value` / `sellable_1|2|5`; ranking eligibility (sealed price and value
   ≥ 1) uses the full value, so only the order changes with the threshold (86, 101).
 - **Every value figure follows the threshold (128):** also foil value, top-10 weight (the same 10 cards, those under it add 0), slot cards and
@@ -50,8 +50,8 @@ and its long form goes to the history file. Never two versions of a rule.
   usual minimum of 1), so it is not pushed to the bottom; home tiles, rank lines and medians use real returns only, and the home page never shows an unusable price (checked).
 - **"Hide products without a usable sealed price"** checkbox, ticked from the start on `/products/` (user), not on
   `/upcoming/` (no market price yet); `&usable=0` shows all. Tab counts follow it; the sentence says how many are hidden, with "Show them" (106).
-- **To check (108):** grey "To check" box on product pages (each code's label and why from `rules.json`); tab "To check" with its ⓘ on `/products/` (below).
-- **Quick tabs (117):** "Main boosters", "Secret Lair" (rules.json `groups`) and "To check" are the first tabs of `/products/`, in a
+- **To check (108):** grey "To check" box on product pages (each code's label and why from `rules.json`).
+- **Quick tabs (117):** "Main boosters", "Secret Lair" (rules.json `groups`) and "To check" (with its ⓘ) are the first tabs of `/products/`, in a
   "Quick" row apart from the "Type" row, each
   one tab at a time like a type (`?type=main|secret_lair|to_check`; old `?group=`, `?tocheck=1` open the same tab); list.json `quick`
   + a bit per row. Home: Main boosters tile first, linking to its tab.

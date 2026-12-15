@@ -55,7 +55,7 @@ reference's choice is given.
   assert n = `totalWeight` and refuse otherwise. The linear formula then gives the same mean, but Monte Carlo
   must not sample from a fixed sheet.
 
-## Q-balanceColors (Open, low impact)
+## Q-balanceColors (Decided: not modelled, noted on the page)
 
 - Data: 169 sheets, for example the CHK, ONS, M10 and KLD `common` sheets and MH2 `commonWithShowcase`. MTGJSON gives no
   algorithm for it. The live CHK model ignores it.
@@ -100,7 +100,7 @@ reference's choice is given.
   booster type on its own. Skip `*-arena` and `mtgo` entirely. A prerelease kit's EV covers only its cards and packs;
   the dated promo is usually in `other` (= 0) and should be flagged as such.
 
-## Q-finish. Foil and etched finishes (Open: the biggest data problem found)
+## Q-finish. Foil and etched finishes (Decided, DECISIONS 69, 112, 120)
 
 - Data: a sheet has only `foil: true/false`. Etched is told apart only by the **sheet name** (29 sheets contain
   "etched") and by the card's `finishes`. 851 card entries sit on foil sheets without "etched" in the name, on cards that exist as
@@ -127,7 +127,7 @@ reference's choice is given.
   same finish, since it's the same physical card. Never count both faces. Normalise a sheet that lists both faces of
   one card to one entry, and log it.
 
-## Q-missing. Missing prices (Decided for the EV; Open for display)
+## Q-missing. Missing prices (Decided, DECISIONS 52, 70, 112)
 
 - Spec rule: missing, zero, negative or NaN → 0, and count it. Golden values report `unpriced` (distinct card+finish)
   and `expected_unpriced_copies` per product and market.
@@ -145,7 +145,7 @@ reference's choice is given.
   **Recommend:** show the unpriced list per market (as CHK does), and flag the market when unpriced cards
   probably carry value, judged by the other market's price.
 
-## Q-deck. What a deck's `contents` point to (Open: one decision)
+## Q-deck. What a deck's `contents` point to (Decided, DECISIONS 71, 115)
 
 - `contents.deck` = `{set, name}`, looked up by **name** in that set's `decks` list. Names are unique within the
   pilot sets, but the engine should assert uniqueness. A deck has boards `commander`, `displayCommander`, `mainBoard`,
@@ -172,7 +172,7 @@ reference's choice is given.
 - Gap: the SLD Sol Ring promo has no `mcmId`, so it has no Cardmarket sealed price. Show "no market price"; never
   borrow the other market's.
 
-## Q-scope. Which products to value (Open)
+## Q-scope. Which products to value (Decided, DECISIONS 74, 77)
 
 - `sealedProduct` items whose contents tree ends only in `other`, MTGO redemptions (`subtype: mtgo_redemption`, `deck`-based but online), or
   `card` promos (most SLD `box_set` entries with only `card` are single-card promos like the Sol Ring) are valid
