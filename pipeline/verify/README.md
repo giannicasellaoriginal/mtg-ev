@@ -11,7 +11,9 @@ tcgcsv fetched 2026-12-10.
 | `reference.py` | analytic EV per product and market (k draws from a sheet without `allowDuplicates` = successive weighted draws without replacement, exact inclusion probabilities, DECISIONS 80); `--write` regenerates `golden.json` |
 | `montecarlo.py` | separately written pack simulator (second check) |
 | `handcheck.py` → `HANDCHECK.md` | per-sheet paper arithmetic for CHK and M10 |
-| `analysis.py` | sensitivity numbers quoted in `QUESTIONS.md` |
+| `sample_check.py` | checks any engine output (card prices, values and figures at every threshold, dates, `pack_era`) on the live inputs |
+| `market_prices.py` | card prices from each market's own file by the rulings (DECISIONS 113, 120, 125-127), used by `sample_check.py` |
+| `sample_sim.py` | numpy simulation of whole products, used by `sample_check.py` |
 | `QUESTIONS.md` | modelling questions + recommended rules: the spec for the engine writer |
 
 Run the tests: `.venv/Scripts/python.exe -m pytest pipeline/verify -q` (the repo's `pytest.ini` points at `pipeline/tests`,

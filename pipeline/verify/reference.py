@@ -3,7 +3,7 @@
 Plain Python, no numpy. Reads only fixtures/inputs.json (see build_fixtures.py). Does not import or read the
 production engine. Every modelling choice is a named rule here and is discussed in QUESTIONS.md.
 
-EV at full price: every card at its MTGJSON retail price, a missing price counts as 0.
+EV at full price. The golden pilots use the fixture's frozen prices; sample_check.py passes the markets' own.
 
     python pipeline/verify/reference.py            # prints the table
     python pipeline/verify/reference.py --write    # also rewrites golden.json
@@ -22,13 +22,9 @@ MARKETS = ("cardmarket", "tcgplayer")
 CURRENCY = {"cardmarket": "EUR", "tcgplayer": "USD"}
 
 # --- rules (see QUESTIONS.md) -------------------------------------------------------------------
-FACE_FALLBACK = True       # Q-faces: a face with no price takes the price of another face of the same card
-ETCHED_FALLBACK = False    # Q-finish: an etched card with no etched price is NOT given its foil price
-INCLUDE_DISPLAY_COMMANDER = True   # Q-deck: displayCommander is a physical card in the box
-INCLUDE_DECK_TOKENS = False        # Q-deck: deck token lists are not counted (none in the pilot)
+DECK_BOARDS = ("commander", "mainBoard", "sideBoard", "planes", "schemes", "displayCommander", "tokens")  # 71, 115
 CROSS_MARKET_FILL = True   # DECISIONS 52/70: missing price -> other market's price x ECB, rounded to the cent
-SUCCESSIVE = True          # PM ruling 2026-12-10: k draws from one sheet without allowDuplicates are successive weighted
-                           # draws without replacement (each draw proportional to weight among cards not yet drawn)
+SUCCESSIVE = True          # DECISIONS 80: successive weighted draws without replacement, unless allowDuplicates
 HIDE_SHARE = 0.10          # DECISIONS 70: a market is not shown when its unpriced value share exceeds 10%
 
 
@@ -44,6 +40,8 @@ class Pricer:
     2. else the other market's price for the same card and finish, converted at the ECB rate (USD per EUR) and
        rounded to the cent - recorded in `filled` with its value;
     3. else None (= 0, recorded by the caller as unpriced).
+    Any price is raised to the market's cheapest listing in F["floors"] (if given) and is then its own (DECISIONS 125);
+    F["borrowed"] = own prices rule 113 took from the other market, which count as filled.
     """
 
     def __init__(self, F, market):
@@ -56,11 +54,9 @@ class Pricer:
         return self.F["prices"].get(uuid, {}).get(market or self.market, {}).get(finish)
 
     def own(self, uuid, finish, market=None):
-        """Price in one market only (face rule applied), or None."""
+        """Price in one market only (face rule and floor applied), or None."""
         p = self.raw(uuid, finish, market)
-        if p is None and ETCHED_FALLBACK and finish == "etched":
-            p = self.raw(uuid, "foil", market)
-        if p is None and FACE_FALLBACK:
+        if p is None:
             for other in self.F["cards"].get(uuid, {}).get("otherFaceIds", []):
                 q = self.raw(other, finish, market)
                 if q is not None:
@@ -69,11 +65,16 @@ class Pricer:
                     break
         if p is not None and not p > 0:      # NaN, 0 or negative -> missing
             p = None
-        return p
+        return p and self.raised(p, uuid, finish, market)
+
+    def raised(self, p, uuid, finish, market=None):
+        return max(p, self.F.get("floors", {}).get(uuid, {}).get(market or self.market, {}).get(finish) or 0)
 
     def price(self, uuid, finish):
         """Return (price or None), with the cross-market fill."""
         p = self.own(uuid, finish)
+        if p is not None and (uuid, self.market, finish) in self.F.get("borrowed", ()):
+            self.filled[(uuid, finish)] = p
         if p is None and CROSS_MARKET_FILL and self.rate:
             other = "tcgplayer" if self.market == "cardmarket" else "cardmarket"
             q = self.own(uuid, finish, other)
@@ -82,6 +83,8 @@ class Pricer:
                 p = round(conv, 2)
                 if not p > 0:
                     p = None
+                elif self.raised(p, uuid, finish) > p:
+                    p = self.raised(p, uuid, finish)
                 else:
                     self.filled[(uuid, finish)] = p
         return p
@@ -131,23 +134,30 @@ class Result:
         self.ev = 0.0
         self.filled_value = 0.0
         self.unpriced = set()
-        self.reachable = set()
+        self.lines = Counter()     # (slot, uuid, finish) -> expected copies; slot = "SET/code:sheet", board or "card"
         self.exp_unpriced_copies = 0.0
+        self.exp_copies = self.exp_missing_copies = 0.0      # missing: no price in either market, tokens apart (115)
         self.flags = []
 
     def add(self, other, k):
         self.ev += k * other.ev
         self.filled_value += k * other.filled_value
         self.exp_unpriced_copies += k * other.exp_unpriced_copies
+        self.exp_copies += k * other.exp_copies
+        self.exp_missing_copies += k * other.exp_missing_copies
         self.unpriced |= other.unpriced
-        self.reachable |= other.reachable
+        for line, copies in other.lines.items():
+            self.lines[line] += k * copies
         self.flags += [f for f in other.flags if f not in self.flags]
 
-    def take(self, pricer, uuid, finish, k):
+    def take(self, pricer, uuid, finish, k, slot):
         """Add k expected copies of (uuid, finish)."""
-        self.reachable.add((uuid, finish))
+        self.lines[slot, uuid, finish] += k
         p = pricer.price(uuid, finish)
-        if pricer.own(uuid, finish) is None:
+        self.exp_copies += k
+        if p is None and uuid not in pricer.F.get("tokens", ()):
+            self.exp_missing_copies += k
+        if p is None or (uuid, finish) in pricer.filled:
             self.unpriced.add((uuid, finish))
             self.exp_unpriced_copies += k
             self.filled_value += k * (p or 0.0)
@@ -156,6 +166,12 @@ class Result:
     @property
     def unpriced_value_share(self):
         return self.filled_value / self.ev if self.ev > 0 else 0.0
+
+    @property
+    def shown(self):
+        """DECISIONS 70, 112."""
+        missing = self.exp_missing_copies / self.exp_copies if self.exp_copies else 0.0
+        return self.ev > 0 and self.unpriced_value_share <= HIDE_SHARE and missing <= HIDE_SHARE
 
 
 def inclusion_probabilities(weights, k):
@@ -258,7 +274,7 @@ def pack_ev(F, key, market, pricer=None):
     for (s, u), ec in expected_copies(booster).items():
         sh = booster["sheets"][s]
         fin = sheet_finish(s, sh, F["cards"][u])
-        r.take(pricer, u, fin, float(ec))
+        r.take(pricer, u, fin, float(ec), f"{key}:{s}")
     if any(sh.get("balanceColors") for sh in booster["sheets"].values()):
         r.flags.append("balanceColors ignored (mean unaffected)")
     if any(sh.get("allowDuplicates") for sh in booster["sheets"].values()):
@@ -271,20 +287,13 @@ def pack_ev(F, key, market, pricer=None):
 
 def deck_ev(F, key, market, pricer):
     dk = F["decks"][key]
-    boards = ["commander", "mainBoard", "sideBoard", "planes", "schemes"]
-    if INCLUDE_DISPLAY_COMMANDER:
-        boards.append("displayCommander")
-    if INCLUDE_DECK_TOKENS:
-        boards.append("tokens")
     r = Result()
-    for b in boards:
+    for b in DECK_BOARDS:
         for e in dk.get(b, []):
             fin = deck_entry_finish(e)
-            r.take(pricer, e["uuid"], fin, e["count"])
+            r.take(pricer, e["uuid"], fin, e["count"], b)
     if dk.get("displayCommander"):
-        r.flags.append("deck has displayCommander (%s)" % ("counted" if INCLUDE_DISPLAY_COMMANDER else "not counted"))
-    if dk.get("tokens") and not INCLUDE_DECK_TOKENS:
-        r.flags.append("deck tokens valued 0")
+        r.flags.append("deck has displayCommander (counted)")
     return r
 
 
@@ -301,7 +310,7 @@ def contents_ev(F, contents, market, pricer, depth=0):
                 r.add(deck_ev(F, f"{it['set'].upper()}/{it['name']}", market, pricer), it.get("count", 1))
             elif kind == "card":
                 fin = card_item_finish(it)
-                r.take(pricer, it["uuid"], fin, it.get("count", 1))
+                r.take(pricer, it["uuid"], fin, it.get("count", 1), "card")
             elif kind == "variable":
                 cfgs = it["configs"]
                 ps = []
@@ -350,12 +359,12 @@ def compute_all(F=None):
                 "currency": CURRENCY[m],
                 "ev_full": round(r.ev, 6),
                 "unpriced": len(r.unpriced),
-                "reachable": len(r.reachable),
+                "reachable": len({line[1:] for line in r.lines}),
                 "expected_unpriced_copies": round(r.exp_unpriced_copies, 6),
                 "face_fallbacks": len(pr.face_fallbacks),
                 "sealed_price": sealed_price(F, uuid, m),
                 "unpriced_value_share": round(r.unpriced_value_share, 6),
-                "shown": r.unpriced_value_share <= HIDE_SHARE,
+                "shown": r.shown,
             }
             row["flags"] = sorted(set(r.flags))
         out[pid] = row
@@ -373,14 +382,12 @@ def main():
               f"{t['unpriced_value_share']:.3f}" + ("" if c["shown"] and t["shown"] else "  HIDDEN"))
     if "--write" in sys.argv:
         golden = {"snapshot": F["snapshot"], "rules": {
-            "FACE_FALLBACK": FACE_FALLBACK, "ETCHED_FALLBACK": ETCHED_FALLBACK,
-            "INCLUDE_DISPLAY_COMMANDER": INCLUDE_DISPLAY_COMMANDER, "INCLUDE_DECK_TOKENS": INCLUDE_DECK_TOKENS,
             "CROSS_MARKET_FILL": CROSS_MARKET_FILL, "SUCCESSIVE": SUCCESSIVE, "HIDE_SHARE": HIDE_SHARE,
             "ecb_usd_per_eur": F["snapshot"].get("ecb_usd_per_eur"),
             "missing_price": "this market's price, else the other market's x ECB rounded to the cent, else 0",
             "unpriced": "count of reachable (card, finish) with no price in this market",
             "unpriced_value_share": "value of this market's unpriced cards at the other market's converted price / EV",
-            "shown": "unpriced_value_share <= HIDE_SHARE",
+            "shown": "value > 0, unpriced_value_share and share of cards priced nowhere <= HIDE_SHARE",
             "finish": "etched if sheet name contains 'etched' or card finishes have etched but not foil; else foil/normal",
             "sheet_draws": "k draws from a sheet without allowDuplicates = successive weighted draws without replacement (exact inclusion probabilities); allowDuplicates, equal weights, fixed: k*w/W"},
             "products": res}

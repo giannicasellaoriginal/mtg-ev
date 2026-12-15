@@ -11,9 +11,9 @@ outputs only (`data/out/`, or `git show origin/data:<path>` for the full data).
 | `golden.json`, `fixtures/inputs.json` | the 14 golden pilots and the offline fixture they are computed from |
 | `build_fixtures.py` | rebuilds the fixture from `pipeline/cache/` (rarely) |
 | `montecarlo.py`, `handcheck.py` | second, separate checks (simulation; per-sheet arithmetic) |
-| `sample_check.py` | random-sample check of the engine's output against `reference.py` |
-| `test_reference.py`, `test_composition_reference.py` | run with the main pytest suite |
-| `README.md` | file details. `QUESTIONS.md`, `HANDCHECK.md`, `SAMPLE_*.md`: past reports; open only if the brief cites them |
+| `sample_check.py` | checks an engine output (`--out DIR`, run it first) on live inputs; helpers `market_prices.py`, `sample_sim.py` |
+| `test_reference.py`, `test_composition_reference.py`, `test_market_prices.py` | run with the main pytest suite |
+| `README.md` | file details. `QUESTIONS.md`, `HANDCHECK.md`: past reports; open only if the brief cites them |
 
 ## Work loop
 - `.venv/Scripts/python.exe -m pytest -q pipeline/verify` (seconds).
