@@ -7,7 +7,7 @@ All value tables (both markets x full / sellable at 1, 2, 5) are evaluated on th
 - otherwise draws without replacement by successive weighted sampling (= Efraimidis-Spirakis): draw with
   replacement and redraw any position that repeats an earlier card of the same row
 - composites: `count` copies of a random part come from one pool of simulated copies, each pool row used exactly
-  `count` times (DECISIONS 77); `variable` picks one option per product
+  `count` times (DECISIONS 77), or from COPIES_ALONE copies on are all simulated (131); `variable` picks one option
 - every node returns its totals and the variance of their mean, so the 4-standard-error check stays exact
 """
 
@@ -18,6 +18,10 @@ import numpy as np
 from .model import Fixed, Group, Pack, Variable, has_random
 
 N = 100_000
+# A pool of N packs holds only about N / M independent products of M packs, so shares of large ones were off by up to
+# 2 points: from COPIES_ALONE copies of a part on, N_ALONE products are simulated with every copy drawn (DECISIONS 131).
+COPIES_ALONE = 24
+N_ALONE = 20_000
 SEED = 20041001
 
 
@@ -75,7 +79,7 @@ class SheetSampler:
         return picks
 
 
-BATCH_ROWS = 1_000_000
+BATCH_ROWS = 20_000   # small enough for the processor cache
 # Pooled copies (DECISIONS 77): a product holding cnt copies of a random part takes them from one pool of n simulated
 # copies (nested: a case's 6 boxes from a pool of boxes whose 36 packs come from a pool of packs). With M copies of a
 # part per product (216 packs in a case), two of them coincide with chance about M^2 / 2n, which inflates the
@@ -94,6 +98,15 @@ def max_cards(node) -> float:
     return float(sum(c for _, _, c in node.entries))
 
 
+def most_copies(node, copies: int = 1) -> int:
+    """Most copies of one random part in a product (a case of 6 boxes of 36 packs: 216)."""
+    if isinstance(node, Variable):
+        return max((most_copies(c, copies) for _, c in node.options), default=1)
+    if isinstance(node, Group):
+        return max((most_copies(c, copies * cnt) for cnt, _, c in node.items if has_random(c)), default=1)
+    return copies
+
+
 class _RowGather:
     def __init__(self, a: np.ndarray):
         self.a = a
@@ -107,7 +120,7 @@ class _RowGather:
 class Simulator:
     """Totals are kept as (n, T) so one card's T values are contiguous when gathered."""
 
-    def __init__(self, V: np.ndarray, kidx: dict, rng, tree):
+    def __init__(self, V: np.ndarray, kidx: dict, rng, tree, pooled: bool = True):
         # Prices are whole cents (MTGJSON prices and converted prices are rounded to the cent): simulate in integer
         # cents, which is exact and halves the memory traffic. Otherwise fall back to float64.
         # int32 when no product total can overflow it (max cents x max cards < 2^31), else int64.
@@ -118,7 +131,7 @@ class Simulator:
         Vs = cents.astype(self.dtype) if self.scale == 100.0 else V
         self.Vt = np.ascontiguousarray(Vs.T)          # (K, T)
         self.T = V.shape[0]
-        self.kidx, self.rng = kidx, rng
+        self.kidx, self.rng, self.pooled = kidx, rng, pooled
         self._sheet_cache: dict = {}
 
     def const(self, node) -> np.ndarray:
@@ -155,7 +168,7 @@ class Simulator:
                     tot += cnt * self.const(child)[None, :]
                     continue
                 m = copies * cnt
-                if cnt > 1 and n >= POOL_MIN_ROWS_PER_COPY * (m - 1):
+                if self.pooled and cnt > 1 and n >= POOL_MIN_ROWS_PER_COPY * (m - 1):
                     # pooled copies: simulate n copies once and give every product cnt of them, through cnt random
                     # permutations of the pool. Every pool row is used exactly cnt times, so the item's mean is
                     # exactly cnt x the pool's mean: v = cnt^2 x v_pool, and the z-check stays exact.
@@ -226,9 +239,11 @@ class Simulator:
 
 
 def simulate(tree, V: np.ndarray, kidx: dict, n: int = N, seed: int = SEED) -> tuple[np.ndarray, np.ndarray]:
-    """-> ((T, n) totals: row t = value table t of each simulated product, (T,) standard errors of their means)."""
-    sim = Simulator(V, kidx, np.random.default_rng(seed), tree)
-    tot, v = sim.run(tree, n)
+    """-> ((T, n) totals: row t = value table t of each simulated product, (T,) standard errors of their means);
+    at most N_ALONE products when they hold COPIES_ALONE copies of a part or more."""
+    alone = most_copies(tree) >= COPIES_ALONE
+    sim = Simulator(V, kidx, np.random.default_rng(seed), tree, pooled=not alone)
+    tot, v = sim.run(tree, min(n, N_ALONE) if alone else n)
     out, se = tot.T, np.sqrt(v)
     return (out / sim.scale, se / sim.scale) if sim.scale != 1.0 else (out, se)
 

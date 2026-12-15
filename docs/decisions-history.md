@@ -1,4 +1,4 @@
-# Decisions history (items 1–129)
+# Decisions history (items 1–131)
 
 The full record, oldest first, as written at the time. Item numbers are stable; code cites them as "DECISIONS N". Current rulings: `pipeline/DECISIONS.md` (data) and `site/DECISIONS.md` (site). Read this file only to learn why a ruling exists.
 Not kept up to date: where this file and a current DECISIONS file disagree, the current one wins.
@@ -1132,6 +1132,14 @@ Not kept up to date: where this file and a current DECISIONS file disagree, the 
 130. **Short methodology (user: no human would read the old page).** About 6,500 words in 27 sections, with CHK as a
     worked example, became six sections of at most 900 words; the maths and edge cases moved to `docs/methodology.md`,
     what other docs already said was deleted. Ids went from 35 to 6, so badges and tips must explain their own case.
+131. **Products with many packs are simulated pack by pack (user, 15 Dec, option A).** 77 took a case's packs from one pool
+    of 100,000 and only checked the spread of a single case; the cases share the pool, so a share (worth more than the price)
+    had the precision of about 100,000 / M cases. Measured with 12 seeds against 120,000 independent cases:
+    bro-collector-booster-box-case (72 packs, TCGplayer) published 1.74%, independent 2.28%, spread between seeds 0.26 points;
+    woe-draft-booster-box-case (216) 1.84 points; trk-collector-booster-box-master-case (432) 18.19% against 15.80%, 1.80 points.
+    One seed of 12 failed the z-check at z = -17.8 (probably a jackpot card its pool never drew). No bias: the seeds' average agrees. Options: (A)
+    simulate these independently, 20,000 each (at most 0.35 points in theory); (B) keep the numbers and state their precision.
+    Limit 24 copies: below it the pool's worst case is 0.76 points, measured 0.28 at 12 copies. Found by Quinn (Q-sim-pool).
 
 ## Items 95–111 as written (newest first), moved from DECISIONS.md on 2026-12-11
 

@@ -3,13 +3,16 @@
 // GitHub. Each section's id is a target of the ⓘ tips (DECISIONS 130).
 import Base from '../layouts/Base.astro';
 import '../styles/prose.css';
-import { count } from '../lib/format';
+import { count, fxText } from '../lib/format';
 import { REPO } from '../lib/links.js';
+import { statusAll } from '../lib/products';
 import { BULK_CHOICES, th } from '../lib/rules';
 
 const DETAIL = `${REPO}/blob/main/docs/methodology.md`;
 const bulk = `${BULK_CHOICES.slice(0, -1).join(', ')} or ${BULK_CHOICES[BULK_CHOICES.length - 1]}`;
 const through: string = (() => { try { return th('pack_eras.MAPPED_THROUGH').slice(0, 4); } catch { return ''; } })(); // absent in older data: no year
+const fx = fxText(statusAll?.fx);
+const alone = (() => { try { return [th('montecarlo.N_ALONE'), th('montecarlo.COPIES_ALONE')]; } catch { return null; } })(); // absent in older data
 ---
 <Base
   title="Methodology – mtg-ev"
@@ -41,7 +44,7 @@ const through: string = (() => { try { return th('pack_eras.MAPPED_THROUGH').sli
     <p><strong>Too low.</strong> No price goes under the cheapest listing: you couldn't buy for less. One exception: we ignore
       a Cardmarket card listing far above recent sales, as it is not a real offer.</p>
     <p><strong>Missing.</strong> A card with no price on one market takes the other market's price, converted at the European
-      Central Bank rate. With no price on either, it counts as 0. A sealed price is never borrowed from the other market.</p>
+      Central Bank rate{fx && `: ${fx.replace('European Central Bank, ', '')}`}. With no price on either, it counts as 0. A sealed price is never borrowed from the other market.</p>
     <p><strong>Updates.</strong> We look for new prices every hour. Each market usually has new ones once a day, and every
       product page shows their date.</p>
 
@@ -57,7 +60,7 @@ const through: string = (() => { try { return th('pack_eras.MAPPED_THROUGH').sli
 
     <h2 id="simulation">Simulated packs</h2>
     <p>The average is calculated exactly, but no single pack is average. To show the spread, we simulate opening
-      {' '}{count(th('montecarlo.N'))} copies of every product with random contents.</p>
+      {' '}{count(th('montecarlo.N'))} copies of every product with random contents{alone && ` (${count(alone[0])} of a product with ${alone[1]} packs or more)`}.</p>
     <ul>
       <li><strong>Typical pack:</strong> half the packs are worth less, half more.</li>
       <li><strong>Most packs:</strong> the range that holds the middle 8 out of 10.</li>

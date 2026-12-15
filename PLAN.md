@@ -37,6 +37,11 @@ H1 queued daily runs take the branch's tip (two runs back to back on `main` both
 13,357 → 4,530 files, guard 650 MB); H4 text repair removed, addresses in `lib/links.js`; H3 list rules written once in
 `lib/listrow.ts` (old and new lists compared in 2,913 views: 0 differences).
 Left: around 19 Dec, measure how much the site grows per day (546 MB on 15 Dec, "Site check" log).
+### Site review by antigravity (15 Dec), checked on the live site. Branch `case-chances`, waiting for the user's OK to merge
+Done there: home counts (said 0), phone setting panel, search arrow keys, label contrast, chart labels, exchange rate on
+/methodology/; with DECISIONS 131 (chances of large cases). Rejected: filter bars (they scroll), hidden variants (instant switch,
+33 KB a page), cancelled search request (not reproduced). Later: own purchase price and fees on a product page (no custom
+bulk value). User's call: a warning on old or rarely traded products (the `illiquid` one was removed).
 ### Only when its trigger comes
 - **Third price source:** first a rule 8 proposal (which source, currency, how a missing price converts, "markets disagree"
   with three). Then a market table in the pipeline and market-keyed site rows. Mind the page size: a market adds a panel ×
@@ -115,7 +120,4 @@ Dropped (user): odd products leading lists, struck returns ranking (old D8, D10 
 ## Known issues
 - `rules.json`: the `price_below_parts` "why" leaves out that the price must also be under the cards' value (pipeline text).
 - TCGplayer: the "cards without a price" count and its tip also include cards whose too-high price was replaced (113).
-- Simulated chances of large cases (Quinn, `verify/QUESTIONS.md` Q-sim-pool): bro-collector-booster-box-case on TCGplayer says
-  1.74% "worth more than the price", Quinn's own runs 2.1-2.3%; the average value agrees. Cause to confirm (pooled draws?).
-- Search dropdown does not match set codes ("MKM" finds no products there; /products/?q= does).
 - Cloudflare caps the site at 20,000 files (4,530) and our own guard at 650 MB (546).

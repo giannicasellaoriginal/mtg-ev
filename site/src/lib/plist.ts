@@ -36,7 +36,7 @@ export const groupKey = (r: Row) => GROUPS[r.group].key;
 export const inQuick = (r: Row, q: string) => (q === 'to_check' ? r.toCheck : r.groups.includes(q));
 // A tab's rows: a product type, a quick tab or all.
 export const inType = (r: Row, t: string) => t === 'all' || groupKey(r) === t || inQuick(r, t);
-export const typeCount = (t: string) => listRows().filter((r) => inType(r, t)).length;
+export const typeCount = (t: string) => listRows(false).filter((r) => inType(r, t)).length;
 // A sealed price in use on the market: what "Hide products without a usable sealed price" keeps (DECISIONS 106).
 export const usable = (r: Row, k: string) => fig(r, k)?.price != null;
 export const typeHref = (t: string, k = 'cardmarket') => `/products/?type=${t}${k === 'cardmarket' ? '' : `&mkt=${MK[k]}`}`;

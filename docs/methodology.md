@@ -43,8 +43,9 @@ Products with a random part are opened `montecarlo.N` times with the fixed seed 
 - Each pack draws a layout by its weight, then cards from each sheet, without repeats unless the sheet allows them.
 - The same simulated copies are valued in both markets and at every bulk threshold, so those figures compare like with
   like.
-- A box of many packs takes them from one pool of simulated packs, each used equally often. This is done only when it
-  changes the spread by a negligible amount; otherwise every pack is simulated on its own.
+- A product with fewer than `montecarlo.COPIES_ALONE` copies of a pack takes them from one pool of simulated packs, each
+  used equally often, when that changes the spread by a negligible amount. One with more is opened
+  `montecarlo.N_ALONE` times with every pack simulated on its own: a shared pool made its chances less precise.
 - Typical = the median. "Most" = the 10th to the 90th percentile. "Chance of more than X" counts copies strictly above X;
   "worth more than it costs" counts copies worth at least the sealed price.
 - The chart has 50 bars on a logarithmic scale, so each bar covers a range a fixed percentage wider than the last. Above
@@ -52,8 +53,9 @@ Products with a random part are opened `montecarlo.N` times with the fixed seed 
 - **Check:** each simulated average must lie within `product.Z_MAX` standard errors of the exact one, at every threshold,
   or the product is held back.
 
-Simulated figures carry a little sampling noise: about ±0.3 percentage points on a 50% chance (95% range) at 100,000
-copies. The exact averages carry none.
+Simulated figures carry a little sampling noise. On a 50% chance (95% range) it is about ±0.3 percentage points for a
+single pack, up to about ±1.5 for a product drawing up to 23 packs from one pool, and about ±0.7 for larger products.
+The exact averages carry none.
 
 ## Rankings and the home page
 - **Ranked by return:** products that passed the checks, on a market that is shown, with a sealed price and a value

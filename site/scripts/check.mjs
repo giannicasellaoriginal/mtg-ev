@@ -22,7 +22,7 @@ const S = {
   pending: new Map(), // target route -> Map of fragments to verify after the pass
   linkedProducts: new Set(), // product routes linked from a set page
   productRoutes: [], nComp: 0, hasHome: false, hasProducts: false, nSetPerT: 0,
-  soonIds: [], upIds: new Set(), homeBest: [], homePacks: {}, nuCells: new Map(), nBadges: 0, productsLinked: new Set(),
+  soonIds: [], upIds: new Set(), homeBest: [], homeCounts: [], homePacks: {}, nuCells: new Map(), nBadges: 0, productsLinked: new Set(),
 };
 
 const walk = (dir, relDir) => {

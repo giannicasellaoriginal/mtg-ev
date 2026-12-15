@@ -28,6 +28,7 @@ export function checkPage(S, r, html, type, canon) {
     // Tiles' best 3 per market (checked against list.json below): never a product whose sealed price is not used (105).
     for (const [, c, ol] of html.matchAll(/<div class="([eu])\d?">\s*<ol class="best">([\s\S]*?)<\/ol>/g))
       for (const [, id] of ol.matchAll(/href="\/p\/([^"]+)\/"/g)) S.homeBest.push([c, id]);
+    for (const [, g, n] of html.matchAll(/href="\/products\/\?type=(\w+)[^"]*">All ([\d,]+) /g)) S.homeCounts.push([g, Number(n.replace(/,/g, ''))]);
     if (!S.homeBest.length) fail(r, 'no best-3 products in the tiles');
     // Never an unusable price or return on the home page (DECISIONS 117): no struck figure, no badge.
     if (/<s[ >]|class="?nub\b|Price not used|No price\b/.test(html.replace(/<(style|script)\b[\s\S]*?<\/\1>/g, ''))) fail(r, 'a struck-through or unusable price on the home page');

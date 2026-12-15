@@ -181,10 +181,10 @@ reference's choice is given.
 ## Q-113-dearer. TCGplayer outlier whose Cardmarket price is not lower (Decided, DECISIONS 113)
 - The price stands: both markets agree (PM, 15 Dec; the older clause of 113, now in the ruling's text). 6 cards, 24 products.
 
-## Q-sim-pool. Simulated shares of large cases (Open, not from the price rules)
+## Q-sim-pool. Simulated shares of large cases (Decided, DECISIONS 131)
 
 - bro-collector-booster-box-case, TCGplayer, 100,000 draws: `share_worth_more` 1.74%; five independent simulations of
   20,000 cases give 2.1-2.3%, median $2,112-2,114 against the engine's $2,089.77. The exact value agrees.
 - Likely cause: the schema says the engine pools copies, so its draws of a case are not independent and a few
   jackpot cards weigh on all of them (its own standard error is $200 on $2,627). 1 of the products simulated.
-- **Recommend:** publish shares of such products with the precision the pool supports, or enlarge the pool.
+- Cause confirmed. Products with 24 or more copies of a part are simulated independently, 20,000 each.
