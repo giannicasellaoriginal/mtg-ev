@@ -11,11 +11,11 @@ import Search from '../components/Search.astro';
 import '../styles/home.css';
 import { groupLabels } from '../lib/rules';
 import { money, plural, prettyDate } from '../lib/format';
-import { MARKET_LABEL, datesText, index, priceDates } from '../lib/products';
+import { MARKET_LABEL, datesText, index, priceDates, undatedLabel } from '../lib/products';
 import { BK, CUR, GROUPS, MARKETS, SHORT, fig, fmtRet, listRows, packReturns, perT, sets, vc } from '../lib/sets';
 import { GROUP_NOUN, TYPE_TITLE, byReturn, sayBulk, typeCount, typeHref } from '../lib/plist';
 
-const pd = priceDates(index, index.built);
+const pd = priceDates(index);
 const nProducts = listRows(false).length;
 const nSets = sets().size;
 const amt = (v: number, cur: string) => money(v, cur, v >= 100 ? 0 : 2);
@@ -49,12 +49,12 @@ const tiles = [
     <Search />
   </div>
   <div class="hl home-hl">{per.map(({ k, t, cls, n, median, pos }) => (
-    <div class={cls}>{median == null ? <>No booster pack has a sealed price on {MARKET_LABEL[k]} today.</> : <>
+    <div class={cls}>{median == null ? <>{pd[k] ? `No booster pack has a sealed price on ${MARKET_LABEL[k]} today.` : `No ${MARKET_LABEL[k]} figures today: ${undatedLabel}.`}</> : <>
       Today the typical booster pack returns <a href={typeHref('packs', k)}><strong>{fmtRet(median)}</strong></a> on {MARKET_LABEL[k]}{t ? ` with cards under ${money(t, CUR[k], 0)} counting 0` : ''}:
       its cards are worth {100 + Math.sign(median) * Math.round(Math.abs(median) * 100)}% of the sealed price.
       <strong>{pos}</strong> of {plural(n, 'priced pack')} are worth <span class="nw">more.<Info id={`hmed-${cls}`} label="typical booster pack" more="typical-booster">
         Median return of every booster pack (play, draft, set, collector, older ones) that passed the checks and has a
-        sealed price on the chosen market, prices from {prettyDate(pd[k])}. Return = (value of the cards − sealed
+        sealed price on the chosen market, prices from {prettyDate(pd[k]!)}. Return = (value of the cards − sealed
         price) ÷ sealed price, where {sayBulk(t, CUR[k])}. Half the packs return more than this, half less.
       </Info></span></>}</div>
   ))}</div>

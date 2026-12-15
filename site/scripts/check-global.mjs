@@ -69,6 +69,11 @@ for (const [file, up] of [['list.json', false], ['upcoming.json', true]]) {
   if (!L) continue;
   const pr = new Set(S.productRoutes);
   if (JSON.stringify(L.groups) !== JSON.stringify(RANK_GROUPS)) fail(where, 'groups differ from the five product types');
+  // The typical-booster line counts exactly the packs with a usable price (a return in the market's cell).
+  if (!up) for (const [c, n] of Object.entries(S.homePacks)) {
+    const want = L.rows.filter((x) => x[3] === 0 && !x[6] && typeof x['eu'.indexOf(c) + 4]?.[2] === 'number').length;
+    if (n !== want) fail('/', `typical-booster line counts ${n} packs, ${want} have a usable price`);
+  }
   for (const row of L.rows) {
     const [id, name, set, g, ...m] = row;
     ids.add(`/p/${id}/`);

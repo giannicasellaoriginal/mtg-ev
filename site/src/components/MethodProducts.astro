@@ -2,12 +2,13 @@
 // The methodology sections on other products, lists, sources, reproduction, assumptions and limitations.
 import MethodUpcoming from './MethodUpcoming.astro';
 import { index } from '../lib/products';
-import { count, pct, times } from '../lib/format';
+import { count, pct, prettyDate, times } from '../lib/format';
 import { codeOf, groupCodes, th } from '../lib/rules';
-import { REPO, CHK_ID, P, history, item, sheets, order, markets, both, choices, seed, fx, sellable } from '../lib/methodology';
+import { REPO, CHK_ID, P, amt, history, item, sheets, order, markets, both, choices, seed, fx, sellable } from '../lib/methodology';
 const hide = pct(th('HIDE_SHARE'), 0);
 const noOffer = codeOf('no_offer', 'not_used').label;
 const lists = { toCheck: Object.values(groupCodes('to_check')), held: Object.values(groupCodes('quarantine')) };
+const eras = groupCodes('pack_era'); // collector's note (DECISIONS 129); none in older data
 ---
     <h2 id="products">Other products: boxes, bundles, decks</h2>
     <p>
@@ -37,7 +38,7 @@ const lists = { toCheck: Object.values(groupCodes('to_check')), held: Object.val
       <strong>median return of every priced booster pack</strong>. A pack counts when it is a booster pack of any kind
       (play, draft, set, collector, older boosters), it passed the automatic checks, the market is shown for it, and the
       market has a sealed price for it: exactly the packs whose return their own pages show. Its return is (average
-      value − sealed price) ÷ sealed price at the bulk threshold picked at the top (at 0, counting every card). Half of these packs return more than
+      value − sealed price) ÷ sealed price at the bulk threshold picked at the top (at {amt(0)}, counting every card). Half of these packs return more than
       the median, half less; with an even count it is the mean of the two middle returns. "Worth more" counts the packs
       with a return above zero. Boxes, bundles and decks are left out: they are not what most readers mean by opening
       packs, and their prices behave differently. Each market counts its own packs, so the two
@@ -46,13 +47,14 @@ const lists = { toCheck: Object.values(groupCodes('to_check')), held: Object.val
     <h3 id="hidden-markets">When a market isn't shown</h3>
     <p>
       Missing prices are filled as for CHK (<a href="#prices">prices</a>). A market is not shown for a product when any
-      of three things holds:
+      of these holds:
     </p>
     <ul>
       <li>more than {hide} of its value comes from cards with no price there, estimated with the other market's
         converted price;</li>
       <li>more than {hide} of the cards the product is expected to hold have no price in either market;</li>
-      <li>its value is 0.</li>
+      <li>its value is 0;</li>
+      <li>the market's price file states no date (<a href="#prices">undated prices</a>).</li>
     </ul>
     <p>
       The second test exists because a card with no price anywhere counts 0, so it never raises the first share: without
@@ -105,6 +107,15 @@ const lists = { toCheck: Object.values(groupCodes('to_check')), held: Object.val
     <ul>
       {lists.toCheck.map((c: any) => <li><strong>{c.label}.</strong> {c.why}</li>)}
     </ul>
+    {eras.mapped_boxes && <>
+      <h3 id="pack-era">Collector's note on old packs</h3>
+      <p>
+        A loose old booster pack may not be a random one. Single packs of sets released before {prettyDate(th('READABLE_BEFORE'))} carry
+        this note: "{eras.readable_wrapper.label}" Those released from then to {prettyDate(th('MAPPED_THROUGH'))}: "{eras.mapped_boxes.label}"
+        This rests on collectors' reports, not on a statement by Wizards of the Coast, and says nothing about any one pack or seller. Promotional packs
+        are left out: they were not sold in booster boxes. The note changes no number: values assume an untouched pack.
+      </p>
+    </>}
     <h3 id="quarantine">Products held back</h3>
     <p>
       Each product is checked before it's published: every part must be supported, the exact value and the simulation
@@ -115,8 +126,8 @@ const lists = { toCheck: Object.values(groupCodes('to_check')), held: Object.val
 
     <h2 id="rankings">Lists and rankings</h2>
     <p>
-      The <a href="/products/">list of all products</a> shows one type at a time (booster packs; boxes and cases;
-      bundles; decks; collections such as box sets and Secret Lair drops), or all of them, on the market and at the bulk
+      The <a href="/products/">list of all products</a> shows all of them, or one type at a time (booster packs; boxes and cases;
+      bundles; decks; collections such as box sets and Secret Lair drops), on the market and at the bulk
       threshold picked at the top, by return, value, sealed price, name or release date; it always states its order.
       Three quick filters show the main boosters, Secret Lair, or the products <a href="#to-check">to check</a>, and the
       search box at the top filters the list by product name, set name or set code.
@@ -157,7 +168,7 @@ const lists = { toCheck: Object.values(groupCodes('to_check')), held: Object.val
       <li>Data built {index.built ?? P.sources.prices_date} from MTGJSON version <code>{P.sources.mtgjson_version}</code>:
         <code>AllPrintings</code> (cards, booster definitions and sealed products), not prices.</li>
       <li>Prices, card and sealed, from each market's own file: Cardmarket's public price guide{P.sources.guide_date ? `, dated ${P.sources.guide_date}` : ''}
-        (also used for the <a href="#price-check">price-reliability</a> check) and, for TCGplayer,
+        and, for TCGplayer,
         <a href="https://tcgcsv.com/">tcgcsv.com</a>{P.sources.prices_date ? `, dated ${P.sources.prices_date}` : ''}.</li>
       <li>European Central Bank euro reference rates{fx ? ` (1 EUR = ${fx.usd_per_eur.toFixed(4)} USD on ${fx.date})` : ''},
         only to fill missing or replaced prices and to compare the two markets.</li>
@@ -178,7 +189,7 @@ const lists = { toCheck: Object.values(groupCodes('to_check')), held: Object.val
 
     <h2 id="assumptions">Assumptions</h2>
     <ul>
-      <li>Card value is Cardmarket's Price Trend or TCGplayer's Near Mint Market Price, never below the market's cheapest listing. What a seller receives, or a buylist
+      <li>Card value is Cardmarket's Price Trend, never above its 30-day average sale, or TCGplayer's Near Mint Market Price, never below the market's cheapest listing. What a seller receives, or a buylist
         pays, is usually lower.</li>
       <li>No marketplace fees, payment fees or shipping are deducted. A realistic fee model may be added later.</li>
       <li>The bulk thresholds are a judgement of what's worth selling singly, the same number in each market's own currency.</li>
@@ -192,8 +203,7 @@ const lists = { toCheck: Object.values(groupCodes('to_check')), held: Object.val
         model ignores. That affects which commons appear together, not each card's average frequency.</li>
       <li>Foil rates come from MTGJSON's booster weights, which are estimates.</li>
       <li>Prices are a daily snapshot. Thinly traded cards, especially old foils, can have noisy or stale prices (see
-        <a href="#price-check">price reliability</a>). Example: the foil Sensei's Divining Top had a Cardmarket Price Trend
-        of €78.80 while its 1-day average was €105.45, and TCGplayer showed no sales of it in the previous 3 months.</li>
+        <a href="#price-check">price reliability</a>).</li>
       <li>Simulated figures carry a little sampling noise; the exact averages don't.</li>
       <li>The figures describe the cards' value, not the price of a sealed pack.</li>
     </ul>

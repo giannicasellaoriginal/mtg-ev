@@ -4,7 +4,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { DATA_DIR } from './datadir.js';
 import { BULK_CHOICES, MARKET_LABEL, cardRow, historyOf, product } from './products';
-import { pct } from './format';
+import { money, pct } from './format';
+import { markets as marketInfo } from './rules';
 export const REPO = 'https://github.com/giannicasellaoriginal/mtg-ev';
 export const CHK_ID = 'chk-booster-pack';
 export const P = product(CHK_ID);
@@ -32,6 +33,8 @@ export const markets = (Object.entries(P.markets) as [string, any][])
 export const f4 = (v: number) => v.toFixed(4);
 export const both = (fn: (k: string, m: any) => string) => markets.map(([k, m]) => fn(k, m)).join('; ');
 export const choices = BULK_CHOICES;
+// A bulk threshold as an amount in each market's currency: "€2 / $2".
+export const amt = (t: number) => Object.values(marketInfo).map((m) => money(t, m.currency, 0)).join(' / ');
 export const n = P.markets.cardmarket?.mc?.n ?? markets[0][1].mc.n;
 export const seed = markets[0][1].mc.seed;
 export const refValues = [...new Set(markets.flatMap(([, m]) => Object.keys(m.mc.tails ?? {}).map(Number)))].sort((x, y) => x - y);

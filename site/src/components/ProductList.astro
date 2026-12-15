@@ -1,8 +1,8 @@
 ---
 // The list page of /products/ (released products) and of /upcoming/ (`up`, DECISIONS 121): one component, one products.js.
-// /products/ (v0.8, DECISIONS 93, 95, 100): the one list of every product. Tabs (quick filters, then types) with counts, sort and order,
+// /products/ (v0.8, DECISIONS 93, 95, 100): the one list of every product. Tabs (quick filters; All, then types) with counts, sort and order,
 // filter (the header search box), "Hide products without a usable sealed price" (DECISIONS 106); market and bulk threshold come from the site-wide setting in the
-// header. One sentence states what is shown and in what order. Rendered here: booster packs by return in both markets
+// header. One sentence states what is shown and in what order. Rendered here: all products by return in both markets
 // at bulk threshold 0, first 100 rows; public/products.js takes over on the first change, or at once when the setting
 // or the URL asks for another view (the static rows are then hidden, keeping their space: no layout shift).
 import Base from '../layouts/Base.astro';
@@ -10,7 +10,7 @@ import Info from './Info.astro';
 import { MARKET_LABEL } from '../lib/products';
 import { BK, CUR, MARKETS, SHORT, fig, listRows } from '../lib/sets';
 import { BADGE } from '../lib/badge';
-import { QUICK, SAY, STEP, TYPES, TYPE_TAB, TYPE_TITLE, byReturn, rowHtml, sayReturn, typeCount } from '../lib/plist';
+import { QUICK, SAY, STEP, TYPES, TYPE_TAB, TYPE_TITLE, byReturn, rowHtml, sayBulk, sayReturn, typeCount } from '../lib/plist';
 import { groupCodes } from '../lib/rules';
 
 interface Props { up?: boolean }
@@ -18,14 +18,13 @@ const { up = false } = Astro.props;
 const list0 = listRows(up);
 const setNames = new Map(list0.map((r) => [r.set, r.setName]));
 const BASE = up ? '/upcoming/' : '/products/';
-const T = up ? 'all' : 'packs'; // the tab of the first view
+const T = 'all'; // the tab of the first view (public/products.js has the same default)
 const TITLE = { ...TYPE_TITLE, ...(up ? { all: 'Upcoming products' } : {}) };
 const views = MARKETS.map((k) => {
   const { ranked, rest, total } = byReturn(T, k, 0, up);
   const list = ranked.concat(rest).slice(0, STEP);
   return { k, html: list.map((r) => rowHtml(r, k, setNames)).join(''), say: sayReturn(TITLE[T], MARKET_LABEL[k], CUR[k], ranked.length, rest.length, list.length, ranked.filter((r) => fig(r, k)!.nu).length), total };
 });
-const SORTS = [['return', 'Return'], ['value', 'Value'], ['price', 'Price'], ['name', 'Name'], ['newest', 'Newest']];
 ---
 <Base
   title={up ? 'Upcoming Magic: The Gathering sealed products: the cards we can count vs the official price – mtg-ev' : 'All Magic: The Gathering sealed products by return, value and price – mtg-ev'}
@@ -37,15 +36,13 @@ const SORTS = [['return', 'Return'], ['value', 'Value'], ['price', 'Price'], ['n
 >
   <h1>{up ? 'Upcoming products' : 'All products'}</h1>
   {up ? (
-    <p class="lead">{list0.length.toLocaleString('en-US')} products not on sale yet, or just released, with no sealed market price yet. Their sealed price
-      is the official price; their value and return are floors ("at least"), because new cards count 0.
-      <a href="/methodology/#products">How products are valued</a>.</p>
+    <p class="lead">{list0.length.toLocaleString('en-US')} products not on sale yet, or just released. Sealed is the official price;
+      value and return are at least that much, because new cards count 0. <a href="/methodology/#upcoming">How they are valued</a>.</p>
   ) : (
-    <p class="lead">Every sealed product we value: {list0.length.toLocaleString('en-US')} products from {setNames.size} sets.
-      Pick a tab, then sort, or filter with the search box at the top.</p>
+    <p class="lead">{list0.length.toLocaleString('en-US')} sealed products from {setNames.size} sets.</p>
   )}
   <nav id="tabs" class="tabs" aria-label="Products to show">{[QUICK.map(([q]) => q), TYPES.filter((t) => !QUICK.some(([q]) => q === t))].map((ts, g) => (
-    <div class="tabg" role="group" aria-labelledby={`tabg${g}`}><span class="ctl-l" id={`tabg${g}`}>{g ? 'Type' : 'Quick'}</span>{ts.map((t) => (
+    <div class="tabg srow" role="group" aria-labelledby={`tabg${g}`}><span class="ctl-l" id={`tabg${g}`}>{g ? 'Type' : 'Quick'}</span>{ts.map((t) => (
       <><a href={t === T ? BASE : `${BASE}?type=${t}`} data-t={t} data-title={TITLE[t]} aria-current={t === T ? 'page' : undefined}>{TYPE_TAB[t]} <span>{typeCount(t, up).toLocaleString('en-US')}</span></a>
       {t === 'to_check' && <Info id="tabtc" label="to check" more="to-check">
         Products whose figures look odd enough that a person should look; the figures are unchanged. Each product page names
@@ -53,16 +50,16 @@ const SORTS = [['return', 'Return'], ['value', 'Value'], ['price', 'Price'], ['n
       </Info>}</>
     ))}</div>
   ))}</nav>
-  <div class="pctl">
-    <div class="tabg" id="sorts" role="group" aria-labelledby="sorts-l"><span class="ctl-l" id="sorts-l">Sort</span><span class="seg">{SORTS.map(([s, label]) => (
-      <a href={s === 'return' ? BASE : `${BASE}?sort=${s}`} data-s={s} aria-current={s === 'return' ? 'page' : undefined}>{label}</a>
+  <div class="pctl srow">
+    <div class="tabg" id="sorts" role="group" aria-labelledby="sorts-l"><span class="ctl-l" id="sorts-l">Sort</span><span class="seg">{Object.entries(SAY.sort).map(([s, [label, dir]]) => (
+      <a href={s === 'return' ? BASE : `${BASE}?sort=${s}`} data-s={s} aria-current={s === 'return' ? 'page' : undefined}>{label}<span>{s === 'return' ? `: ${dir}` : ''}</span></a>
     ))}</span><a id="rev" class="seg1" href={`${BASE}?rev=1`}>⇅ Reverse</a></div>
     <label class="usable"><input id="usable" type="checkbox" /> Hide products without a usable sealed price</label>
   </div>
   <p id="say" class="say">{views.map((v) => <span class={SHORT[v.k]}>{v.say}</span>)}</p>
-  <p class="note nojs">Without JavaScript this list counts every card (bulk threshold 0) whatever the setting at the top.</p>
+  <p class="note nojs">Without JavaScript, in this list {MARKETS.map((k) => <span class={SHORT[k]}>{sayBulk(0, CUR[k])}</span>)}, whatever the setting at the top.</p>
   <div class="scroll">
-    <table id="pt" class="plist pl" data-bk={JSON.stringify(BK)} data-badge={JSON.stringify(BADGE)} data-say={JSON.stringify(SAY)} data-src={up ? '/data/upcoming.json' : '/data/list.json'} data-base={BASE} data-def={T}>
+    <table id="pt" class="plist pl" data-bk={JSON.stringify(BK)} data-badge={JSON.stringify(BADGE)} data-say={JSON.stringify(SAY)} data-src={up ? '/data/upcoming.json' : '/data/list.json'} data-base={BASE}>
       <thead><tr>
         <th>Product</th>
         <th>Set</th>
@@ -117,12 +114,19 @@ html.js body:has(#bulk-0:not(:checked)) :is(#pt tbody.st,#say span){visibility:h
 html.vp :is(#tabs,.pctl,#say,.scroll,#more){visibility:hidden}
 html:not(.js) body:has(#bulk-0:not(:checked)) .nojs{display:block}
 html:not(.js) .usable{display:none}
+/* Phone: each group of controls is one row that scrolls sideways to the screen edge, so the list starts on the first screen. */
 @media (max-width:600px){
-  .tabs{gap:var(--s2);margin-top:var(--s4)}
-  .tabg{gap:.4rem}
+  main>h1{margin-top:var(--s3);font-size:var(--t-xl)}
+  main>.lead{font-size:1rem;margin-bottom:var(--s2)}
+  .tabs{gap:var(--s1);margin:0 0 var(--s1)}
+  .srow{flex-wrap:nowrap;gap:.4rem;overflow-x:auto;scrollbar-width:none;margin-inline:-1rem;padding:3px 1rem;white-space:nowrap}
+  .srow>*,.srow .tabg>*{flex-shrink:0}
+  .srow .tabg,.srow .seg{flex-wrap:nowrap}
   .tabg .ctl-l{min-width:0}
   .seg a{padding:.25rem .5rem}
   .tabs .tabg>a{padding:.3rem .55rem}
+  .pctl{margin-bottom:0}
+  .say{font-size:var(--t-xs);margin:var(--s2) 0}
 }
 .more{background:none;font:inherit;font-size:var(--t-sm);color:var(--accent);cursor:pointer;margin:var(--s4) 0}
 </style>

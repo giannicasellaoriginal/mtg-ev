@@ -12,6 +12,7 @@ export const bulkVariants = (m: any, c: string) => BULK_CHOICES.filter((t) => m.
   bulkTxt: money(t, c),
   sellable: m.sellable_by[t],
   bulkShare: m.value ? 1 - m.sellable_by[t] / m.value : 0,
+  foil: m.foil_by?.[t] ?? (t === 0 ? m.foil_value : null), // null: data without the threshold's figure (DECISIONS 128)
   none: m.mc?.zero_share_by?.[t],
   dist: distOf(m.mc, t),
 }));
@@ -25,13 +26,6 @@ export const chartOf = (mc: any, v: Variant, value: number) => {
   const n = d.hist_shares.length;
   const edges = Array.from({ length: n + 1 }, (_, i) => r[0] * (r[1] / r[0]) ** (i / n));
   return { n: mc.n, mean: v.sellable, median: d.median, p10: d.p10, p90: d.p90, hist: { edges, shares: d.hist_shares } };
-};
-
-// The variants a block can show, each with its own `.bk-<t>` class; a threshold the data lacks falls back to the 0
-// block (older data, never an estimate).
-export const covering = <T extends Variant>(variants: T[], ok: (v: T) => boolean) => {
-  const miss = variants.filter((v) => !ok(v)).map((v) => v.key);
-  return variants.filter(ok).map((v) => (v.key === '0' ? { ...v, cls: bkCls(['0', ...miss]) } : v));
 };
 
 // What both halves of a market panel (PanelVerdict, ProductPanel) start from.
@@ -91,7 +85,8 @@ export const chanceThresholds = (mc: any) => {
   return tailKeys.filter((_, i) => live[i] || live[i - 1] || live[i + 1]);
 };
 
-// Where the value is: the slots, largest first within each part; the long tail merged into one row.
+// Where the value is: the slots, largest first within each part; the long tail merged into one row. What a slot adds,
+// its cards and their average at each threshold (DECISIONS 82, 128); null where the data lacks it or no card reaches it.
 const MAXROWS = 12;
 const restN = (rs: any[]) => rs.reduce((t, s) => t + (Number((s.slot.match(/^(\d+) other slots$/) || [])[1]) || 1), 0);
 const sumBy = (xs: any[], f: (s: any) => number) => xs.reduce((t: number, s: any) => t + f(s), 0);
@@ -99,37 +94,30 @@ export const slotGroups = (m: any, variants: Variant[]) => {
   const parts = [...new Set(m.slots.map((s: any) => s.part).filter(Boolean))] as string[];
   const multiPart = parts.length > 1;
   const groups = (multiPart ? parts : [null]).map((part) => {
-    let rows = m.slots.filter((s: any) => !multiPart || s.part === part).slice()
+    const rows = m.slots.filter((s: any) => !multiPart || s.part === part).slice()
       .sort((a: any, b: any) => b.contribution - a.contribution);
-    // What a slot adds at each threshold (`slots[].sellable_by`, DECISIONS 82); null where the data lacks it.
-    const addsOf = (xs: any[]) => Object.fromEntries(variants.map((v) => [v.key,
-      v.key === '0' ? sumBy(xs, (s) => s.contribution) : xs.every((s) => s.sellable_by?.[v.key] != null) ? sumBy(xs, (s) => s.sellable_by[v.key]) : null]));
-    if (rows.length > MAXROWS) {
-      const rest = rows.slice(MAXROWS - 1);
-      const ec = sumBy(rest, (s) => s.expected_cards);
-      const con = sumBy(rest, (s) => s.contribution);
-      rows = [...rows.slice(0, MAXROWS - 1), { slot: `${restN(rest)} other slots`, expected_cards: ec, avg_value: ec ? con / ec : 0, contribution: con, adds: addsOf(rest) }];
-    }
-    rows = rows.map((s: any) => (s.adds ? s : { ...s, adds: addsOf([s]) }));
-    // Per-part total at each bulk threshold: the sum of the part's slots' sellable values (slots[].sellable_by,
-    // DECISIONS 82). Data without it (older data branch) gives the total at threshold 0 only, never an estimate.
-    const all = m.slots.filter((s: any) => !multiPart || s.part === part);
-    const by = Object.fromEntries(variants.map((v) => [v.key,
-      v.key === '0' ? sumBy(all, (s) => s.contribution)
-      : all.every((s: any) => s.sellable_by?.[v.key] != null) ? sumBy(all, (s) => s.sellable_by[v.key]) : null]));
-    return { part, rows, by };
+    const byT = (xs: any[], at0: string, at: string) => Object.fromEntries(variants.map((v) => [v.key,
+      v.key === '0' ? sumBy(xs, (s) => s[at0]) : xs.every((s) => s[at]?.[v.key] != null) ? sumBy(xs, (s) => s[at][v.key]) : null]));
+    const rowOf = (slot: string, xs: any[]) => {
+      const adds = byT(xs, 'contribution', 'sellable_by'), cards = byT(xs, 'expected_cards', 'cards_by');
+      const avg = Object.fromEntries(variants.map(({ key }) => [key, key === '0' && xs.length === 1 ? xs[0].avg_value : adds[key] != null && cards[key]! > 0 ? adds[key]! / cards[key]! : null]));
+      return { slot, adds, cards, avg };
+    };
+    const own = rows.length > MAXROWS ? rows.slice(0, MAXROWS - 1) : rows, rest = rows.slice(own.length);
+    return { part, by: byT(rows, 'contribution', 'sellable_by'),
+      rows: [...own.map((s: any) => rowOf(s.slot, [s])), ...(rest.length ? [rowOf(`${restN(rest)} other slots`, rest)] : [])] };
   });
-  const partGap = multiPart && groups.some((g) => Object.values(g.by).some((x) => x == null));
-  return { multiPart, groups, partGap };
+  return { multiPart, groups };
 };
 
 // Top-10 table totals per bulk threshold, so the table adds up to the headline (sellable) value:
-// top-10 cards worth at least t + every other card worth at least t = sellable value at t (DECISIONS 83).
+// top-10 cards worth at least t + every other card worth at least t = sellable value at t (DECISIONS 83). `share`: the
+// top-10 chase weight at t (null when nothing reaches it).
 export const topRecon = (m: any, variants: Variant[]) => {
   const top = m.top ?? [];
   const recon = variants.map((v) => {
     const inTop = sumBy(top.filter((x: any) => x.price >= Number(v.key) - 1e-9), (x) => x.contribution);
-    return { ...v, inTop, other: v.sellable - inTop };
+    return { ...v, inTop, other: v.sellable - inTop, share: v.sellable > 0 ? inTop / v.sellable : null };
   });
   return {
     recon,

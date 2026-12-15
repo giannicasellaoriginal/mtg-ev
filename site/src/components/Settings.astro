@@ -15,7 +15,7 @@ for(const i of['mk-'+m,'bulk-'+s.b]){const x=d.getElementById(i);if(x)x.checked=
 d.addEventListener('change',e=>{if(/^(market|bulk)$/.test(e.target.name))L.setItem('mtgev',JSON.stringify({m:d.querySelector('[name=market]:checked').value,b:d.querySelector('[name=bulk]:checked').value}))})}catch(e){}})()`;
 ---
 <div class="setting" id="setting">
-<details class="setbtn"><summary><span class="sr">Market and bulk threshold: </span>{MK.map(([k, , sym]) => <span class={`mk mk-${k}`}>{sym} · bulk {BULK_CHOICES.map((t) => <span class={`bk bk-${t}`}>{t}</span>)}</span>)}<span aria-hidden="true"> ▾</span></summary></details>
+<details class="setbtn"><summary><span class="sr">Market and bulk threshold: </span>{MK.map(([k, , sym]) => <span class={`mk mk-${k}`}>{sym} · bulk {BULK_CHOICES.map((t) => <span class={`bk bk-${t}`}>{sym}{t}</span>)}</span>)}<span aria-hidden="true"> ▾</span></summary></details>
 <div class="prefs">
   <fieldset class="bulkpick" aria-labelledby="mkpick-n">
     <legend><span id="mkpick-n">Market</span> <Info id="mkpick" label="market" more="prices">
@@ -33,7 +33,7 @@ d.addEventListener('change',e=>{if(/^(market|bulk)$/.test(e.target.name))L.setIt
   <fieldset class="bulkpick" aria-labelledby="bulkpick-n">
     <legend><span id="bulkpick-n">Bulk</span> <Info id="bulkpick" label="bulk threshold" more="sellable-value">
       Cards cheaper than this are "bulk": hard to sell one by one, so values and returns count them as worth nothing.
-      0 means nothing is bulk: every card counts. The amount is in the chosen market's currency. It applies to every
+      {MK.map(([k, , sym]) => <span class={`mk mk-${k}`}>{sym}0</span>)} means nothing is bulk: every card counts. The amount is in the chosen market's currency. It applies to every
       value, return and list on the site, and is remembered in this browser only.
     </Info></legend>
     {BULK_CHOICES.map((t) => (

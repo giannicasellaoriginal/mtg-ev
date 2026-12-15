@@ -10,7 +10,7 @@ import { codeOf, markets } from '../lib/rules';
 
 const DATA = 'https://github.com/giannicasellaoriginal/mtg-ev/tree/data';
 // Plain-language names of the reason codes, from rules.json (the products' own messages are shown in the table).
-const reasonName = (code: string) => codeOf(code, 'quarantine', 'skipped').label;
+const reasonName = (code: string) => codeOf(code, 'quarantine', 'skipped', 'hidden_market').label;
 const plain = (m: string) => { const t = m.replace(/^not available( yet)?: /, ''); return t.charAt(0).toUpperCase() + t.slice(1); };
 const n = (v: number) => v.toLocaleString('en-US');
 const secs = (v: number) => (v >= 120 ? `${Math.round(v / 60)} min` : `${v} s`);

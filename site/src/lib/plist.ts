@@ -1,5 +1,5 @@
 // /products/ (v0.8, DECISIONS 95, 100, 101): the one list of every product. One compact row per product is published
-// at /data/list.json; public/products.js sorts and filters it in the browser. The page's first view (booster packs by
+// at /data/list.json; public/products.js sorts and filters it in the browser. The page's first view (all products by
 // return, both markets, bulk threshold 0, first STEP rows) is rendered here with the same rules, so it reads the same
 // without JS. The landing tiles and the product pages' rank line use the same order.
 // Rules (shared with public/products.js, keep in step):
@@ -22,8 +22,8 @@ export const MIN_VALUE = 1;
 export const MIN_PRICE = 1;
 // Quick tabs (DECISIONS 117): the groups of rules.json `groups` and "to check", in this order (list.json `quick`).
 export const QUICK: [string, string][] = [...Object.entries(groupLabels), ['to_check', 'To check']];
-// The tabs of /products/ in order (quick tabs first) and their labels; TYPE_TITLE names the tab in sentences.
-export const TYPES = [...QUICK.map(([q]) => q), ...GROUPS.map((g) => g.key), 'all'];
+// The tabs of /products/ in order (quick tabs, then All, the default, and the types) and their labels; TYPE_TITLE names the tab in sentences.
+export const TYPES = [...QUICK.map(([q]) => q), 'all', ...GROUPS.map((g) => g.key)];
 export const TYPE_TAB: Record<string, string> = { ...Object.fromEntries(QUICK), packs: 'Packs', boxes: 'Boxes', bundles: 'Bundles', decks: 'Decks', collections: 'Collections', all: 'All' };
 export const TYPE_TITLE: Record<string, string> = { ...Object.fromEntries(QUICK), packs: 'Booster packs', boxes: 'Boxes and cases', bundles: 'Bundles', decks: 'Decks', collections: 'Collections', all: 'All products' };
 // Group names in sentences ("12th best return of 515 booster packs").
@@ -136,27 +136,28 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 export function rowHtml(r: Row, k: string, setNames: Map<string, string>) {
   const f = fig(r, k);
   const h = `<tr><td><a href="/p/${r.id}/">${esc(r.name)}</a>${r.up ? ` ${stageTag(r.up.stage)} <span class=muted>${shortDate(r.up.release)}</span>` : ''}<td><abbr title="${esc(setNames.get(r.set) ?? r.set)}">${esc(r.set)}</abbr>`;
-  if (r.up && !f) return h + '<td>–<td>–<td>–</tr>';
+  if (r.up && !f && !r.hid[k]) return h + '<td>–<td>–<td>–</tr>'; // contents not published
   if (r.status !== 'ok') return h + `<td colspan=3 class=na>${badge('held', r.held)}</tr>`;
   if (!f) return h + `<td colspan=3 class=na>${badge('hid', r.hid[k] ?? '')}</tr>`;
   const bar = retBar(r, k, 0), ret = retCell(r, k, 0);
   return h + `<td>${priceCell(r, k)}<td>${valueCell(r, k, 0)}<td>${bar ? `<span${bar}>${ret}</span>` : ret}</tr>`;
 }
 
-// The words of the sentence above the list: each sort order (and reversed), what the ordered rows have, the rest, the
-// bulk threshold ({m} = the amount). One place for this file and public/products.js (data-say on the list's table).
+// The words of the sort control and of the sentence above the list: each sort's name, its order and the reversed one,
+// what the ordered rows have, the rest, the bulk threshold ({m} = the amount). One place for this file, ProductList and
+// public/products.js (data-say on the list's table).
 export const SAY = {
-  sort: { return: ['best return first', 'worst return first'], value: ['highest value first', 'lowest value first'],
-    price: ['cheapest first', 'most expensive first'], name: ['A–Z', 'Z–A'], newest: ['newest first', 'oldest first'] } as Record<string, string[]>,
+  sort: { return: ['Return', 'best first', 'worst first'], value: ['Value', 'highest first', 'lowest first'],
+    price: ['Price', 'low to high', 'high to low'], name: ['Name', 'A–Z', 'Z–A'], newest: ['Release', 'newest first', 'oldest first'] } as Record<string, string[]>,
   what: { return: 'ranked', value: 'with a value', price: 'with a sealed price', newest: 'with a release date' } as Record<string, string>,
   rest: { return: 'not ranked', value: 'without one', price: 'without one', newest: 'without one' } as Record<string, string>,
   struck: 'by a struck price not used',
-  bulk: ['every card counts (bulk threshold 0)', 'cards under {m} count as 0'],
+  bulk: ['every card counts (bulk threshold {m})', 'cards under {m} count as 0'],
 };
 // The bulk threshold in sentences.
-export const sayBulk = (t: number, cur: string) => (t ? SAY.bulk[1].replace('{m}', money(t, cur, 0)) : SAY.bulk[0]);
+export const sayBulk = (t: number, cur: string) => SAY.bulk[t ? 1 : 0].replace('{m}', money(t, cur, 0));
 // The sentence that states what the list shows, in what order (same as products.js render()).
 const nf = (n: number) => n.toLocaleString('en-US');
 export const sayReturn = (title: string, label: string, cur: string, n: number, rest: number, shown: number, struck = 0) =>
-  `${title} on ${label}, ${SAY.sort.return[0]}, ${sayBulk(0, cur)}: ${nf(n)} ${SAY.what.return}` + (struck ? ` (${nf(struck)} ${SAY.struck})` : '') +
+  `${title} on ${label}, by ${SAY.sort.return[0].toLowerCase()}, ${SAY.sort.return[1]}, ${sayBulk(0, cur)}: ${nf(n)} ${SAY.what.return}` + (struck ? ` (${nf(struck)} ${SAY.struck})` : '') +
   (rest ? `, then ${nf(rest)} ${SAY.rest.return}, A–Z` : '') + `. Showing ${nf(shown)} of ${nf(n + rest)}.`;

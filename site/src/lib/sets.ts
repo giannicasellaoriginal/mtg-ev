@@ -161,11 +161,11 @@ export function sets(): Map<string, SetInfo> {
   return _sets;
 }
 
-// Set page order: group, then the market's sealed price (cheapest first), unpriced last, then name A-Z.
+// Set page order: group; then the market's sealed price (cheapest first), a price not used, no price, not shown; then name A-Z.
+const noNumber = (r: Row, k: string) => { const f = fig(r, k); return !f ? 3 : f.price != null ? 0 : f.nu ? 1 : 2; };
 export const setOrder = (k = 'cardmarket') => (a: Row, b: Row) => {
   if (a.group !== b.group) return a.group - b.group;
-  const pa = fig(a, k)?.price ?? Infinity, pb = fig(b, k)?.price ?? Infinity;
-  return pa !== pb ? pa - pb : a.name.localeCompare(b.name);
+  return noNumber(a, k) - noNumber(b, k) || (fig(a, k)?.price ?? 0) - (fig(b, k)?.price ?? 0) || a.name.localeCompare(b.name);
 };
 
 // Headline booster pack of a set in one market (PM ruling 3): play > draft > set > the plain booster > any other

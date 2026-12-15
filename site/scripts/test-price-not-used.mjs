@@ -1,9 +1,10 @@
-// Fixture test for DECISIONS 90, 117: a sealed price that was not used (DECISIONS 87) is shown with its reason, struck
+// Fixture test, two cases in one build. DECISIONS 120: TCGplayer's price file states no date, so the market is hidden
+// everywhere with that reason and no date is made up for it. DECISIONS 90, 117: a sealed price that was not used (DECISIONS 87) is shown with its reason, struck
 // through with the return it would give, and ranked by that return in the /products/ list but not in the home tiles.
 // Copies the pilot data to a temp dir, marks one pilot product's Cardmarket price as not used (the fields the data
 // branch carries from its next daily run on), builds the site from it into a temp dir and checks the pages.
 // Run by `npm run check` after check.mjs. The real data and dist/ are untouched.
-import { cpSync, mkdtempSync, readFileSync, writeFileSync, rmSync, existsSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, readdirSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -26,9 +27,21 @@ const ix = JSON.parse(readFileSync(ixf, 'utf-8'));
 const UR = (ix.products.find((r) => r.id === ID).markets.cardmarket.value - 5) / 5;
 const row = ix.products.find((r) => r.id === ID).markets.cardmarket;
 Object.assign(row, { pack_price: null, return: null, share_worth_more: null, price_not_used: 'price_far_below_value', unused_price: 5, unused_return: UR });
+// TCGplayer undated, as the pipeline writes it: null date, every product hidden there with no figure.
+const UND = 'price_date_unknown', undate = (f, change) => { const d = JSON.parse(readFileSync(f, 'utf-8')); change(d); writeFileSync(f, JSON.stringify(d)); };
+for (const r of ix.products) if (r.markets?.tcgplayer) r.markets.tcgplayer = { ...Object.fromEntries(Object.keys(r.markets.tcgplayer).map((x) => [x, null])), shown: false };
+ix.prices_dates.tcgplayer = null;
+for (const f of readdirSync(join(data, 'products'))) undate(join(data, 'products', f), (d) => {
+  d.sources.prices_dates = { ...d.sources.prices_dates, tcgplayer: null };
+  const m = d.markets?.tcgplayer;
+  if (m) Object.assign(m, { shown: false, reasons: [{ code: UND, message: 'not available: its price file states no date' }], pack_price: null });
+});
+undate(join(data, 'status.json'), (d) => { d.prices_dates.tcgplayer = null; });
+undate(join(data, 'rules.json'), (d) => { d.codes.hidden_market[UND] = { label: 'this market states no date' }; });
 writeFileSync(ixf, JSON.stringify(ix));
 const sf = join(data, 'status_all.json');
 const st = JSON.parse(readFileSync(sf, 'utf-8'));
+st.prices_dates.tcgplayer = null;
 st.prices_not_used = [{ id: ID, market: 'cardmarket', code: 'price_far_below_value', value: 5 }];
 writeFileSync(sf, JSON.stringify(st));
 
@@ -62,8 +75,17 @@ else {
   const list = read('products/index.html');
   need(list.indexOf(`/p/${ID}/`) > 0 && list.indexOf(`/p/${ID}/`) < list.indexOf('/p/jmp-booster-pack/') && list.includes(`<td><span style=--v:2.00><s>${RET}`), '/products/: struck return not ranked first');
   need(!(read('index.html').match(/<div class="e\d?">\s*<ol class="best">[\s\S]*?<\/ol>/g) ?? []).some((o) => o.includes(`/p/${ID}/`)), 'home tiles (Cardmarket) list the product whose price is not used');
+  // Undated TCGplayer: its reason instead of a date, "Not shown" and no dollar figure in its rows.
+  const WHY = 'this market states no date', plain = (f) => read(f).replace(/<(script|style)\b[\s\S]*?<\/\1>/g, '');
+  for (const f of ['index.html', 's/2x2/index.html', `p/${ID}/index.html`, 'products/index.html', 'status/index.html', 'methodology/index.html']) {
+    need(plain(f).includes(WHY), `${f}: the reason of the undated market is missing`);
+    need(!/Invalid Date|undefined|NaN|\bnull\b/.test(plain(f)), `${f}: a made-up or broken date`);
+  }
+  need(!/TCGplayer \d{1,2} \w{3} 20/.test(plain('index.html') + prod), 'a date shown for the undated market');
+  need(/<section class="panel mk mk-tcgplayer"[\s\S]*?Not available on TCGplayer: this market states no date/.test(prod), 'product page: the undated market does not say why');
+  need(L.rows.every((x) => !Array.isArray(x[5])), 'list.json: figures for the undated market');
   if (errs.length) console.error((prod.match(/<div class="nubox[\s\S]*?<\/div>/) || ['(no box)'])[0]);
 }
 rmSync(tmp, { recursive: true, force: true });
 if (errs.length) { console.error('test-price-not-used FAIL:\n- ' + errs.join('\n- ')); process.exit(1); }
-console.log('test-price-not-used OK (fixture: not-used price: warning box on product page, ⚠ badge in set row, list.json code, status, methodology)');
+console.log('test-price-not-used OK (fixture: not-used price: warning box on product page, ⚠ badge in set row, list.json code, status, methodology; undated market hidden with its reason)');

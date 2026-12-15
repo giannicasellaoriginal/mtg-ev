@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { DATA_DIR, OUT_DIR } from './datadir.js';
 import { prettyDate } from './format';
 import { safeStem } from './safename.js';
-import { BULK_CHOICES, markets } from './rules';
+import { BULK_CHOICES, codeOf, markets } from './rules';
 
 const OUT = DATA_DIR;
 const readJson = (p: string) => JSON.parse(readFileSync(resolve(OUT, p), 'utf-8'));
@@ -36,12 +36,14 @@ export const STORE_LABEL = 'Secret Lair store';
 export const MARKET_LABEL: Record<string, string> = Object.fromEntries(Object.entries(markets).map(([k, m]) => [k, m.name]));
 export { BULK_CHOICES };
 
-// The price date of each market (DECISIONS 120): `prices_dates` of a product's `sources`, index.json or status; older
-// data has one date (`prices_date`, else `fallback`) for both.
-export const priceDates = (src: any, fallback = ''): Record<string, string> =>
-  Object.fromEntries(Object.keys(markets).map((k) => [k, src?.prices_dates?.[k] ?? src?.prices_date ?? fallback]));
-// "Cardmarket 12 Dec 2026 · TCGplayer 13 Dec 2026".
-export const datesText = (d: Record<string, string>) => Object.entries(d).map(([k, v]) => `${MARKET_LABEL[k]} ${prettyDate(v)}`).join(' · ');
+// The price date of each market (DECISIONS 120): `prices_dates` of a product's `sources`, index.json or status. null: the
+// market's file stated no date, so its prices are not used; never replaced by another date.
+type Dates = Record<string, string | null>;
+export const priceDates = (src: any): Dates => Object.fromEntries(Object.keys(markets).map((k) => [k, src?.prices_dates?.[k] ?? null]));
+export const UNDATED = 'price_date_unknown'; // the reason code of a market hidden for it
+export const undatedLabel = codeOf(UNDATED, 'hidden_market').label;
+// "Cardmarket 12 Dec 2026 · TCGplayer 13 Dec 2026"; an undated market says why instead.
+export const datesText = (d: Dates) => Object.entries(d).map(([k, v]) => `${MARKET_LABEL[k]} ${v ? prettyDate(v) : `(${undatedLabel})`}`).join(' · ');
 export const BULK_DEFAULT = 0;
 
 // What one unit of the product is called in sentences ("a sealed box costs…", "1 in 12 boxes").

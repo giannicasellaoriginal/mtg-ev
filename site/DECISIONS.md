@@ -17,13 +17,15 @@ and its long form goes to the history file. Never two versions of a rule.
 
 ## Structure
 - Nav `Products · Upcoming · Methodology`, status in the footer. Landing `/` with type tiles (best 3 returns each); one
-  `/products/` list (tabs, sort, filter; URL holds the view; first view static, `public/products.js`
+  `/products/` list (opens on All; tabs, sort, filter; URL holds the view; first view static, `public/products.js`
   fetches `/data/list.json` on change); product pages `/p/<id>/`; plain set pages `/s/<set>/`; methodology; status.
   `/sets/` and `/rank/` are removed, with 301 redirects (93, 95, 100).
 - **One search box:** the header's (home: in the page). It suggests products and sets, each with its type and set; on `/products/` and
-  `/upcoming/` it filters the list instead (`?q=`; alone it means tab All). The sentence above the list has its words in `plist.ts` `SAY`.
+  `/upcoming/` it filters the list instead (`?q=`). The sentence above the list and the sort control
+  ("Price: low to high", the direction in force) have their words in `plist.ts` `SAY`.
 - Lists use one row everywhere: name · set · sealed · value · return + value-vs-price bar (83). At ≤ 600 px the same table, by CSS only,
-  is two lines a row: name and return, then set, "Sealed …", "Value …" and badges; never a horizontal scroll.
+  is two lines a row: name and return, then set, "Sealed …", "Value …" and badges; never a horizontal scroll. The list's controls are there one row each, scrolling sideways, so the first result is at most ~450 px down.
+- **Set page order:** per type group: priced products, cheapest first; then price not used, no price, not shown; A–Z (83).
 - A `deck_box` named "Case" or "Display" is listed with Boxes & cases (102).
 
 ## Setting and figures
@@ -33,12 +35,16 @@ and its long form goes to the history file. Never two versions of a rule.
   button that shows the choice (a `<details>`, works without JS).
 - **Lists at a threshold:** return from index `value` / `sellable_1|2|5`; ranking eligibility (sealed price and value
   ≥ 1) uses the full value, so only the order changes with the threshold (86, 101).
+- **Every value figure follows the threshold (128):** also foil value, top-10 weight (the same 10 cards, those under it add 0), slot cards and
+  average, history chart; "–" when the data lacks the figure, never the one of 0. Fixed on purpose: card and sealed prices, the inputs of a
+  hidden market, the methodology's worked example. An amount of threshold has its currency (€0 / $0).
+- **Collector's note (129):** product pages with `pack_era` show rules.json's sentence above the bulk reminder, linking to `/methodology/#pack-era`.
 - **One badge for "no number" (117):** `lib/badge.ts`, the same in `products.js` (templates and rules.json labels as
   `data-badge`): grey "No price"; amber "⚠ Price not used: <reason>" with the unused price and its return struck
   through (`<s>`, "not used" for screen readers); grey "Not shown: <reason>" (market hidden, or product held back). Each
   with ⓘ and a methodology link.
 - **Struck returns in lists (117):** the return order ranks a price not used by `unused_return` (price held to the
-  usual minimum of 1), so it is not pushed to the bottom; home tiles, rank lines and medians use real returns only.
+  usual minimum of 1), so it is not pushed to the bottom; home tiles, rank lines and medians use real returns only, and the home page never shows an unusable price (checked).
 - **"Hide products without a usable sealed price"** checkbox on `/products/`, off by default, `&usable=1` (106).
 - **To check (108):** grey "To check" box on product pages (each code's label and why from `rules.json`); tab "To check" with its ⓘ on `/products/` (below).
 - **Quick tabs (117):** "Main boosters", "Secret Lair" (rules.json `groups`) and "To check" are the first tabs of `/products/`, in a
@@ -47,6 +53,7 @@ and its long form goes to the history file. Never two versions of a rule.
   + a bit per row. Home: Main boosters tile first, linking to its tab.
 - **Bulk reminder and price dates (120):** `BulkNote.astro` states the threshold in force (words of `sayBulk`) on home, set and product
   pages, with a link to the picker; every page names each market's own price date (`prices_dates`), /status/ the source times.
+  A null date is never replaced by another: the market reads "Not shown" with the label of `price_date_unknown`.
 - **Card tags (118):** at most two pills after a card name (`CardTags.astro`): finish (`finish_label`, else FOIL / ETCHED), then `frame`; full words in the title.
 - **Rules (116):** every threshold, market name and code label is read from `rules.json` (`lib/rules.ts`: data dir, else
   `data/out/`; the build fails if missing); methodology and tips build their numbers from it; `products.js` gets them as `data-*`.

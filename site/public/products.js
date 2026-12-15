@@ -1,7 +1,7 @@
-// /products/ and /upcoming/ (v0.8, DECISIONS 95, 100, 101, 121; the table's data-src, data-base and data-def tell which): tabs, sort, order and filter (the header search box) over /data/list.json, 100 rows at a
+// /products/ and /upcoming/ (v0.8, DECISIONS 95, 100, 101, 121; the table's data-src and data-base tell which): tabs, sort, order and filter (the header search box) over /data/list.json, 100 rows at a
 // time, at the market and bulk threshold of the site-wide setting (header radios; components/Settings.astro has
 // already applied the stored setting, or the URL's ?mkt=, before this runs). The data loads on the first change, or at
-// once when the URL or the setting asks for another view than the static one (booster packs by return, threshold 0),
+// once when the URL or the setting asks for another view than the static one (all products by return, threshold 0),
 // so a reader who only reads the first view loads nothing. The rules are those of src/lib/plist.ts, which renders the
 // first view without JS. The URL (?type=&sort=&rev=&mkt=&q=&usable=) holds the view; the threshold lives in the setting.
 // usable=1 (DECISIONS 106): hide products without a usable sealed price on the chosen market (none, or not used).
@@ -29,9 +29,9 @@
   const mktNow = () => ($('mk-tcgplayer')?.checked ? 'usd' : 'eur');
   const bkNow = () => +(document.querySelector('[name=bulk]:checked')?.value || 0);
   // Old links: ?group=main (first of a list) and ?tocheck=1 open the matching tab.
-  const type = P.get('type') || P.get('group')?.split(',')[0] || (P.get('tocheck') === '1' ? 'to_check' : P.get('q') ? 'all' : '');
+  const type = P.get('type') || P.get('group')?.split(',')[0] || (P.get('tocheck') === '1' ? 'to_check' : '');
   const st = {
-    type: TITLE[type] ? type : TB.def, sort: SAY.sort[P.get('sort')] ? P.get('sort') : 'return',
+    type: TITLE[type] ? type : 'all', sort: SAY.sort[P.get('sort')] ? P.get('sort') : 'return',
     rev: P.get('rev') === '1', mkt: mktNow(), t: bkNow(), q: (P.get('q') || '').trim().slice(0, 80), u: P.get('usable') === '1',
   };
   let D = null, loading = null, n = STEP, live = false;
@@ -49,7 +49,7 @@
 
   const urlFor = (s) => {
     const u = new URLSearchParams();
-    if (s.type !== (s.q ? 'all' : TB.def)) u.set('type', s.type); // ?q= alone means all products
+    if (s.type !== 'all') u.set('type', s.type);
     if (s.sort !== 'return') u.set('sort', s.sort);
     if (s.rev) u.set('rev', '1');
     if (s.mkt !== 'eur') u.set('mkt', s.mkt);
@@ -85,7 +85,7 @@
     const m = at(r[4 + mi]);
     const up = r[8]; // upcoming (DECISIONS 121): stage tag and release date by the name; value and return are floors
     let h = `<tr><td><a href="/p/${esc(r[0])}/">${esc(r[1])}</a>${up ? ` ${fill(B.tag, { s: B.stages[r[9]] ?? r[9] })} <span class=muted>${shortDate(up)}</span>` : ''}<td><abbr title="${esc(D.sets[r[2]]?.[0] ?? r[2])}">${esc(r[2])}</abbr>`;
-    if (up && !Array.isArray(m)) return h + '<td>–<td>–<td>–</tr>';
+    if (up && !m) return h + '<td>–<td>–<td>–</tr>'; // contents not published
     if (r[6]) return h + `<td colspan=3 class=na>${badge('held', typeof r[6] === 'string' ? r[6] : '')}</tr>`;
     if (!Array.isArray(m) || m[0] == null) return h + `<td colspan=3 class=na>${badge('hid', typeof m === 'string' ? m : '')}</tr>`;
     h += m[1] > 0 ? `<td>${money(m[1], cur)}` : typeof m[1] === 'string' ? `<td>${badge('nu', m[1])}${m[4] > 0 ? ' ' + struck(money(m[4], cur)) : ''}` : `<td>${badge('none')}`;
@@ -95,7 +95,7 @@
   };
 
   const render = () => {
-    const [label, cur] = MKT[st.mkt], bulk = fill(SAY.bulk[+!!st.t], { m: money0(st.t, cur) }), mi = st.mkt === 'eur' ? 0 : 1, w = words();
+    const [label, cur] = MKT[st.mkt], bulk = fill(SAY.bulk[+!!st.t], { m: money0(st.t, cur) }), [by, ...dirs] = SAY.sort[st.sort], dirNow = dirs[+st.rev], mi = st.mkt === 'eur' ? 0 : 1, w = words();
     const found = w.length ? D.rows.filter((r) => w.every((x) => hay(r).includes(x))) : D.rows;
     // Usable sealed price on the chosen market: a number (not a reason code, not null; held back and n/a cells are 0).
     const hit = st.u ? found.filter((r) => r[4 + mi][1] > 0) : found;
@@ -110,7 +110,14 @@
     }
     for (const a of document.querySelectorAll('#sorts a[data-s]')) {
       a.href = urlFor({ ...st, sort: a.dataset.s, rev: false });
-      if (a.dataset.s === st.sort) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+      const on = a.dataset.s === st.sort;
+      a.lastElementChild.textContent = on ? `: ${dirNow}` : '';
+      if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    }
+    // Phone: each row of controls scrolls sideways; bring the chosen one into view.
+    for (const a of document.querySelectorAll(':is(#tabs,#sorts) [aria-current=page]')) {
+      const s = a.closest('.srow'), x = a.getBoundingClientRect(), y = s.getBoundingClientRect();
+      if (x.left < y.left || x.right > y.right) s.scrollLeft += x.left - y.left - 16;
     }
     $('rev').href = urlFor({ ...st, rev: !st.rev });
     if (st.rev) $('rev').setAttribute('aria-current', 'true'); else $('rev').removeAttribute('aria-current');
@@ -127,7 +134,7 @@
     const what = SAY.what[st.sort];
     const hid = off ? ` Hidden: ${num(off)} without a usable sealed price on ${label}.` : '';
     say.textContent = !all.length ? (st.q ? `Nothing in ${T.toLowerCase()} matches “${st.q}”. Try ${st.type === 'all' ? '' : 'All, or '}fewer words.` : `No ${T.toLowerCase()} shown.`) + hid
-      : `${T} on ${label}${st.q ? ` matching “${st.q}”` : ''}, ${SAY.sort[st.sort][+st.rev]}, ${bulk}` + (what ? `: ${num(a)} ${what}` + (sk ? ` (${num(sk)} ${SAY.struck})` : '') + (b ? `, then ${num(b)} ${SAY.rest[st.sort]}, A–Z` : '') : '')
+      : `${T} on ${label}${st.q ? ` matching “${st.q}”` : ''}, by ${by.toLowerCase()}, ${dirNow}, ${bulk}` + (what ? `: ${num(a)} ${what}` + (sk ? ` (${num(sk)} ${SAY.struck})` : '') + (b ? `, then ${num(b)} ${SAY.rest[st.sort]}, A–Z` : '') : '')
         + `. Showing ${num(shown)} of ${num(all.length)}.` + hid;
     more.hidden = shown >= all.length;
     if (!more.hidden) more.textContent = `Show ${Math.min(STEP, all.length - shown)} more`;
@@ -175,5 +182,5 @@
   more.hidden = !(+more.dataset.left > 0);
   // Settings.astro hides the static first view (html.vp) while the URL's view is applied.
   const shown = () => document.documentElement.classList.remove('vp');
-  if (st.type !== TB.def || st.sort !== 'return' || st.rev || st.q || st.t || st.u) go().finally(shown); else shown();
+  if (st.type !== 'all' || st.sort !== 'return' || st.rev || st.q || st.t || st.u) go().finally(shown); else shown();
 })();

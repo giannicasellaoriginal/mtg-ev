@@ -1,6 +1,7 @@
 ---
 // Home: the next upcoming products (DECISIONS 121), soonest first, linking to /upcoming/. Each: name, stage tag, release date,
 // "≥ value" and, with an official price, "≥ return", all with the Estimate pill (lib/badge.ts); no contents says so.
+import { codeOf } from '../lib/rules';
 import { plural, shortDate } from '../lib/format';
 import { estimate, stageTag } from '../lib/badge';
 import { amt } from '../lib/cells';
@@ -11,6 +12,7 @@ const MAX = 6;
 const all = listRows(true).sort(byRelease);
 const say = (r: (typeof all)[number], k: string, t: number) => {
   const f = fig(r, k, t);
+  if (!f && r.hid[k]) return `not shown: ${codeOf(r.hid[k], 'hidden_market').label}`;
   return f ? `cards ${estimate(amt(f.value, CUR[k]))}${f.ret != null ? `, return ${estimate(fmtRet(f.ret))}` : ''}` : 'contents not published yet';
 };
 ---
