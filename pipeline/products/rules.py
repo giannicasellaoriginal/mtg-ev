@@ -5,6 +5,7 @@ Threshold names are `<module>.<CONSTANT>`, as in measure.py's `--set`."""
 from __future__ import annotations
 
 from . import groups
+from . import pack_eras
 from . import card_prices as CP
 from . import montecarlo as mc
 from . import price_sanity as S
@@ -15,8 +16,9 @@ from .model import CURRENCY, MARKETS
 CONSTANTS = ((S, ("MIN_PRICE", "MAX_VALUE_PER_PRICE", "MAX_MARKET_RATIO", "MIN_PARTS_SHARE",
                   "MAX_PARTS_RATIO", "MAX_PRICE_PER_VALUE", "MIN_MARKETS_APART")),
              (P, ("THRESHOLDS", "HIDE_SHARE", "Z_MAX", "SPIKE_NOTE_SHARE")),
-             (spikes, ("AWAY_FROM_LOW", "AWAY_FROM_REF", "SUPPORT_RATIO", "MIN_GAP")),
+             (spikes, ("AWAY_FROM_LOW", "AWAY_FROM_REF", "MIN_GAP")),
              (CP, ("PLACEHOLDER_SALES",)),
+             (pack_eras, ("READABLE_BEFORE", "MAPPED_THROUGH")),
              (mc, ("N", "SEED")))
 
 
@@ -54,6 +56,7 @@ def codes() -> dict:
         "hidden_market": {
             "too_many_unpriced": {"label": f"too many cards without a price (over {hide} of the value estimated from "
                                            f"the other market, or of the expected cards unpriced)"},
+            "price_date_unknown": {"label": "this market's price file states no date, so none of its prices is used"},
         },
         "quarantine": {
             "too_many_unpriced": {"label": "too many cards without a price"},
@@ -70,6 +73,7 @@ def codes() -> dict:
             "online_product": {"label": "online products (MTGO redemptions), not paper"},
             "no_card_contents": {"label": "nothing inside holds cards (accessories, sleeves, dice…)"},
         },
+        "pack_era": {code: {"label": text} for code, text in pack_eras.NOTES.items()},
         "notes": {
             "list_in_token_slot": {"label": "a card from The List can take the token slot"},
             "face_normalised": {"label": "a double-faced card listed by its other face is counted once"},

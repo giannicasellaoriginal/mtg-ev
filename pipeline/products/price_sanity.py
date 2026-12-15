@@ -52,7 +52,7 @@ CROSS_PRODUCT = ("price_below_parts",)
 
 SYMBOL = {"cardmarket": "€", "tcgplayer": "$"}
 NAME = {"cardmarket": "Cardmarket", "tcgplayer": "TCGplayer"}
-MEASURE = {"cardmarket": "price trend", "tcgplayer": "market price"}
+MEASURE = {"cardmarket": "price trend", "tcgplayer": "market price"}   # of a market's sealed price
 
 
 def money(m: str, x: float) -> str:

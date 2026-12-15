@@ -22,7 +22,7 @@ def test_every_published_code_has_a_label_and_no_label_is_stale():
     src = "".join(p.read_text(encoding="utf-8") for p in (ROOT / "pipeline" / "products").glob("*.py")
                   if p.name != "rules.py")
     emitted = {c for m in EMITS.finditer(src) for c in m.groups() if c}
-    labelled = {c for group in rules.codes().values() for c in group}
+    labelled = {c for name, group in rules.codes().items() if name != "pack_era" for c in group}   # eras: own test
     assert emitted == labelled
     assert all(x["label"] for group in rules.codes().values() for x in group.values())
 

@@ -1,13 +1,14 @@
 """Card prices of each market from that market's own file (DECISIONS 120); a card missing from it is unpriced.
 
-- Cardmarket: the price guide row of the card's `mcmId`: normal = `trend`, foil = `trend-foil`. Etched = `trend-foil`
+- Cardmarket: the price guide row of the card's `mcmId`: normal = `trend`, foil = `trend-foil`, never above the
+  30-day average sale `avg30` of that finish (roof, DECISIONS 127; no or zero avg30: no roof). Etched = `trend-foil`
   only when the card has no foil finish (an etched-only printing is its own Cardmarket product); else unpriced, as
   the row cannot tell foil from etched.
 - TCGplayer: the tcgcsv row `marketPrice` of (`tcgplayerProductId`, "Normal") for normal; (`tcgplayerProductId`,
   "Foil") for foil, or (`tcgplayerAlternativeFoilProductId`, "Foil") when the card has one (its foil is that separate
   TCGplayer product, as MTGJSON maps it); (`tcgplayerEtchedProductId`, "Foil") for etched.
 A finish is priced only when the card has it (MTGJSON `finishes`: nonfoil, foil, etched).
-Floor (DECISIONS 125): a price is never below the same row's cheapest current listing (Cardmarket `low` / `low-foil`,
+Floor (DECISIONS 125, wins over the roof): a price is never below the same row's cheapest current listing (Cardmarket `low` / `low-foil`,
 TCGplayer `lowPrice`), no exceptions: `build` floors own prices, `floors` gives model.Pricer the listings to floor
 another face's or a converted price. A listing with no price of any source makes no price.
 Placeholder (DECISIONS 126): a Cardmarket listing at least PLACEHOLDER_SALES times both the 7-day and the 30-day
@@ -20,6 +21,7 @@ from __future__ import annotations
 FINISH = {"normal": "nonfoil", "foil": "foil", "etched": "etched"}   # card key finish -> MTGJSON `finishes` entry
 CM_SUFFIX = {"normal": "", "foil": "-foil", "etched": "-foil"}       # guide field suffix of a finish
 TCG_FIELDS = ("marketPrice", "lowPrice")                              # price, cheapest listing (floor, 125)
+ROOF_FIELD = "avg30"   # Cardmarket sale average a card price may not exceed (127)
 PLACEHOLDER_SALES = 10.0   # a Cardmarket listing >= this many times both recent sale averages: a placeholder (126)
 TCG_IDS = {"normal": ("tcgplayerProductId",), "foil": ("tcgplayerAlternativeFoilProductId", "tcgplayerProductId"),
            "etched": ("tcgplayerEtchedProductId",)}                  # first id the card has
@@ -47,7 +49,7 @@ def tcg_row(card: dict, finish: str, tcg_rows: dict) -> dict | None:
 
 
 def _fields(cards: dict, guide_rows: dict, tcg_rows: dict):
-    """-> (uuid, market, finish, price or None, cheapest listing or None) of every finish a card has."""
+    """-> (uuid, market, finish, price (roofed) or None, cheapest listing or None) of every finish a card has."""
     for uuid, c in cards.items():
         for finish, name in FINISH.items():
             if name not in (c.get("finishes") or []):
@@ -56,8 +58,11 @@ def _fields(cards: dict, guide_rows: dict, tcg_rows: dict):
             for market, r, (price, low) in (("cardmarket", cm_row(c, finish, guide_rows), ("trend" + sfx, "low" + sfx)),
                                             ("tcgplayer", tcg_row(c, finish, tcg_rows), TCG_FIELDS)):
                 p, lo = (r or {}).get(price), (r or {}).get(low)
-                if market == "cardmarket" and lo and placeholder(lo, *(r.get(f + sfx) for f in ("avg7", "avg30"))):
-                    lo = None
+                if market == "cardmarket":
+                    if lo and placeholder(lo, *(r.get(f + sfx) for f in ("avg7", "avg30"))):
+                        lo = None
+                    if p and (roof := r.get(ROOF_FIELD + sfx)) and roof > 0:
+                        p = min(p, roof)
                 yield uuid, market, finish, (p if p and p > 0 else None), (lo if lo and lo > 0 else None)
 
 
@@ -67,7 +72,7 @@ def placeholder(low: float, *sales) -> bool:
 
 
 def build(cards: dict, guide_rows: dict, tcg_rows: dict) -> dict:
-    """-> {uuid: {market: {finish: price}}}: positive prices only, each from its market's own row, floored (125)."""
+    """-> {uuid: {market: {finish: price}}}: positive prices only, each from its market's own row: roofed (127), floored (125)."""
     out: dict = {}
     for uuid, market, finish, p, low in _fields(cards, guide_rows, tcg_rows):
         if p:

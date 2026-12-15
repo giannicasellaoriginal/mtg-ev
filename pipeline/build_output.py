@@ -24,7 +24,7 @@ def r(x, nd=4):
     return None if x is None else round(float(x), nd)
 
 
-def history_line(res: P.Result, W: dict, built: str) -> dict:
+def history_line(res: P.Result, W: dict) -> dict:
     d = res.doc
     mk = {}
     for m, x in d["markets"].items():
@@ -41,8 +41,8 @@ def history_line(res: P.Result, W: dict, built: str) -> dict:
         if st == {}:
             for k in ("median", "p10", "p90"):
                 del mk[m][k]
-    dates = {m: day or built for m, day in P.prices_dates(W).items()}    # DECISIONS 120: each market's own date
-    line = {"dates": dates, "source": "daily", "usd_per_eur": W["snapshot"].get("ecb_usd_per_eur"), "markets": mk}
+    # DECISIONS 120: each market's own date, none for an undated market (history.merge writes no entry for it)
+    line = {"dates": P.prices_dates(W), "source": "daily", "usd_per_eur": W["snapshot"].get("ecb_usd_per_eur"), "markets": mk}
     if d.get("upcoming"):                  # DECISIONS 121: valued from reprints, before release
         line["upcoming"] = True
     return line
@@ -57,6 +57,8 @@ def index_row(res: P.Result) -> dict:
                  # DECISIONS 99: every bulk threshold, so lists can follow the reader's setting (0 = "value")
                  **{f"sellable_{t}": r(x["sellable_by"].get(t)) if x["shown"] else None for t in ("1", "2", "5")},
                  "median": r((x.get("mc") or {}).get("median")) if x["shown"] else None,
+                 **{f"median_{t}": r(((x.get("mc") or {}).get("sellable_by", {}).get(t) or {}).get("median"))
+                    if x["shown"] else None for t in ("1", "2", "5")},                               # DECISIONS 128
                  "pack_price": pp.get("value"), "return": r(pp.get("return")) if x["shown"] else None,
                  "share_worth_more": r(pp.get("share_worth_more")) if x["shown"] else None,
                  **{f"share_worth_more_{t}": r((pp.get("share_worth_more_by") or {}).get(t)) if x["shown"] else None

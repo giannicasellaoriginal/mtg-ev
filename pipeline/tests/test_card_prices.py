@@ -13,7 +13,7 @@ def card(finishes, **ids):
     return {"finishes": finishes, "identifiers": {"mcmId": "10", "tcgplayerProductId": "20", **ids}}
 
 
-GUIDE = {10: {"trend": 1.5, "trend-foil": 4.0, "low": 0.1, "avg30": 1.0}}
+GUIDE = {10: {"trend": 1.5, "trend-foil": 4.0, "low": 0.1, "avg30": 2.0}}   # avg30 above the trends: no roof here (127)
 TCG = {(20, "Normal"): {"marketPrice": 1.7}, (20, "Foil"): {"marketPrice": 4.4},
        (21, "Foil"): {"marketPrice": 9.9}, (22, "Foil"): {"marketPrice": 6.6}}
 

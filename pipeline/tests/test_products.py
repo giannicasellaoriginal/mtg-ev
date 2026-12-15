@@ -288,7 +288,7 @@ def toy():
     }
     return {"cards": cards, "prices": prices, "boosters": {"TOY/x": booster}, "sealed": sealed, "decks": {},
             "deck_dupes": set(), "sets": {"TOY": {"name": "Toy Set"}},
-            "snapshot": {"ecb_usd_per_eur": 1.0855}}
+            "snapshot": {"ecb_usd_per_eur": 1.0855, "prices_today_date": "2026-12-01"}}
 
 
 def ev(T, u="P", m="cardmarket", **kw):

@@ -9,14 +9,15 @@ from collections import defaultdict
 import numpy as np
 
 from . import montecarlo as mc
-from . import price_sanity, spikes, upcoming
+from . import pack_eras, price_sanity, spikes, upcoming
 from .composition import MAX_SIZE, composition
 from .tree_doc import _key, contents_doc
 from .model import (CURRENCY, MARKETS, MAX_DEPTH, ONLINE_SUBTYPES, UNPRICED, Group, Pack, Pricer, Quarantine, compile_product, has_random,
                     linear_rows, list_in_token_slot, tree_value)
 
 SCHEMA = 3
-PRICE_BASIS = {"cardmarket": "Cardmarket Price Trend", "tcgplayer": "TCGplayer Market Price (Near Mint)"}
+PRICE_BASIS = {"cardmarket": "Cardmarket Price Trend, never above its 30-day average sale",   # card prices (127)
+               "tcgplayer": "TCGplayer Market Price (Near Mint)"}
 THRESHOLDS = (0.0, 1.0, 2.0, 5.0)         # sellable value: a card strictly below counts 0; 0 = nothing is bulk (DECISIONS 21, 57, 76)
 STRIDE = 1 + len(THRESHOLDS)               # rows of V per market: full value, then one per threshold
 HIDE_SHARE = 0.10                          # DECISIONS 70
@@ -102,25 +103,28 @@ def r6(x):
     return None if x is None else round(float(x), 6)
 
 
-def visibility(src: list, ec_key, contrib_key, value: float) -> dict:
-    """A market's `shown`, `reasons` and `coverage`. Hidden when over HIDE_SHARE of its value is estimated from the
-    other market (DECISIONS 70) or of its expected cards have no price in either market, or its value is 0 (112)."""
+def visibility(src: list, ec_key, contrib_key, value: float, dated: bool = True) -> dict:
+    """A market's `shown`, `reasons` and `coverage`. Hidden when its price file states no date
+    (`price_date_unknown`, DECISIONS 120), over HIDE_SHARE of its value is estimated from the other market (70), over
+    HIDE_SHARE of its expected cards have no price in either market, or its value is 0 (112)."""
     unpriced = np.isin(src, UNPRICED)
     missing = np.array([s == "missing" for s in src])
     share = float(contrib_key[unpriced].sum()) / value if value > 0 else 0.0
     cards = float(ec_key.sum())
     missing_share = float(ec_key[missing].sum()) / cards if cards > 0 else 0.0
+    why = None
     if share > HIDE_SHARE:
         why = f"{share:.1%} of the value is estimated from the other market"
     elif missing_share > HIDE_SHARE:
         why = f"{missing_share:.1%} of the expected cards have no price in either market"
     elif not value > 0:
         why = "no card in it has a price"
-    else:
-        why = None
-    return {"shown": why is None,
-            "reasons": [{"code": "too_many_unpriced", "message": f"not available: too many cards without a price "
-                                                                 f"({why})"}] if why else [],
+    reasons = []
+    if not dated:
+        reasons = [{"code": "price_date_unknown", "message": "not available: its price file states no date"}]
+    elif why:
+        reasons = [{"code": "too_many_unpriced", "message": f"not available: too many cards without a price ({why})"}]
+    return {"shown": not reasons, "reasons": reasons,
             "coverage": {"priced": int((np.array(src) == "own").sum()),
                          "converted": int((np.array(src) == "converted").sum()), "missing": int(missing.sum()),
                          "unpriced_tokens": int((np.array(src) == "token").sum()), "total": len(src),
@@ -174,6 +178,8 @@ def _value(W: dict, uuid: str, sealed_prices, n: int, seed: int, simulate: bool,
     }
     if coming:
         doc["upcoming"] = {"release": coming[0], "stage": coming[1]}
+    if e := pack_eras.era(doc["category"], doc["set"]["released"]):
+        doc["pack_era"] = e                     # collector's note (129), omitted otherwise
     try:
         tree, notes = compile_product(W, uuid)
         doc["notes"] = [{"code": c, "message": m} for c, m in notes]
@@ -254,7 +260,7 @@ def _value(W: dict, uuid: str, sealed_prices, n: int, seed: int, simulate: bool,
             unpriced = np.isin(src, UNPRICED)
             conv = np.array([s == "converted" for s in src])
             contrib_key = ec_key * v
-            mk = {"currency": CURRENCY[m], "price_basis": PRICE_BASIS[m], **visibility(src, ec_key, contrib_key, value),
+            mk = {"currency": CURRENCY[m], "price_basis": PRICE_BASIS[m], **visibility(src, ec_key, contrib_key, value, bool(prices_dates(W)[m])),
                   "value": value, **({"shown": True, "reasons": []} if coming else {}),   # never held back (121)
                   "sellable_by": {f"{t:g}": float(exact[STRIDE * i + 1 + j]) for j, t in enumerate(THRESHOLDS)}}
             # pack price and share of products worth more
@@ -278,24 +284,27 @@ def _value(W: dict, uuid: str, sealed_prices, n: int, seed: int, simulate: bool,
                 mrows = slice(STRIDE * i, STRIDE * (i + 1))
                 mk["mc"] = mc_stats(m, sim[mrows], sim_se[mrows], exact[mrows], seed)
             # where the value is
-            slots = defaultdict(lambda: [0.0, 0.0] + [0.0] * len(THRESHOLDS))
+            nt = len(THRESHOLDS)
+            slots = defaultdict(lambda: [0.0, 0.0] + [0.0] * 2 * nt)      # cards, value, sellable and cards per threshold
             for (part, slot, k, e), c in zip(rows, col_row):
                 s = slots[(part, slot)]
                 s[0] += e
                 s[1] += e * v[c]
-                for j in range(len(THRESHOLDS)):   # same rule as the product's sellable_by (row STRIDE*i+1+j of V)
+                for j, t in enumerate(THRESHOLDS):   # same rule as the product's sellable_by (row STRIDE*i+1+j of V)
                     s[2 + j] += e * V[STRIDE * i + 1 + j, c]
+                    s[2 + nt + j] += e if v[c] >= t else 0.0            # cards priced at least t (128)
             sl = [{"part": part, "slot": slot, "expected_cards": r6(a), "avg_value": r6(b / a if a else 0),
-                   "contribution": r6(b), "sellable_by": {f"{t:g}": r6(x[j]) for j, t in enumerate(THRESHOLDS)}}
+                   "contribution": r6(b), "sellable_by": {f"{t:g}": r6(x[j]) for j, t in enumerate(THRESHOLDS)},
+                   "cards_by": {f"{t:g}": r6(x[nt + j]) for j, t in enumerate(THRESHOLDS)}}
                   for (part, slot), (a, b, *x) in slots.items()]
             if len(sl) > MAX_SLOTS:   # e.g. Jumpstart: 121 decks. Keep the largest, sum the rest in one row
                 sl.sort(key=lambda x: -x["contribution"])
                 rest = sl[MAX_SLOTS - 1:]
                 a, b = sum(x["expected_cards"] for x in rest), sum(x["contribution"] for x in rest)
-                sb = {k2: r6(sum(x["sellable_by"][k2] for x in rest)) for k2 in rest[0]["sellable_by"]}
+                sb, cb = ({k2: r6(sum(x[f][k2] for x in rest)) for k2 in rest[0][f]} for f in ("sellable_by", "cards_by"))
                 sl = sl[:MAX_SLOTS - 1] + [{"part": None, "slot": f"{len(rest)} other slots", "expected_cards": r6(a),
                                             "avg_value": r6(b / a if a else 0), "contribution": r6(b),
-                                            "sellable_by": sb}]
+                                            "sellable_by": sb, "cards_by": cb}]
             mk["slots"] = sl
             order = np.argsort(-contrib_key, kind="stable")
             mk["top"] = [{"key": _key(keys[j]), "name": W["cards"][keys[j][0]].get("name"),
@@ -304,7 +313,12 @@ def _value(W: dict, uuid: str, sealed_prices, n: int, seed: int, simulate: bool,
                           "expected_copies": r6(ec_key[j])} for j in order[:TOP_N] if contrib_key[j] > 0]
             fin = np.array([k[1] != "normal" for k in keys])
             mk["foil_value"] = r6(contrib_key[fin].sum())
+            mk["foil_by"] = {f"{t:g}": r6((ec_key * V[STRIDE * i + 1 + j])[fin].sum()) for j, t in enumerate(THRESHOLDS)}
+            mk["cards_by"] = {k2: r6(sum(x["cards_by"][k2] for x in sl)) for k2 in sl[0]["cards_by"]} if sl else {}
             mk["top10_share"] = r6(contrib_key[order[:TOP_N]].sum() / value if value else 0)
+            mk["top10_share_by"] = {f"{t:g}": r6(np.sort(ec_key * V[STRIDE * i + 1 + j])[-TOP_N:].sum() / sb
+                                                 if (sb := exact[STRIDE * i + 1 + j]) else 0)
+                                    for j, t in enumerate(THRESHOLDS)}      # the `top` list is chosen at threshold 0 (128)
             # the largest unpriced entries by estimated value (the full list: sets/<set>.json, price null/converted)
             est = ec_key * v
             up = sorted(np.flatnonzero(unpriced), key=lambda j: (-est[j], -ec_key[j]))

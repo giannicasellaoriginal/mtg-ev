@@ -128,7 +128,7 @@ def evaluate_one(task: tuple) -> dict:
     size = dump(C["out"] / "products" / f"{safe_stem(pid)}.json", d)
     hist = line = None
     if C["write_history"] and d["status"] == "ok":
-        line = history_line(res, W, C["built"])
+        line = history_line(res, W)
         hist = len(json.dumps(line, separators=(",", ":"))) + 1
         history.upsert(C["out"] / "history" / f"{safe_stem(pid)}.jsonl", line)
     part = None

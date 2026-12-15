@@ -84,8 +84,14 @@ class SealedPrices:
         gid = (self.W["sets"].get(product.get("setCode")) or {}).get("tcgplayerGroupId")
         return int(gid) if ids.get("tcgplayerProductId") and gid else None
 
+    def date(self) -> str | None:
+        """The tcgcsv files' date (its last-updated), None when unknown."""
+        return (self.updated or "")[:10] or None
+
     def prefetch(self, products: list[dict]) -> int:
         """Load (download if needed) every tcgcsv group these products need; -> number of groups."""
+        if not self.date():
+            return 0
         gids = sorted({g for g in (self.group_of(p) for p in products) if g is not None})
         for g in gids:
             self._group(g)
@@ -113,14 +119,14 @@ class SealedPrices:
                     "source_url": f"https://www.cardmarket.com/en/Magic/Products?idProduct={int(mid)}"}
         tid = ids.get("tcgplayerProductId")
         gid = self.group_of(product)
-        if gid is None:
+        if gid is None or not self.date():     # an undated file is not used (DECISIONS 120)
             return None
         rows = self._group(gid)
         r = (rows or {}).get((int(tid), "Normal"))
         if not r or not r.get("marketPrice"):
             return None
         return {"value": r["marketPrice"], "measure": "Market Price", "low": r.get("lowPrice"),
-                "date": (self.updated or "")[:10] or None, "source": "TCGplayer via tcgcsv.com",
+                "date": self.date(), "source": "TCGplayer via tcgcsv.com",
                 "source_url": f"https://www.tcgplayer.com/product/{int(tid)}"}
 
 
