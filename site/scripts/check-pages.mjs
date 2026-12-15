@@ -55,7 +55,7 @@ export function checkPage(S, r, html, type, canon) {
     else if (!/Not available yet/.test(html) && !listedPage) fail(r, 'no market panels and no "Not available yet" reason');
     if (upbox) {
       if (!/(Not on sale yet: release|Just released \() ?\d+ \w+ \d{4}/.test(html) || !/<span class="tag g">(Upcoming|Just released)<\/span><\/h1>/.test(html)) fail(r, 'upcoming page without its banner and stage tag by the title');
-      if (/Value over time|worth more than|See on (Cardmarket|TCGplayer)|class="big"|class="note rkl/.test(html)) fail(r, 'upcoming page shows a chart, chance, rank, market shop link or plain return');
+      if (/Value over time|worth more than|See on (Cardmarket|TCGplayer) <span|class="big"|class="note rkl/.test(html)) fail(r, 'upcoming page shows a chart, chance, rank, market shop link or plain return');
       // The store link goes to the panel's own region: EU page for Cardmarket, US page for TCGplayer (DECISIONS 122).
       for (const [, k, href] of html.matchAll(/<a class="btn mk mk-(\w+)" href="([^"]+)"[^>]*>See on Secret Lair store/g)) if (!href.includes(k === 'cardmarket' ? '/eu/' : '/us/')) fail(r, `store link on ${k} is not its region's page: ${href}`);
       const says = (html.match(/: at least <strong>/g) || []).length, pills = (html.match(/: at least <strong>[^<]*<\/strong><span class=est>Estimate<\/span>/g) || []).length;

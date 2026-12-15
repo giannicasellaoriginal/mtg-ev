@@ -2,30 +2,35 @@
 // One market's figures on a product page, below its verdict (PanelVerdict) (schema 3, docs/product-schema.md);
 // every tip links to the methodology section that explains the figure.
 import PanelChart from './PanelChart.astro';
+import CardName from './CardName.astro';
 import CardTags from './CardTags.astro';
 import Info from './Info.astro';
 import Sparkline from './Sparkline.astro';
 import { chance, money, pct, prettyDate, rarityLetter } from '../lib/format';
 import { th } from '../lib/rules';
 import { fixText, partLabel, slotLabel } from '../lib/products';
-import { bkCls, cardUrl, chartOf, covering, chanceThresholds, panelBase, perOf, slotGroups, topRecon } from '../lib/panel';
+import { bkCls, chartOf, covering, chanceThresholds, dupNames, panelBase, perBulk, perOf, slotGroups, topRecon } from '../lib/panel';
 
 interface Props { p: any; k: string; cards: (key: string) => any; history: any[]; noun: { one: string; many: string } }
 const { p, k, cards, history, noun } = Astro.props;
 const { m, c, label, id, other, fxText, cov, mc, variants } = panelBase(p, k);
 const value = m.value;
 const card = (key: string) => cards(key);
-const cardLink = (key: string) => cardUrl(card(key), k);
 const per = perOf(noun);
 const sfx = (v: { key: string }) => (v.key === '0' ? '' : `-${v.key}`);
 // Chance table per threshold, only where something happens (chanceThresholds); the 0 block covers thresholds the data lacks.
 const chances = covering(variants, (v) => v.dist?.tails != null).map((v) => ({ v, ts: chanceThresholds(v.dist) }))
   .filter((x) => x.ts.length > 0);
 const { multiPart, groups, partGap } = slotGroups(m, variants);
-const { topSum, recon, otherKeys } = topRecon(m, variants);
+const { recon, otherKeys } = topRecon(m, variants);
 
 const top = m.top ?? [];
+// Top cards at a bulk threshold: a card priced under it adds 0; its share is its Adds ÷ the value at that threshold.
+const addsAt = (t: any, v: { key: string }) => (t.price >= Number(v.key) - 1e-9 ? t.contribution : 0);
+const shareAt = (t: any, v: { key: string; sellable: number }) => (v.key === '0' ? t.share : v.sellable ? addsAt(t, v) / v.sellable : 0);
+const maxAdds = Object.fromEntries(variants.map((v) => [v.key, Math.max(...top.map((t: any) => addsAt(t, v)), 0)]));
 const unpriced = m.unpriced_top ?? [];
+const dupTop = dupNames(top.map((t: any) => t.name)), dupUnp = dupNames(unpriced.map((t: any) => t.name));
 const points = history
   .filter((h) => h.markets?.[k])
   .map((h) => ({ date: h.date, full: h.markets[k].value, exbBy: { '0': h.markets[k].value, ...(h.markets[k].sellable_by ?? {}) }, bf: h.source === 'backfill' }));
@@ -59,7 +64,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
               <tbody>
                 {unpriced.map((u: any) => (
                   <tr>
-                    <td>{cardLink(u.key) ? <a href={cardLink(u.key)} target="_blank" rel="noopener">{u.name}</a> : u.name}<CardTags k={u.key} row={card(u.key)} /></td>
+                    <td><CardName name={u.name} row={card(u.key)} k={k} dup={dupUnp.has(u.name)} /><CardTags k={u.key} row={card(u.key)} /></td>
                     <td class="nw">{per(u.expected_copies)}</td>
                     <td>{u.converted_price != null ? money(u.converted_price, c) : 'none'}</td>
                   </tr>
@@ -209,18 +214,19 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
             <tr>
               <th>Card</th>
               <th>Rarity <Info id={id('trar')} label="rarity" more="top-cards">
-                C common, U uncommon, R rare, M mythic, S special. Rarer cards turn up less often.
+                C common, U uncommon, R rare, M mythic, S special, T token, – none given. Rarer cards turn up less often.
               </Info></th>
               <th>Price</th>
               <th>Found in <Info id={id('tper')} label="found in" more="top-cards">
                 How often you'd find this card: about once in that many {noun.many}, or the copies per {noun.one} on average.
               </Info></th>
               <th>Adds <Info id={id('tcon')} label="adds to the value" more="top-cards">
-                What this card adds to the average value: its price × the copies a {noun.one} holds on average.
+                What this card adds to the value: its price × the copies a {noun.one} holds on average. A card priced under the
+                bulk threshold picked at the top adds 0.
               </Info></th>
               <th>Share <Info id={id('tshare')} label="share" more="top-cards">
-                How much of the value ({money(value, c)}) comes from this card. The 10 shares added up give the top-10
-                chase weight ({pct(m.top10_share)}).
+                How much of the value at the bulk threshold picked at the top comes from this card (its Adds ÷ that value; counting
+                every card the value is {money(value, c)}). The 10 shares added up give the top-10 chase weight ({pct(m.top10_share)} counting every card).
               </Info></th>
             </tr>
           </thead>
@@ -229,20 +235,19 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
               const r = card(t.key);
               return (
                 <tr>
-                  <td>{cardLink(t.key) ? <a href={cardLink(t.key)} target="_blank" rel="noopener" title={`See this card on ${k === "tcgplayer" ? "TCGplayer" : "Cardmarket"}`}>{t.name}</a> : t.name}<CardTags k={t.key} row={r} /></td>
+                  <td><CardName name={t.name} row={r} k={k} dup={dupTop.has(t.name)} /><CardTags k={t.key} row={r} /></td>
                   <td class="rar">{r ? rarityLetter(r.rarity) : ''}</td>
                   <td title={t.converted ? `No ${label} price: ${other} price converted` : undefined}>{t.converted ? '≈' : ''}{money(t.price, c)}</td>
                   <td class="nw">{per(t.expected_copies)}</td>
-                  <td>{money(t.contribution, c, t.contribution < 10 ? 3 : 2)}</td>
-                  <td class="shr nw"><i style={`width:${((t.share / (top[0].share || 1)) * 3.5).toFixed(2)}rem`}></i>{pct(t.share)}</td>
+                  <td>{perBulk(variants, (v) => money(addsAt(t, v), c)).map((g) => <span class={g.cls}>{g.html}</span>)}</td>
+                  <td class="shr nw">{perBulk(variants, (v) => `<i style="width:${((addsAt(t, v) / (maxAdds[v.key] || 1)) * 3.5).toFixed(2)}rem"></i>${pct(shareAt(t, v))}`).map((g) => <span class={g.cls} set:html={g.html} />)}</td>
                 </tr>
               );
             })}
           </tbody>
           {(top.length > 1 || otherKeys.length > 0) && (
             <tfoot>
-              <tr><td colspan="4">{top.length === 1 ? 'This card' : `Top ${top.length} together`}</td><td>{money(topSum, c)}</td><td class="shr nw">{pct(m.top10_share)}</td></tr>
-              {variants.length > 1 && <tr class={bkCls(recon.filter((r) => r.key !== '0').map((r) => r.key))}><td colspan="4">Of these, cards worth ≥ {recon.filter((r) => r.key !== '0').map((r) => <span class={r.cls}>{money(Number(r.key), c, 0)}</span>)}</td><td>{recon.filter((r) => r.key !== '0').map((r) => <span class={r.cls}>{money(r.inTop, c)}</span>)}</td><td></td></tr>}
+              <tr><td colspan="4">{top.length === 1 ? 'This card' : `Top ${top.length} together`}</td><td>{recon.map((r) => <span class={r.cls}>{money(r.inTop, c)}</span>)}</td><td class="shr nw">{recon.map((r) => <span class={r.cls}>{pct(r.key === '0' ? m.top10_share : r.sellable ? r.inTop / r.sellable : 0)}</span>)}</td></tr>
               {otherKeys.length > 0 && <tr class={bkCls(otherKeys)}><td colspan="4">Other cards{recon.filter((r) => r.key !== '0').map((r) => <span class={r.cls}> worth ≥ {money(Number(r.key), c, 0)}</span>)} <Info id={id('toth')} label="other cards" more="top-cards">
                 Every card outside the top 10 worth at least the bulk threshold, added up (sellable value − the top-10 cards at
                 or above it). Often many cards that each turn up rarely, such as the showcase rares of a sample pack: none is

@@ -93,3 +93,4 @@ svg.hist,svg.spark{width:100%;max-width:720px;height:auto;display:block;margin:v
 .upc td:nth-child(2){text-align:left}
 .upc td:nth-child(3){text-align:left;color:var(--muted)}
 .upc .pf{display:none;color:var(--muted);font-size:var(--t-xs)}
+.panel td:first-child a.ext{text-decoration:none;color:var(--muted);font-size:var(--t-sm)}

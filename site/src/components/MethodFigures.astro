@@ -233,7 +233,8 @@ import { CHK_ID, P, history, item, sheets, keysOf, sheetLabel, order, markets, f
         that. A pack holds about 3 uncommons but about 1 rare, so a given uncommon turns up about 3 times as often as a given
         rare.</li>
       <li><strong>Adds</strong> (contribution) = price × expected copies per pack. All contributions add up to the average
-        pack value. <strong>Share</strong> = contribution ÷ average pack value.</li>
+        pack value. <strong>Share</strong> = contribution ÷ average pack value. With a bulk threshold picked at the top, a card
+        priced under it adds 0, and the share is its Adds ÷ the sellable value at that threshold; the footer totals follow too.</li>
       <li>Example ({m0.label}): {top0.name}{top0.key.endsWith(':foil') ? ' (foil)' : ''} at {money(top0.price, m0.currency)}
         {top0Sheet && ` on the ${(sheetLabel[top0Sheet.sheet] ?? top0Sheet.sheet).toLowerCase()} sheet: ${f4(top0Sheet.expected_cards)} ÷ ${top0Sheet.cards} = ${top0.expected_copies.toFixed(4)} copies per pack (${oneIn(top0.expected_copies)} packs); × ${money(top0.price, m0.currency)}`}
         {' '}= {money(top0.contribution, m0.currency, 4)} per pack, {pct(top0.share)} of the average.</li>
@@ -244,7 +245,9 @@ import { CHK_ID, P, history, item, sheets, keysOf, sheetLabel, order, markets, f
       <li><strong>Per part</strong>: for a product made of parts (a deck and a sample pack, 36 packs in a box), "Where the
         value is" gives each part's total at the chosen threshold: the sum of its slots' sellable values, each computed
         exactly like the product's (cards under the threshold count 0).</li>
-      <li>Rarity letters: C common, U uncommon, R rare, M mythic rare (CHK has none). Card names link to Cardmarket.</li>
+      <li>Rarity letters: C common, U uncommon, R rare, M mythic rare (CHK has none), S special, B bonus, T token, – when the data gives none.
+        A card name links to its exact printing on Scryfall (set and collector number), followed by a small ↗ link to the chosen market (Cardmarket or TCGplayer).
+        A name that appears more than once in a table shows its collector number ("Mountain #262").</li>
     </ul>
 
     <h2 id="history">Pack value over time</h2>

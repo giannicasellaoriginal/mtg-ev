@@ -2,11 +2,12 @@
 // One market's figures for an upcoming product (DECISIONS 121), where ProductPanel stands for released ones: the value as
 // "at least" with the Estimate pill, and the cards counted with the printing each price comes from. No chart, chances or
 // rank before release. Phones: "Priced from" moves under the card name (3 columns).
+import CardName from './CardName.astro';
 import CardTags from './CardTags.astro';
 import Info from './Info.astro';
 import { estimate } from '../lib/badge';
 import { money, prettyDate } from '../lib/format';
-import { bulkVariants, cardUrl } from '../lib/panel';
+import { bulkVariants, dupNames } from '../lib/panel';
 import { MARKET_LABEL, priceDates } from '../lib/products';
 
 interface Props { p: any; k: string; cards: (key: string) => any }
@@ -15,6 +16,7 @@ const m = p.markets[k], c = m.currency, label = MARKET_LABEL[k] ?? k, cov = m.co
 const variants = bulkVariants(m, c);
 const id = (s: string) => `${k}-${s}`;
 const from = (t: any) => { const r = cards(t.key); return { r, o: r?.priced_from?.[k] ?? null, isNew: !!r?.new }; };
+const dup = dupNames(top.map((t: any) => t.name));
 const fin = (f: string) => (f === 'normal' ? '' : `, ${f}`);
 ---
 <section class={`panel mk mk-${k} upc`} aria-labelledby={id('uh')}>
@@ -43,10 +45,9 @@ const fin = (f: string) => (f === 'normal' ? '' : `, ${f}`);
         {top.map((t: any) => {
           const { r, o, isNew } = from(t);
           const src = isNew ? 'New: counted as 0' : o ? `${o.set}${fin(o.finish)}` : `No ${label} price: counted as 0`;
-          const url = isNew ? null : cardUrl(r, k);
           return (
             <tr>
-              <td>{url ? <a href={url} target="_blank" rel="noopener">{t.name}</a> : t.name}<CardTags k={t.key} row={r} /><span class="pf">{src}</span></td>
+              <td>{isNew ? t.name : <CardName name={t.name} row={r} k={k} dup={dup.has(t.name)} />}<CardTags k={t.key} row={r} /><span class="pf">{src}</span></td>
               <td>{isNew ? 'New' : 'Reprint'}</td>
               <td class="pf-col">{src}</td>
               <td>{money(t.price, c)}</td>
