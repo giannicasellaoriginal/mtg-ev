@@ -65,6 +65,11 @@ Sources: `antigravityreport.md`, `humannotes.md` (repo root, untracked; delete b
   (breaks "never raise on a guess"). Options: (1) cap by avg7, (2) by min(avg7, avg30), (3) only when avg7 and avg30
   are both under trend, (4) any cap + take the lower of the cap and 113's price (no rises), (5) no change.
 
+- **R6 + removing rule 113 measured (15 Dec, user's idea), user decides.** Products rising vs today (CM / TCG): 7-day roof
+  without 113: 26 (max +50%) / 775 (max +133%); 30-day roof without 113: 3 (max +11%) / 767 (max +133%); 30-day roof, 113
+  kept on TCG only: 3 / 2 (max +0.8%); 7-day roof + 113, no rises (option 4): 0 / 0. Typical CM booster -28.9% -> -32.9% (7-day),
+  -34.2% (30-day). TCG has no sale averages, so no roof can replace 113 there. PM recommends: 30-day roof, 113 on TCG only.
+
 ### Round B: branch `fixes-b`, layout: built, waiting for the user's feedback, then merge
 Preview https://fixes-b.mtg-ev.pages.dev. Open points for the user: on a phone the first result of `/products/` is ~700 px
 down, below tabs and sort; `/products/` opens on Packs, so the filter searches only that tab (Reader had to tap All);
