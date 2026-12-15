@@ -49,23 +49,38 @@ Then: `check_all.sh` (+ `MTGEV_SAMPLE=0` once) → push → preview → Reader (
 TCGplayer, read a product's top cards at bulk €1) → PM review → merge → `refresh_live.sh`. ~1 Builder session.
 
 ### Read-only, Opus, started 15 Dec (no builds, no branch switch)
-- **R1 (Ada): value mismatch.** OTJ Play Booster Box at bulk $2: top of page $280.70 (13 Dec) vs chart $280.51 (14 Dec).
-  Find why (probably different snapshots: market price dates vs run date, DECISIONS 120). Report cause + fix options. S.
-- **R3 (research): contents we lack** (user note 3). The 70 products skipped `no_card_contents` and 32 held back
-  `too_many_unpriced`: which sources could give their contents (older products). Secret Lair: can a bonus card be known or
-  estimated, and is it why many drops show positive returns? Report only, with counts and examples. M.
-- **R4 (Ada): canonical Cardmarket URLs.** Does any file we read give the product slug? If not, drop the item. S.
+- **R1 done:** chart vs page mismatch = history lines from before DECISIONS 120 dated after the market's price date
+  (today 1,239 products on Cardmarket differ ≥ 1 cent; TCGplayer fixed itself) + permanent 1-cent rounding (history
+  stores 3 dp). Options: (a) one-off clean-up of the data branch, (b) `merge` drops a market's entries dated after its
+  price date, (c) site takes the chart's last point from the product file; plus full-precision history. User: (a).
+- **R3 done (user note 3):** 52 of 70 `no_card_contents` are 2027 sets (fill in by themselves); 6 Land Stations need
+  a basics rule; 35 old decks (Urza Enhanced, Tempest Advanced, Clash Packs) have MTGJSON decklists no product uses (a
+  mtg-sealed-content PR could add them); most `too_many_unpriced` are price gaps, not contents. Secret Lair: the engine
+  already values the bonus card (485 of 991 drops, community weights, not official); without it 215 / 424 drops (CM / TCG)
+  still return > 0, so the fixed cards cause it. User: Secret Lair part dropped. Open: MTGJSON PRs + Land Station
+  rule (user decides → C3).
+- **R5 done (can a holder tell what's inside?):** mostly forum evidence, no Wizards statement. Strongest case: loose
+  packs ~1993-95 (Alpha–Fallen Empires, Revised) readable through the wrapper with a light; single packs from the
+  box-mapping era (~1995 to early 2010s) may come from mapped boxes; sealed boxes are safe; fixed-content products (decks,
+  Secret Lair cards) have nothing hidden; 2027 Booster Packs may become weighable (rumour). Options: (A) methodology
+  note only, (B) "to check" flag by type = single pack + release date before a cutoff (cutoff to measure), (C) watch
+  2027 packs. User decides → C3.
 
 ### Round B: branch `fixes-b`, layout (after A merges). Builder (Opus for design)
 - B1 Phone: compact header (today 5 rows, ~256 px) and lists without horizontal scroll: rows as two-line cards with
   Return visible (= old D2). M-L.
 - B2 `/products/` tidy: one search box (header search drives the list filter), product types apart from quick filters
   (Main boosters, Secret Lair, To check) with an ⓘ for "To check", shorter status line, sort options that look like
-  controls (= old D6). M.
+  controls (= old D6); the header dropdown shows each result's type and set (Reader: "Booster Box" vs "Booster Box
+  Case" look alike). M.
 Sketch on the preview → user feedback → build → Reader at phone size → merge.
 
 ### Round C: branch `fixes-c`, data (after A). Ada, then Builder, one after the other
-- C1 Fix R1's cause as decided. S-M.
+- C1 Price dates (user, 15 Dec): a price is used only when its source states its date; a value is dated by that date,
+  never the run date. (1) Done 15 Dec: one-off clean-up of `data` history (7,814 stale Cardmarket entries dropped,
+  `data` bd93d80; live with the next main build). (2) Pipeline: a market whose price file has no date (Cardmarket
+  guide without `createdAt`, tcgcsv `last-updated.txt` failing) is not used that day (market not shown, with a reason),
+  and the run-date fallback in `history_line` goes. Edit DECISIONS 120 in place; methodology (rule 9). S-M.
 - C2 Per-threshold data for figures still at bulk 0: foil value and share, top-10 chase weight, slots Cards / Avg card;
   then Builder shows them (old Next 2 minus the top-cards part done in A7). Measure → decide → build. M.
 - C3 Follow-ups the user picks from R3 (each a rule-8 proposal). M-L.
@@ -79,7 +94,7 @@ Sketch on the preview → user feedback → build → Reader at phone size → m
 
 ### Agents and branches
 ≤ 3 agents at once; one code writer per area; same folder, no worktrees; a writer commits only its own files. Order:
-A (Builder) with R1, R3, R4 alongside → merge A → B (Builder) and C (Ada) in sequence on their own
+A (Builder) with R1, R3 alongside → merge A → B (Builder) and C (Ada) in sequence on their own
 branches (B and C touch different areas, but one checkout: one at a time) → C's site part after B. Delete each branch
 after its merge.
 
@@ -97,6 +112,9 @@ after its merge.
 - D7. Reader test (fresh agent, 3 tasks) on the live site.
 - D8. Data rule: the home "Best returns" boxes open with unusual products (Nightmare Bundle Booster, Collector
   Booster Sample Pack, Starter Collection +178%). B5's field rule may help. Measure → decide → build.
+- D10. Reader 15 Dec: struck "not used" returns lead lists (Alpha Booster Box +12,897%, DECISIONS 117 ranks them);
+  set page puts "Not shown" rows between priced and no-price rows; "bulk threshold 0" has no currency; methodology
+  example uses 1-decimal percents. Small; the first is a ranking rule (measure → decide).
 - D9. Not checked: a product page with a To check box (needs a full build of this branch), Lighthouse speed.
 
 ## Known issues

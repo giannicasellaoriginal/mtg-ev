@@ -129,7 +129,7 @@
     const what = { return: 'ranked by return', value: 'with a value there', price: 'with a sealed price there', newest: 'with a release date' }[st.sort];
     const why = { return: st.u ? `not ranked (price or value under ${one})` : `not ranked (no sealed price there, or price or value under ${one})`, value: 'without one (not shown there, or held back)', price: 'without one', newest: 'without one' }[st.sort];
     const hid = off ? ` Hidden: ${num(off)} without a usable sealed price on ${label}.` : '';
-    say.textContent = !all.length ? (st.q ? `No ${T.toLowerCase()} match “${st.q}”. Try All, or fewer words.` : `No ${T.toLowerCase()} shown.`) + hid
+    say.textContent = !all.length ? (st.q ? `Nothing in ${T.toLowerCase()} matches “${st.q}”. Try ${st.type === 'all' ? '' : 'All, or '}fewer words.` : `No ${T.toLowerCase()} shown.`) + hid
       : `${T} on ${label}${st.q ? ` matching “${st.q}”` : ''}, ${SORT[st.sort][+st.rev]}, ${bulk}` + (what ? `: ${num(a)} ${what}` + (sk ? ` (${num(sk)} of them by the return of a sealed price not used, struck through)` : '') + (b ? `, then ${num(b)} ${why}, A–Z` : '') : '')
         + `. Showing ${num(shown)} of ${num(all.length)}.` + hid;
     more.hidden = shown >= all.length;
