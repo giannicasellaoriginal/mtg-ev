@@ -32,8 +32,10 @@ names, Scryfall card links + market ↗ (DECISIONS 111), noreferrer, /status/ na
 CLAUDE.md rule 9. History clean-up on `data` (7,814 stale Cardmarket entries).
 
 ## Next (start here): fixes from the antigravity report (14 Dec) and the user's notes (15 Dec)
-**Status 15 Dec (evening):** one batch on `fixes-b` (user: fewer test rounds): round B (built, reviewed) + the batch below;
-one full check, Reader and preview at the end; not merged until the user has seen it.
+**Status 15 Dec (evening):** round B + the batch below are finished on `fixes-b` (9a2412cfd): reviewed, Quinn and Reader passed,
+full-data check green. Waiting for the user's look at the preview, then: merge `origin/main` in, merge to `main`, run
+`daily.yml` by hand at once (until it ends the methodology describes the roof but live prices lack it), `refresh_live.sh`.
+Open question to the user: `/products/` opens on All by return, led by struck returns (112 of 235 ranked on the sample).
 Sources: `antigravityreport.md`, `humannotes.md` (repo root, untracked; delete both when this plan is done).
 **Every fix updates `/methodology/`** (CLAUDE.md work rule 9); the PM checks it on every diff.
 ### Research results (15 Dec): decisions for the user
@@ -61,7 +63,7 @@ Sources: `antigravityreport.md`, `humannotes.md` (repo root, untracked; delete b
   booster -28.9% -> -34.2%; 3,883 CM products change, median -6.5%.
 
 ### Batch on `fixes-b` (user OK 15 Dec). Done: 1-3, data of 4, 8 (Quinn: 4,020 of 4,044
-products agree, the rest is 113's wording, fixed). Running: Builder 4-7, then Reader
+products agree, the rest is 113's wording, fixed), 4-7 and the Reader
 1. Card price roof: Cardmarket card price = max(min(trend, avg30), cheapest listing) (126 kept); rule 113 only on TCGplayer.
 2. Undated prices (old C1): a market whose price file has no date is not used that day, with a reason; no run-date fallback.
 3. Collector's note (R5): single booster packs of sets released before 1995-04-01 (readable wrapper) and until 2013-12-31
