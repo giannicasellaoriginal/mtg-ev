@@ -88,7 +88,7 @@ export const checkFigures = (r, h, { panels = false, perT = true } = {}) => {
   if (perT) for (const t of BULK) if (!new RegExp(panels ? `class="[^"]*\\bbk-${t}\\b` : `class="?[eu]${t}[\\s">]`).test(h)) fail(r, `no figures for bulk threshold ${t}`);
 };
 
-// A product panel's figures follow the bulk threshold (DECISIONS 128): foil value, top-10 chase weight and the slots'
+// A product panel's figures follow the bulk threshold (DECISIONS 128): foil value, the top 10 cards' share and the slots'
 // Cards and Avg card, read as the page shows them at each threshold, against the product file.
 const atBulk = (h, t) => text(h.replace(/<(span|div) class="bk((?: bk-\d)+)">([\s\S]*?)<\/\1>/g, (_, tag, cls, x) => (cls.split(' ').includes(`bk-${t}`) ? x : ''))).trim();
 const usd = (v, cur) => new Intl.NumberFormat('en-US', { style: 'currency', currency: cur }).format(v);
@@ -103,7 +103,7 @@ export const checkPanelFigures = (r, h, markets) => {
       const foil = m.foil_by?.[t] ?? (t === '0' ? m.foil_value : null), value = m.sellable_by[t];
       const top = m.top.filter((x) => x.price >= Number(t) - 1e-9).reduce((a, x) => a + x.contribution, 0);
       if (atBulk(dd('Foil value'), t) !== (foil == null ? '–' : usd(foil, m.currency))) fail(r, `${k}: foil value at bulk ${t} reads "${atBulk(dd('Foil value'), t)}"`);
-      if (atBulk(dd('Top-10 chase weight'), t) !== (value > 0 ? `${((top / value) * 100).toFixed(1)}%` : '–')) fail(r, `${k}: top-10 weight at bulk ${t} reads "${atBulk(dd('Top-10 chase weight'), t)}"`);
+      if (atBulk(dd('Value in the top 10 cards'), t) !== (value > 0 ? `${((top / value) * 100).toFixed(1)}%` : '–')) fail(r, `${k}: top-10 weight at bulk ${t} reads "${atBulk(dd('Value in the top 10 cards'), t)}"`);
       if (t !== '0' && m.slots.every((s) => s.cards_by) && m.slots.some((s) => Math.abs(s.cards_by[t] - s.cards_by[0]) > 0.1) && cols(t) === cols('0')) fail(r, `${k}: the slots' cards at bulk ${t} are those of 0`);
     }
   }

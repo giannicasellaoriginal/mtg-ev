@@ -1,7 +1,7 @@
 ---
 // Product page template: one page per product in data/out/index.json (schema 3). States: quarantined (reason, no
 // numbers), hidden market (reason, unpriced cards), composite (what's inside), fixed contents (no chart or chances),
-// engine notes as caveats.
+// engine notes as "Notes on the figures".
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import Base from '../../layouts/Base.astro';
@@ -21,7 +21,7 @@ import { DATA_DIR } from '../../lib/datadir.js';
 import { DATA_FILES } from '../../lib/links.js';
 import { safeStem } from '../../lib/safename.js';
 import {
-  MARKET_LABEL, STORE_LABEL, cardRow, datesText, historyOf, index, insideList, nounOf, priceDates, product, typeLabel,
+  MARKET_LABEL, STORE_LABEL, cardRow, datesText, historyOf, index, insideList, nounOf, priceDates, product,
 } from '../../lib/products';
 import { CUR, SHORT, SLD, fig, perT, rows, setHref, sets } from '../../lib/sets';
 import { GROUP_NOUN, TYPE_TITLE, groupKey, ordinal, standing, typeHref, whyNot } from '../../lib/plist';
@@ -38,7 +38,6 @@ const up = row.upcoming ?? null, listed = row.status === 'upcoming';
 const p = listed ? { name: row.name, set: { code: row.set, name: row.set_name ?? row.set, released: '' }, category: row.category, markets: {}, sources: {} } : product(id);
 const quarantined = p.status !== 'ok';
 const noun = nounOf(p);
-const type = typeLabel(p.category, p.subtype);
 const year = p.set.released?.slice(0, 4);
 const marketKeys = Object.keys(p.markets ?? {});
 const cards = quarantined ? () => null : cardRow;
@@ -155,19 +154,7 @@ const desc = up
   </>)}
 
   {!listed && (<>
-  <p class="lead">
-    <span class="ln">{type}. {quarantined
-      ? 'Its figures are held back today, for the reason above.'
-      : up ? "The cards we can count inside, at today's Cardmarket and TCGplayer prices of their existing printings."
-      : "What the cards inside are worth, and what a sealed one costs, at today's Cardmarket and TCGplayer prices."}</span> <span class="ln">{quarantined ? '' : 'Tap ⓘ next to any number for what it means. '} <a href="/methodology/#maths">How products are valued</a>.</span>
-  </p>
-  <div class="built">
-    Prices from {datesText(priceDates(p.sources))} · MTGJSON {p.sources.mtgjson_version}
-    <Info id="built" label="data built">
-      The date of the card prices and the version of the MTGJSON data the figures were built from. The data is rebuilt
-      automatically at least once a day.
-    </Info>
-  </div>
+  <p class="note">{!quarantined && 'Tap ⓘ next to any number for what it means. '}<a href="/methodology/#maths">How products are valued</a>.</p>
   {up ? null : quarantined
     ? <p class="note rkl">Not ranked among <a href={typeHref(gk)}>{gn.many}</a> by return: its figures are held back.</p>
     : ranks.map((x) => <p class={`note rkl ${x.cls}`} set:html={x.html} />)}
@@ -201,7 +188,7 @@ const desc = up
       )}
       {notes.length > 0 && (
         <div>
-          <h2 class="h-sm" aria-labelledby="caveats-h"><span id="caveats-h">Caveats</span> <Info id="caveats" label="caveats" more="maths">
+          <h2 class="h-sm" aria-labelledby="caveats-h"><span id="caveats-h">Notes on the figures</span> <Info id="caveats" label="notes on the figures" more="maths">
             Simplifications and choices the model makes for this product, so read them
             before relying on a figure.
           </Info></h2>
@@ -210,6 +197,14 @@ const desc = up
       )}
     </div>
   )}
+
+  <div class="built">
+    Prices from {datesText(priceDates(p.sources))} · MTGJSON {p.sources.mtgjson_version}
+    <Info id="built" label="data built">
+      The date of the card prices and the version of the MTGJSON data the figures were built from. The data is rebuilt
+      automatically at least once a day.
+    </Info>
+  </div>
 
   {!up && (<>
   <h2 class="h-sm sib">{st.rows.length > 1 ? `Also in ${p.set.name}` : p.set.name}</h2>

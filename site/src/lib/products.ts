@@ -70,10 +70,17 @@ export const typeLabel = (category: string, subtype?: string) => {
 };
 
 // "MKM/play:rareMythicWithShowcase" → "Rare mythic with showcase"; "mainBoard" → "Main board".
+// MTGJSON's sheet names in plain words: [pattern, words], applied in order to the name split into words.
+const SLOT_WORDS: [RegExp, string][] = [
+  [/^card$/, 'single card'], [/\bmain board\b/, 'main deck'], [/\bside board\b/, 'sideboard'], [/\bthe list\b/, 'The List'],
+  [/\b(rare mythic|rm)\b/, 'rare or mythic'], [/\b(common uncommon|cu)\b/, 'common or uncommon'], [/\bsfc\b/, 'single-faced'],
+  [/\bdfc\b/, 'double-faced'], [/\bwith showcase\b/, '(showcase included)'], [/\bbooster ?fun\b/, 'special version'],
+];
 export const slotLabel = (slot: string) => {
   const name = slot.includes(':') ? slot.split(':').pop()! : slot;
   if (/^\d+ other slots$/.test(name)) return name;
-  const words = name.replace(/([a-z])([A-Z0-9])/g, '$1 $2').replace(/([0-9])([A-Za-z])/g, '$1 $2').toLowerCase();
+  const split = name.replace(/([a-z])([A-Z0-9])/g, '$1 $2').replace(/([0-9])([A-Za-z])/g, '$1 $2').toLowerCase();
+  const words = SLOT_WORDS.reduce((w, [re, to]) => w.replace(re, to), split);
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
 

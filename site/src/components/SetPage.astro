@@ -27,7 +27,7 @@ const groups = paged ? [{ label: '', rows: list }] : GROUPS.map((g, i) => ({ lab
 const held = s.rows.filter((r) => r.status !== 'ok');
 const hidden = s.rows.some((r) => r.status === 'ok' && MARKETS.some((k) => r.markets[k]?.shown === false));
 const hasPack = s.rows.some((r) => r.category === 'booster_pack' && r.subtype !== 'collector');
-// The headline pack's sentence per market, and per bulk threshold when its figures differ (DECISIONS 100).
+// The main pack's sentence per market, and per bulk threshold when its figures differ (DECISIONS 100).
 const heads = MARKETS.flatMap((k) => {
   const h = headline(s, k);
   const line = (t: number) => {
@@ -49,9 +49,9 @@ const title = `${s.name}${paged ? ` (${page} of ${pages})` : ''} – every produ
   {!paged && (
     <div class="hl">{heads.map(({ k, cls, h, html }) => (
       <span class={cls}>{h && html
-        ? <>Headline pack, <a href={`/p/${h.id}/`}>{h.short}</a>: <Fragment set:html={html} /></>
+        ? <>Main pack, <a href={`/p/${h.id}/`}>{h.short}</a>: <Fragment set:html={html} /></>
         : hasPack ? `No booster pack of this set has a sealed price on ${MARKET_LABEL[k]}.` : 'This set has no booster pack.'}</span>
-    ))} <Info id="hlpack" label="headline pack" more="maths">
+    ))} <Info id="hlpack" label="main pack" more="maths">
       The pack this set is summed up by: its play booster, else its draft booster, else its set
       booster, else its plain booster, else another booster (collector boosters are left out), the first with a sealed
       price on the chosen market.

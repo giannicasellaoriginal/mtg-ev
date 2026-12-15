@@ -14,11 +14,10 @@ gone through; what is left of them is below.
    the normal list.
 2. **Two wrong explanations (S, pipeline text).** `rules.py`, `price_below_parts` "why": add that the price must also be under
    the cards' value. TCGplayer "cards without a price" count and tip: it also counts cards whose too-high price was replaced (113).
-3. **Plain words (S).** "sheet with unequal weights", "Rare mythic with showcase", "The list".
-4. **"Best deal in <set>" line on set pages (S).**
-5. **Reader test on the live site (S), then the product page in two levels (M):** summary on top, details folded. The test (fresh
+3. **"Best deal in <set>" line on set pages (S).**
+4. **Reader test on the live site (S), then the product page in two levels (M):** summary on top, details folded. The test (fresh
    agent, 3 tasks) says where people get stuck; measure Lighthouse speed in the same round.
-6. **Around 19 Dec (S):** how much the site grows per day (546 MB on 15 Dec, "Site check" log; our guard is 650 MB).
+5. **Around 19 Dec (S):** how much the site grows per day (546 MB on 15 Dec, "Site check" log; our guard is 650 MB).
 
 ## Launch
 Checked live on 16 Dec: hosting is ready (static pages, Cloudflare puts no cap on their requests) and all 4,519 sitemap pages answer 200.
@@ -28,9 +27,9 @@ Link previews, the market in links and the report link are on branch `share-link
    next to the report link, the GitHub description and website field (still Kamigawa only), a licence (user).
 2. **Being found (S, with the domain).** Google Search Console and Bing, sitemap submitted (user signs in). Visitor counts from
    Cloudflare's own domain analytics, no script on the page.
-3. **Builds (user, 1 minute).** Cloudflare Free allows 500 a month; at least 219 ran from 10 to 15 Dec. Out of builds = prices stop updating.
-   Dashboard, Build watch paths: include only `site/*` and `data/out/*`. Push less often.
-4. **Reader test** (Next, 5) before any post. Cardmarket: ask by mail whether showing its price guide with credit is fine.
+3. **Builds.** Cloudflare Free allows 500 a month; at least 219 ran from 10 to 15 Dec. Since 16 Dec it builds only when `site/*` or `data/out/*`
+   change (the user set Build watch paths). Still push less often: out of builds = prices on the site stop updating.
+4. **Reader test** (Next, 4) before any post. Cardmarket: ask by mail whether showing its price guide with credit is fine.
 5. **Posts, by the user, one place at a time, days apart:** MTGJSON (its list of apps) and tcgcsv Discords → r/mtgfinance, early January →
    r/magicTCG and Italian/EU groups once the first corrections are in → release week of Nauctis (5 Feb 2027), with EV writers and
    video makers. Read each place's rules that day. Say it is yours, lead with a finding, not the link; answer the same day.

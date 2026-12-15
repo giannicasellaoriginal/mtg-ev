@@ -64,7 +64,7 @@ const reason = (m.reasons ?? []).map((r: any) => r.message.replace(/^not availab
             );
           })}
           <div class="note deal-note">
-            {pp.measure} on {label}, <span class="nw">{prettyDate(pp.date)}.
+            Sealed price: {label}'s {pp.measure}{pp.date !== priceDates(p.sources)[k] && ` of ${prettyDate(pp.date)}`}<span class="nw">.
             <Info id={id('pack')} label="sealed price" more="prices">
               What one sealed {noun.one} sells for: {label}'s {pp.measure} on {prettyDate(pp.date)}
               {pp.low != null && <>(lowest offer {money(pp.low, c)})</>}, from the <a href={pp.source_url} rel="noopener noreferrer">{pp.source}</a>.
@@ -74,7 +74,7 @@ const reason = (m.reasons ?? []).map((r: any) => r.message.replace(/^not availab
           </div>
         </div>
       ) : nu ? (
-        <div class="note"><Fragment set:html={badge('nu', nu.code)} /> Sealed price <Fragment set:html={struck(money(nu.value, c))} />{urets.map((v) => <span class={v.cls}>, return <Fragment set:html={struck(fmtRet(uretAt(Number(v.key))!))} /></span>)} not used (the warning at the top says why): that return is what the price would give, not a result we stand behind. The value of the cards is.
+        <div class="note"><Fragment set:html={badge('nu', nu.code)} /> Sealed price <Fragment set:html={struck(money(nu.value, c))} />{urets.map((v) => <span class={v.cls}>, return <Fragment set:html={struck(fmtRet(uretAt(Number(v.key))!))} /></span>)} not used: the warning at the top says why.
           <Info id={id('pack')} label="sealed price not used" more="not-shown">
             A sealed price is not used when it is not a price you could buy at: under {th('MIN_PRICE')}, the cards inside worth {times(th('MAX_VALUE_PER_PRICE'))} the price or
             more, with no current listing on its market, more than {times(th('MAX_MARKET_RATIO'))} apart from the other market's, or under both its cards' value and {pct(th('MIN_PARTS_SHARE'), 0)} of what its sealed parts cost.
