@@ -57,7 +57,7 @@ const SORTS = [['return', 'Return'], ['value', 'Value'], ['price', 'Price'], ['n
     <div class="tabg" id="sorts" role="group" aria-labelledby="sorts-l"><span class="ctl-l" id="sorts-l">Sort</span><span class="seg">{SORTS.map(([s, label]) => (
       <a href={s === 'return' ? BASE : `${BASE}?sort=${s}`} data-s={s} aria-current={s === 'return' ? 'page' : undefined}>{label}</a>
     ))}</span><a id="rev" class="seg1" href={`${BASE}?rev=1`}>⇅ Reverse</a></div>
-    <label class="usable" hidden><input id="usable" type="checkbox" /> Hide products without a usable sealed price</label>
+    <label class="usable"><input id="usable" type="checkbox" /> Hide products without a usable sealed price</label>
   </div>
   <p id="say" class="say">{views.map((v) => <span class={SHORT[v.k]}>{v.say}</span>)}</p>
   <p class="note nojs">Without JavaScript this list counts every card (bulk threshold 0) whatever the setting at the top.</p>
@@ -116,6 +116,7 @@ html.js body:has(#bulk-0:not(:checked)) :is(#pt tbody.st,#say span){visibility:h
 /* URL with view params: hide the static first view until products.js has applied them (Settings.astro sets html.vp). */
 html.vp :is(#tabs,.pctl,#say,.scroll,#more){visibility:hidden}
 html:not(.js) body:has(#bulk-0:not(:checked)) .nojs{display:block}
+html:not(.js) .usable{display:none}
 @media (max-width:600px){
   .tabs{gap:var(--s2);margin-top:var(--s4)}
   .tabg{gap:.4rem}

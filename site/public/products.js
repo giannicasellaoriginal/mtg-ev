@@ -165,7 +165,6 @@
   more.addEventListener('click', () => { n += STEP; go(); });
   const us = $('usable');
   us.checked = st.u;
-  us.parentNode.hidden = false;
   us.addEventListener('change', () => { st.u = us.checked; n = STEP; go(); });
   // The header search box filters this list (lib/pagejs.ts shows it); Enter applies it at once, without a page load.
   sq.value = st.q;
