@@ -13,7 +13,7 @@ Read this, then `pipeline/DECISIONS.md` (data rulings). Output format: `docs/pro
 | `build_status.py` | `status.json` document (with source times), `sources_log.jsonl`, run summary, peak memory |
 | `inputs.py` | inputs (downloads or cache) → `W`, sealed prices, guide; offline runs reuse the saved world `cache/world.pickle` |
 | `products/world.py` | loads MTGJSON (contents) into one plain dict `W` (the "world") |
-| `products/card_prices.py` | card prices per market from its own file: Cardmarket guide, tcgcsv (DECISIONS 120) |
+| `products/card_prices.py` | card prices per market from its own file: Cardmarket guide (roofed at avg30, 127), tcgcsv (120) |
 | `products/model.py` | compiles a product's `contents` into a node tree (packs, sheets, decks, variables); finishes; re-exports the names below |
 | `products/nodes.py` | tree nodes (`Pack`, `SheetModel`, `Fixed`, `Group`, `Variable`), `Quarantine`, exact draw maths, `linear_rows`, `tree_value` |
 | `products/pricer.py` | `MARKETS`, `CURRENCY`, `OTHER`; `Pricer`: own, other face, converted price of a card key |
@@ -28,7 +28,8 @@ Read this, then `pipeline/DECISIONS.md` (data rulings). Output format: `docs/pro
 | `products/upcoming.py` | upcoming products: release date, cheapest released printing per card (DECISIONS 121) |
 | `products/official_prices.py` | official prices of upcoming products from `official_prices.csv` store pages (122) |
 | `products/rules.py` | `rules.json`: thresholds and the plain-English label of every published code (DECISIONS 116) |
-| `products/spikes.py` | card prices far from their own market's signals replaced (both markets) |
+| `products/spikes.py` | TCGplayer card prices far from their own signals replaced (113) |
+| `products/pack_eras.py` | collector's note era of an old single booster pack (129) |
 | `measure.py` | a candidate constant (`--set module.NAME=value`) against the rules in force: counts and examples of what changes; writes nothing |
 | `sources.py`, `cm_guide.py` | downloads (one User-Agent), ECB rate; Cardmarket guide loader |
 | `history.py`, `data_branch.py`, `safe_name.py` | history lines, `data` branch staging, Windows-safe names |

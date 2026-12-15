@@ -13,16 +13,19 @@ and its long form goes to the history file. Never two versions of a rule.
   card and finish, with no exceptions": any price used (own, other face, converted) is raised to that market's `low`
   / `low-foil` (TCGplayer `lowPrice`) and is then the market's own; a listing with no price of any source makes none.
   No marker in the data (`card_prices.floors`, `W["price_floor"]`, `pricer.Pricer`).
+- **Roof (127, user):** "a price may not exceed what the card actually sold for on average": a Cardmarket card price
+  (own, per card and finish; `-foil` fields for foil and etched) = max(min(trend, avg30), cheapest listing). The floor
+  (125) wins; a placeholder listing (126) does not lift; avg30 missing or ≤ 0: no roof. TCGplayer has no sale averages,
+  so no roof; sealed prices are unchanged (`card_prices.build`).
 - **Placeholder listing (126, user):** "a Cardmarket listing ≥ 10× both recent sale averages is a placeholder: the
   floor ignores it" (`avg7` and `avg30` of the finish, `card_prices.PLACEHOLDER_SALES`); the trend stands, and a
   TCGplayer price converted from it is floored only at TCGplayer's own listing. A missing average: floor applies.
 - **Missing price:** the other market's price for the same card and finish, converted at the day's ECB rate and
   marked `converted`; else 0. Another face's price stands in for a missing face (4, 52–54, 70).
-- **Price far from its own market (113, was 109):** a card price > 3× above the market's cheapest offer AND > 2×
-  above its reference (Cardmarket 30-day average sale; TCGplayer median listing), from the price's own row; not when
-  Cardmarket's avg7 AND avg are both within 1.5× of it (sales back it) or the change is < 0.25 EUR/USD: replaced by
-  the other market's price converted if lower and not under the cheapest offer, else the cheapest offer (the floor
-  wins, 125; no price lies below it). Notes name cards ≥ 1%.
+- **TCGplayer price far from its signals (113, was 109):** a TCGplayer card price > 3× above its cheapest listing
+  AND > 2× above the median listing, from the price's own row, and moving it ≥ 0.25 USD: replaced by Cardmarket's
+  (roofed) price converted if lower and not under the cheapest listing, else the cheapest listing (the floor wins,
+  125). Cardmarket has no such rule (the roof, 127). Notes name cards ≥ 1%.
 - **Hidden market:** a market is not shown when over 10% (`product.HIDE_SHARE`) of its value is estimated from the
   other market, or over 10% of its expected cards have no price in either market, or its value is 0; both hidden =
   held back `too_many_unpriced` (52–54, 70, 112).
@@ -38,10 +41,16 @@ and its long form goes to the history file. Never two versions of a rule.
   are cards like any other, valued at their price; a token with no price anywhere counts 0 and is not unpriced
   (source `token`; it raises neither hidden-market share). Unweighted `variable` contents: equal chances, flagged
   (71, 73, 115).
+- **Figures per bulk threshold (128, user):** "every value number follows the bulk threshold": per market `foil_by`,
+  `cards_by`, `top10_share_by`, index `median_<t>`, per slot `cards_by` (expected cards priced ≥ t, same boundary as
+  `sellable_by`); 0 = the figure today.
 - **Distributions per bulk threshold (119):** the same simulated draws give the sellable value's median, p10–p90,
   histogram (one log scale for thresholds 1, 2, 5; draws worth 0 apart), chance worth more than each reference and
   share worth more than the price at every threshold; threshold 0 is the full value's, unchanged.
 - **Held back (quarantine):** a product failing a check is published with its reason and no numbers (74, 77).
+- **Collector's note (129, user):** a single booster pack (category `booster_pack`) gets `pack_era` by its set's
+  release date: before 1995-04-01 "readable_wrapper", through 2013-12-31 "mapped_boxes", later none; collectors'
+  reports, not Wizards (`products/pack_eras.py`, text in `rules.json`). Nothing numeric, no "to check".
 - **Composition text** is generated from the data only (85, 88).
 
 ## Sealed prices
@@ -91,8 +100,10 @@ and its long form goes to the history file. Never two versions of a rule.
   blocks main (78, 91).
 - **Hourly probe (120):** `probe.yml` makes one HEAD of the guide and one GET of tcgcsv `last-updated.txt`; either
   newer than the data branch's status.json `sources` → starts `daily.yml` (its concurrency group: never two builds).
-- **Dates and source times (120):** each market's prices carry its file's date (guide `createdAt`, tcgcsv
-  last-updated); history: each market in its own date's line. status `sources` (guide Last-Modified, ETag, createdAt;
+- **Dates and source times (120):** a price is used only when its source states its date (guide `createdAt`, tcgcsv
+  last-updated), and carries that date, never the run date; history: each market in its own date's line. An undated
+  market is not used that day (hidden, `price_date_unknown`, no converted price into the other, no history entry);
+  none dated: the load fails and nothing is published. status `sources` (guide Last-Modified, ETag, createdAt;
   tcgcsv last-updated; MTGJSON version); `--all` appends it to `sources_log.jsonl`, kept on `data` like `history/`.
 - **Independent reference:** `verify/` (written without reading the engine) must agree on the 14 golden pilots (80).
 
