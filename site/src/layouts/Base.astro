@@ -9,9 +9,11 @@ import { pageJs } from '../lib/pagejs';
 // `search`: false when the page places the search box itself (home: in the page, not the header); `list`: the page is that list
 // (/products/, /upcoming/), so the header search filters it (components/Search.astro).
 // `files`: the data files this page is built from, linked in the footer (default: the product index).
-// `canonical`: the default page of a variant (sort or market), as a path.
-interface Props { title: string; description: string; path: string; files?: [string, string][]; canonical?: string; search?: boolean; list?: boolean }
-const { title, description, path, files = [["index.json", "/data/index.json"]], canonical, search = true, list = false } = Astro.props;
+// `path`: the page's own address, for rel=canonical and link previews (the one image is public/og.png: no name, no card art).
+interface Props { title: string; description: string; path: string; files?: [string, string][]; search?: boolean; list?: boolean }
+const { title, description, path, files = [["index.json", "/data/index.json"]], search = true, list = false } = Astro.props;
+const shareTitle = title.replace(/ – mtg-ev$/, '');
+const report = `${REPO}/issues/new?${new URLSearchParams({ title: `Wrong on ${shareTitle}`, body: `Page: ${SITE}${path}\n\nWhat looks wrong, and what did you expect?\n` })}`;
 const navCurrent = (p: string) => (path === p || (p === '/products/' && /^\/(products|s|p)\//.test(path)) ? 'page' : undefined);
 ---
 <!doctype html>
@@ -22,7 +24,16 @@ const navCurrent = (p: string) => (path === p || (p === '/products/' && /^\/(pro
   <title>{title}</title>
   <meta name="description" content={description} />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-  {canonical && <link rel="canonical" href={SITE + canonical} />}
+  {path !== '/404' && <link rel="canonical" href={SITE + path} />}
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="mtg-ev" />
+  <meta property="og:title" content={shareTitle} />
+  <meta property="og:description" content={description} />
+  <meta property="og:url" content={SITE + path} />
+  <meta property="og:image" content={`${SITE}/og.png`} />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -40,6 +51,7 @@ const navCurrent = (p: string) => (path === p || (p === '/products/' && /^\/(pro
     <slot />
   </main>
   <footer>
+    <p><a href={report} target="_blank" rel="noopener noreferrer">Report a wrong number or a problem on this page ↗</a> (on GitHub, needs a free account).</p>
     <p>
       No ads, no affiliate links, no sponsorship. Reproduce the numbers:
       {files.map(([label, href]) => <><a href={href} rel={href.startsWith('/') ? undefined : 'noopener noreferrer'}>{label}</a> · </>)}

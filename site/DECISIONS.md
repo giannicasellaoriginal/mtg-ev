@@ -22,6 +22,10 @@ and its long form goes to the history file. Never two versions of a rule.
   `/products/` list (opens on All; tabs, sort, filter; URL holds the view; first view static, `scripts/list.ts`
   fetches `/data/list.json` on change); product pages `/p/<id>/`; plain set pages `/s/<set>/`; methodology; status.
   `/sets/` and `/rank/` are removed, with 301 redirects (93, 95, 100).
+- **Shared links (132):** every page has Open Graph tags, one preview image (`public/og.png`: no name, no card art) and a canonical link to
+  itself. `?mkt=usd` is in the address of every page with figures while TCGplayer is chosen, so a copied link opens on it. A product's
+  description has its figures with their price dates. Capitals in an address lead to the page (404.astro).
+- **Report link (132):** the footer's first line opens a GitHub issue with the page filled in.
 - **One search box:** the header's (home: in the page). It suggests products and sets, each with its type and set; the arrow keys
   move through them. On `/products/` and `/upcoming/` it filters the list instead (`?q=`).
 - **Words of the list:** the sentence above it and the sort control
@@ -34,7 +38,7 @@ and its long form goes to the history file. Never two versions of a rule.
 ## Setting and figures
 - **Site-wide setting:** market and bulk threshold as header radio buttons; CSS `:has()` shows one market (`.mk-<k>`)
   and one threshold (`.bk-<t>`); every variant is in the HTML. Choice stored in localStorage `mtgev` (nothing sent);
-  defaults Cardmarket / 0; `?mkt=` wins on `/products/` (99, 100). At ≤ 600 px the header is two rows and the radios are behind a
+  defaults Cardmarket / 0; `?mkt=` wins on every page, and is stored if nothing was (99, 100, 132). At ≤ 600 px the header is two rows and the radios are behind a
   button that shows the choice (a `<details>`, works without JS); its open panel pushes the page down, never covers the title.
 - **Lists at a threshold:** return from index `value` / `sellable_1|2|5`; ranking eligibility (sealed price and value
   ≥ 1) uses the full value, so only the order changes with the threshold (86, 101).

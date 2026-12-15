@@ -97,14 +97,20 @@ const nuBoxes = quarantined ? [] : marketKeys.flatMap((k) => {
 });
 // "To check" (DECISIONS 108): each code once, label and why from rules.json.
 const toCheck = [...new Set<string>((p.to_check ?? []).map((c: any) => c.code))].map((c) => codeOf(c, 'to_check'));
+// The figures in the description (search results, link previews) carry their price date: such copies are kept for days.
+const nowText = up || quarantined ? '' : marketKeys.flatMap((k) => {
+  const f = fig(self, k), day = priceDates(p.sources)[k];
+  return f?.price && day ? [`${money(f.value, CUR[k])} of cards on average vs ${money(f.price, CUR[k])} sealed (${MARKET_LABEL[k]}, ${prettyDate(day)})`] : [];
+}).join('; ');
 const desc = up
   ? `${p.name}: not on sale yet. What the cards we can count are worth, at least, before release.`
   : quarantined
   ? `${p.name}: not available yet on mtg-ev.`
+  : nowText ? `${p.name}: ${nowText}.`
   : `Value of the cards in a ${p.name} vs its sealed price on Cardmarket (EUR) and TCGplayer (USD)` +
     (anyMc ? ', with the simulated spread of values.' : '.');
 ---
-<Base title={`${p.name} – value vs price – mtg-ev`} description={desc} path={`/p/${id}/`} files={files}>
+<Base title={`${p.name}: is it worth it? Value vs price – mtg-ev`} description={desc} path={`/p/${id}/`} files={files}>
   <nav class="crumb" aria-label="Breadcrumb">{up
     ? <><a href="/upcoming/">Upcoming</a> › <a href={`/upcoming/?q=${encodeURIComponent(p.set.code)}`}>{p.set.name}</a> <span class="muted">{p.set.code}</span> › {self.short}</>
     : <><a href="/products/">Products</a> › <a href={setHref(st.code)}>{p.set.name}</a> <span class="muted">{p.set.code}{year ? `, ${year}` : ''}</span> › {self.short}</>}</nav>

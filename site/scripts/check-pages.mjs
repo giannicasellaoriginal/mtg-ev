@@ -11,8 +11,8 @@ const QUICK_N = (() => { try { return JSON.parse(readFileSync(join(DIST, 'data',
 const THROUGH = JSON.parse(readFileSync([DATA_DIR, OUT_DIR].map((d) => resolve(d, 'rules.json')).find(existsSync), 'utf8')).thresholds['pack_eras.MAPPED_THROUGH']?.slice(0, 4);
 const N_TABS = QUICK_N + RANK_GROUPS.length + 1;
 
-// `S`: the facts collected over the pass (check.mjs); `canon`: the page's canonical path.
-export function checkPage(S, r, html, type, canon) {
+// `S`: the facts collected over the pass (check.mjs).
+export function checkPage(S, r, html, type) {
   if (r === '/') {
     S.hasHome = true;
     // Home (R2): CSS market switch with figures per market (.e/.u); the headline names booster packs, links to the
@@ -113,7 +113,6 @@ export function checkPage(S, r, html, type, canon) {
     if (/class="?[eu][0125][\s">]/.test(html)) S.nSetPerT++;
     if (!/Order: /.test(text(html))) fail(r, 'list does not name its order ("Order: …")');
     if (type === 'set') checkSetOrder(r, html);
-    if (canon) fail(r, `set page with rel=canonical to ${canon}`);
   }
   // Upcoming rows (DECISIONS 121, 122): value and return are "–" or "≥ …" with the Estimate pill, never a bar or struck figure.
   if (html.includes('class="tag g"'))
