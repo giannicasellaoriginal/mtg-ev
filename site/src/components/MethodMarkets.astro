@@ -1,7 +1,9 @@
 ---
 // The methodology sections on prices, why the two markets differ, pack structure and composition.
 import { money, oneIn, pct } from '../lib/format';
+import { th } from '../lib/rules';
 import { P, item, sheets, sheetLabel, byOrder, markets, both, commonItem, fx, xm } from '../lib/methodology';
+const placeholder = (() => { try { return th('PLACEHOLDER_SALES'); } catch { return null; } })(); // absent in older rules.json
 ---
     <h2 id="prices">Which prices are used</h2>
     <p>
@@ -13,9 +15,10 @@ import { P, item, sheets, sheetLabel, byOrder, markets, both, commonItem, fx, xm
       and USD figures isn't purely a market difference.
     </p>
     <p>
+      The Price Trend is Cardmarket's own sales-based price: recent sales, smoothed. We claim no formula for it.
       <strong>The floor.</strong> A price is never below that market's cheapest current listing for the same card and
       finish (TCGplayer: its lowest listed price): if the Price Trend or Market Price is lower, the listing is used, with no
-      marker. A card with a listing but no price of its own stays unpriced. Sealed products follow the same rule (see
+      marker.{placeholder != null && ` On Cardmarket, a listing at least ${placeholder} times both the 7-day and the 30-day average sale is a placeholder, not a real offer: the floor ignores it and the Price Trend stands.`} A card with a listing but no price of its own stays unpriced. Sealed products follow the same rule (see
       <a href="#price-floor">the price floor</a>).
     </p>
     <p>
