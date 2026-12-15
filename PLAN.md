@@ -32,6 +32,8 @@ names, Scryfall card links + market ↗ (DECISIONS 111), noreferrer, /status/ na
 CLAUDE.md rule 9. History clean-up on `data` (7,814 stale Cardmarket entries).
 
 ## Next (start here): fixes from the antigravity report (14 Dec) and the user's notes (15 Dec)
+**Status 15 Dec ~02:30 (usage limit hit):** round B was running on branch `fixes-b` (Builder subagent; may be
+unfinished); R6 measurement was running (Ada; scratch outputs in the old session's scratchpad, may be lost: re-measure).
 Sources: `antigravityreport.md`, `humannotes.md` (repo root, untracked; delete both when this plan is done).
 **Every fix updates `/methodology/`** (CLAUDE.md work rule 9); the PM checks it on every diff.
 ### Research results (15 Dec): decisions for the user
@@ -43,14 +45,16 @@ Sources: `antigravityreport.md`, `humannotes.md` (repo root, untracked; delete b
   a basics rule; 35 old decks (Urza Enhanced, Tempest Advanced, Clash Packs) have MTGJSON decklists no product uses (a
   mtg-sealed-content PR could add them); most `too_many_unpriced` are price gaps, not contents. Secret Lair: the engine
   already values the bonus card (485 of 991 drops, community weights, not official); without it 215 / 424 drops (CM / TCG)
-  still return > 0, so the fixed cards cause it. User: Secret Lair part dropped. Open: MTGJSON PRs + Land Station
-  rule (user decides → C3).
+  still return > 0, so the fixed cards cause it. User: Secret Lair part dropped. User: skip Land Stations and the 35
+  decks (no MTGJSON PR).
 - **R5 done (can a holder tell what's inside?):** mostly forum evidence, no Wizards statement. Strongest case: loose
   packs ~1993-95 (Alpha–Fallen Empires, Revised) readable through the wrapper with a light; single packs from the
   box-mapping era (~1995 to early 2010s) may come from mapped boxes; sealed boxes are safe; fixed-content products (decks,
   Secret Lair cards) have nothing hidden; 2027 Booster Packs may become weighable (rumour). Options: (A) methodology
   note only, (B) "to check" flag by type = single pack + release date before a cutoff (cutoff to measure), (C) watch
-  2027 packs. User decides → C3.
+  2027 packs. User (15 Dec): (A) as a product-page note only, single booster packs by set release date:
+  case 1 "readable wrapper" before 1995-04-01 (13 packs), case 2 "mapped boxes" from then to 2013-12-31 (~130 packs).
+  Dates and both sentences in rules.json; no flag, no number changes → C3.
 
 - **R6 (measuring, from the user via the archived session): Cardmarket card price capped at the 7-day average sale**,
   then the floor (125/126) wins. Example: Rot Hulk SLD #851 foil trend €121.44 vs avg7 €85.71, cheapest €69.94.
@@ -73,7 +77,8 @@ Sketch on the preview → user feedback → build → Reader at phone size → m
   and the run-date fallback in `history_line` goes. Edit DECISIONS 120 in place; methodology (rule 9). S-M.
 - C2 Per-threshold data for figures still at bulk 0: foil value and share, top-10 chase weight, slots Cards / Avg card;
   then Builder shows them (old Next 2 minus the top-cards part done in A7). Measure → decide → build. M.
-- C3 Follow-ups the user picks from R3 (each a rule-8 proposal). M-L.
+- C3 R5 collector's note (decided above): Ada adds the eras and texts to rules.json, Builder shows the note on
+  matching product pages only, methodology one line. S.
 - C4 Quinn: update `verify/sample_check.py` to the market files (120) and the floors (124/125/126), re-audit. M.
 
 ### Watch (each daily run)
