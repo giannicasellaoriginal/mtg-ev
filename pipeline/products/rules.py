@@ -5,6 +5,7 @@ Threshold names are `<module>.<CONSTANT>`, as in measure.py's `--set`."""
 from __future__ import annotations
 
 from . import groups
+from . import card_prices as CP
 from . import montecarlo as mc
 from . import price_sanity as S
 from . import product as P
@@ -15,6 +16,7 @@ CONSTANTS = ((S, ("MIN_PRICE", "MAX_VALUE_PER_PRICE", "MAX_MARKET_RATIO", "MIN_P
                   "MAX_PARTS_RATIO", "MAX_PRICE_PER_VALUE", "MIN_MARKETS_APART")),
              (P, ("THRESHOLDS", "HIDE_SHARE", "Z_MAX", "SPIKE_NOTE_SHARE")),
              (spikes, ("AWAY_FROM_LOW", "AWAY_FROM_REF", "SUPPORT_RATIO", "MIN_GAP")),
+             (CP, ("PLACEHOLDER_SALES",)),
              (mc, ("N", "SEED")))
 
 

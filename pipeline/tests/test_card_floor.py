@@ -45,3 +45,24 @@ def test_a_used_price_of_any_source_is_floored():
     W = {"cards": {U: CARD}, "prices": {}, "snapshot": {"ecb_usd_per_eur": 1.1},
          "price_floor": CP.floors({U: CARD}, guide, {})}
     assert Pricer(W, "cardmarket").lookup((U, "normal")) == (None, "missing")
+
+
+def test_a_placeholder_listing_is_ignored():
+    """DECISIONS 126: Exocomp (TRC #145), Cardmarket 2026-12-12: trend 0.40, listing 1,000, avg7 = avg30 = 0.40."""
+    k = CP.PLACEHOLDER_SALES
+    exo = {10: {"trend": 0.4, "low": 1000.0, "avg7": 0.4, "avg30": 0.4}}
+    tcg = {(20, "Normal"): {"marketPrice": 1.1, "lowPrice": 0.5}}
+    assert CP.build({U: CARD}, exo, tcg)[U]["cardmarket"] == {"normal": 0.4}
+    assert "cardmarket" not in CP.floors({U: CARD}, exo, tcg).get(U, {})
+    edge = {10: {"trend": 0.4, "low": 0.4 * k, "avg7": 0.4, "avg30": 0.4}}               # exactly 10x: a placeholder
+    assert CP.build({U: CARD}, edge, {})[U]["cardmarket"] == {"normal": 0.4}
+    sold = {10: {"trend": 0.4, "low": 1000.0, "avg7": 0.4, "avg30": 150.0}}                # one average near it: real
+    assert CP.build({U: CARD}, sold, {})[U]["cardmarket"] == {"normal": 1000.0}
+    nosales = {10: {"trend": 0.4, "low": 1000.0, "avg7": None, "avg30": 0.4}}             # a missing average: floor
+    assert CP.build({U: CARD}, nosales, {})[U]["cardmarket"] == {"normal": 1000.0}
+    # TCGplayer has no sale fields: always floored; a price converted from the unfloored trend is floored there only
+    assert CP.build({U: CARD}, exo, {(20, "Normal"): {"marketPrice": 1.1, "lowPrice": 900.0}})[U]["tcgplayer"] == \
+        {"normal": 900.0}
+    W = {"cards": {U: CARD}, "prices": CP.build({U: CARD}, exo, {}), "snapshot": {"ecb_usd_per_eur": 1.1},
+         "price_floor": CP.floors({U: CARD}, exo, {})}
+    assert Pricer(W, "tcgplayer").lookup((U, "normal")) == (0.44, "converted")

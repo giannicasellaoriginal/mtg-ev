@@ -13,6 +13,9 @@ and its long form goes to the history file. Never two versions of a rule.
   card and finish, with no exceptions": any price used (own, other face, converted) is raised to that market's `low`
   / `low-foil` (TCGplayer `lowPrice`) and is then the market's own; a listing with no price of any source makes none.
   No marker in the data (`card_prices.floors`, `W["price_floor"]`, `pricer.Pricer`).
+- **Placeholder listing (126, user):** "a Cardmarket listing ≥ 10× both recent sale averages is a placeholder: the
+  floor ignores it" (`avg7` and `avg30` of the finish, `card_prices.PLACEHOLDER_SALES`); the trend stands, and a
+  TCGplayer price converted from it is floored only at TCGplayer's own listing. A missing average: floor applies.
 - **Missing price:** the other market's price for the same card and finish, converted at the day's ECB rate and
   marked `converted`; else 0. Another face's price stands in for a missing face (4, 52–54, 70).
 - **Price far from its own market (113, was 109):** a card price > 3× above the market's cheapest offer AND > 2×

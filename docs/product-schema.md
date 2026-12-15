@@ -170,7 +170,8 @@ No schema bump (additive, like 87/97/104).
   `status.json` `counts.card_price_spikes` (both markets), `counts_by_reason.card_price_spikes` keyed
   `<market>_above`. Since the card floor (DECISIONS 125) no card price lies below its cheapest offer: the note
   `card_price_kept_low`, the `to_check` code `card_price_low` and `spikes.LOW_FLAG_SHARE` are gone, and `price` is
-  never under `low`.
+  never under `low`. `rules.json` thresholds add `card_prices.PLACEHOLDER_SALES` (10.0, DECISIONS 126: a Cardmarket
+  listing at least that many times both recent sale averages is ignored by the card floor).
 - **New `to_check` codes** (114; same list, index row and status as 108): `price_far_above_value` `{code, market,
   price, value, ratio, message}` (used price > 5× the cards' value); `markets_apart` `{code, market: null, ratio,
   message}` (both used prices 2–10× apart). Order: 108's, then 114's price checks.

@@ -1,4 +1,4 @@
-# Decisions history (items 1–125)
+# Decisions history (items 1–126)
 
 The full record, oldest first, as written at the time. Item numbers are stable; code cites them as "DECISIONS N". Current rulings: `pipeline/DECISIONS.md` (data) and `site/DECISIONS.md` (site). Read this file only to learn why a ruling exists.
 Not kept up to date: where this file and a current DECISIONS file disagree, the current one wins.
@@ -1090,6 +1090,24 @@ Not kept up to date: where this file and a current DECISIONS file disagree, the 
       €21.36 → €2,020.56. Growth Spiral foil (M3C #265) €0.72, listing €1,000: M3C Tricky Terrain Collector's Edition
       €368.45 → €4,415.52. Mana Crypt foil (SPG #17a) €3,111.74, listing €30,000: LCI Collector Booster Pack €36.82 →
       €47.50.
+126. **Placeholder listings (user, 15 Dec, on Ada's measurement: "a Cardmarket listing ≥ 10× both recent sale
+    averages is a placeholder: the floor ignores it").** The user's idea was that thin, recent markets carry the
+    placeholder listings; set age does not explain them (Cardmarket lifts over 100×: 75 of 81 in sets over a year
+    old; M3C, LTR, SPM, BRR), sales do. `card_prices.placeholder`: a Cardmarket listing ≥ `PLACEHOLDER_SALES` (10)
+    times both `avg7` and `avg30` of the finish is dropped from the card floor (125): the trend stands and
+    `W["price_floor"]` has no Cardmarket entry, so a TCGplayer price converted from it is the unfloored trend,
+    floored only at TCGplayer's own listing. A missing average: the floor applies. TCGplayer (no sale fields) and
+    the sealed floor (124) are unchanged. Age options measured and not taken: no card floor for sets < 30/60/90/180
+    days (25/29/36/75 Cardmarket products change, fixes TRK but no M3C product); products < N days "to check" or held
+    back (75–263 products, mostly fine ones).
+    - **Counts (cached inputs of 12 Dec, against 125):** 106 of 3,516 Cardmarket floor lifts are placeholders (91 of
+      the 268 over 10×, 25 of the 81 over 100×); values fall on 66 Cardmarket products (median −10.1%, max −98.9%)
+      and 44 TCGplayer products through converted prices (median −9.2%); none rise; no status change, 3 sealed prices
+      change used / not used, 26 markets change shown; home "Best returns" top 3 unchanged.
+    - **Examples:** Exocomp (TRC #145) trend €0.40, listing €1,000, avg7 = avg30 = €0.40: TRK Welcome Deck Blue
+      €2,020.56 → €21.36. Growth Spiral foil (M3C #265) €0.72, listing €1,000, avg30 €0.85, avg7 €1: M3C Tricky
+      Terrain Collector's Edition €4,416.73 → €425.30. The One Ring (LTR #748z) €4,863.56, listing €1,000,000, both
+      averages €4,863.56: LTR Collector Booster Pack €70.86 → €60.67.
 
 ## Items 95–111 as written (newest first), moved from DECISIONS.md on 2026-12-11
 
