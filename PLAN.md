@@ -32,8 +32,8 @@ names, Scryfall card links + market ↗ (DECISIONS 111), noreferrer, /status/ na
 CLAUDE.md rule 9. History clean-up on `data` (7,814 stale Cardmarket entries).
 
 ## Next (start here): fixes from the antigravity report (14 Dec) and the user's notes (15 Dec)
-**Status 15 Dec ~02:30 (usage limit hit):** round B was running on branch `fixes-b` (Builder subagent; may be
-unfinished); R6 measured (below), waiting for the user.
+**Status 15 Dec:** round B built on `fixes-b` (4232b8c12), reviewed, Reader passed; not merged, waiting for the user's
+layout feedback. R6 measured (below), waiting for the user. Round C not started.
 Sources: `antigravityreport.md`, `humannotes.md` (repo root, untracked; delete both when this plan is done).
 **Every fix updates `/methodology/`** (CLAUDE.md work rule 9); the PM checks it on every diff.
 ### Research results (15 Dec): decisions for the user
@@ -65,14 +65,10 @@ Sources: `antigravityreport.md`, `humannotes.md` (repo root, untracked; delete b
   (breaks "never raise on a guess"). Options: (1) cap by avg7, (2) by min(avg7, avg30), (3) only when avg7 and avg30
   are both under trend, (4) any cap + take the lower of the cap and 113's price (no rises), (5) no change.
 
-### Round B: branch `fixes-b`, layout (after A merges). Builder (Opus for design)
-- B1 Phone: compact header (today 5 rows, ~256 px) and lists without horizontal scroll: rows as two-line cards with
-  Return visible (= old D2). M-L.
-- B2 `/products/` tidy: one search box (header search drives the list filter), product types apart from quick filters
-  (Main boosters, Secret Lair, To check) with an ⓘ for "To check", shorter status line, sort options that look like
-  controls (= old D6); the header dropdown shows each result's type and set (Reader: "Booster Box" vs "Booster Box
-  Case" look alike). M.
-Sketch on the preview → user feedback → build → Reader at phone size → merge.
+### Round B: branch `fixes-b`, layout: built, waiting for the user's feedback, then merge
+Preview https://fixes-b.mtg-ev.pages.dev. Open points for the user: on a phone the first result of `/products/` is ~700 px
+down, below tabs and sort; `/products/` opens on Packs, so the filter searches only that tab (Reader had to tap All);
+Price sorts cheapest first and only Reverse tells.
 
 ### Round C: branch `fixes-c`, data (after A). Ada, then Builder, one after the other
 - C1 Price dates (user, 15 Dec): a price is used only when its source states its date; a value is dated by that date,
