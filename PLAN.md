@@ -32,13 +32,11 @@ names, Scryfall card links + market ↗ (DECISIONS 111), noreferrer, /status/ na
 CLAUDE.md rule 9. History clean-up on `data` (7,814 stale Cardmarket entries).
 
 ## Next (start here): fixes from the antigravity report (14 Dec) and the user's notes (15 Dec)
-**Status 15 Dec (evening):** round B + the batch below are finished on `fixes-b` (9a2412cfd): reviewed, Quinn and Reader passed,
-full-data check green. Waiting for the user's look at the preview, then: merge `origin/main` in, merge to `main`, run
-`daily.yml` by hand at once (until it ends the methodology describes the roof but live prices lack it), `refresh_live.sh`.
-User (15 Dec): the list's "Hide products without a usable sealed price" box starts ticked (done, pushed untested at the user's
-request: look at `/products/` before merging); the struck-return order itself will be solved "in another way".
+**Status 15 Dec (evening):** `fixes-b` is merged and live (30-day roof, phone layout, figures per threshold, unusable prices hidden
+at first). On `methodology`, waiting for the user's look: the methodology page cut to 6 sections (detail in
+`docs/methodology.md`) and the new testing process (CLAUDE.md § Testing).
+The order of struck returns in the list will be solved "in another way" (user).
 Sources: `antigravityreport.md`, `humannotes.md` (repo root, untracked; delete both when this plan is done).
-**Every fix updates `/methodology/`** (CLAUDE.md work rule 9); the PM checks it on every diff.
 ### Research results (15 Dec): decisions for the user
 - **R1 done:** chart vs page mismatch = history lines from before DECISIONS 120 dated after the market's price date
   (today 1,239 products on Cardmarket differ ≥ 1 cent; TCGplayer fixed itself) + permanent 1-cent rounding (history
@@ -91,12 +89,14 @@ Dropped (user): odd products leading lists, struck returns ranking (old D8, D10 
 ## D. Later (from the 2026-12-14 review)
 - D4 rest. Product page in two levels (summary on top, details folded). Jargon to fix: "sheet with unequal weights",
   "Rare mythic with showcase", "The list".
-- D5. Methodology: 5,761 words, 26 sections, ~34 phone screens. Put a "Can I trust these numbers?" summary and a
-  glossary first; developer material (repo file names) last.
 - D7. Reader test (fresh agent, 3 tasks) on the live site.
 - D9. Not checked: a product page with a To check box (needs a full build of this branch), Lighthouse speed.
 
 ## Known issues
+- `rules.json`: the `price_below_parts` "why" leaves out that the price must also be under the cards' value (pipeline text).
+- TCGplayer: the "cards without a price" count and its tip also include cards whose too-high price was replaced (113).
+- `daily.yml` checks out the commit it was started on: a run queued behind another one fails at "push to main" (15 Dec);
+  `refresh_live.sh` now waits, the scheduled runs can still collide.
 - Simulated chances of large cases (Quinn, `verify/QUESTIONS.md` Q-sim-pool): bro-collector-booster-box-case on TCGplayer says
   1.74% "worth more than the price", Quinn's own runs 2.1-2.3%; the average value agrees. Cause to confirm (pooled draws?).
 - Search dropdown does not match set codes ("MKM" finds no products there; /products/?q= does).

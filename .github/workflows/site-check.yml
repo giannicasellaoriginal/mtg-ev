@@ -1,6 +1,7 @@
 name: Site check
 
-# Builds the static site and runs the post-build guard (links, ⓘ tips, switches, budgets, footer).
+# The gate before a merge, on every push: all Python tests, and the site built with every product (on the live `data`)
+# plus the post-build guard (links, ⓘ tips, switches, budgets, footer).
 on:
   push:
   pull_request:
@@ -9,6 +10,16 @@ permissions:
   contents: read
 
 jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r pipeline/requirements.txt
+      - run: python -m pytest -q
+
   check:
     runs-on: ubuntu-latest
     defaults:

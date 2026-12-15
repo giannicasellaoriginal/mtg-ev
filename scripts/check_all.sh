@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# One command that checks everything: pytest, site build, npm run check.
-# Usage (Git Bash, from the repo root): bash scripts/check_all.sh
+# The quick check before a push: pytest, site build, npm run check. GitHub repeats it with every product.
+# Usage (Git Bash, from the repo root): bash scripts/check_all.sh [site]      (`site`: no Python file changed, skip pytest)
 # Prints the tail of any failing step and a one-line summary; exit code 0 only if all pass.
 cd "$(dirname "$0")/.." || exit 1
 export PATH="/c/Program Files/nodejs:/c/Program Files/GitHub CLI:$PATH"
@@ -13,7 +13,7 @@ run() { # name, command...
   if "$@" >"$LOG/$name.log" 2>&1; then res+=("$name OK"); else res+=("$name FAIL"); echo "--- $name failed, last lines:"; tail -n 20 "$LOG/$name.log"; fail=1; fi
 }
 fail=0
-run pytest "$PY" -m pytest -q
+[ "$1" = site ] || run pytest "$PY" -m pytest -q
 run build bash -c "cd site && npm run build"
 run check bash -c "cd site && npm run check"
 echo "SUMMARY: ${res[*]}"
