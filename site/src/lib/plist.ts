@@ -143,11 +143,20 @@ export function rowHtml(r: Row, k: string, setNames: Map<string, string>) {
   return h + `<td>${priceCell(r, k)}<td>${valueCell(r, k, 0)}<td>${bar ? `<span${bar}>${ret}</span>` : ret}</tr>`;
 }
 
-// The bulk threshold in sentences (same words as products.js).
-export const sayBulk = (t: number, cur: string) => (t ? `cards under ${money(t, cur, 0)} count as 0` : 'every card counts (bulk threshold 0)');
-// The sentence that states what the list shows, in what order (same words as products.js say()).
+// The words of the sentence above the list: each sort order (and reversed), what the ordered rows have, the rest, the
+// bulk threshold ({m} = the amount). One place for this file and public/products.js (data-say on the list's table).
+export const SAY = {
+  sort: { return: ['best return first', 'worst return first'], value: ['highest value first', 'lowest value first'],
+    price: ['cheapest first', 'most expensive first'], name: ['A–Z', 'Z–A'], newest: ['newest first', 'oldest first'] } as Record<string, string[]>,
+  what: { return: 'ranked', value: 'with a value', price: 'with a sealed price', newest: 'with a release date' } as Record<string, string>,
+  rest: { return: 'not ranked', value: 'without one', price: 'without one', newest: 'without one' } as Record<string, string>,
+  struck: 'by a struck price not used',
+  bulk: ['every card counts (bulk threshold 0)', 'cards under {m} count as 0'],
+};
+// The bulk threshold in sentences.
+export const sayBulk = (t: number, cur: string) => (t ? SAY.bulk[1].replace('{m}', money(t, cur, 0)) : SAY.bulk[0]);
+// The sentence that states what the list shows, in what order (same as products.js render()).
+const nf = (n: number) => n.toLocaleString('en-US');
 export const sayReturn = (title: string, label: string, cur: string, n: number, rest: number, shown: number, struck = 0) =>
-  `${title} on ${label}, best return first, ${sayBulk(0, cur)}: ${n.toLocaleString('en-US')} ranked by return` +
-  (struck ? ` (${struck.toLocaleString('en-US')} of them by the return of a sealed price not used, struck through)` : '') +
-  (rest ? `, then ${rest.toLocaleString('en-US')} not ranked (no sealed price there, or price or value under ${money(1, cur, 0)}), A–Z` : '') +
-  `. Showing ${shown.toLocaleString('en-US')} of ${(n + rest).toLocaleString('en-US')}.`;
+  `${title} on ${label}, ${SAY.sort.return[0]}, ${sayBulk(0, cur)}: ${nf(n)} ${SAY.what.return}` + (struck ? ` (${nf(struck)} ${SAY.struck})` : '') +
+  (rest ? `, then ${nf(rest)} ${SAY.rest.return}, A–Z` : '') + `. Showing ${nf(shown)} of ${nf(n + rest)}.`;

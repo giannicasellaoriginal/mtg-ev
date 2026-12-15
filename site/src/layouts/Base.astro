@@ -5,12 +5,13 @@ import Settings from '../components/Settings.astro';
 import { status } from '../lib/products';
 import { pageJs } from '../lib/pagejs';
 
-// `search`: false when the page places the search box itself (home: in the page, not the header).
+// `search`: false when the page places the search box itself (home: in the page, not the header); `list`: the page is that list
+// (/products/, /upcoming/), so the header search filters it (components/Search.astro).
 // `files`: the data files this page is built from, linked in the footer (default: the product index).
 // `canonical`: the default page of a variant (sort or market), as a path.
 // `script`: one deferred same-origin script file (v0.8 sketch, DECISIONS 95: /products.js on /products/).
-interface Props { title: string; description: string; path: string; files?: [string, string][]; canonical?: string; search?: boolean; script?: string }
-const { title, description, path, files = [["index.json", "/data/index.json"]], canonical, search = true, script } = Astro.props;
+interface Props { title: string; description: string; path: string; files?: [string, string][]; canonical?: string; search?: boolean; list?: boolean; script?: string }
+const { title, description, path, files = [["index.json", "/data/index.json"]], canonical, search = true, list = false, script } = Astro.props;
 const navCurrent = (p: string) => (path === p || (p === '/products/' && /^\/(products|s|p)\//.test(path)) ? 'page' : undefined);
 ---
 <!doctype html>
@@ -33,7 +34,7 @@ const navCurrent = (p: string) => (path === p || (p === '/products/' && /^\/(pro
       <a href="/upcoming/" aria-current={navCurrent('/upcoming/')}>Upcoming</a>
       <a href="/methodology/" aria-current={navCurrent('/methodology/')}>Methodology</a>
     </nav>
-    {search && <Search />}
+    {search && <Search list={list ? path : undefined} />}
     <Settings />
   </header>
   <main id="main">

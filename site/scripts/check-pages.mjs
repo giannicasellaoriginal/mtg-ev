@@ -31,12 +31,12 @@ export function checkPage(S, r, html, type, canon) {
     S.hasProducts = true;
     checkFigures(r, html, { perT: false });
     const tabs = html.match(/<nav id="tabs"[\s\S]*?<\/nav>/)?.[0] ?? '';
-    const nt = (tabs.match(/<a /g) || []).length, ct = (tabs.match(/aria-current="page"/g) || []).length;
+    const nt = (tabs.match(/<a [^>]*data-t=/g) || []).length, ct = (tabs.match(/aria-current="page"/g) || []).length;
     if (nt !== N_TABS || ct !== 1 || (tabs.match(/<span>[\d,]+<\/span>/g) || []).length !== nt) fail(r, `type tabs: ${nt} tabs, ${ct} current (expected ${N_TABS} with counts, 1 current)`);
-    const so = html.match(/<p class="mklinks" id="sorts">[\s\S]*?<\/p>/)?.[0] ?? '';
+    const so = html.match(/<div [^>]*id="sorts"[\s\S]*?<\/div>/)?.[0] ?? '';
     if ((so.match(/data-s=/g) || []).length !== 5 || (so.match(/aria-current="page"/g) || []).length !== 1 || !/id="rev"/.test(so)) fail(r, 'sort links: expected 5, one current, and a reverse link');
     const say = text(html.match(/<p id="say"[\s\S]*?<\/p>/)?.[0] ?? '');
-    for (const m of ['Cardmarket', 'TCGplayer']) if (!new RegExp(`${type === 'upcoming' ? 'Upcoming products' : 'Booster packs'} on ${m}, best return first, every card counts \\(bulk threshold 0\\): [\\d,]+ ranked by return`).test(say)) fail(r, `sentence does not state type, market (${m}), threshold and order`);
+    for (const m of ['Cardmarket', 'TCGplayer']) if (!new RegExp(`${type === 'upcoming' ? 'Upcoming products' : 'Booster packs'} on ${m}, best return first, every card counts \\(bulk threshold 0\\): [\\d,]+ ranked\\b`).test(say)) fail(r, `sentence does not state type, market (${m}), threshold and order`);
     const more = html.match(/<button id="more"[^>]*>([^<]*)</);
     if (!more || !/\shidden/.test(more[0]) || /Show (0|-\d+) more/.test(more[1])) fail(r, '"Show N more" button: must start hidden and never say 0');
     if (!/href="\/methodology\/#rankings"/.test(html)) fail(r, 'no link to /methodology/#rankings');

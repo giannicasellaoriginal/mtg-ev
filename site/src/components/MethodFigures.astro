@@ -62,7 +62,7 @@ import { CHK_ID, P, history, item, sheets, keysOf, sheetLabel, order, markets, f
     <h2 id="sellable-value">Sellable value and the bulk threshold</h2>
     <p><strong>What it is.</strong> The average pack value counting only cards worth at least the bulk threshold. Cheaper
       cards ("bulk") rarely sell one at a time, so this is closer to what you could realistically get. Readers pick the
-      threshold in the setting at the top of every page: {choices.join(', ')} in each market's own currency (2 means €2 on Cardmarket
+      threshold in the setting at the top of every page (on a phone, behind the button at the top right): {choices.join(', ')} in each market's own currency (2 means €2 on Cardmarket
       and $2 on TCGplayer; it's not an exchange-rate equivalence). Default: {money(BULK_DEFAULT, m0.currency, 0)}.
       At 0 nothing is bulk, so the sellable value is the full average pack value.</p>
     <p><strong>One setting for the whole site.</strong> The market and the bulk threshold picked at the top apply to every

@@ -6,4 +6,4 @@ import { sayBulk } from '../lib/plist';
 
 const say = (t: number, k: string) => { const s = sayBulk(t, CUR[k]); return s.charAt(0).toUpperCase() + s.slice(1); };
 ---
-<span class="bulknote">{MARKETS.flatMap((k) => BK.map((t) => <span class={`mk mk-${k} bk bk-${t}`}>{say(t, k)}</span>))}; <a href="#bulkpick-n">change it at the top</a>.</span>
+<span class="bulknote">{MARKETS.flatMap((k) => BK.map((t) => <span class={`mk mk-${k} bk bk-${t}`}>{say(t, k)}</span>))}; <a href="#setting">change it at the top</a>.</span>

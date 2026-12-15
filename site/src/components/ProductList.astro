@@ -1,7 +1,7 @@
 ---
 // The list page of /products/ (released products) and of /upcoming/ (`up`, DECISIONS 121): one component, one products.js.
-// /products/ (v0.8, DECISIONS 93, 95, 100): the one list of every product. Type tabs (quick tabs first) with counts, sort and order,
-// filter, "Hide products without a usable sealed price" (DECISIONS 106); market and bulk threshold come from the site-wide setting in the
+// /products/ (v0.8, DECISIONS 93, 95, 100): the one list of every product. Tabs (quick filters, then types) with counts, sort and order,
+// filter (the header search box), "Hide products without a usable sealed price" (DECISIONS 106); market and bulk threshold come from the site-wide setting in the
 // header. One sentence states what is shown and in what order. Rendered here: booster packs by return in both markets
 // at bulk threshold 0, first 100 rows; public/products.js takes over on the first change, or at once when the setting
 // or the URL asks for another view (the static rows are then hidden, keeping their space: no layout shift).
@@ -10,7 +10,8 @@ import Info from './Info.astro';
 import { MARKET_LABEL } from '../lib/products';
 import { BK, CUR, MARKETS, SHORT, fig, listRows } from '../lib/sets';
 import { BADGE } from '../lib/badge';
-import { STEP, TYPES, TYPE_TAB, TYPE_TITLE, byReturn, rowHtml, sayReturn, typeCount } from '../lib/plist';
+import { QUICK, SAY, STEP, TYPES, TYPE_TAB, TYPE_TITLE, byReturn, rowHtml, sayReturn, typeCount } from '../lib/plist';
+import { groupCodes } from '../lib/rules';
 
 interface Props { up?: boolean }
 const { up = false } = Astro.props;
@@ -32,6 +33,7 @@ const SORTS = [['return', 'Return'], ['value', 'Value'], ['price', 'Price'], ['n
   path={BASE}
   files={[[up ? 'upcoming.json' : 'list.json', up ? '/data/upcoming.json' : '/data/list.json'], ['index.json', '/data/index.json']]}
   script="/products.js"
+  list
 >
   <h1>{up ? 'Upcoming products' : 'All products'}</h1>
   {up ? (
@@ -40,22 +42,27 @@ const SORTS = [['return', 'Return'], ['value', 'Value'], ['price', 'Price'], ['n
       <a href="/methodology/#products">How products are valued</a>.</p>
   ) : (
     <p class="lead">Every sealed product we value: {list0.length.toLocaleString('en-US')} products from {setNames.size} sets.
-      Pick a type, then sort or filter.</p>
+      Pick a tab, then sort, or filter with the search box at the top.</p>
   )}
-  <nav id="tabs" class="tabs" aria-label="Product type">{TYPES.map((t) => (
-    <a href={t === T ? BASE : `${BASE}?type=${t}`} data-t={t} data-title={TITLE[t]} aria-current={t === T ? 'page' : undefined}>{TYPE_TAB[t]} <span>{typeCount(t, up).toLocaleString('en-US')}</span></a>
+  <nav id="tabs" class="tabs" aria-label="Products to show">{[QUICK.map(([q]) => q), TYPES.filter((t) => !QUICK.some(([q]) => q === t))].map((ts, g) => (
+    <div class="tabg" role="group" aria-labelledby={`tabg${g}`}><span class="ctl-l" id={`tabg${g}`}>{g ? 'Type' : 'Quick'}</span>{ts.map((t) => (
+      <><a href={t === T ? BASE : `${BASE}?type=${t}`} data-t={t} data-title={TITLE[t]} aria-current={t === T ? 'page' : undefined}>{TYPE_TAB[t]} <span>{typeCount(t, up).toLocaleString('en-US')}</span></a>
+      {t === 'to_check' && <Info id="tabtc" label="to check" more="to-check">
+        Products whose figures look odd enough that a person should look; the figures are unchanged. Each product page names
+        the reason: {Object.values(groupCodes('to_check')).map((c) => c.label).join('; ')}.
+      </Info>}</>
+    ))}</div>
   ))}</nav>
   <div class="pctl">
-    <p class="mklinks" id="sorts">Sort: {SORTS.map(([s, label]) => (
+    <div class="tabg" id="sorts" role="group" aria-labelledby="sorts-l"><span class="ctl-l" id="sorts-l">Sort</span><span class="seg">{SORTS.map(([s, label]) => (
       <a href={s === 'return' ? BASE : `${BASE}?sort=${s}`} data-s={s} aria-current={s === 'return' ? 'page' : undefined}>{label}</a>
-    ))} <a id="rev" href={`${BASE}?rev=1`}>Reverse order</a></p>
-    <input id="pq" type="search" hidden autocomplete="off" placeholder="Filter: set name or code, product name" aria-label="Filter by set name or code, or product name" />
+    ))}</span><a id="rev" class="seg1" href={`${BASE}?rev=1`}>⇅ Reverse</a></div>
     <label class="usable" hidden><input id="usable" type="checkbox" /> Hide products without a usable sealed price</label>
   </div>
   <p id="say" class="say">{views.map((v) => <span class={SHORT[v.k]}>{v.say}</span>)}</p>
   <p class="note nojs">Without JavaScript this list counts every card (bulk threshold 0) whatever the setting at the top.</p>
   <div class="scroll">
-    <table id="pt" class="plist pl" data-bk={JSON.stringify(BK)} data-badge={JSON.stringify(BADGE)} data-src={up ? '/data/upcoming.json' : '/data/list.json'} data-base={BASE} data-def={T}>
+    <table id="pt" class="plist pl" data-bk={JSON.stringify(BK)} data-badge={JSON.stringify(BADGE)} data-say={JSON.stringify(SAY)} data-src={up ? '/data/upcoming.json' : '/data/list.json'} data-base={BASE} data-def={T}>
       <thead><tr>
         <th>Product</th>
         <th>Set</th>
@@ -86,19 +93,18 @@ const SORTS = [['return', 'Return'], ['value', 'Value'], ['price', 'Price'], ['n
 </Base>
 
 <style is:global>
-.tabs{display:flex;flex-wrap:wrap;gap:var(--s2);margin:var(--s5) 0 0}
-.tabs a{padding:.45rem .9rem;border:1px solid var(--line);border-radius:var(--r);color:var(--muted);text-decoration:none;font-size:var(--t-sm);font-weight:500}
-.tabs a span{color:var(--faint);font-variant-numeric:tabular-nums;margin-left:.15rem}
-.tabs a:hover{color:var(--fg)}
-.tabs a[aria-current]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
-.tabs a[aria-current] span{color:var(--accent)}
+/* Tabs in two labelled rows (quick filters, product types), then the sort control: one row each, the label in a column. */
+.tabs{position:relative;display:flex;flex-direction:column;gap:var(--s3);margin:var(--s5) 0 var(--s3)}
+.tabg{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}
+.tabg .ctl-l{min-width:3.5rem}
+.tabs .tabg>a{padding:.4rem .8rem;border:1px solid var(--line);border-radius:var(--r);color:var(--muted);text-decoration:none;font-size:var(--t-sm);font-weight:500}
+.tabs .tabg>a span{color:var(--faint);font-variant-numeric:tabular-nums;margin-left:.15rem}
+.tabs .tabg>a:hover{color:var(--fg)}
+.tabs .tabg>a[aria-current]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+.tabs .tabg>a[aria-current] span{color:var(--accent)}
 .pctl{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3) var(--s5);margin:0 0 var(--s3)}
-.pctl .mklinks{margin:0;border:0;padding:0}
-.mklinks a[aria-current]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent);font-weight:600}
-.mklinks #rev{border-style:dashed}
 .usable{display:inline-flex;align-items:center;gap:.4rem;font-size:var(--t-sm);color:var(--muted);cursor:pointer;min-height:24px}
 .usable input{width:1rem;height:1rem;margin:0;accent-color:var(--accent)}
-#pq{flex:1 1 14rem;max-width:22rem;font:inherit;font-size:var(--t-sm);padding:.45rem .6rem;border:1px solid var(--line);border-radius:var(--r);background:var(--bg);color:var(--fg)}
 .say{font-size:var(--t-sm);color:var(--muted);margin:var(--s4) 0 var(--s2)}
 .pl td:nth-child(2){text-align:left;color:var(--muted)}
 .pl abbr{text-decoration:none}
@@ -111,11 +117,11 @@ html.js body:has(#bulk-0:not(:checked)) :is(#pt tbody.st,#say span){visibility:h
 html.vp :is(#tabs,.pctl,#say,.scroll,#more){visibility:hidden}
 html:not(.js) body:has(#bulk-0:not(:checked)) .nojs{display:block}
 @media (max-width:600px){
-  .tabs{gap:.4rem;margin-top:var(--s4)}
-  .tabs a{padding:.35rem .6rem}
-  .pctl .mklinks{gap:.4rem}
-  .pctl .mklinks a{padding:.3rem .55rem}
-  #pq{max-width:none}
+  .tabs{gap:var(--s2);margin-top:var(--s4)}
+  .tabg{gap:.4rem}
+  .tabg .ctl-l{min-width:0}
+  .seg a{padding:.25rem .5rem}
+  .tabs .tabg>a{padding:.3rem .55rem}
 }
 .more{background:none;font:inherit;font-size:var(--t-sm);color:var(--accent);cursor:pointer;margin:var(--s4) 0}
 </style>

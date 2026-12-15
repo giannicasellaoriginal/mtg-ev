@@ -17,16 +17,20 @@ and its long form goes to the history file. Never two versions of a rule.
 
 ## Structure
 - Nav `Products · Upcoming · Methodology`, status in the footer. Landing `/` with type tiles (best 3 returns each); one
-  `/products/` list (type tabs, search, sort, filter; URL holds the view; first view static, `public/products.js`
+  `/products/` list (tabs, sort, filter; URL holds the view; first view static, `public/products.js`
   fetches `/data/list.json` on change); product pages `/p/<id>/`; plain set pages `/s/<set>/`; methodology; status.
   `/sets/` and `/rank/` are removed, with 301 redirects (93, 95, 100).
-- Lists use one row everywhere: name · set · sealed · value · return + value-vs-price bar (83).
+- **One search box:** the header's (home: in the page). It suggests products and sets, each with its type and set; on `/products/` and
+  `/upcoming/` it filters the list instead (`?q=`; alone it means tab All). The sentence above the list has its words in `plist.ts` `SAY`.
+- Lists use one row everywhere: name · set · sealed · value · return + value-vs-price bar (83). At ≤ 600 px the same table, by CSS only,
+  is two lines a row: name and return, then set, "Sealed …", "Value …" and badges; never a horizontal scroll.
 - A `deck_box` named "Case" or "Display" is listed with Boxes & cases (102).
 
 ## Setting and figures
 - **Site-wide setting:** market and bulk threshold as header radio buttons; CSS `:has()` shows one market (`.mk-<k>`)
   and one threshold (`.bk-<t>`); every variant is in the HTML. Choice stored in localStorage `mtgev` (nothing sent);
-  defaults Cardmarket / 0; `?mkt=` wins on `/products/` (99, 100).
+  defaults Cardmarket / 0; `?mkt=` wins on `/products/` (99, 100). At ≤ 600 px the header is two rows and the radios are behind a
+  button that shows the choice (a `<details>`, works without JS).
 - **Lists at a threshold:** return from index `value` / `sellable_1|2|5`; ranking eligibility (sealed price and value
   ≥ 1) uses the full value, so only the order changes with the threshold (86, 101).
 - **One badge for "no number" (117):** `lib/badge.ts`, the same in `products.js` (templates and rules.json labels as
@@ -36,8 +40,9 @@ and its long form goes to the history file. Never two versions of a rule.
 - **Struck returns in lists (117):** the return order ranks a price not used by `unused_return` (price held to the
   usual minimum of 1), so it is not pushed to the bottom; home tiles, rank lines and medians use real returns only.
 - **"Hide products without a usable sealed price"** checkbox on `/products/`, off by default, `&usable=1` (106).
-- **To check (108):** grey "To check" box on product pages (each code's label and why from `rules.json`); chip "To check" on `/products/` (below).
-- **Quick tabs (117):** "Main boosters", "Secret Lair" (rules.json `groups`) and "To check" are the first tabs of `/products/`, each
+- **To check (108):** grey "To check" box on product pages (each code's label and why from `rules.json`); tab "To check" with its ⓘ on `/products/` (below).
+- **Quick tabs (117):** "Main boosters", "Secret Lair" (rules.json `groups`) and "To check" are the first tabs of `/products/`, in a
+  "Quick" row apart from the "Type" row, each
   one tab at a time like a type (`?type=main|secret_lair|to_check`; old `?group=`, `?tocheck=1` open the same tab); list.json `quick`
   + a bit per row. Home: Main boosters tile first, linking to its tab.
 - **Bulk reminder and price dates (120):** `BulkNote.astro` states the threshold in force (words of `sayBulk`) on home, set and product
