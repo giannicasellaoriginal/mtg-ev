@@ -25,30 +25,16 @@ slot Adds follow the bulk threshold, one "Average value" (no separate sellable v
 `floor-sales` (15 Dec): DECISIONS 126, the Cardmarket card floor ignores a listing ≥ 10× both avg7 and avg30
 (placeholder; `PLACEHOLDER_SALES` in rules.json): 106 of 3,516 lifts dropped, 66 CM / 44 TCG products fall, none rise.
 
+## Done (2026-12-15, `fixes-a` merged into `main`)
+Round A of the fixes: search (?q= opens All, no-match line, no flash), set pages per market, one column order
+(Sealed · Value · Return), 2-decimal money, top cards Adds/Share per bulk threshold, collector number on repeated
+names, Scryfall card links + market ↗ (DECISIONS 111), noreferrer, /status/ names, release date, methodology notes;
+CLAUDE.md rule 9. History clean-up on `data` (7,814 stale Cardmarket entries).
+
 ## Next (start here): fixes from the antigravity report (14 Dec) and the user's notes (15 Dec)
 Sources: `antigravityreport.md`, `humannotes.md` (repo root, untracked; delete both when this plan is done).
 **Every fix updates `/methodology/`** (CLAUDE.md work rule 9); the PM checks it on every diff.
-### Round A: branch `fixes-a`, site only, decided fixes. Builder (Sonnet), one writer
-| # | fix | file(s) | size |
-|---|---|---|---|
-| A1 | Header search Enter / `?q=` without `type` opens the All tab, not Packs | `public/products.js` | S |
-| A2 | Search dropdown says "No matching sets or products" on 0 matches | `lib/pagejs.ts` | S |
-| A3 | No flash of the Packs first view when the URL holds a view: hide the list until products.js applies it | `products/index.astro`, `products.js`, `site.css` | S |
-| A4 | Set page sorts and says "by <market> sealed price" for the chosen market (`.mk-<k>` variants, no JS) (= old D3) | `SetPage.astro`, `lib/sets.ts` | M |
-| A5 | One column order everywhere: Product · (Set) · Sealed · Value · Return (set pages, "Also in") | `SetPage.astro`, `p/[id].astro`, `ProductRow.astro` | S |
-| A6 | Money in tables always 2 decimals (top cards Adds "$9.212", "€9.970") (part of old D4) | `ProductPanel.astro` | S |
-| A7 | Top cards Adds and Share follow the bulk threshold: Adds 0 under it, Share = Adds ÷ value at the threshold, `.bk-<t>` variants (user note 1; data is enough) | `ProductPanel.astro`, `lib/panel.ts` | S |
-| A8 | Card names that repeat in a table show "#number"; a rarity the letter map lacks (token) shows "T"/"–", not blank | `ProductPanel.astro`, `lib/format.ts` | S |
-| A9 | Card names link to the exact Scryfall printing (`/card/<set>/<number>`), the chosen market as a small ↗ icon after it; sealed "See on <market>" button unchanged (user: yes; edit site DECISIONS 111 in place) | `ProductPanel.astro`, `UpcomingPanel.astro`, `lib/panel.ts` | S-M |
-| A10 | External links `rel="noopener noreferrer"` | every `target="_blank"` | S |
-| A11 | `/status/` "Sealed prices not used" shows product names, not ids | `status.astro` | S |
-| A12 | Product page: release date under the name (set's date; user: fine for now) | `p/[id].astro` | S |
-| A13 | `/methodology/`: a line by the worked example saying it is fixed and ignores the Market/Bulk settings | `methodology.astro` | S |
-| A14 | Home ⓘ after "… are worth more." never wraps alone; check live first: "valued ." space and the "Collections 1,544" heading name (source looks right) | `index.astro`, `ProductList.astro` | S |
-Then: `check_all.sh` (+ `MTGEV_SAMPLE=0` once) → push → preview → Reader (3 tasks: search a set, compare a set on
-TCGplayer, read a product's top cards at bulk €1) → PM review → merge → `refresh_live.sh`. ~1 Builder session.
-
-### Read-only, Opus, started 15 Dec (no builds, no branch switch)
+### Research results (15 Dec): decisions for the user
 - **R1 done:** chart vs page mismatch = history lines from before DECISIONS 120 dated after the market's price date
   (today 1,239 products on Cardmarket differ ≥ 1 cent; TCGplayer fixed itself) + permanent 1-cent rounding (history
   stores 3 dp). Options: (a) one-off clean-up of the data branch, (b) `merge` drops a market's entries dated after its
@@ -65,6 +51,10 @@ TCGplayer, read a product's top cards at bulk €1) → PM review → merge → 
   Secret Lair cards) have nothing hidden; 2027 Booster Packs may become weighable (rumour). Options: (A) methodology
   note only, (B) "to check" flag by type = single pack + release date before a cutoff (cutoff to measure), (C) watch
   2027 packs. User decides → C3.
+
+- **R6 (measuring, from the user via the archived session): Cardmarket card price capped at the 7-day average sale**,
+  then the floor (125/126) wins. Example: Rot Hulk SLD #851 foil trend €121.44 vs avg7 €85.71, cheapest €69.94.
+  TCGplayer and sealed unchanged. Ada measures (rule 8) → user decides → C5.
 
 ### Round B: branch `fixes-b`, layout (after A merges). Builder (Opus for design)
 - B1 Phone: compact header (today 5 rows, ~256 px) and lists without horizontal scroll: rows as two-line cards with
