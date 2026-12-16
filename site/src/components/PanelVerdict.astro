@@ -47,13 +47,15 @@ const reason = (m.reasons ?? []).map((r: any) => r.message.replace(/^not availab
         <div class="deal">
           <p class="kicker">Opening a sealed {noun.one}</p>
           {deals.map((d: any) => {
-            const what = d.key === '0' ? 'the cards inside are worth' : `the cards inside, counting only those worth at least ${d.bulkTxt}, are worth`;
+            const what = d.key === '0' ? 'The cards inside are worth' : `The cards inside, counting only those worth at least ${d.bulkTxt}, are worth`;
             return (
               <div class={d.cls}>
                 <p class="deal-ret"><span class="big">{d.ret < 0 ? '−' : '+'}{Math.abs(Math.round(d.ret * 100))}%</span>
-                  <span class="deal-say">A sealed {noun.one} costs <strong>{money(pp.value, c)}</strong>; {what}
-                    <strong>{money(d.sellable, c)}</strong>{mc ? ' on average' : ''}. A difference of <strong>{d.diff < 0 ? '−' : '+'}{money(Math.abs(d.diff), c)}</strong> per {noun.one}.{mc && d.share != null && <>
-                    {' '}{d.share >= 0.995 ? <>Almost every {noun.one} holds cards worth more than it costs.</> : d.share > 0.2 ? <><strong>{pct(d.share, 0)}</strong> of {noun.many} hold cards worth more than it costs.</> : d.share > 0 ? <>About <strong>{oneIn(d.share)}</strong> {noun.many} holds cards worth more than it costs.</> : `No simulated ${noun.one} held cards worth more than it costs.`}</>}</span></p>
+                  <span class="deal-say"><span class="ln">A sealed {noun.one} costs <strong>{money(pp.value, c)}</strong>.</span>
+                    <span class="ln">{what}
+                    <strong>{money(d.sellable, c)}</strong>{mc ? ' on average' : ''}.</span>
+                    <span class="ln">Difference: <strong>{d.diff < 0 ? '−' : '+'}{money(Math.abs(d.diff), c)}</strong> per {noun.one}.</span>{mc && d.share != null && <span class="ln">
+                    {d.share >= 0.995 ? <>Almost every {noun.one} holds cards worth more than it costs.</> : d.share > 0.2 ? <><strong>{pct(d.share, 0)}</strong> of {noun.many} hold cards worth more than it costs.</> : d.share > 0 ? <>About <strong>{oneIn(d.share)}</strong> {noun.many} holds cards worth more than it costs.</> : `No simulated ${noun.one} held cards worth more than it costs.`}</span>}</span></p>
                 <div class="cmp" role="img" aria-label={`Sealed price ${money(pp.value, c)}, ${d.key === '0' ? 'value' : `value, cards ≥ ${d.bulkTxt},`} of the cards ${money(d.sellable, c)}`}>
                   <span class="cmp-l">Sealed price</span><span class="cmp-t"><i class="cmp-b cmp-price" style={d.barW(pp.value)}></i></span><span class="cmp-v">{money(pp.value, c)}</span>
                   <span class="cmp-l">Cards inside</span><span class="cmp-t"><i class="cmp-b cmp-ev" style={d.barW(d.sellable)}></i></span><span class="cmp-v">{money(d.sellable, c)}</span>
@@ -62,7 +64,7 @@ const reason = (m.reasons ?? []).map((r: any) => r.message.replace(/^not availab
             );
           })}
           <div class="note deal-note">
-            {pp.measure} on {label}, <span class="nw">{prettyDate(pp.date)}.
+            Sealed price: {label}'s {pp.measure}{pp.date !== priceDates(p.sources)[k] && ` of ${prettyDate(pp.date)}`}<span class="nw">.
             <Info id={id('pack')} label="sealed price" more="prices">
               What one sealed {noun.one} sells for: {label}'s {pp.measure} on {prettyDate(pp.date)}
               {pp.low != null && <>(lowest offer {money(pp.low, c)})</>}, from the <a href={pp.source_url} rel="noopener noreferrer">{pp.source}</a>.
@@ -72,7 +74,7 @@ const reason = (m.reasons ?? []).map((r: any) => r.message.replace(/^not availab
           </div>
         </div>
       ) : nu ? (
-        <div class="note"><Fragment set:html={badge('nu', nu.code)} /> Sealed price <Fragment set:html={struck(money(nu.value, c))} />{urets.map((v) => <span class={v.cls}>, return <Fragment set:html={struck(fmtRet(uretAt(Number(v.key))!))} /></span>)} not used (the warning at the top says why): that return is what the price would give, not a result we stand behind. The value of the cards is.
+        <div class="note"><Fragment set:html={badge('nu', nu.code)} /> Sealed price <Fragment set:html={struck(money(nu.value, c))} />{urets.map((v) => <span class={v.cls}>, return <Fragment set:html={struck(fmtRet(uretAt(Number(v.key))!))} /></span>)} not used: the warning at the top says why.
           <Info id={id('pack')} label="sealed price not used" more="not-shown">
             A sealed price is not used when it is not a price you could buy at: under {th('MIN_PRICE')}, the cards inside worth {times(th('MAX_VALUE_PER_PRICE'))} the price or
             more, with no current listing on its market, more than {times(th('MAX_MARKET_RATIO'))} apart from the other market's, or under both its cards' value and {pct(th('MIN_PARTS_SHARE'), 0)} of what its sealed parts cost.

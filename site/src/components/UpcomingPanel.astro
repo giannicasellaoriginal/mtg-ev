@@ -21,7 +21,7 @@ const fin = (f: string) => (f === 'normal' ? '' : `, ${f}`);
 ---
 {m.shown !== false && <section class={`panel mk mk-${k} upc`} aria-labelledby={id('uh')}>
   <h3 id={id('uh')} class="h-sm">{label}: the cards counted</h3>
-  <div class="asof">Prices from {prettyDate(priceDates(p.sources)[k]!)} · {cov.priced.toLocaleString('en-US')} of {cov.total.toLocaleString('en-US')} cards priced from a reprint</div>
+  <div class="asof">Prices from {prettyDate(priceDates(p.sources)[k]!)}</div>
   <dl class="stats">
     {variants.map((v) => (
       <div class={v.cls}>

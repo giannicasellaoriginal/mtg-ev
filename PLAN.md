@@ -14,11 +14,26 @@ gone through; what is left of them is below.
    the normal list.
 2. **Two wrong explanations (S, pipeline text).** `rules.py`, `price_below_parts` "why": add that the price must also be under
    the cards' value. TCGplayer "cards without a price" count and tip: it also counts cards whose too-high price was replaced (113).
-3. **Plain words (S).** "sheet with unequal weights", "Rare mythic with showcase", "The list".
-4. **"Best deal in <set>" line on set pages (S).**
-5. **Reader test on the live site (S), then the product page in two levels (M):** summary on top, details folded. The test (fresh
+3. **"Best deal in <set>" line on set pages (S).**
+4. **Reader test on the live site (S), then the product page in two levels (M):** summary on top, details folded. The test (fresh
    agent, 3 tasks) says where people get stuck; measure Lighthouse speed in the same round.
-6. **Around 19 Dec (S):** how much the site grows per day (546 MB on 15 Dec, "Site check" log; our guard is 650 MB).
+5. **Around 19 Dec (S):** how much the site grows per day (546 MB on 15 Dec, "Site check" log; our guard is 650 MB).
+
+## Launch
+Checked live on 16 Dec: hosting is ready (static pages, Cloudflare puts no cap on their requests) and all 4,519 sitemap pages answer 200.
+Link previews, the market in links and the report link are on branch `share-links` (DECISIONS 132).
+1. **Domain (the user buys it, then S).** `mtg-ev.com` is another site doing the same thing. Proposed `mtgsealedvalue.com` (looked free on
+   16 Dec; `mtgvalue.com` is taken). Then: `SITE`, brand and `og:site_name`, robots.txt, README, a redirect from pages.dev, a contact address
+   next to the report link, the GitHub description and website field (still Kamigawa only), a licence (user).
+2. **Being found (S, with the domain).** Google Search Console and Bing, sitemap submitted (user signs in). Visitor counts from
+   Cloudflare's own domain analytics, no script on the page.
+3. **Builds.** Cloudflare Free allows 500 a month; at least 219 ran from 10 to 15 Dec. Since 16 Dec it builds only when `site/*` or `data/out/*`
+   change (the user set Build watch paths). Still push less often: out of builds = prices on the site stop updating.
+4. **Reader test** (Next, 4) before any post. Cardmarket: ask by mail whether showing its price guide with credit is fine.
+5. **Posts, by the user, one place at a time, days apart:** MTGJSON (its list of apps) and tcgcsv Discords → r/mtgfinance, early January →
+   r/magicTCG and Italian/EU groups once the first corrections are in → release week of Nauctis (5 Feb 2027), with EV writers and
+   video makers. Read each place's rules that day. Say it is yours, lead with a finding, not the link; answer the same day.
+6. **Support:** a donation link only after the first post goes well (the Fan Content Policy allows it); no ads, no affiliate links.
 
 ## Watch (each daily run)
 - The biggest price-floor lifts (124-126): for the user to judge. No caps or warnings unless they ask.
@@ -26,7 +41,6 @@ gone through; what is left of them is below.
 
 ## Later, or when its trigger comes
 - Biggest price movers (history is long enough from ~18 Dec). Own purchase price and fees on a product page.
-- Demand test: one post on r/mtgfinance around a set release, after items 1-3 and before other games.
 - Price checks against identical products; exact chances instead of simulated ones (both optional).
 - **Third price source:** first a rule 8 proposal (which source, currency, how a missing price converts, "markets disagree" with
   three), then a market table in the pipeline. Mind the page size: a market adds a panel × 4 thresholds to every page.

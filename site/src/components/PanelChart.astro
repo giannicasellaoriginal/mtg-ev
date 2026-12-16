@@ -9,7 +9,7 @@ interface Props { v: any; chart: any; mc: any; c: string; label: string; noun: {
 const { v, chart, mc, c, label, noun, id } = Astro.props;
 const zero = v.key !== '0' && v.none > 0;
 const desc = v.key === '0' ? undefined : `Histogram of ${mc.n.toLocaleString('en-US')} simulated ${label} ${noun.many} on a log scale, counting only cards worth at least ${v.bulkTxt}. ` +
-  `${zero ? `${chance(v.none)} of ${noun.many} have nothing sellable and are not drawn. ` : ''}` +
+  `${zero ? `${chance(v.none)} of ${noun.many} hold no such card and are not drawn. ` : ''}` +
   `Median ${money(chart.median, c)}, mean ${money(chart.mean, c)}, 10th percentile ${money(chart.p10, c)}, 90th percentile ${money(chart.p90, c)}.`;
 const sfx = v.key === '0' ? '' : `-${v.key}`;
 ---
@@ -19,10 +19,8 @@ const sfx = v.key === '0' ? '' : `-${v.key}`;
     <span><i class="sw-bar" aria-hidden="true"></i>Share of {noun.many} worth that much
       <Info id={id(`bars${sfx}`)} label="the chart" more="simulation">
         Each bar is the share of {mc.n.toLocaleString('en-US')} simulated {noun.many} worth that much{v.key === '0' ? '' : `, counting only cards worth at least ${v.bulkTxt}`}. The scale grows
-        by multiples so both ends fit.{zero && ` The ${chance(v.none)} of ${noun.many} with nothing sellable are not drawn.`}
+        by multiples so both ends fit.{zero && ` The ${chance(v.none)} of ${noun.many} without such a card are not drawn.`}
       </Info></span>
-    <span><svg class="sw" viewBox="0 0 24 8" aria-hidden="true"><line class="sw-med" x1="1" y1="4" x2="23" y2="4" /></svg>Typical {noun.one} <strong>{money(chart.median, c)}</strong></span>
-    <span><svg class="sw" viewBox="0 0 24 8" aria-hidden="true"><line class="sw-exb" x1="1" y1="4" x2="23" y2="4" /></svg><span>{v.name} <strong>{money(chart.mean, c)}</strong></span></span>
-    {chart.p10 != null && <span><svg class="sw" viewBox="0 0 24 8" aria-hidden="true"><line class="sw-pct" x1="1" y1="4" x2="23" y2="4" /></svg><span>10% of {noun.many} are worth less than <strong>{money(chart.p10, c)}</strong>, 90% less than <strong>{money(chart.p90, c)}</strong></span></span>}
+    {chart.p10 != null && <span><svg class="sw" viewBox="0 0 24 8" aria-hidden="true"><line class="sw-pct" x1="1" y1="4" x2="23" y2="4" /></svg>1 in 10 {noun.many} is worth less than the 10% line, 1 in 10 more than the 90% line</span>}
   </div>
 </div>

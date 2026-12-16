@@ -121,15 +121,15 @@ def compile_pack(W: dict, key: str, notes: list) -> Pack:
     probs = np.array([c["weight"] for c in cfgs], dtype=float) / tw
     pk = Pack(key, b.get("name") or key, probs, sheets)
     if any(s.balance for s in sheets):
-        notes.append(("balance_colors", "colour balancing not modelled (mean effect negligible)"))
+        notes.append(("balance_colors", "real packs spread their commons over the colours and our model doesn't: the average hardly changes"))
     if any(s.allow_dup for s in sheets):
-        notes.append(("allow_duplicates", "a sheet allows duplicates: its draws are independent"))
+        notes.append(("allow_duplicates", "some slots can hold the same card more than once"))
     for s in sheets:
         if s.successive and SUCCESSIVE_EXACT:
             _set_successive_copies(key, pk, s)
     if any(s.copies is not None for s in sheets):
-        notes.append(("successive_draws", "a sheet with unequal weights gives several different cards: each card's "
-                                          "chance is computed exactly for draws without replacement"))
+        notes.append(("successive_draws", "some slots hold several different cards, some likelier than others: each card's "
+                                          "chance is computed exactly, with no card twice in the slot"))
     return pk
 
 
@@ -197,7 +197,7 @@ def compile_contents(W: dict, contents: dict, notes: list, depth: int = 0) -> Gr
                         ps.append(vc[0]["chance"] / vc[0]["weight"] if vc else None)
                     if None in ps:
                         ps = [1 / len(cfgs)] * len(cfgs)
-                        notes.append(("equal_chances", "one of several contents: assumed equal chances"))
+                        notes.append(("equal_chances", "one of several possible contents: we assume each is equally likely"))
                     if abs(sum(ps) - 1) > 1e-9:
                         raise Quarantine("invariant", f"variable chances sum to {sum(ps):.6f}, not 1")
                     opts = [(p, compile_contents(W, {k: x for k, x in cf.items() if k != "variable_config"},

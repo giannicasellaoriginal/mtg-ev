@@ -101,5 +101,4 @@ const desc = `EV on ${points.length} days from ${first.date} to ${last.date}` +
     <span class={v.cls}><svg class="sw" viewBox="0 0 24 8" aria-hidden="true"><line class="sw-full" x1="1" y1="4" x2="23" y2="4" /></svg><span>{v.name} <strong>{val(last, v)}</strong></span></span>
   ))}
   {bfPts.length > 0 && <span><i class="sw-bf" aria-hidden="true"></i>Reconstructed from past prices (to {bfPts[bfPts.length - 1].date})</span>}
-  <span class="muted">Values on {last.date}; chart from {first.date}</span>
 </div>

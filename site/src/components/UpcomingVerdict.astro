@@ -22,10 +22,10 @@ const bar = (x: number, y: number) => `width:${((x / Math.max(off.value, y)) * 1
     {deals.map((d) => (
       <div class={d.cls}>
         <p class="deal-say">
-          {d.key === '0' ? 'Cards inside' : `Cards inside, counting only those worth at least ${d.bulkTxt}`}: at least <strong>{money(d.sellable, c)}</strong><Fragment set:html={estPill} />.
+          <span class="ln">{d.key === '0' ? 'Cards inside' : `Cards inside, counting only those worth at least ${d.bulkTxt}`}: at least <strong>{money(d.sellable, c)}</strong><Fragment set:html={estPill} />.</span>
           {off ? (d.ret == null ? null : d.ret < 0
-            ? <> With the cards we can count, it is worth less than its price.</>
-            : <> <strong>At least {fmtRet(d.ret)}</strong>.</>) : <> No official price yet.</>}
+            ? <span class="ln">With the cards we can count, it is worth less than its price.</span>
+            : <span class="ln"><strong>At least {fmtRet(d.ret)}</strong>.</span>) : <span class="ln">No official price yet.</span>}
         </p>
         {off && (
           <div class="cmp est" role="img" aria-label={`Official price ${money(off.value, c)}, cards inside at least ${money(d.sellable, c)}`}>

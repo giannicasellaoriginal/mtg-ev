@@ -77,11 +77,11 @@ def codes() -> dict:
         "notes": {
             "list_in_token_slot": {"label": "a card from The List can take the token slot"},
             "face_normalised": {"label": "a double-faced card listed by its other face is counted once"},
-            "balance_colors": {"label": "colour balancing is not modelled"},
-            "allow_duplicates": {"label": "a sheet allows duplicates"},
-            "successive_draws": {"label": "cards drawn without duplicates from unequal weights"},
+            "balance_colors": {"label": "spreading the commons over the colours is not modelled"},
+            "allow_duplicates": {"label": "a slot can hold the same card more than once"},
+            "successive_draws": {"label": "a slot of several different cards, some likelier than others"},
             "display_commander": {"label": "the display commander is counted as a card"},
-            "equal_chances": {"label": "one of several contents, assumed equal chances"},
+            "equal_chances": {"label": "one of several possible contents, assumed equally likely"},
             "other": {"label": "accessories and other non-card items count 0"},
             "card_price_replaced": {"label": f"a card price far from its own market's signals was replaced (named "
                                              f"when worth ≥ {P.SPIKE_NOTE_SHARE:.0%} of the value)"},

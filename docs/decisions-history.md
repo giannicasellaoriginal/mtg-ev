@@ -1140,6 +1140,8 @@ Not kept up to date: where this file and a current DECISIONS file disagree, the 
     One seed of 12 failed the z-check at z = -17.8 (probably a jackpot card its pool never drew). No bias: the seeds' average agrees. Options: (A)
     simulate these independently, 20,000 each (at most 0.35 points in theory); (B) keep the numbers and state their precision.
     Limit 24 copies: below it the pool's worst case is 0.76 points, measured 0.28 at 12 copies. Found by Quinn (Q-sim-pool).
+132. **Shared links (user, 16 Dec 2026, before the launch).** A product link copied from the TCGplayer view opened on Cardmarket, and no link
+    had a preview. The market goes into the address only for TCGplayer (Cardmarket is the default), the bulk threshold never does.
 
 ## Items 95–111 as written (newest first), moved from DECISIONS.md on 2026-12-11; 95, 104, 107 and 108 are above
 

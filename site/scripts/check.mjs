@@ -141,8 +141,10 @@ for (const [abs, rel] of S.htmlFiles) {
 
   checkSetting(r, html);
   const canon = html.split(`<link rel="canonical" href="${SITE}`)[1]?.split('"')[0];
-  if (canon && !S.known.has(canon)) fail(r, `rel=canonical to ${canon}: no such page`);
-  checkPage(S, r, html, type, canon);
+  if (!r.startsWith('/404') && canon !== r) fail(r, `rel=canonical is ${canon}, not the page itself`);
+  const og = (k) => html.split(`<meta property="og:${k}" content="`)[1]?.split('"')[0];
+  if (!og('title') || !og('description') || og('image') !== `${SITE}/og.png` || !S.known.has('/og.png')) fail(r, 'link preview: no title, description or image');
+  checkPage(S, r, html, type);
 }
 
 checkGlobal(S);

@@ -48,8 +48,8 @@ for (const [target, frags] of S.pending) {
   for (const [f, from] of frags) if (!ids.has(f)) fail(from, `broken anchor ${target}#${f} (no such id on ${target})`);
 }
 
-// Assets: no raster images except a favicon, at most one woff2 font within budget, no external JS.
-for (const f of S.rasterFiles) fail(f, 'raster image (only the favicon may be raster)');
+// Assets: no raster images except a favicon and the link preview image (no page loads it), at most one woff2 font within budget, no external JS.
+for (const f of S.rasterFiles) if (f !== '/og.png') fail(f, 'raster image (only the favicon and og.png may be raster)');
 if (S.fontFiles.length > 1) fail('fonts', `${S.fontFiles.length} font files (max 1 woff2)`);
 for (const [f, size] of S.fontFiles) {
   if (!f.endsWith('.woff2')) fail(f, 'font must be woff2');

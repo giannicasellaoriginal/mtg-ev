@@ -112,7 +112,7 @@ export const slotGroups = (m: any, variants: Variant[]) => {
 
 // Top-10 table totals per bulk threshold, so the table adds up to the headline (sellable) value:
 // top-10 cards worth at least t + every other card worth at least t = sellable value at t (DECISIONS 83). `share`: the
-// top-10 chase weight at t (null when nothing reaches it).
+// top 10's share of the value at t (null when nothing reaches it).
 export const topRecon = (m: any, variants: Variant[]) => {
   const top = m.top ?? [];
   const recon = variants.map((v) => {

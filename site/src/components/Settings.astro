@@ -5,14 +5,18 @@
 // checked market and threshold everywhere on the page: product panels (.mk-<market>, .bk-<t>), list rows and lines
 // (.e/.u for a market, .e0 … .u5 for a market at one threshold). Without JS the defaults render and the switch works.
 // With JS, the tiny script below (inline, so it runs before the first paint: no layout shift) checks the reader's
-// stored choice (localStorage "mtgev", nothing sent) and stores every change. On /products/ a ?mkt= in the URL wins.
+// stored choice (localStorage "mtgev", nothing sent) and stores every change. A ?mkt= in the URL wins
+// (and is stored when nothing was yet); pages with figures write it there, so a copied link shows what its sender saw.
 import Info from './Info.astro';
 import { BULK_CHOICES, BULK_DEFAULT } from '../lib/products';
 
 const MK = [['cardmarket', 'Cardmarket', '€'], ['tcgplayer', 'TCGplayer', '$']];
-const js = String.raw`(()=>{const d=document;d.documentElement.classList.add('js');if(/^\/(products|upcoming)\/$/.test(location.pathname)&&/[?&](type|sort|rev|mkt|q|usable|group|tocheck)=/.test(location.search))d.documentElement.classList.add('vp');try{const L=localStorage,s=JSON.parse(L.getItem('mtgev')||'{}'),q=location.pathname=='/products/'&&new URLSearchParams(location.search).get('mkt'),m=q=='usd'?'tcgplayer':q=='eur'?'cardmarket':s.m;
+const js = String.raw`(()=>{const d=document;d.documentElement.classList.add('js');if(/^\/(products|upcoming)\/$/.test(location.pathname)&&/[?&](type|sort|rev|mkt|q|usable|group|tocheck)=/.test(location.search))d.documentElement.classList.add('vp');try{const L=localStorage,s=JSON.parse(L.getItem('mtgev')||'{}'),q=new URLSearchParams(location.search).get('mkt'),m=q=='usd'?'tcgplayer':q=='eur'?'cardmarket':s.m,
+put=()=>L.setItem('mtgev',JSON.stringify({m:d.querySelector('[name=market]:checked').value,b:d.querySelector('[name=bulk]:checked').value})),
+url=()=>{const u=new URL(location.href);if(!/^\/($|[ps]\/|products\/|upcoming\/)/.test(u.pathname))return;if(d.getElementById('mk-tcgplayer').checked)u.searchParams.set('mkt','usd');else u.searchParams.delete('mkt');history.replaceState(history.state,'',u)};
 for(const i of['mk-'+m,'bulk-'+s.b]){const x=d.getElementById(i);if(x)x.checked=true}
-d.addEventListener('change',e=>{if(/^(market|bulk)$/.test(e.target.name))L.setItem('mtgev',JSON.stringify({m:d.querySelector('[name=market]:checked').value,b:d.querySelector('[name=bulk]:checked').value}))})}catch(e){}})()`;
+if(q&&!s.m)put();if(m=='tcgplayer'&&q!='usd')url();
+d.addEventListener('change',e=>{if(/^(market|bulk)$/.test(e.target.name)){put();url()}})}catch(e){}})()`;
 ---
 <div class="setting" id="setting">
 <details class="setbtn"><summary><span class="sr">Market and bulk threshold: </span>{MK.map(([k, , sym]) => <span class={`mk mk-${k}`}>{sym} · bulk {BULK_CHOICES.map((t) => <span class={`bk bk-${t}`}>{sym}{t}</span>)}</span>)}<span aria-hidden="true"> ▾</span></summary></details>

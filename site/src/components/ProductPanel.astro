@@ -46,7 +46,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
     <>
       <dl class="stats">
         <div>
-          <dt>Unpriced value share <Info id={id('unpshare')} label="unpriced value share" more="not-shown">
+          <dt>Value from cards without a price <Info id={id('unpshare')} label="value from cards without a price" more="not-shown">
             The part of the value that comes from cards with no {label} price, estimated with their {other} price
             converted at {fxText}. Above {pct(th('HIDE_SHARE'), 0)}, the market isn't shown.
           </Info></dt>
@@ -130,11 +130,11 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
       <h3>Key figures</h3>
       <dl class="stats">
         <div>
-          <dt>Top-10 chase weight <Info id={id('kconc')} label="top-10 chase weight" more="maths">
+          <dt>Value in the top 10 cards <Info id={id('kconc')} label="value in the top 10 cards" more="maths">
             How much of the value comes from just 10 cards: the ones in the table below. The higher it is, the more one
-            price change moves the value{mc ? `, and the more it depends on hits most ${noun.many} don't contain` : ''}.
+            price change moves the value{mc ? `, and the more it depends on cards most ${noun.many} don't contain` : ''}.
           </Info></dt>
-          <dd><Fragment set:html={by((v) => { const s = recon.find((r) => r.key === v.key)!.share; return s == null ? null : pct(s); })} /><br /><a class="tilelink" href={`#${id('top')}`}>See chase cards ↓</a></dd>
+          <dd><Fragment set:html={by((v) => { const s = recon.find((r) => r.key === v.key)!.share; return s == null ? null : pct(s); })} /><br /><a class="tilelink" href={`#${id('top')}`}>See these cards ↓</a></dd>
         </div>
         <div>
           <dt>Foil value <Info id={id('kfoil')} label="foil value" more="maths">
@@ -143,10 +143,10 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
           </Info></dt>
           <dd set:html={by((v) => cash(v.foil))} />
         </div>
-        {mc && variants.filter((v) => v.none != null).map((v) => (
+        {mc && variants.filter((v) => v.key !== '0' && v.none != null).map((v) => (
           <div class={v.cls}>
-            <dt>{cap(noun.many)} with nothing sellable <Info id={id(`knone${v.key}`)} label={`${noun.many} with nothing sellable`} more="simulation">
-              How often a {noun.one} has no card worth at least {v.bulkTxt}, the bulk threshold picked at the top.
+            <dt>{cap(noun.many)} with no card worth {v.bulkTxt} or more <Info id={id(`knone${v.key}`)} label={`${noun.many} with no card worth ${v.bulkTxt} or more`} more="simulation">
+              How often every card in a {noun.one} is under {v.bulkTxt}, the bulk threshold picked at the top.
             </Info></dt>
             <dd>{chance(v.none)}</dd>
           </div>
@@ -184,12 +184,12 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
       )}
 
       <h3 aria-labelledby={id('split-h')}><span id={id('split-h')}>Where the value is</span> <Info id={id('split')} label="where the value is" more="maths">
-        Which part of the {noun.one} the value comes from: each sheet (the pool a pack slot draws from) or deck section,
+        Which part of the {noun.one} the value comes from: each slot of a pack (a group of cards such as the commons or the rare) or section of a deck,
         with how many of its cards worth at least the bulk threshold a {noun.one} holds on average, their average price and what they add.{multiPart ? ' Grouped by the parts listed under "What\'s inside".' : ''}
       </Info></h3>
       <div class="scroll">
         <table class="slots">
-          <thead><tr><th>Slot</th><th>Cards</th><th>Avg card</th><th>Adds</th><th>Share</th></tr></thead>
+          <thead><tr><th>Slot</th><th>Cards</th><th>Average card</th><th>Adds</th><th>Share</th></tr></thead>
           <tbody>
             {groups.map((g) => (
               <>
@@ -211,7 +211,6 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
           )}
         </table>
       </div>
-      <p class="note">Every figure in this table counts only cards at or above the bulk threshold picked at the top.</p>
 
       <h3 id={id('top')}>{top.length === 1 ? 'The card inside' : `The ${Math.min(10, top.length)} cards worth the most to a ${noun.one}`}</h3>
       <div class="scroll">
@@ -232,7 +231,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
               </Info></th>
               <th>Share <Info id={id('tshare')} label="share" more="maths">
                 How much of the value at the bulk threshold picked at the top (<Fragment set:html={by((v) => money(v.sellable, c))} />) comes from this
-                card: its Adds ÷ that value. The 10 shares added up give the top-10 chase weight.
+                card: its Adds ÷ that value. The 10 shares added up give "Value in the top 10 cards".
               </Info></th>
             </tr>
           </thead>

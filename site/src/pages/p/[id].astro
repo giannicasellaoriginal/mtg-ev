@@ -1,7 +1,7 @@
 ---
 // Product page template: one page per product in data/out/index.json (schema 3). States: quarantined (reason, no
 // numbers), hidden market (reason, unpriced cards), composite (what's inside), fixed contents (no chart or chances),
-// engine notes as caveats.
+// engine notes as "Notes on the figures".
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import Base from '../../layouts/Base.astro';
@@ -21,7 +21,7 @@ import { DATA_DIR } from '../../lib/datadir.js';
 import { DATA_FILES } from '../../lib/links.js';
 import { safeStem } from '../../lib/safename.js';
 import {
-  MARKET_LABEL, STORE_LABEL, cardRow, datesText, historyOf, index, insideList, nounOf, priceDates, product, typeLabel,
+  MARKET_LABEL, STORE_LABEL, cardRow, datesText, historyOf, index, insideList, nounOf, priceDates, product,
 } from '../../lib/products';
 import { CUR, SHORT, SLD, fig, perT, rows, setHref, sets } from '../../lib/sets';
 import { GROUP_NOUN, TYPE_TITLE, groupKey, ordinal, standing, typeHref, whyNot } from '../../lib/plist';
@@ -38,7 +38,6 @@ const up = row.upcoming ?? null, listed = row.status === 'upcoming';
 const p = listed ? { name: row.name, set: { code: row.set, name: row.set_name ?? row.set, released: '' }, category: row.category, markets: {}, sources: {} } : product(id);
 const quarantined = p.status !== 'ok';
 const noun = nounOf(p);
-const type = typeLabel(p.category, p.subtype);
 const year = p.set.released?.slice(0, 4);
 const marketKeys = Object.keys(p.markets ?? {});
 const cards = quarantined ? () => null : cardRow;
@@ -97,14 +96,20 @@ const nuBoxes = quarantined ? [] : marketKeys.flatMap((k) => {
 });
 // "To check" (DECISIONS 108): each code once, label and why from rules.json.
 const toCheck = [...new Set<string>((p.to_check ?? []).map((c: any) => c.code))].map((c) => codeOf(c, 'to_check'));
+// The figures in the description (search results, link previews) carry their price date: such copies are kept for days.
+const nowText = up || quarantined ? '' : marketKeys.flatMap((k) => {
+  const f = fig(self, k), day = priceDates(p.sources)[k];
+  return f?.price && day ? [`${money(f.value, CUR[k])} of cards on average vs ${money(f.price, CUR[k])} sealed (${MARKET_LABEL[k]}, ${prettyDate(day)})`] : [];
+}).join('; ');
 const desc = up
   ? `${p.name}: not on sale yet. What the cards we can count are worth, at least, before release.`
   : quarantined
   ? `${p.name}: not available yet on mtg-ev.`
+  : nowText ? `${p.name}: ${nowText}.`
   : `Value of the cards in a ${p.name} vs its sealed price on Cardmarket (EUR) and TCGplayer (USD)` +
     (anyMc ? ', with the simulated spread of values.' : '.');
 ---
-<Base title={`${p.name} – value vs price – mtg-ev`} description={desc} path={`/p/${id}/`} files={files}>
+<Base title={`${p.name}: is it worth it? Value vs price – mtg-ev`} description={desc} path={`/p/${id}/`} files={files}>
   <nav class="crumb" aria-label="Breadcrumb">{up
     ? <><a href="/upcoming/">Upcoming</a> › <a href={`/upcoming/?q=${encodeURIComponent(p.set.code)}`}>{p.set.name}</a> <span class="muted">{p.set.code}</span> › {self.short}</>
     : <><a href="/products/">Products</a> › <a href={setHref(st.code)}>{p.set.name}</a> <span class="muted">{p.set.code}{year ? `, ${year}` : ''}</span> › {self.short}</>}</nav>
@@ -116,9 +121,9 @@ const desc = up
 
   {nuBoxes.map((b) => (
     <div class={`nubox mk mk-${b.k}`} role="note">
-      <p><strong>⚠ {b.label} on {b.mkt}: sealed price not used.</strong> {b.mkt} lists <s>{b.price}</s> ({b.measure},
-        {b.date}), but {b.msg}. So it does not count as a return: lists show the return it would give struck through, and the
-        product is left out of the home tiles and rank lines. The value of the cards below is unchanged. <a href={NOT_SHOWN}>When a price is not used →</a></p>
+      <p><span class="ln"><strong>⚠ {b.label} on {b.mkt}: sealed price not used.</strong> {b.mkt} lists <s>{b.price}</s> ({b.measure},
+        {b.date}), but {b.msg}.</span> <span class="ln">So it does not count as a return: lists show the return it would give struck through, and the
+        product is left out of the home tiles and rank lines.</span> <span class="ln">The value of the cards below is unchanged. <a href={NOT_SHOWN}>When a price is not used →</a></span></p>
     </div>
   ))}
   {toCheck.length > 0 && (
@@ -149,19 +154,7 @@ const desc = up
   </>)}
 
   {!listed && (<>
-  <p class="lead">
-    {type}. {quarantined
-      ? 'Its figures are held back today, for the reason above.'
-      : up ? "The cards we can count inside, at today's Cardmarket and TCGplayer prices of their existing printings. Tap ⓘ next to any number for what it means."
-      : "What the cards inside are worth, and what a sealed one costs, at today's Cardmarket and TCGplayer prices. Tap ⓘ next to any number for what it means."} <a href="/methodology/#maths">How products are valued</a>.
-  </p>
-  <div class="built">
-    Prices from {datesText(priceDates(p.sources))} · MTGJSON {p.sources.mtgjson_version}
-    <Info id="built" label="data built">
-      The date of the card prices and the version of the MTGJSON data the figures were built from. The data is rebuilt
-      automatically at least once a day.
-    </Info>
-  </div>
+  <p class="note">{!quarantined && 'Tap ⓘ next to any number for what it means. '}<a href="/methodology/#maths">How products are valued</a>.</p>
   {up ? null : quarantined
     ? <p class="note rkl">Not ranked among <a href={typeHref(gk)}>{gn.many}</a> by return: its figures are held back.</p>
     : ranks.map((x) => <p class={`note rkl ${x.cls}`} set:html={x.html} />)}
@@ -195,7 +188,7 @@ const desc = up
       )}
       {notes.length > 0 && (
         <div>
-          <h2 class="h-sm" aria-labelledby="caveats-h"><span id="caveats-h">Caveats</span> <Info id="caveats" label="caveats" more="maths">
+          <h2 class="h-sm" aria-labelledby="caveats-h"><span id="caveats-h">Notes on the figures</span> <Info id="caveats" label="notes on the figures" more="maths">
             Simplifications and choices the model makes for this product, so read them
             before relying on a figure.
           </Info></h2>
@@ -204,6 +197,14 @@ const desc = up
       )}
     </div>
   )}
+
+  <div class="built">
+    Prices from {datesText(priceDates(p.sources))} · MTGJSON {p.sources.mtgjson_version}
+    <Info id="built" label="data built">
+      The date of the card prices and the version of the MTGJSON data the figures were built from. The data is rebuilt
+      automatically at least once a day.
+    </Info>
+  </div>
 
   {!up && (<>
   <h2 class="h-sm sib">{st.rows.length > 1 ? `Also in ${p.set.name}` : p.set.name}</h2>
