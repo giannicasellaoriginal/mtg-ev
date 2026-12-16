@@ -3,9 +3,9 @@
 The only planning file, and the handover between chats. Rulings go to the area `DECISIONS.md` files, history to git.
 Keep it short: delete an item when it is done. Effort is for one AI agent: S < 1 h, M = one session, L = several.
 
-## State (15 Dec 2026, evening)
+## State (16 Dec 2026)
 Everything built so far is merged and live; only `main` and `data` exist; nothing is half done. Last merged: code health, then
-`case-chances` (DECISIONS 131 and six site fixes). Both Antigravity reviews and the user's notes were
+`case-chances` (131), then `share-links` (132: link previews, market in links, report link, plain words). Both Antigravity reviews and the user's notes were
 gone through; what is left of them is below.
 
 ## Next, in this order (proposed to the user on 15 Dec; confirm before building)
@@ -21,7 +21,7 @@ gone through; what is left of them is below.
 
 ## Launch
 Checked live on 16 Dec: hosting is ready (static pages, Cloudflare puts no cap on their requests) and all 4,519 sitemap pages answer 200.
-Link previews, the market in links and the report link are on branch `share-links` (DECISIONS 132).
+Link previews, the market in links and the report link are live (DECISIONS 132).
 1. **Domain (the user buys it, then S).** `mtg-ev.com` is another site doing the same thing. Proposed `mtgsealedvalue.com` (looked free on
    16 Dec; `mtgvalue.com` is taken). Then: `SITE`, brand and `og:site_name`, robots.txt, README, a redirect from pages.dev, a contact address
    next to the report link, the GitHub description and website field (still Kamigawa only), a licence (user).
