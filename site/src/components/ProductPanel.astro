@@ -47,13 +47,13 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
       <dl class="stats">
         <div>
           <dt>Value from cards without a price <Info id={id('unpshare')} label="value from cards without a price" more="not-shown">
-            The part of the value that comes from cards with no {label} price, estimated with their {other} price
+            The part of the value that comes from cards with no {label} price{k === 'tcgplayer' ? ' (or whose outlier price was replaced)' : ''}, estimated with their {other} price
             converted at {fxText}. Above {pct(th('HIDE_SHARE'), 0)}, the market isn't shown.
           </Info></dt>
           <dd>{pct(cov.value_share_unpriced ?? 0)}</dd>
         </div>
         <div>
-          <dt>Cards with no {label} price</dt>
+          <dt>{k === 'tcgplayer' ? `Cards without a usable ${label} price` : `Cards with no ${label} price`}</dt>
           <dd>{((cov.converted ?? 0) + (cov.missing ?? 0)).toLocaleString('en-US')} <span class="muted">of {cov.total?.toLocaleString('en-US')}</span></dd>
         </div>
       </dl>
@@ -266,8 +266,8 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
       {unpriced.length > 0 && (
         <details class="foot">
-          <summary>Cards with no {label} price that matter most ({unpriced.length})</summary>
-          <p class="note">Converted from {other} where it has a price ({fxText}), otherwise counted as {money(0, c)}.</p>
+          <summary>{k === 'tcgplayer' ? `Cards without a usable ${label} price` : `Cards with no ${label} price`} that matter most ({unpriced.length})</summary>
+          <p class="note">Converted from {other} where it has a price ({fxText}), otherwise counted as {money(0, c)}.{k === 'tcgplayer' ? ' Also includes cards whose outlier TCGplayer price was replaced.' : ''}</p>
           <div class="scroll">
             <table>
               <thead><tr><th>Card</th><th>No.</th><th>Found in</th><th>{other} price, converted</th></tr></thead>

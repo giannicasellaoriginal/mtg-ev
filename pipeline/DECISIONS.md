@@ -73,10 +73,10 @@ and its long form goes to the history file. Never two versions of a rule.
 
 ## Upcoming products
 - **Upcoming (121):** release date (the product's own, else its set's) after the build date (`products/upcoming.py`);
-  **just released (U4):** released on or after `upcoming.JUST_RELEASED_SINCE` (2026-12-15) and neither market has a
-  usable sealed price (`pack_price` after the not-used rules), judged on its normal valuation.
+  **just released (U4):** released on or after `upcoming.JUST_RELEASED_SINCE` (2026-12-15) until its normal valuation
+  passes checks and at least one shown market has a usable sealed price (`pack_price` after the not-used rules).
   No time limit. Both stay on the upcoming page (`upcoming.stage`) and are valued as below; the first usable price
-  makes it a normal product.
+  on a shown market makes it a normal product.
   With card contents: each card at the cheapest released printing of the same card (oracle id) on that market, any
   set and finish, never converted; none → 0 (`new` if no released printing). Printing released = set released and,
   if decks list it, one of them released. No sealed market price, never held back; without contents: index row only.

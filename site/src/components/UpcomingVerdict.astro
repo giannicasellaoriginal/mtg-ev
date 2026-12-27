@@ -9,7 +9,7 @@ import { bulkVariants } from '../lib/panel';
 
 interface Props { p: any; k: string }
 const { p, k } = Astro.props;
-const m = p.markets[k], c = m.currency, label = MARKET_LABEL[k] ?? k, off = m.official_price;
+const m = p.markets[k], c = m.currency, label = MARKET_LABEL[k] ?? k, off = m.official_price, cov = m.coverage;
 const host = off ? new URL(off.source_url).hostname : '';
 const deals = bulkVariants(m, c).map((v) => ({ ...v, ret: off ? off.return_by?.[v.key] ?? (v.key === '0' ? off.return : null) : null }));
 const bar = (x: number, y: number) => `width:${((x / Math.max(off.value, y)) * 100).toFixed(1)}%`;
@@ -17,12 +17,13 @@ const bar = (x: number, y: number) => `width:${((x / Math.max(off.value, y)) * 1
 <section class={`panel mk mk-${k}`} aria-labelledby={`${k}-h`}>
   <h2 id={`${k}-h`}>{label} <span class="muted">({c})</span></h2>
   {m.shown === false ? <div class="deal" set:html={badge('hid', m.reasons?.[0]?.code ?? '')} /> : <div class="deal">
-    <p class="kicker">Before a sealed market price exists</p>
+    <p class="kicker">{p.upcoming?.stage === 'just_released' ? 'Waiting for secondary-market prices' : 'Before a sealed market price exists'}</p>
     {off && <p class="deal-say">Official price <strong>{money(off.value, c)}</strong> (<a href={off.source_url} rel="noopener noreferrer">{host}</a>, {prettyDate(off.date)}).</p>}
     {deals.map((d) => (
       <div class={d.cls}>
         <p class="deal-say">
           <span class="ln">{d.key === '0' ? 'Cards inside' : `Cards inside, counting only those worth at least ${d.bulkTxt}`}: at least <strong>{money(d.sellable, c)}</strong><Fragment set:html={estPill} />.</span>
+          {cov?.total > 0 && cov.priced < cov.total && <span class="ln">Based on {cov.priced.toLocaleString('en-US')} of {cov.total.toLocaleString('en-US')} cards with existing printings (the other {(cov.total - cov.priced).toLocaleString('en-US')} count as 0).</span>}
           {off ? (d.ret == null ? null : d.ret < 0
             ? <span class="ln">With the cards we can count, it is worth less than its price.</span>
             : <span class="ln"><strong>At least {fmtRet(d.ret)}</strong>.</span>) : <span class="ln">No official price yet.</span>}

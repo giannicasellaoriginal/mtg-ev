@@ -5,11 +5,15 @@ import { prettyDate } from '../lib/format';
 
 interface Props { release: string; stage: string; listed: boolean }
 const { release, stage, listed } = Astro.props;
-const lead = stage === 'just_released' ? `Just released (${prettyDate(release)}), no sealed market price yet.` : `Not on sale yet: release ${prettyDate(release)}.`;
+const lead = stage === 'just_released'
+  ? `Just released (${prettyDate(release)}), waiting for secondary-market prices.`
+  : `Not on sale yet: release ${prettyDate(release)}.`;
 ---
 <div class="upbox" role="note">
   <p><strong>{lead}</strong> {listed
-    ? 'Wizards has not published its contents, so there is nothing to value yet.'
+    ? 'Wizards has not published its contents yet. This page updates automatically once the card list is published, and moves to Products once secondary-market prices are available.'
+    : stage === 'just_released'
+    ? 'Until both card prices and a sealed price are available on a market, we count each reprinted card at its cheapest existing printing and new cards at 0, so the real value is likely higher.'
     : 'We count each reprinted card at its cheapest existing printing and new cards at 0, so the real value is likely higher.'}</p>
 </div>
 {listed && (
