@@ -42,8 +42,8 @@ def codes() -> dict:
             "no_offer": {"label": "No one selling it", "why": "No one is selling it on this market right now (no "
                          "current offer), so its price is not one you can buy at."},
             "price_below_parts": {"label": "Priced below its contents", "why": f"The price is under "
-                                  f"{S.MIN_PARTS_SHARE:.0%} of what the sealed products inside cost, so it is most "
-                                  f"likely the price of one part, or stale."},
+                                  f"{S.MIN_PARTS_SHARE:.0%} of what the sealed products inside cost and under what its "
+                                  f"cards are worth, so it is most likely the price of one part, or stale."},
         },
         "to_check": {
             "price_above_parts": {"label": "Priced above its contents", "why": f"The price is over "

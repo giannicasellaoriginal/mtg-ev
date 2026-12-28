@@ -36,8 +36,11 @@ def page_stage(W: dict, p: dict | None, today: str) -> tuple[str, str] | None:
 
 
 def has_usable_price(doc: dict) -> bool:
-    """Either market has a sealed price in use after the not-used rules."""
-    return any((mk.get("pack_price") or {}).get("value") is not None for mk in doc["markets"].values())
+    """Product passes checks and at least one shown market has a usable sealed price (DECISIONS 121)."""
+    return doc.get("status") == "ok" and any(
+        mk.get("shown") and (mk.get("pack_price") or {}).get("value") is not None
+        for mk in doc["markets"].values()
+    )
 
 
 def _out(d: str | None, today: str) -> bool:

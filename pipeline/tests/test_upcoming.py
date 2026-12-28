@@ -39,7 +39,7 @@ def world(new_date: str = NEW) -> dict:
             "sets": {"OLD": {"releaseDate": OLD}, "NEW": {"releaseDate": OLD}},
             "sealed": {"S": {"uuid": "S", "name": "Drop", "setCode": "NEW", "category": "box_set",
                              "releaseDate": new_date, "contents": {"deck": [{"set": "new", "name": "D"}]}}},
-            "snapshot": {"ecb_usd_per_eur": 1.0}}
+            "snapshot": {"ecb_usd_per_eur": 1.0, "prices_today_date": TODAY}}
 
 
 def res(W: dict, today: str = TODAY, sealed: Sealed | None = None):
@@ -83,9 +83,26 @@ def test_page_stage():
 
 
 def test_just_released_moves_with_a_usable_sealed_price():
-    d = res(world(), today=NEW).doc                     # released; 99 is a usable price: a normal product
-    assert "upcoming" not in d and d["markets"]["tcgplayer"]["value"] == 2 * 30.0   # its own price, as any product
-    assert d["markets"]["cardmarket"]["pack_price"]["value"] == 99.0
+    W = world()
+    W["prices"]["n"] = {"tcgplayer": {"normal": 5.0}}
+    W["prices"]["b"] = {"tcgplayer": {"normal": 2.0}}
+    d = res(W, today=NEW).doc                           # released; tcgplayer shown and 99 is usable: normal product
+    assert "upcoming" not in d and d["status"] == "ok"
+    assert d["markets"]["tcgplayer"]["value"] == 2 * 30.0 + 5.0 + 2.0   # own prices, as any normal product
+    assert d["markets"]["tcgplayer"]["pack_price"]["value"] == 99.0
+
+
+def test_just_released_stays_when_normal_valuation_quarantines():
+    d = res(world(), today=NEW).doc                     # 99 sealed price, but n & b unpriced -> normal quarantines
+    assert d["upcoming"] == {"release": NEW, "stage": "just_released"} and d["status"] == "ok"
+    assert d["markets"]["tcgplayer"]["value"] == 2 * 4.0 and d["markets"]["tcgplayer"]["pack_price"] is None
+
+
+def test_upcoming_top_includes_new_and_unpriced_cards():
+    d = res(world()).doc
+    names = [t["name"] for t in d["markets"]["cardmarket"]["top"]]
+    assert names == ["A", "N", "B"] or set(names) == {"A", "N", "B"}
+    assert [t["price"] for t in d["markets"]["cardmarket"]["top"] if t["name"] != "A"] == [0.0, 0.0]
 
 
 def test_just_released_stays_without_a_usable_sealed_price():

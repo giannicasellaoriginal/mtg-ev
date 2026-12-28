@@ -91,3 +91,16 @@ svg.hist,svg.spark{width:100%;max-width:720px;height:auto;display:block;margin:v
 .upc td:nth-child(3){text-align:left;color:var(--muted)}
 .upc .pf{display:none;color:var(--muted);font-size:var(--t-xs)}
 .panel td:first-child a.ext{text-decoration:none;color:var(--muted);font-size:var(--t-sm)}
+/* Custom purchase-price & selling-fee calculator */
+.calc{margin-top:var(--s4);font-size:var(--t-sm);color:var(--muted)}
+.calc summary{cursor:pointer;color:var(--accent)}
+.calc summary:hover{text-decoration:underline}
+.calc-body{margin-top:var(--s3);padding:var(--s3) var(--s4);border:1px solid var(--line);border-radius:6px;background:var(--raised)}
+.calc-row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3) var(--s4)}
+.calc-row label{display:inline-flex;align-items:center;gap:var(--s2);color:var(--fg)}
+.calc-row input{width:5.5rem;padding:.25rem .4rem;font:inherit;font-variant-numeric:tabular-nums;color:var(--fg);background:var(--bg);border:1px solid var(--line2);border-radius:4px}
+.calc-pre{display:inline-flex;gap:var(--s2)}
+.calc-pre button{padding:.2rem .5rem;font:inherit;font-size:var(--t-xs);color:var(--fg);background:var(--surface);border:1px solid var(--line2);border-radius:4px;cursor:pointer}
+.calc-pre button:hover{border-color:var(--accent);color:var(--accent)}
+.calc-body .c-out{margin:var(--s3) 0 0;color:var(--muted)}
+.calc-body .c-out strong{color:var(--fg);font-variant-numeric:tabular-nums}

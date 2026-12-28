@@ -65,18 +65,18 @@ and its long form goes to the history file. Never two versions of a rule.
   the market's cheapest current offer (`low`) first (`price_sanity.lift`), every rule then judges the raised price;
   nothing marks the lift in the data.
 - **To check (108):** a temporary debug flag for the user, figures unchanged. `price_above_parts`: sealed price > 2×
-  its contents bought separately. `price_far_above_value`: a used price > 5× the card value; `markets_apart`: both
-  used prices 2–10× apart (114). Data: product `to_check`, index `to_check`, status `to_check`. New checks go here.
+  its contents bought separately. `price_far_above_value`: a used price > 10× the card value; `markets_apart`: both
+  used prices 3–10× apart (114). Data: product `to_check`, index `to_check`, status `to_check`. New checks go here.
 - Price checks compare a product only with **identical** products inside bundles, never "similar" ones (97).
 - **A price not used is still published (117):** index row `unused_price` and `unused_return` (return the price would
   give on the full value), only next to `price_not_used`; `pack_price`, `return` and rankings stay null.
 
 ## Upcoming products
 - **Upcoming (121):** release date (the product's own, else its set's) after the build date (`products/upcoming.py`);
-  **just released (U4):** released on or after `upcoming.JUST_RELEASED_SINCE` (2026-12-15) and neither market has a
-  usable sealed price (`pack_price` after the not-used rules), judged on its normal valuation.
+  **just released (U4):** released on or after `upcoming.JUST_RELEASED_SINCE` (2026-12-15) until its normal valuation
+  passes checks and at least one shown market has a usable sealed price (`pack_price` after the not-used rules).
   No time limit. Both stay on the upcoming page (`upcoming.stage`) and are valued as below; the first usable price
-  makes it a normal product.
+  on a shown market makes it a normal product.
   With card contents: each card at the cheapest released printing of the same card (oracle id) on that market, any
   set and finish, never converted; none → 0 (`new` if no released printing). Printing released = set released and,
   if decks list it, one of them released. No sealed market price, never held back; without contents: index row only.

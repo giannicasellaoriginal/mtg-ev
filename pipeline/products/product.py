@@ -310,7 +310,7 @@ def _value(W: dict, uuid: str, sealed_prices, n: int, seed: int, simulate: bool,
             mk["top"] = [{"key": _key(keys[j]), "name": W["cards"][keys[j][0]].get("name"),
                           "price": r6(v[j]), "converted": bool(conv[j]),
                           "contribution": r6(contrib_key[j]), "share": r6(contrib_key[j] / value if value else 0),
-                          "expected_copies": r6(ec_key[j])} for j in order[:TOP_N] if contrib_key[j] > 0]
+                          "expected_copies": r6(ec_key[j])} for j in order[:TOP_N] if coming or contrib_key[j] > 0]
             fin = np.array([k[1] != "normal" for k in keys])
             mk["foil_value"] = r6(contrib_key[fin].sum())
             mk["foil_by"] = {f"{t:g}": r6((ec_key * V[STRIDE * i + 1 + j])[fin].sum()) for j, t in enumerate(THRESHOLDS)}

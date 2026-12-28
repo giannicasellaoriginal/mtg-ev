@@ -78,3 +78,17 @@ def test_return_on_the_official_price_at_every_bulk_threshold_and_store_links():
     released = {"status": "ok", "markets": {"tcgplayer": {"value": 10.0, "sellable_by": {"0": 10.0}}}}
     O.apply(released, {"store": store, "prices": {"tcgplayer": {"value": 40.0}}})
     assert "official_price" not in released["markets"]["tcgplayer"] and "upcoming" not in released
+
+
+def test_build_reports_upcoming_secret_lairs_missing_official_prices(tmp_path):
+    import build_products as B
+    W = {"cards": {}, "prices": {}, "boosters": {}, "deck_dupes": set(), "decks": {},
+         "sets": {"SLD": {"name": "Secret Lair Drop", "releaseDate": "2019-12-02", "type": "box"}},
+         "sealed": {"u-new": {"uuid": "u-new", "name": "New Drop", "setCode": "SLD", "category": "box_set",
+                              "subtype": "secret_lair", "releaseDate": "2099-01-01", "contents": {}}},
+         "snapshot": {"ecb_usd_per_eur": 1.0, "prices_today_date": TODAY}}
+    res = B.build(["u-new"], W, type("SP", (), {"offline": True, "get": lambda *a: None})(), tmp_path, 100, 0.0,
+                  write_history=False, source="fixture", verbose=False)
+    assert res["status"]["missing_official_prices"] == [{
+        "id": "sld-new-drop", "name": "New Drop", "uuid": "u-new", "release": "2099-01-01", "stage": "upcoming",
+    }]

@@ -1,0 +1,27 @@
+---
+// Collapsed purchase-price & selling-fee calculator on normal product pages (PLAN.md).
+// Reads published sellable_by values at build time; scripts/calc.ts computes locally on input or bulk switch.
+interface Props {
+  sym: string;
+  vals: Record<string, number>;
+  defaultPrice: number | null;
+  k: string;
+}
+const { sym, vals, defaultPrice, k } = Astro.props;
+const feePreset = k === 'cardmarket' ? ['5', '5% (CM)'] : ['13', '13% (TCG)'];
+---
+<details class="calc" data-sym={sym} data-vals={JSON.stringify(vals)}>
+  <summary>Check your own price &amp; selling fees</summary>
+  <div class="calc-body">
+    <div class="calc-row">
+      <label>Your price ({sym}) <input type="number" class="c-price" step="0.01" min="0.01" value={defaultPrice != null ? defaultPrice.toFixed(2) : ''} placeholder="e.g. 120" /></label>
+      <label>Selling fees (%) <input type="number" class="c-fee" step="0.5" min="0" max="99" value="0" /></label>
+      <span class="calc-pre" aria-label="Fee presets">
+        <button type="button" data-fee="0">0%</button>
+        <button type="button" data-fee={feePreset[0]}>{feePreset[1]}</button>
+      </span>
+    </div>
+    <p class="c-out note" aria-live="polite">Enter your purchase price to see your net return (follows the bulk threshold picked at the top).</p>
+  </div>
+</details>
+<script>import '../scripts/calc';</script>
