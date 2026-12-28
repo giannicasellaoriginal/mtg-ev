@@ -32,10 +32,12 @@ Link previews, the market in links and the report link are live (DECISIONS 132).
 - New Secret Lair drops need rows in `pipeline/official_prices.csv` (Claude drafts, the user checks).
 
 ## Later, or when its trigger comes
-- **Upcoming lifecycle upgrades:** (a) pre-MTGJSON `pipeline/announced.csv` for day-of-announcement drops that auto-retire once MTGJSON adds the UUID; (b) per-market reprint-floor fallback when one market (e.g. TCGplayer) prices a just-released drop before the other (Cardmarket).
-- **Price history (`2026-12-10..2026-12-14`):** Cardmarket guide and tcgcsv have no historical API; decide whether to keep pre-Dec-15 lines as-is (honest record), trim them so all charts start Dec 15 under current rules, or add MTGJSON card-value-only `"backfill"`.
-- **Cardmarket sealed-price roof / placeholder guard:** Cardmarket omits `avg30`/`avg7` on sealed products (only long-window `avg` exists, which can lag appreciating vintage boxes); revisit only if Cardmarket adds `avg30` for sealed or via cross-market confirmation.
-- **Tighter `MAX_MARKET_RATIO`:** `10 → 5` would reject 13 more disagreeing prices (review examples first).
+- **Upcoming lifecycle upgrades:** full 4-phase plan in [`docs/upcoming-feed-plan.md`](docs/upcoming-feed-plan.md) (Phase 1: `discover_official.py` + `availability`/`OutOfStock`; Phase 2: pre-MTGJSON `pipeline/announced.json` + Scryfall + auto-retirement; Phase 3: per-market reprint-floor fallback when one market lags after release, Rule 8; Phase 4: lightweight deterministic watcher opening PRs/Issues).
+- **Price history (`2026-12-10..2026-12-14`):** audited 27 Dec — daily runs healthy (3–4×/day, ~90–120 CF builds/mo), `history/` continuous from `2026-12-10` (4,145 files). Cardmarket guide and tcgcsv have no historical API, and MTGJSON `AllPrices.json.gz` lacks `low`/`avg30` and sealed prices; decide whether to keep pre-Dec-15 lines as-is (honest record, recommended), trim them so all charts start Dec 15 under DECISIONS 120/125/127, or add MTGJSON card-value-only `"backfill"`.
+- **Cardmarket sealed-price roof / placeholder guard:** Cardmarket omits `avg30`/`avg7` on sealed products (only long-window `avg` exists, which lags appreciating vintage boxes such as `3ed-booster-box`: `low` €7,749 vs `avg` €300); revisit only if Cardmarket adds `avg30` for sealed or via cross-market confirmation (`low >= 10× avg` and `low > 5×` TCGplayer).
+- **Tighter `MAX_MARKET_RATIO`:** `10 → 5` would reject 13 more disagreeing prices (e.g. `dpa-2015-xbox-promo-pack` €1.55 vs $9.14, `eld-theme-booster-pack-blue` €6.17 vs $35.00; review examples first).
+- **Minor cleanup:** `humancontribution/price_guide_1.json` can be removed if no longer needed.
+- **Set-level EV comparison view:** side-by-side Play vs Collector vs Bundle EV-per-dollar bar + rarity/foil share of set EV.
 - Price checks against identical products; exact chances instead of simulated ones (both optional).
 - **Third price source:** first a rule 8 proposal (which source, currency, how a missing price converts, "markets disagree" with
   three), then a market table in the pipeline. Mind the page size: a market adds a panel × 4 thresholds to every page.
@@ -51,3 +53,8 @@ Link previews, the market in links and the report link are live (DECISIONS 132).
 - A warning on old or rarely traded products: the earlier one was removed by the user; recommended against again on 15 Dec.
 - User: no special handling of odd products at the top of lists; Secret Lair bonus cards stay
   as they are; Land Stations and 35 old decks without contents are skipped.
+
+## New server / fresh-chat handover
+- **Architecture decision (28 Dec 2026):** Keep **Cloudflare Pages** (free, unlimited bandwidth, global CDN, static site) and **GitHub Actions** (`probe.yml`, `daily.yml`, `site-check.yml`) as hosting and automation. Do **not** self-host the static site unless dynamic features (alerts, accounts, APIs) are added later, and do **not** put a local LLM in the pipeline (2–4 drops/month, structured sources; deterministic Python + on-demand agent is simpler and more reliable).
+- **Linux server setup:** `git clone`, `python3 -m venv .venv && .venv/bin/pip install -r pipeline/requirements.txt`, `cd site && npm ci`, `gh auth login`. Good first small task: make `scripts/check_all.sh` and `scripts/refresh_live.sh` cross-platform (today they assume Windows `.venv/Scripts/python.exe` and `/c/Program Files/...`).
+- **Start a fresh chat by reading:** [`CLAUDE.md`](CLAUDE.md), [`PLAN.md`](PLAN.md), and (for upcoming feed work) [`docs/upcoming-feed-plan.md`](docs/upcoming-feed-plan.md). Enable GitHub email notifications for failed `daily-data` / `Site check` runs and new Issues from the footer Report link.

@@ -109,7 +109,8 @@ converted, total, official_price?}}}`. A market's entry is in the line of its ow
 
 ## `status.json`
 `built, mtgjson_version, prices_dates, prices_date, fx, sources, counts, counts_by_reason, quarantined, hidden_markets, skipped,
-prices_not_used [{id, market, code, value}], to_check [{id, name, set, codes}], official_price_errors, sealed_price_errors, timings,
+prices_not_used [{id, market, code, value}], to_check [{id, name, set, codes}], official_price_errors,
+missing_official_prices [{id, name, uuid, release, stage}], sealed_price_errors, timings,
 peak_memory_mb, tcgcsv_requests, repaired_text_fields`.
 - `sources`: `{cardmarket {url, last_modified, etag, created_at}, tcgplayer {url, last_updated}, mtgjson {version, date}}`;
   `probe.yml` compares the live files with `last_modified` and `last_updated`.
