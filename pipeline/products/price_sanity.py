@@ -43,8 +43,8 @@ MAX_VALUE_PER_PRICE = 10.0  # value / price at or above this: the price is not u
 MAX_MARKET_RATIO = 10.0    # the two markets' prices (in one currency) further apart than this: neither is used
 MIN_PARTS_SHARE = 0.5      # a container priced under this share of its parts' prices (and under its value): not used
 MAX_PARTS_RATIO = 2.0      # DECISIONS 108: a container priced above this many times its contents bought separately: "to check"
-MAX_PRICE_PER_VALUE = 5.0   # DECISIONS 114: a used price above this many times the cards' value: "to check"
-MIN_MARKETS_APART = 2.0    # DECISIONS 114: both used prices (one currency) further apart than this: "to check"
+MAX_PRICE_PER_VALUE = 10.0  # DECISIONS 114: a used price above this many times the cards' value: "to check"
+MIN_MARKETS_APART = 3.0    # DECISIONS 114: both used prices (one currency) further apart than this: "to check"
 
 CROSS_CHECKED = ("no_offer",)   # still compared across markets; markets_disagree replaces it (123)
 PER_PRODUCT = ("price_under_1", "price_far_below_value", "no_offer", "markets_disagree")

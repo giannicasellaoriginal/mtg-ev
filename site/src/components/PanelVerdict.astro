@@ -2,15 +2,22 @@
 // A market's verdict on a product page, shown first (schema 3, docs/product-schema.md): the return, sealed price vs
 // the value of the cards, or why the market is not shown. ProductPanel shows the figures behind it.
 import Info from './Info.astro';
+import PriceCalc from './PriceCalc.astro';
 import { fmtRet, money, oneIn, pct, prettyDate, times } from '../lib/format';
-import { th } from '../lib/rules';
+import { markets as ruleMarkets, th } from '../lib/rules';
 import { dealsOf, panelBase } from '../lib/panel';
 import { badge, struck } from '../lib/badge';
 import { UNDATED, priceDates, undatedLabel } from '../lib/products';
 
-interface Props { p: any; k: string; noun: { one: string; many: string }; uretAt: (t: number) => number | null | undefined }
-const { p, k, noun, uretAt } = Astro.props; // uretAt: the return a price not used would give at a bulk threshold (lib/sets.ts fig)
+interface UnitInfo { count: number; id: string; name: string; prices: Record<string, number | null> }
+interface Props { p: any; k: string; noun: { one: string; many: string }; uretAt: (t: number) => number | null | undefined; unit?: UnitInfo | null }
+const { p, k, noun, uretAt, unit = null } = Astro.props; // uretAt: the return a price not used would give at a bulk threshold (lib/sets.ts fig)
 const { m, c, label, id, other, fxText, cov, mc, variants, pp } = panelBase(p, k);
+const sym = ruleMarkets[k]?.symbol ?? '';
+const calcVals = Object.fromEntries(variants.map((v) => [v.key, v.sellable]));
+const perUnit = pp && unit ? pp.value / unit.count : null;
+const partPrice = unit?.prices[k] ?? null;
+const unitDiffPct = perUnit != null && partPrice && partPrice > 0 ? Math.round(((perUnit - partPrice) / partPrice) * 100) : null;
 const nu = !pp && m.pack_price_not_used?.value > 0 ? m.pack_price_not_used : null; // DECISIONS 87/90
 const urets = nu ? variants.filter((v) => uretAt(Number(v.key)) != null) : [];
 const undated = m.reasons?.[0]?.code === UNDATED;
@@ -72,6 +79,16 @@ const reason = (m.reasons ?? []).map((r: any) => r.message.replace(/^not availab
               is (value of the cards − sealed price) ÷ sealed price, counting only cards at or above the bulk threshold picked at the top.{mc && ` How often a ${noun.one} beats its price is the share of the simulated ${noun.many} (the same simulation as the chart below) whose cards, at that threshold, are worth at least the sealed price.`}
             </Info></span>
           </div>
+          {perUnit != null && unit && (
+            <p class="note deal-note">
+              Unit price: <strong>{money(perUnit, c)}</strong> per <a href={`/p/${unit.id}/`}>{unit.name}</a> ({unit.count} inside){partPrice != null && unitDiffPct != null && (
+                unitDiffPct === 0
+                  ? <> — same as buying separately ({money(partPrice, c)}).</>
+                  : <> — vs {money(partPrice, c)} separately (<strong>{Math.abs(unitDiffPct)}% {unitDiffPct < 0 ? 'cheaper' : 'more'}</strong> per unit).</>
+              )}
+            </p>
+          )}
+          <PriceCalc sym={sym} vals={calcVals} defaultPrice={pp.value} k={k} />
         </div>
       ) : nu ? (
         <div class="note"><Fragment set:html={badge('nu', nu.code)} /> Sealed price <Fragment set:html={struck(money(nu.value, c))} />{urets.map((v) => <span class={v.cls}>, return <Fragment set:html={struck(fmtRet(uretAt(Number(v.key))!))} /></span>)} not used: the warning at the top says why.
@@ -80,12 +97,14 @@ const reason = (m.reasons ?? []).map((r: any) => r.message.replace(/^not availab
             more, with no current listing on its market, more than {times(th('MAX_MARKET_RATIO'))} apart from the other market's, or under both its cards' value and {pct(th('MIN_PARTS_SHARE'), 0)} of what its sealed parts cost.
             We keep it here so you can see what was ignored.
           </Info></div>
+        <PriceCalc sym={sym} vals={calcVals} defaultPrice={null} k={k} />
       ) : (
         <div class="note"><Fragment set:html={badge('none')} /> No sealed price on {label} today, so the return isn't shown; the value of the cards is.
           <Info id={id('pack')} label="sealed price" more="prices">
             The sealed price comes from {label}'s own price data. When it has none for this product, the page shows only
             what the cards inside are worth.
           </Info></div>
+        <PriceCalc sym={sym} vals={calcVals} defaultPrice={null} k={k} />
       )}
     </>
   )}

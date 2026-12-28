@@ -64,7 +64,13 @@ const files: [string, string][] = listed ? [] : [
 ];
 // v0.7 (F5, <= 3 KB): breadcrumb, up to 8 other products of the set (same group first, then set-page order), link.
 const st = sets().get(row.set)!; // none for an upcoming product of a set with no released product: its pages link /upcoming/
-const self = rows().find((r) => r.id === id)!;
+const allRows = rows();
+const self = allRows.find((r) => r.id === id)!;
+const singlePart = !up && p.parts?.length === 1 && p.parts[0].count > 1 && p.parts[0].id ? allRows.find((r) => r.id === p.parts[0].id) : null;
+const unit = singlePart ? {
+  count: p.parts[0].count as number, id: singlePart.id, name: singlePart.short,
+  prices: Object.fromEntries(marketKeys.map((k) => [k, fig(singlePart, k)?.price ?? null])),
+} : null;
 const siblings = up || st.code === SLD ? [] : [...st.rows.filter((r) => r.id !== id && r.group === self.group), ...st.rows.filter((r) => r.group !== self.group)].slice(0, 8);
 // v0.8 rank line (DECISIONS 86, 101): where the product stands by return among its type on /products/, per market and
 // bulk threshold (the site-wide setting shows one), linked to that list; or one line per market saying why it isn't
@@ -149,7 +155,7 @@ const desc = up
   ) : (<>
     <p class="note"><BulkNote /></p>
     <div class="panels">
-      {marketKeys.map((k) => up ? <UpcomingVerdict p={p} k={k} /> : <PanelVerdict p={p} k={k} noun={noun} uretAt={(t) => fig(self, k, t)?.uret} />)}
+      {marketKeys.map((k) => up ? <UpcomingVerdict p={p} k={k} /> : <PanelVerdict p={p} k={k} noun={noun} uretAt={(t) => fig(self, k, t)?.uret} unit={unit} />)}
     </div>
   </>)}
 

@@ -3,21 +3,14 @@
 The only planning file, and the handover between chats. Rulings go to the area `DECISIONS.md` files, history to git.
 Keep it short: delete an item when it is done. Effort is for one AI agent: S < 1 h, M = one session, L = several.
 
-## State (16 Dec 2026)
-Everything built so far is merged and live; only `main` and `data` exist; nothing is half done. Last merged: code health, then
-`case-chances` (131), then `share-links` (132: link previews, market in links, report link, plain words). Both Antigravity reviews and the user's notes were
-gone through; what is left of them is below.
+## State (28 Dec 2026)
+Branch `upcoming-and-fixes` holds: upcoming `just_released` quarantine fix + new/unpriced cards in upcoming card tables + clearer two-stage banner/verdict; `price_below_parts` and TCGplayer unpriced-card explanations fixed; set-page "Best deal in `<set>`" line; `to_check` thresholds de-noised (`10×` / `3×`); `missing_official_prices` tracked in `status.json` and `/status/`; container unit-price comparison + collapsed own-price/fee calculator on product pages; 7-day biggest movers on `/`.
 
-## Next, in this order (proposed to the user on 15 Dec; confirm before building)
-1. **Star Trek drops, from 16 Dec (S).** After that day's daily run, look at `/upcoming/` and their product pages: the first
-   products ever in "Just released". Each should say so, keep its official price until a market has a usable one, then move to
-   the normal list.
-2. **Two wrong explanations (S, pipeline text).** `rules.py`, `price_below_parts` "why": add that the price must also be under
-   the cards' value. TCGplayer "cards without a price" count and tip: it also counts cards whose too-high price was replaced (113).
-3. **"Best deal in <set>" line on set pages (S).**
-4. **Reader test on the live site (S), then the product page in two levels (M):** summary on top, details folded. The test (fresh
-   agent, 3 tasks) says where people get stuck; measure Lighthouse speed in the same round.
-5. **Around 19 Dec (S):** how much the site grows per day (546 MB on 15 Dec, "Site check" log; our guard is 650 MB).
+## Next, in this order
+1. **Review & merge `upcoming-and-fixes` (S):** check preview at `https://upcoming-and-fixes.mtg-ev.pages.dev`, then merge and run `refresh_live.sh` so live `data` gets the upcoming fixes and `missing_official_prices`.
+2. **Add missing Secret Lair bundle URLs to `official_prices.csv` (S):** `/status/` now lists any upcoming/just-released Secret Lair drops or bundles lacking rows (8 Star Trek + Marvel Doomsdrop bundles on 27 Dec).
+3. **Reader test on the live site (S), then the product page in two levels (M):** summary on top, details folded. The test (fresh agent, 3 tasks) says where people get stuck; measure Lighthouse speed in the same round.
+4. **Monitor site size growth (S):** 546 MB on 15 Dec ("Site check" log; guard 650 MB).
 
 ## Launch
 Checked live on 16 Dec: hosting is ready (static pages, Cloudflare puts no cap on their requests) and all 4,519 sitemap pages answer 200.
@@ -40,7 +33,10 @@ Link previews, the market in links and the report link are live (DECISIONS 132).
 - New Secret Lair drops need rows in `pipeline/official_prices.csv` (Claude drafts, the user checks).
 
 ## Later, or when its trigger comes
-- Biggest price movers (history is long enough from ~18 Dec). Own purchase price and fees on a product page.
+- **Upcoming lifecycle upgrades:** (a) pre-MTGJSON `pipeline/announced.csv` for day-of-announcement drops that auto-retire once MTGJSON adds the UUID; (b) per-market reprint-floor fallback when one market (e.g. TCGplayer) prices a just-released drop before the other (Cardmarket).
+- **Price history (`2026-12-10..2026-12-14`):** Cardmarket guide and tcgcsv have no historical API; decide whether to keep pre-Dec-15 lines as-is (honest record), trim them so all charts start Dec 15 under current rules, or add MTGJSON card-value-only `"backfill"`.
+- **Cardmarket sealed-price roof / placeholder guard:** Cardmarket omits `avg30`/`avg7` on sealed products (only long-window `avg` exists, which can lag appreciating vintage boxes); revisit only if Cardmarket adds `avg30` for sealed or via cross-market confirmation.
+- **Tighter `MAX_MARKET_RATIO`:** `10 → 5` would reject 13 more disagreeing prices (review examples first).
 - Price checks against identical products; exact chances instead of simulated ones (both optional).
 - **Third price source:** first a rule 8 proposal (which source, currency, how a missing price converts, "markets disagree" with
   three), then a market table in the pipeline. Mind the page size: a market adds a panel × 4 thresholds to every page.

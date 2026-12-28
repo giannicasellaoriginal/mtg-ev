@@ -37,6 +37,10 @@ and its long form goes to the history file. Never two versions of a rule.
 - Lists use one row everywhere: name · set · sealed · value · return + value-vs-price bar (83). At ≤ 600 px the same table, by CSS only,
   is two lines a row: name and return, then set, "Sealed …", "Value …" and badges; never a horizontal scroll. The list's controls are there one row each, scrolling sideways with a faded edge, so the first result is at most ~450 px down.
 - **Set page order:** per type group: priced products, cheapest first; then price not used, no price, not shown; A–Z (83).
+  Headline shows the main pack and the best return in the set per market and bulk threshold.
+- **Product verdict extras:** containers of repeated identical parts show the implied unit price vs buying one part separately;
+  a collapsed client-side calculator lets the reader check their own purchase price and selling fees against the chosen bulk threshold.
+- **Biggest movers (home):** `/` shows top 5 7-day average-card-value risers and drops per market from daily history (usable sealed price, ≥ 5 in currency).
 - A `deck_box` named "Case" or "Display" is listed with Boxes & cases (102).
 
 ## Setting and figures

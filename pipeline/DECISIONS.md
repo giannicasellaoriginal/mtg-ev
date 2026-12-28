@@ -65,8 +65,8 @@ and its long form goes to the history file. Never two versions of a rule.
   the market's cheapest current offer (`low`) first (`price_sanity.lift`), every rule then judges the raised price;
   nothing marks the lift in the data.
 - **To check (108):** a temporary debug flag for the user, figures unchanged. `price_above_parts`: sealed price > 2×
-  its contents bought separately. `price_far_above_value`: a used price > 5× the card value; `markets_apart`: both
-  used prices 2–10× apart (114). Data: product `to_check`, index `to_check`, status `to_check`. New checks go here.
+  its contents bought separately. `price_far_above_value`: a used price > 10× the card value; `markets_apart`: both
+  used prices 3–10× apart (114). Data: product `to_check`, index `to_check`, status `to_check`. New checks go here.
 - Price checks compare a product only with **identical** products inside bundles, never "similar" ones (97).
 - **A price not used is still published (117):** index row `unused_price` and `unused_return` (return the price would
   give on the full value), only next to `price_not_used`; `pack_price`, `return` and rankings stay null.

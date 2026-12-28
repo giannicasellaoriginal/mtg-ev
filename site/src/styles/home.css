@@ -23,3 +23,5 @@
 .soon h2 span{font-size:var(--t-sm)}
 .soonl{max-width:40rem}
 .soonl li{grid-template-columns:1fr}
+.movers{margin-top:var(--s6)}
+.movers-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr))}

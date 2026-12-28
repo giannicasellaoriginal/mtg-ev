@@ -266,13 +266,21 @@ def build(uuids: list[str], W: dict, sp, out: Path, n: int, load_s: float, write
     if n_check:
         print(f"to check (DECISIONS 108, 114): {n_check} products with a price-based flag")
 
-    listed = [upcoming.list_row(W, u, ids[u], page, g, official.entries.get(u, {}).get("store"))
-              for u, page, g in listed]
-    sizes = _write_outputs(rows, listed, tables, out, built, W)
+    listed_rows = [upcoming.list_row(W, u, ids[u], page, g, official.entries.get(u, {}).get("store"))
+                   for u, page, g in listed]
+    sizes = _write_outputs(rows, listed_rows, tables, out, built, W)
     status = status_doc(rows, skipped, W, sp, len(uuids), built, load_s, prefetch_s, t_wall, workers, peaks)
     status["counts"]["upcoming"] = {"valued": sum(1 for x in rows if x["index_row"].get("upcoming")),
-                                    "listed": len(listed)}
+                                    "listed": len(listed_rows)}
     status["official_price_errors"] = official.errors
+    up_with_uuid = [(x["uuid"], x["index_row"]) for x in rows if x["index_row"].get("upcoming")] + list(
+        zip((u for u, _, _ in listed), listed_rows))
+    status["missing_official_prices"] = sorted(
+        [{"id": r["id"], "name": r["name"], "uuid": u, "release": r["upcoming"]["release"],
+          "stage": r["upcoming"]["stage"]}
+         for u, r in up_with_uuid if "secret_lair" in (r.get("groups") or []) and u not in official.entries],
+        key=lambda x: (x["release"], x["name"]),
+    )
     sizes["status"]["status.json"] = dump(out / "status.json", status)
     if log:                                # the data branch's build only (--all)
         log_sources(out, status)
